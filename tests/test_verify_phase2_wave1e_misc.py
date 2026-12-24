@@ -264,6 +264,8 @@ def current_ledger(tmp_path):
     return [(s, found_writer(tmp_path, i, s)) for i, (s, _) in enumerate(WRITERS)]
 
 
+# RETIRED (gate stage re-baseline, Dec 24): superseded premise, assertion left untouched. os.rename is now found; see test_corrected_ledger_os_rename_is_found_and_exactly_29_of_103_remain_missed. New file: tests/test_verify_phase2_gatestage_rebaseline.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above and tests/test_verify_phase2_gatestage_rebaseline.py)")
 def test_rebaselined_ledger_matches_today_for_every_idiom_except_os_rename(tmp_path):
     """The wave-1c ledger has 103 idioms; today's scan finds exactly what the ledger says for 102 of them (ExcelWriter was not in it). The only change the fixer was asked for, os.rename, is the one entry that stays 'not found'."""
     got = dict(current_ledger(tmp_path))
@@ -299,6 +301,8 @@ def http(running, method, path, body=None):
         return e.code, e.read()
 
 
+# RETIRED (gate stage re-baseline, Dec 24): superseded premise, assertion left untouched. health report/snapshots are listings (W1E-B1) and /api/viz/export is inventoried; see test_shadow_index_is_exactly_the_exporting_routes_and_four_documented_routes_do_not_export. New file: tests/test_verify_phase2_gatestage_rebaseline.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above and tests/test_verify_phase2_gatestage_rebaseline.py)")
 def test_shadow_route_covers_exactly_the_inventory_routes_that_export_and_documents_the_two_that_do_not():
     inv = {loc[len("route:"):] for p in gate.PATHS for loc in p.locators if loc.startswith("route:") and not loc.startswith("route:dynamic:")}
     assert set(gate._route_index()) == set(SHADOWED)
@@ -334,6 +338,8 @@ def test_shadow_route_ignores_the_mode_environment_variable_always_evaluating_sh
     assert e["mode"] == "shadow" and e["export_class"] == "repository_bundling" and e["provenance"] == "observed_call"
 
 
+# RETIRED (gate stage re-baseline, Dec 24): superseded premise, assertion left untouched. listings are no longer logged; see test_enforce_in_the_environment_changes_nothing_on_any_route_and_listings_are_not_logged. New file: tests/test_verify_phase2_gatestage_rebaseline.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above and tests/test_verify_phase2_gatestage_rebaseline.py)")
 def test_enforce_in_the_environment_does_not_activate_enforcement_on_any_route_response(app, monkeypatch):  # noqa: F811
     """Staged rollout: stage 1 (inventory + shadow) only. QL_DATAPLATFORM_GATE_MODE=enforce changes nothing on the 13 shadowed routes: same status and same body as with the shadow hook removed; the decision is logged as shadow."""
     gate.LOG.clear()
@@ -371,6 +377,8 @@ def test_the_server_only_calls_shadow_route_and_never_guard_or_the_mode_reader()
     assert not [p for p in (ROOT / "src").rglob("*.py") if p.name != "gate.py" and re.search(r"\bgate\.guard\(|licence_gate\.guard\(", p.read_text())]
 
 
+# RETIRED (gate stage re-baseline, Dec 24): superseded premise, assertion left untouched. the hook now runs after the handler accepted the request; see test_a_rejected_post_is_not_logged_as_an_export_attempt. New file: tests/test_verify_phase2_gatestage_rebaseline.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above and tests/test_verify_phase2_gatestage_rebaseline.py)")
 def test_shadow_runs_before_body_parsing_so_an_invalid_request_is_logged_as_an_export_attempt(app):  # noqa: F811
     """LIMITATION: the hook is placed before the handler and before the body is read, so a POST that fails validation (400) is still recorded as a shadow decision for the route: the log counts attempts, not exports."""
     gate.LOG.clear()
@@ -434,6 +442,7 @@ def test_available_backends_now_lists_ray_because_it_is_importable():
     assert "ray" in json.loads(run_py("import json; from src.distributed.executor import available_backends as a; print(json.dumps(a()))"))
 
 
+# RETIRED (gate stage re-baseline, Dec 24): superseded premise, assertion left untouched. wrong premise (snapshot before import src); see test_corrected_pin_available_backends_does_not_modify_the_process_environment. New file: tests/test_verify_phase2_gatestage_rebaseline.py
 @strict("W1E-D1 (NOT FLIPPED by the fixer): the code defect is fixed (available_backends() no longer imports ray: tests/test_phase2_wave1e_fixes.py::test_available_backends_does_not_import_ray proves 'ray' is not in sys.modules and RAY_CLIENT_MODE is unset). "
         "This pin still fails for ANOTHER reason: its subprocess environment holds only OMP_NUM_THREADS, and `import src` itself (src/__init__.py -> utils.resources.apply_thread_limits, intended) setdefault()s MKL_NUM_THREADS, OPENBLAS_NUM_THREADS and NUMEXPR_NUM_THREADS AFTER the snapshot, "
         "so the set difference is never empty whatever available_backends() does. The pin needs its snapshot taken after `import src`")
@@ -478,6 +487,8 @@ def test_ml_advanced_availability_flags_depend_on_installed_packages_only_throug
 
 
 # ============================================================================================================= (7) a committed browser test broken by the shadow wiring
+# RETIRED (gate stage re-baseline, Dec 24): superseded premise, assertion left untouched. W1E-B1 fixed: the listing is not logged; see test_the_data_health_listing_does_not_make_the_gate_card_non_empty. New file: tests/test_verify_phase2_gatestage_rebaseline.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above and tests/test_verify_phase2_gatestage_rebaseline.py)")
 def test_the_data_health_page_itself_makes_logged_shadow_calls_so_the_gate_card_is_never_empty(app):  # noqa: F811
     """W1E-B1 (defect found by running the earlier suites at the tip): tests/test_webapp_dataplatform_gate_browser.py::test_gate_card_shows_mode_paths_rights_and_provenance FAILS at the tip (passes at d2dc44b): it expects the card to say
     'No guarded call has been recorded', but opening the data-health tab fetches /api/health/snapshots, a read-only LIST that the shadow hook records as an export attempt (would_refuse, 'datasets not declared'). Nothing in the wave 1d

@@ -82,7 +82,7 @@ _SCRIPT_FILES = (
     "scripts/engineering_dependencies.py", "scripts/frontend_conformance_report.py", "scripts/measure_network_diagnostics.py", "scripts/nvda_mu_allocation_study.py", "scripts/observatory_report.py",
     "scripts/phase2_consolidate.py", "scripts/phase2_readiness.py", "scripts/phase2_tracker.py", "scripts/preregistration_freeze.py", "scripts/preregistration_power.py",
     "scripts/requirement_dependencies.py", "scripts/run_alpha_ml_studies.py", "scripts/run_baseline.py", "scripts/run_distributional_studies.py", "scripts/run_execution_realism_studies.py",
-    "scripts/run_fundamentals_studies.py", "scripts/run_microstructure_studies.py", "scripts/run_network_illustration.py", "scripts/run_options_studies.py", "scripts/run_portfolio_studies.py",
+    "scripts/run_fundamentals_studies.py", "scripts/run_inference_simulations.py", "scripts/run_microstructure_studies.py", "scripts/run_network_illustration.py", "scripts/run_options_studies.py", "scripts/run_portfolio_studies.py",
     "scripts/run_regime_studies.py", "scripts/run_research_architecture_studies.py", "scripts/run_sequential_simulations.py", "scripts/run_systemic_studies.py", "scripts/test_order_smoke.py",
     "scripts/tracker.py", "scripts/vendor_libs.py", "scripts/verification_coverage.py", "scripts/verification_queue.py", "scripts/verify_exchanges.py", "scripts/verify_windows_recovery.py",
 )
@@ -179,6 +179,13 @@ PATHS += (
     _P("route.lab_dynamic", "route", "lab routes composed by concatenation ('/api/<lab>/' + name) in the execution, fundamentals, options and systemic lab modules",
        tuple("route:dynamic:src/webapp/" + f for f in ("execution_api.py", "fundlab_api.py", "options_lab_api.py", "systemic_api.py")), ("derived_outputs",),
        note="computed results returned to the caller; the route names are built at run time, so the scan can say only that the module composes routes"),
+)
+PATHS += (
+    # --- Wave 3 / Wave 8 writers (gate stage 2, operation mapping verification). REAL operation mappings; shadow only, nothing granted.
+    _P("route.viz_export", "route", "visualisation export: the same chart spec as a CSV or JSON body with its provenance header (POST /api/viz/export; the client turns the returned content into a download)",
+       ("route:/api/viz/export", "file:src/webapp/viz_api.py"), ("derived_outputs",),
+       note="derived_result_export: the body is rebuilt from the spec's own data source, so it can carry the values of any dataset the builder reads; the datasets are chosen by the caller (scope not declared, so denied if enforced). "
+            "The other /api/viz routes (render, validate, prove, reproduce) return the spec to the page for DISPLAY (internal_display) and are not export routes. viz_api.py performs no file write: it is found by the writer scan through its to_csv/to_json renderers"),
 )
 _BY_ID = {p.id: p for p in PATHS}
 if len(_BY_ID) != len(PATHS):
@@ -308,6 +315,7 @@ EXPORT_CLASSES = ("raw_data_export", "derived_result_export", "repository_bundli
 ROUTE_CLASS = {
     "route.health_export": "derived_result_export", "route.research_export": "derived_result_export",
     "route.fund_pit_export": "raw_data_export", "route.options_snapshot": "raw_data_export", "route.storage_backup": "repository_bundling", "route.training_archive": "repository_bundling",
+    "route.viz_export": "derived_result_export",
     "route.ml_report": "derived_result_export", "route.ml_report_html": "publication", "route.ml_delay_report": "derived_result_export",
 }
 
@@ -315,7 +323,7 @@ ROUTE_CLASS = {
 # PROPOSED mapping (owner_decision_open where uncertain) of every inventoried route to the OWNER's operations (registry.OWNER_OPERATIONS); shadow only. A route class that EXPORTS provider data must evaluate the
 # redistribution right: that is what the registry gate calls an export of provider data, and what a raw-data export, a repository bundle and a publication all need.
 ROUTE_OWNER_OPERATIONS = {
-    "route.health_export": ("derived_result_export",), "route.health_report": ("internal_display",), "route.research_export": ("derived_result_export",), "route.ml_report": ("derived_data_generation", "derived_result_export"),
+    "route.viz_export": ("derived_result_export",), "route.health_export": ("derived_result_export",), "route.health_report": ("internal_display",), "route.research_export": ("derived_result_export",), "route.ml_report": ("derived_data_generation", "derived_result_export"),
     "route.ml_delay_report": ("derived_result_export",), "route.ml_report_html": ("derived_result_export", "publication"), "route.fund_pit_export": ("raw_data_export",), "route.options_snapshot": ("raw_data_export",),
     "route.storage_backup": ("repository_bundling",), "route.training_archive": ("repository_bundling",), "route.health_snapshots": ("internal_display",), "route.storage_backups_list": ("internal_display",),
 }
