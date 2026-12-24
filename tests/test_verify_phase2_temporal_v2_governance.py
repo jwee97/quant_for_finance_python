@@ -141,7 +141,6 @@ def _run(code: str, timeout=20):
     return subprocess.run([sys.executable, "-c", code], cwd=REPO, capture_output=True, text=True, timeout=timeout, env={"PYTHONPATH": str(REPO), "OMP_NUM_THREADS": "1", "PATH": "/usr/bin:/usr/local/bin"})
 
 
-@pytest.mark.xfail(strict=True, reason="PIN A1: DelayRule('business_day_lag'|'calendar_days_after').apply(pd.NaT) never returns (infinite loop in the business-day walk: a NaT date has no weekday), a hang reachable from a public method")
 def test_pin_business_day_apply_of_nat_terminates():
     code = textwrap.dedent('''
         import pandas as pd
@@ -160,7 +159,6 @@ def test_pin_business_day_apply_of_nat_terminates():
     assert "done" in p.stdout
 
 
-@pytest.mark.xfail(strict=True, reason="PIN A2: DelayRule.apply is public and time-taking but not strict: it returns NaT for None / nan / '' / NaT and accepts a NAIVE Timestamp or datetime64 (returning a naive 'availability'), bypassing the platform's naive-time refusal")
 def test_pin_delay_rule_apply_refuses_missing_and_naive_bases():
     r = lt.DelayRule("fixed", delay_seconds=1)
     for bad in (None, float("nan"), "", pd.NaT, pd.Timestamp("2024-01-01"), np.datetime64("2024-01-01")):
@@ -187,7 +185,6 @@ def test_the_implementers_sweep_edit_adds_two_modules_and_six_not_a_time_entries
     assert [l for l in d2.splitlines() if l.startswith("-") and not l.startswith("---")] == ['-    assert {c.kind for c in REGISTRY} <= {"data", "features", "forecaster", "risk", "portfolio", "execution", "adapter"}']
 
 
-@pytest.mark.xfail(strict=True, reason="PIN A3: lt.AvailabilityResult (public, time-bearing: 'available_at', 'base') accepts any value; the project's own tests/test_time_parse_autoprobe.py reports ('dataplatform.latency:AvailabilityResult.__init__', 'available_at') as a NEW time-contract defect and it is in neither the reviewed list nor the sweep's autoprobe baseline")
 def test_pin_availability_result_refuses_a_non_instant_availability():
     ok = lt.AvailabilityResult(pd.Timestamp("2024-01-01", tz="UTC"), "estimated", "latency-v1:" + "a" * 64)
     assert ok.status == "estimated"

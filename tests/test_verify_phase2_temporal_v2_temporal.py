@@ -226,7 +226,6 @@ def test_read_record_refuses_non_mapping_and_naive_text_without_a_declared_polic
     assert tv.read_record({"event_time": "2024-01-01 00:00:00"}, tz_policy=tv.TimezonePolicy("ny", "America/New_York")).event_time == Z("2024-01-01T05:00:00")
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P24.11.01: DatasetVersions-based manifests (research.datalayer.experiment_manifest) carry no schema_version (criterion: 'the DatasetVersions manifest gains schema_version')")
 def test_pin_dataset_manifest_carries_a_schema_version(tmp_path):
     from src.research import datalayer as dl
     vs = dl.DatasetVersions(tmp_path / "v")
@@ -278,13 +277,11 @@ def test_shift_forward_gives_the_first_valid_instant_after_the_gap(zone, local, 
     assert got == Z(GAP_END_UTC[zone]).as_unit("ns")
 
 
-@pytest.mark.xfail(strict=True, reason="PIN T1: TimezonePolicy(nonexistent='shift_forward') on Pacific/Apia's skipped day 2011-12-30 returns 2011-12-29T23:00Z, ELEVEN HOURS BEFORE the gap ends (documented: 'first valid instant after the gap')")
 def test_pin_shift_forward_apia_lands_before_the_gap():
     got = tv.to_utc_ns("2011-12-30 12:00", policy=tv.TimezonePolicy("p", "Pacific/Apia", nonexistent="shift_forward"))
     assert got == Z("2011-12-30T10:00:00")
 
 
-@pytest.mark.xfail(strict=True, reason="PIN T2: nonexistent='shift_backward' is resolution dependent: the same wall-clock text read as microseconds vs nanoseconds gives instants 999 ns apart (pandas shifts by one input unit)")
 def test_pin_shift_backward_does_not_depend_on_the_input_resolution():
     p = tv.TimezonePolicy("p", "Europe/London", nonexistent="shift_backward")
     a = tv.to_utc_ns("2024-03-31 01:30", policy=p)
@@ -470,7 +467,6 @@ def test_strict_append_with_a_policy_resolves_wall_clock_and_rejects_fold_and_ga
     assert r2.valid_time.startswith("2024-11-03T06:30:00")
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R1: strict_append without received_at passes None to RevisionStore.append, which stores retrieved_at := known_time in the raw fetch record, i.e. it FABRICATES a receipt time (owner directive: never fabricate receipt times; missing stays missing)")
 def test_pin_strict_append_does_not_fabricate_a_receipt_time(tmp_path):
     import json as _json
     s = _store(tmp_path)

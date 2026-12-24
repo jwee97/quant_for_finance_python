@@ -325,7 +325,6 @@ def test_dropping_policy_and_estimate_labels_by_hand_is_possible_and_recorded_as
     assert lt.gate_build([r]).labels == ["observed"]
 
 
-@pytest.mark.xfail(strict=True, reason="PIN L1: gate_build accepts an availability backed by ANY structured policy even if that policy does not reproduce it: re-wrapping a legacy-labelled record with an unrelated policy passes a FORMAL build")
 def test_pin_formal_gate_rejects_an_availability_the_attached_policy_does_not_reproduce():
     r = _legacy_record()
     unrelated = pol(timestamp_fields=("event_time",), delay=lt.DelayRule("fixed", delay_seconds=0), basis="observed", assumptions=(), uncertainty="")      # derive(event) = 2024-01-01 != available_at
@@ -335,14 +334,12 @@ def test_pin_formal_gate_rejects_an_availability_the_attached_policy_does_not_re
         lt.gate_build([laundered])
 
 
-@pytest.mark.xfail(strict=True, reason="PIN L2: the structured policy near the nanosecond range edge raises pandas OutOfBoundsDatetime instead of LatencyError (typed refusal contract of derive)")
 def test_pin_overflow_near_the_range_edge_is_a_latency_error():
     p = pol(basis="observed", assumptions=(), uncertainty="", delay=lt.DelayRule("fixed", delay_seconds=3660 * 86400))
     with pytest.raises(lt.LatencyError):
         p.derive(rec(source_published_at="2262-01-01T00:00:00Z"))
 
 
-@pytest.mark.xfail(strict=True, reason="PIN L2b: business-day rule overflow near 2262 also leaks OutOfBoundsDatetime")
 def test_pin_business_day_overflow_near_the_range_edge_is_a_latency_error():
     with pytest.raises(lt.LatencyError):
         pol(delay=lt.DelayRule("business_day_lag", days=3660, release_time="08:30", timezone=NYP)).derive(rec(source_published_at="2262-04-01T00:00:00Z"))

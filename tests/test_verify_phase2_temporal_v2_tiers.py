@@ -209,7 +209,6 @@ def test_documented_limitation_a_seal_is_unkeyed_so_an_in_process_forger_can_rec
     assert v.final_verdict == "run_formal"
 
 
-@pytest.mark.xfail(strict=True, reason="PIN T-I1: derive_output/judge accept any SUBCLASS of TaggedArtifact whose verify() is overridden to a no-op, so an exploratory lineage can be re-labelled formal with no seal recomputation (isinstance, not exact type)")
 def test_pin_subclass_with_overridden_verify_cannot_launder_taint():
     e = _exploratory_artifact()
 
@@ -239,7 +238,6 @@ def test_what_stops_a_component_from_being_declared_neutral_when_it_is_a_trained
     assert probs == []                                                                                                    # recorded: nothing stops the declaration (see the pin below)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN T-I2: check_roles does not reject a component of kind 'forecaster' (a trainer) declared with a neutral/operator role; only gated components and baselines are cross-checked")
 def test_pin_a_forecaster_kind_component_cannot_be_declared_neutral():
     reg = Registry()
     reg.register(Component("forecast.sneaky2", "forecaster", "x", (Port("snapshot", "DataSnapshot"),), (Port("forecast", "AlphaForecast"),), (), library_reason="a pure converter that only reshapes columns and trains nothing at all"))
@@ -357,14 +355,12 @@ def test_policy_without_an_implemented_runner_makes_the_node_exploratory_only():
     assert v2.final_verdict == "run_exploratory"
 
 
-@pytest.mark.xfail(strict=True, reason="PIN V1: a NEUTRAL node consuming an exploratory artifact is 'run_exploratory' (and gets an artifact) under QUANT_BENCHMARK_GATE=enforce, while a claim-bearing node is refused: the operator floor is not applied to pass-through nodes")
 def test_pin_floor_applies_to_pass_through_nodes_consuming_exploratory_input():
     ex = _exploratory_artifact()
     v, a = neutral("t", [ex], env=ENF)
     assert v.final_verdict == "refused" and a is None
 
 
-@pytest.mark.xfail(strict=True, reason="PIN V2: under QUANT_BENCHMARK_GATE=flag/invalid a NEUTRAL node over a formal-labelled input is still 'run_formal' (formal cannot be certified under flag; invalid must fail closed)")
 def test_pin_environment_restrictions_apply_to_pass_through_nodes_over_formal_input():
     _, f = fc("fc", [raw()], "formal")
     bad = EnvironmentRestrictions.from_environ({vd.GATE_ENV: "off"})
