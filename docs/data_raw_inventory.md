@@ -30,16 +30,16 @@ Each file's record (SHA-256, manifest hash and match, source and URL, usage righ
 |---|---|---|---|
 | documentation | none found | none found | 0 files |
 | placeholder | none found | none found | 0 files |
-| metadata_manifest | none found | config/data.yaml, config/strategy_library.yaml, experiments/stage01_data.py, src/data/altdata.py, src/data/crypto.py, src/data/licence.py | 6 files |
-| etf_daily | tests/test_dataplatform_gate.py, tests/test_free_data_core.py, tests/test_free_data_options.py, tests/test_verify_distributional_historical.py, tests/test_webapp_data.py | config/assistant.yaml, config/data.yaml, config/diagnostics.yaml, experiments/registry.md, experiments/run_all.py, experiments/stage01_data.py | 10 files |
-| altdata | none found | experiments/stage23_altdata.py, src/data/altdata.py, src/dataplatform/gate.py | 4 files |
-| cftc_positioning | src/data/altdata.py, src/framework/data.py | src/data/altdata.py, src/framework/data.py, src/references.py, src/strategies/macro.py | 2 files |
-| crypto | src/data/crypto.py, src/webapp/asset_api.py, tests/test_assets_workspaces.py, tests/test_crypto.py, tests/test_crypto_views_exact.py, tests/test_webapp_assets_ml.py | config/strategy_library.yaml, experiments/stage32_crypto.py, src/assets/crypto_analytics.py, src/data/crypto.py, src/dataplatform/gate.py, src/webapp/asset_api.py | 7 files |
+| metadata_manifest | none found | config/data.yaml, config/strategy_library.yaml, experiments/stage01_data.py, src/data/altdata.py, src/data/crypto.py, src/data/licence.py | 7 files |
+| etf_daily | tests/test_dataplatform_gate.py, tests/test_free_data_core.py, tests/test_free_data_options.py, tests/test_verify_distributional_historical.py, tests/test_verify_phase2_gatestage_r2_inventory.py, tests/test_webapp_data.py | config/assistant.yaml, config/data.yaml, config/diagnostics.yaml, experiments/registry.md, experiments/run_all.py, experiments/stage01_data.py | 12 files |
+| altdata | none found | experiments/stage23_altdata.py, src/data/altdata.py, src/dataplatform/gate.py | 5 files |
+| cftc_positioning | src/data/altdata.py, src/framework/data.py, tests/test_verify_phase2_gatestage_r2_inventory.py | src/data/altdata.py, src/framework/data.py, src/references.py, src/strategies/macro.py | 3 files |
+| crypto | src/data/crypto.py, src/webapp/asset_api.py, tests/test_assets_workspaces.py, tests/test_crypto.py, tests/test_crypto_views_exact.py, tests/test_verify_phase2_gatestage_r2_inventory.py | config/strategy_library.yaml, experiments/stage32_crypto.py, src/assets/crypto_analytics.py, src/data/crypto.py, src/dataplatform/gate.py, src/webapp/asset_api.py | 8 files |
 | factors | src/data/factors.py | config/diagnostics.yaml, experiments/stage40_factors.py, src/dataplatform/gate.py, src/portfolio/engine/factors.py, src/webapp/portfolio_engine_kinds.py | 1 files |
 | framework_fred | none found | src/dataplatform/gate.py, src/framework/data.py | 0 files |
 | macro_fred | none found | experiments/stage15_macro.py, experiments/stage16_regimes.py, experiments/stage19_probabilistic.py, experiments/stage23_altdata.py, experiments/stage28_text.py, src/data/macro.py | 6 files |
-| fomc_text | none found | config/assistant.yaml, experiments/stage28_text.py, src/assistant/documents.py, src/fundamentals/lab/textlab.py | 2 files |
-| fomc_manifest | experiments/stage01_data.py, src/assistant/documents.py, src/data/download.py, src/dataplatform/gate.py, src/fundamentals/pitstore.py, src/research/datalayer.py | config/assistant.yaml, experiments/stage28_text.py, src/assistant/documents.py, src/fundamentals/lab/textlab.py | 13 files |
+| fomc_text | none found | config/assistant.yaml, experiments/stage28_text.py, src/assistant/documents.py, src/fundamentals/lab/textlab.py | 3 files |
+| fomc_manifest | experiments/stage01_data.py, src/assistant/documents.py, src/data/download.py, src/dataplatform/gate.py, src/fundamentals/pitstore.py, src/research/datalayer.py | config/assistant.yaml, experiments/stage28_text.py, src/assistant/documents.py, src/fundamentals/lab/textlab.py | 14 files |
 
 ## Limits
 
