@@ -75,17 +75,49 @@ class TimezonePolicy:
         return {"name": self.name, "zone": self.zone, "ambiguous": self.ambiguous, "nonexistent": self.nonexistent}
 
 
+def _gap_end_seconds(naive: pd.Timestamp, zone: str) -> int:
+    """The UTC second at which the DST gap containing the non-existent local time ``naive`` ENDS (the first valid instant after the gap), for every zone including a whole skipped day (Pacific/Apia, 2011-12-30).
+    Transitions are at whole seconds, so a binary search on whole seconds over the wall-clock function ``wall(s) = s + utcoffset(s)`` is exact; the result does not depend on the resolution of ``naive``."""
+    from datetime import datetime
+    zi = zoneinfo.ZoneInfo(zone)
+    w_ns = naive.as_unit("ns").value
+
+    def over(sec: int) -> bool:
+        off = int(datetime.fromtimestamp(sec, tz=zi).utcoffset().total_seconds())
+        return (sec + off) * 1_000_000_000 > w_ns
+
+    centre = w_ns // 1_000_000_000
+    lo, hi = centre - 5 * 86400, centre + 5 * 86400
+    if over(lo) or not over(hi):
+        raise ValueError("no transition found around the local time")
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if over(mid):
+            hi = mid
+        else:
+            lo = mid
+    return hi
+
+
 def _localise(naive: pd.Timestamp, policy: TimezonePolicy, name: str, error: type[Exception]) -> pd.Timestamp:
+    """Naive wall-clock time -> aware instant under the policy. ONE rule per choice, independent of the input resolution: ``earlier``/``later`` pick the first/second occurrence of a repeated local time;
+    ``shift_forward`` = the first valid instant AFTER the gap (the UTC second the gap ends); ``shift_backward`` = ONE NANOSECOND BEFORE that instant (the last representable instant before the gap)."""
     amb = {"reject": "raise", "earlier": True, "later": False}[policy.ambiguous]
-    non = {"reject": "raise", "shift_forward": "shift_forward", "shift_backward": "shift_backward"}[policy.nonexistent]
     try:
-        return naive.tz_localize(policy.zone, ambiguous=amb, nonexistent=non)
+        return naive.tz_localize(policy.zone, ambiguous=amb, nonexistent="raise")
     except Exception as exc:                                                           # noqa: BLE001  (pandas AmbiguousTimeError / NonExistentTimeError / OutOfBounds, all ValueError subclasses)
         kind = type(exc).__name__
-        if "Ambiguous" in kind or "ambiguous" in str(exc).lower() or "fold" in str(exc).lower():
+        text = str(exc).lower()
+        if "Ambiguous" in kind or "ambiguous" in text or "fold" in text:
             raise error(f"{name}: {naive} is ambiguous in {policy.zone} (a DST fold: it occurs twice); policy {policy.name!r} does not disambiguate it") from None
-        if "NonExistent" in kind or "nonexistent" in str(exc).lower():
-            raise error(f"{name}: {naive} does not exist in {policy.zone} (a DST gap); policy {policy.name!r} does not shift it") from None
+        if "NonExistent" in kind or "nonexistent" in text:
+            if policy.nonexistent == "reject":
+                raise error(f"{name}: {naive} does not exist in {policy.zone} (a DST gap); policy {policy.name!r} does not shift it") from None
+            try:
+                end = pd.Timestamp(_gap_end_seconds(naive, policy.zone), unit="s", tz="UTC")
+            except (ValueError, OverflowError, OSError):
+                raise error(f"{name}: {naive} does not exist in {policy.zone} and the end of the gap cannot be determined") from None
+            return end if policy.nonexistent == "shift_forward" else end - pd.Timedelta(1, "ns")
         raise error(f"{name}: {naive} cannot be placed in {policy.zone}: {exc}") from None
 
 
