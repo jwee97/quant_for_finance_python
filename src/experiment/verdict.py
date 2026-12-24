@@ -20,6 +20,7 @@ from typing import Mapping
 
 from ..benchmarks import policy as bp
 from . import inheritance as inh
+from .registry import REGISTRY
 
 GATE_ENV = "QUANT_BENCHMARK_GATE"
 ENV_MODES = ("flag", "enforce")
@@ -162,4 +163,63 @@ def judge(node_id: str, component_id: str, inputs, payload_hash: str | None, req
         except inh.TaintError as exc:
             final, reasons, art = "refused", reasons + [str(exc)], None
     v = NodeVerdict(node_id, component_id, role, elig, req, pol, env.as_dict(), final, tuple(reasons), label)
+    return v, art
+
+
+# ------------------------------------------------------------------------------------------------------------------ benchmark-record lookup (P25.06.01)
+def covered_policy_without_gate(component_id: str, config: Mapping | None = None, registry=None) -> str | None:
+    """The benchmark policy id that COVERS the architecture this node trains or evaluates but which the node's component does not declare, else ``None``.
+
+    A node is of a covered kind when its component is of kind ``forecaster`` (a trainer / predictor) or its ``model`` configuration names an architecture the registry covers
+    (``benchmarks.policy.policy_for``). Such a node must be gated by that policy: a covered kind without a policy is refused (:func:`judge_benchmarked`)."""
+    reg = registry or REGISTRY
+    c = reg.get(component_id)
+    if c is None:
+        return None
+    named = (config or {}).get("model")
+    covering = bp.policy_for(named) if isinstance(named, str) else None
+    if c.gated:
+        return None
+    if covering is not None:
+        return covering
+    return None
+
+
+def judge_benchmarked(node_id: str, component_id: str, inputs, payload_hash: str | None, requested_tier: str | None, *, benchmark_root=None, benchmark_identity: str | None = None,
+                      config: Mapping | None = None, env: EnvironmentRestrictions | None = None, data_flags=(), registry=None) -> tuple:
+    """:func:`judge` plus the look-up of the benchmark record the policy registry requires BEFORE the node runs (READ-ONLY use of ``benchmarks.policy``; nothing is written).
+
+    * a node whose architecture is covered by the registry but whose component declares no policy is REFUSED;
+    * a policy-gated node asking for ``formal`` needs a stored record bound to ``benchmark_identity`` (``policy.find_record``); none -> refused ("formal without record"); a record whose verdict is
+      ``failed`` (a preserved negative result) -> refused as formal, the node may still run ``exploratory`` (labelled unvalidated);
+    * ``runner_status == "not_implemented"`` refuses formal (inside :func:`judge`), and the operator floor refuses exploratory (inside :func:`judge`).
+    The record's content hash is named in the verdict reasons."""
+    env = env or EnvironmentRestrictions.from_environ()
+    reg = registry or REGISTRY
+    inputs = list(inputs)
+    c = reg.get(component_id)
+    pid = None if c is None else c.policy_id
+
+    def refuse(msg: str) -> tuple:
+        v, _ = judge(node_id, component_id, inputs, None, requested_tier, policy_id=pid, env=env, data_flags=data_flags)
+        return NodeVerdict(node_id, component_id, v.role, v.intrinsic_eligibility, v.requested_tier, v.effective_runtime_policy, v.environment_restrictions, "refused", (*v.reasons, msg), None), None
+
+    if c is None:
+        return refuse(f"component {component_id!r} is not in the registry")
+    missing = covered_policy_without_gate(component_id, config, reg)
+    if missing is not None:
+        return refuse(f"the architecture {(config or {}).get('model')!r} is covered by benchmark policy {missing!r} but component {component_id!r} declares no policy: a node of a covered kind without a policy is refused")
+    note = ""
+    if pid is not None and requested_tier == "formal":
+        if benchmark_root is None or not isinstance(benchmark_identity, str) or not benchmark_identity:
+            return refuse(f"formal run of policy {pid} needs a benchmark record: no record root / identity was given (formal without a record is refused)")
+        rec = bp.find_record(benchmark_root, pid, benchmark_identity)
+        if rec is None:
+            return refuse(f"no benchmark record of policy {pid} for identity {benchmark_identity!r} (formal without a record is refused; run the benchmark ladder first)")
+        if rec.get("verdict") != "passed":
+            return refuse(f"the benchmark record of policy {pid} has verdict {rec.get('verdict')!r}: the candidate did not beat the best required baseline (a preserved negative result); only an exploratory (unvalidated) run is allowed")
+        note = f"benchmark record {(rec.get('identity') or {}).get('hash')} of policy {pid} v{bp.VERSION}: passed"
+    v, art = judge(node_id, component_id, inputs, payload_hash, requested_tier, policy_id=pid, env=env, data_flags=data_flags)
+    if note and not v.refused:
+        v = NodeVerdict(v.node_id, v.component, v.role, v.intrinsic_eligibility, v.requested_tier, v.effective_runtime_policy, v.environment_restrictions, v.final_verdict, (*v.reasons, note), v.label)
     return v, art

@@ -44,7 +44,9 @@ ROLE_TABLE: dict = {
     "features.build": "mathematical_operator", "risk.historical": "mathematical_operator",
     "adapter.artifact_from_report": "neutral_library_utility", "adapter.manifest_from_experiment": "neutral_library_utility",
     "forecast.ml_neural": "claim_bearing_artifact", "forecast.factor_mlp": "claim_bearing_artifact", "forecast.tsfm": "claim_bearing_artifact", "forecast.distribution_neural": "claim_bearing_artifact",
-    "forecast.graph": "claim_bearing_artifact", "portfolio.construct": "claim_bearing_artifact", "execution.simulate": "claim_bearing_artifact",
+    "forecast.graph": "claim_bearing_artifact",
+    "forecast.network_gnn": "claim_bearing_artifact", "hedging.deep": "claim_bearing_artifact", "model.neural_sde": "claim_bearing_artifact", "model.pinn": "claim_bearing_artifact",
+    "control.rl_deep": "claim_bearing_artifact", "scenario.generative": "claim_bearing_artifact", "portfolio.construct": "claim_bearing_artifact", "execution.simulate": "claim_bearing_artifact",
     "baseline.naive": "reference_baseline", "baseline.historical_mean": "reference_baseline", "baseline.persistence": "reference_baseline", "baseline.random_walk": "reference_baseline",
     "baseline.seasonal_naive": "reference_baseline", "baseline.ridge": "reference_baseline",
 }

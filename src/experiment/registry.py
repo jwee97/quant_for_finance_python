@@ -201,6 +201,17 @@ REGISTRY.register(Component(
 REGISTRY.register(Component(
     "forecast.graph", "forecaster", "Graph forecaster", (Port("features", "FeatureSet"),), (Port("forecast", "AlphaForecast"),), (_MODE,), policy_id="graph.forecast",
     doc="Its policy has no benchmark runner (runner_status not_implemented): a formal run is refused, exploratory is the only mode."))
+# The remaining benchmark-policy entries (P25.06.01: one gated component per registry entry). Port types are the nearest existing contracts; a component declares only what the policy needs to resolve
+# (architecture choice and research mode): its training configuration is the platform's own and is not duplicated here.
+for _cid, _title, _pid, _in, _out in (
+        ("forecast.network_gnn", "Graph neural network (node-level prediction)", "network.gnn", Port("features", "FeatureSet"), Port("forecast", "AlphaForecast")),
+        ("hedging.deep", "Deep hedging policy", "hedging.deep", Port("snapshot", "DataSnapshot"), Port("decision", "PortfolioDecision")),
+        ("model.neural_sde", "Neural SDE calibration", "sde.neural", Port("snapshot", "DataSnapshot"), Port("distribution", "DistributionForecast")),
+        ("model.pinn", "Physics-informed network (pricing PDE)", "pinn", Port("snapshot", "DataSnapshot"), Port("distribution", "DistributionForecast")),
+        ("control.rl_deep", "Deep reinforcement-learning policy", "rl.deep", Port("snapshot", "DataSnapshot"), Port("decision", "PortfolioDecision")),
+        ("scenario.generative", "Generative scenario model", "scenario.generative", Port("snapshot", "DataSnapshot"), Port("distribution", "DistributionForecast"))):
+    REGISTRY.register(Component(_cid, "forecaster", _title, (_in,), (_out,), (Field("model", CHOICE, choices=tuple(bp.get(_pid).architectures)), _MODE), policy_id=_pid,
+                                doc=f"Gated by benchmark policy {_pid} (runner_status {bp.get(_pid).runner_status}); a policy whose runner is not implemented refuses a formal run."))
 REGISTRY.register(Component(
     "risk.historical", "risk", "Historical-simulation VaR and expected shortfall", (Port("snapshot", "DataSnapshot"),), (Port("risk", "RiskForecast"),),
     (Field("confidence", FLOAT, 0.99, 0.5, 1.0, low_open=True, high_open=True), Field("horizon_days", INT, 1, 1, 60)),

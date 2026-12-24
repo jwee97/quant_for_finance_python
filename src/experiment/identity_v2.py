@@ -43,7 +43,7 @@ SEMANTIC_PREFIX = "dag-v2:"
 LEGACY_PREFIX = vd.HASH_PREFIX                                   # "dag-v1:"
 EXECUTION_PREFIX = "exec-v2:"
 MANIFEST_PREFIX = "manifest-v1:"
-SCHEMES = ("dag-v1", "dag-v2", "dataset-v2", "schema-v1", "artifact-v1", "artifact-frame-v1", "exec-v2", "manifest-v1")
+SCHEMES = ("dag-v1", "dag-v2", "dataset-v2", "dataset-v3", "schema-v1", "artifact-v1", "artifact-frame-v1", "exec-v2", "manifest-v1")
 
 HASHED_TOP_KEYS = ("spec_version", "root_seed", "nodes", "edges")
 DESCRIPTIVE_TOP_KEYS = ("name", "notes")
@@ -86,6 +86,16 @@ def uncovered_fields(top_keys=None, component_cls=Component) -> dict:
             "stale_hashed": sorted((set(HASHED_TOP_KEYS) | set(DESCRIPTIVE_TOP_KEYS)) - set(top)), "stale_component": sorted((set(COMPONENT_HASHED_FIELDS) | set(COMPONENT_DESCRIPTIVE_FIELDS)) - set(comp))}
 
 
+def _key_text(k) -> str:
+    """Injective text of a mapping key for hashing: a text key is itself (a text key that starts with ``~`` gets a ``~s`` escape), any other key is ``~<type>:<repr>``; so ``{1: x}`` and ``{'1': x}`` are
+    different identities and neither drops the other (str()-casting made them collide)."""
+    if isinstance(k, str):
+        return "~s" + k if k.startswith("~") else k
+    if isinstance(k, (bool, int, float, bytes, tuple)) or k is None:
+        return f"~{type(k).__name__}:{k!r}"
+    raise IdentityError(f"a mapping key of type {type(k).__name__} cannot be hashed")
+
+
 def _jsonable(x):
     """Plain JSON data for a hash: callables (relations, bound) by qualified name."""
     if callable(x):
@@ -93,10 +103,13 @@ def _jsonable(x):
     if isinstance(x, (list, tuple)):
         return [_jsonable(i) for i in x]
     if isinstance(x, Mapping):
-        bad = [k for k in x if not isinstance(k, str)]
-        if bad:
-            raise IdentityError(f"mapping keys in a hashed structure are text; got {[type(k).__name__ for k in bad]} (str()-casting would make {{1: x}} and {{'1': x}} the same identity)")
-        return {k: _jsonable(v) for k, v in x.items()}
+        out = {}
+        for k, v in x.items():
+            key = _key_text(k)
+            if key in out:
+                raise IdentityError(f"two mapping keys encode to {key!r}")
+            out[key] = _jsonable(v)
+        return out
     return x
 
 
@@ -166,6 +179,12 @@ def legacy_spec_hash(canon: Mapping) -> str:
 
 
 # ------------------------------------------------------------------------------------------------------------------ dataset, execution, manifest
+def dataset_identity_v3(inputs: Mapping) -> str:
+    """``dataset-v3:`` identity (one identity across pandas / Arrow / Polars / DuckDB; ``dataplatform.identity_v3``). ``dataset_identity`` (v2) is unchanged."""
+    from ..dataplatform import identity_v3 as d3
+    return d3.dataset_hash_v3(inputs)
+
+
 def dataset_identity(inputs: Mapping) -> str:
     """The dataset-content identity (``dataplatform.identity.dataset_hash``): name and creation time are not inputs."""
     from ..dataplatform import identity as di
@@ -201,8 +220,8 @@ def execution_identity(*, semantic_hash: str, dataset_hashes: Mapping, code_revi
     if not isinstance(dataset_hashes, Mapping) or not dataset_hashes:
         raise IdentityError("dataset_hashes maps input role to dataset-v2 hash (at least one)")
     for k, v in dataset_hashes.items():
-        if not isinstance(k, str) or parse_identity(v)[0] != "dataset-v2":
-            raise IdentityError(f"dataset hash of {k!r} must be a dataset-v2 identity")
+        if not isinstance(k, str) or parse_identity(v)[0] not in ("dataset-v2", "dataset-v3"):
+            raise IdentityError(f"dataset hash of {k!r} must be a dataset-v2 or dataset-v3 identity")
     _need_text("code_revision", code_revision)
     _need_text("research_tier", research_tier)
     if not isinstance(dependency_versions, Mapping) or not dependency_versions or any(not isinstance(k, str) or not isinstance(v, str) or not v for k, v in dependency_versions.items()):
