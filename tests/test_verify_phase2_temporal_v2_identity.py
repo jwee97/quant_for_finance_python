@@ -272,7 +272,6 @@ def test_duplicate_keys_in_spec_text_are_refused_by_the_strict_loader_and_dict_o
     assert iv.semantic_spec_hash(canon(a)) == iv.semantic_spec_hash(canon(b))
 
 
-@pytest.mark.xfail(strict=True, reason="PIN I1: execution_identity('effective_policy') goes through _jsonable which str()-casts mapping keys, so {1:'x'} and {'1':'x'} (and {1:..,'1':..}, silently dropping one entry) collide; every other mapping refuses non-text keys")
 def test_pin_effective_policy_key_type_confusion_does_not_collide():
     a = exec_id(effective_policy={"a": {1: "x"}})
     b = exec_id(effective_policy={"a": {"1": "x"}})
@@ -521,13 +520,11 @@ def test_manifest_identities_react_to_each_input_and_to_the_environment():
         mf.build_manifest(canon(), {"snap": _verdicts()["snap"]}, dataset_hashes=DS, code_revision="abc", dependency_versions=DEPS, seed=1, research_tier="exploratory", env=PERM)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN M1: build_manifest accepts node verdicts judged under a PERMISSIVE environment while recording QUANT_BENCHMARK_GATE=enforce (a node that ran 'exploratory' next to a manifest that says exploratory was refused): the five verdict fields are not checked for consistency with the manifest environment")
 def test_pin_manifest_refuses_verdicts_judged_under_another_environment():
     with pytest.raises(iv.IdentityError):
         mf.build_manifest(canon(), _verdicts(env=PERM), dataset_hashes=DS, code_revision="abc", dependency_versions=DEPS, seed=1, research_tier="exploratory", env=ENF)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN M2: build_manifest accepts a verdict whose component differs from the spec node's component (the manifest then describes a node that is not the one in the hashed spec)")
 def test_pin_manifest_refuses_a_verdict_for_another_component():
     v = _verdicts()
     v["fc"], _ = judge("fc", "execution.simulate", [], "x", None, env=PERM)
@@ -535,14 +532,12 @@ def test_pin_manifest_refuses_a_verdict_for_another_component():
         mf.build_manifest(canon(), v, dataset_hashes=DS, code_revision="abc", dependency_versions=DEPS, seed=1, research_tier="exploratory", env=PERM)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN M3: the manifest's declared research_tier is free text: 'formal' is recorded next to an exploratory node verdict (the run tier is not bounded by the weakest claim-bearing node)")
 def test_pin_manifest_research_tier_cannot_exceed_the_weakest_claim_bearing_node():
     assert _verdicts()["fc"].final_verdict == "run_exploratory"
     with pytest.raises(iv.IdentityError):
         mf.build_manifest(canon(), _verdicts(), dataset_hashes=DS, code_revision="abc", dependency_versions=DEPS, seed=1, research_tier="formal", env=PERM)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN C4: ArtifactCache.put/get accept an identity of ANY known scheme as a key (a legacy dag-v1 value, a dataset-v2 value ...), although the module states the key is the exec-v2 execution identity and a legacy value is never served as a v2 hit")
 def test_pin_cache_keys_must_be_execution_identities(tmp_path):
     cache = cc.ArtifactCache(tmp_path / "c")
     legacy = validate_spec(spec()).spec_hash
@@ -553,13 +548,11 @@ def test_pin_cache_keys_must_be_execution_identities(tmp_path):
         cache.put(legacy, payload, art)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN C1 (P25.03.02 criterion 'a consumed holdout plan refuses cached results'): the holdout-ledger state is not a part of the execution identity or of ArtifactCache.get")
 def test_pin_holdout_ledger_state_is_part_of_the_cache_key():
     names = set(inspect.signature(iv.execution_identity).parameters) | set(inspect.signature(cc.ArtifactCache.get).parameters)
     assert any("holdout" in n or "ledger" in n for n in names), sorted(names)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN C2 (P25.03.01 criterion 'cache size bounded with documented eviction that never evicts a manifest-referenced artifact'): ArtifactCache has no size bound and no eviction")
 def test_pin_cache_has_a_bounded_size_and_an_eviction_policy():
     assert any(hasattr(cc.ArtifactCache, n) for n in ("evict", "gc", "max_entries", "max_bytes", "prune"))
 
@@ -701,7 +694,6 @@ def test_multi_process_writers_do_not_corrupt_an_entry(tmp_path):
     assert cc.ArtifactCache(root).get(k, env=PERM)[0] == {"w": list(range(500))} and not list(root.glob("*.tmp"))
 
 
-@pytest.mark.xfail(strict=True, reason="PIN C3: a failed atomic replace leaves its temporary file behind (put creates it with mkstemp and never removes it on error), so failed writes leak files in an unbounded cache directory")
 def test_pin_failed_put_leaves_no_temporary_file(tmp_path, monkeypatch):
     root = tmp_path / "c"
     cache = cc.ArtifactCache(root)

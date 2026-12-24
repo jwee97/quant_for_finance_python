@@ -16,6 +16,9 @@ import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 
+import pandas as pd
+
+from ..dataplatform import temporal_v2 as tv
 from . import identity_v2 as iv
 from . import inheritance as inh
 from .verdict import EnvironmentRestrictions
@@ -45,6 +48,9 @@ def holdout_ledger_digest(ledger) -> str:
     return "ledger-v1:" + hashlib.sha256(("holdout-ledger/v1\n" + body).encode("ascii")).hexdigest()
 
 
+_LEDGER_ZONE = tv.TimezonePolicy("holdout-ledger-dates", "UTC")      # the ledger's dates are UTC calendar dates; a date-only covers_through is inclusive of that whole day (conservative)
+
+
 def _consumed_overlap(ledger: Mapping, assets, window) -> list:
     """Ids of consumed holdouts that cover any of ``assets`` inside ``window = (start, end)`` (aware instants)."""
     from ..dataplatform.temporal_v2 import to_utc_ns
@@ -55,7 +61,8 @@ def _consumed_overlap(ledger: Mapping, assets, window) -> list:
     hits = []
     for h in ledger["holdouts"]:
         try:
-            lo, hi = to_utc_ns(h["covers_from"], "covers_from", error=CacheRefusal), to_utc_ns(h["covers_through"], "covers_through", error=CacheRefusal)
+            lo = to_utc_ns(h["covers_from"], "covers_from", policy=_LEDGER_ZONE, error=CacheRefusal)
+            hi = to_utc_ns(h["covers_through"], "covers_through", policy=_LEDGER_ZONE, error=CacheRefusal) + (pd.Timedelta(days=1) if len(str(h["covers_through"]).strip()) == 10 else pd.Timedelta(0))
             if assets & {str(a).strip().upper() for a in h["assets"]} and s <= hi and e >= lo:
                 hits.append(h["holdout_id"])
         except (KeyError, TypeError):

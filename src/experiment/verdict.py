@@ -201,6 +201,9 @@ def judge_benchmarked(node_id: str, component_id: str, inputs, payload_hash: str
     pid = None if c is None else c.policy_id
 
     def refuse(msg: str) -> tuple:
+        if c is None:
+            return NodeVerdict(node_id, component_id, "unknown", "ineligible", requested_tier or "none", {"allowed_tiers": [], "gate_mode": env.effective_mode, "operator_floor": env.operator_floor},
+                               env.as_dict(), "refused", (msg,), None), None
         v, _ = judge(node_id, component_id, inputs, None, requested_tier, policy_id=pid, env=env, data_flags=data_flags)
         return NodeVerdict(node_id, component_id, v.role, v.intrinsic_eligibility, v.requested_tier, v.effective_runtime_policy, v.environment_restrictions, "refused", (*v.reasons, msg), None), None
 
