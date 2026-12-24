@@ -38,7 +38,6 @@ def _int(name, v, lo, hi):
     return v
 
 
-@checked_counts(non_negative=('window', 'min_obs'), whole=('window', 'min_obs'))
 def seasonal_sue(x: pd.Series, season: int = 4, window: int = 8, min_obs: int = 4) -> pd.DataFrame:
     """Columns ``change`` (d_t), ``expected_change`` (mean of the previous ``window`` changes), ``surprise`` (d_t minus it), ``sd`` and ``sue``. NaN until ``min_obs`` previous changes exist."""
     _int("season", season, 1, 12)
@@ -52,7 +51,6 @@ def seasonal_sue(x: pd.Series, season: int = 4, window: int = 8, min_obs: int = 
     return pd.DataFrame({"value": x, "change": d, "expected_change": exp, "surprise": sur, "sd": sd, "sue": sur / sd.where(sd > 0)})
 
 
-@checked_counts(non_negative=('window', 'min_obs'), whole=('window', 'min_obs'))
 def aligned_sue(x: pd.Series, window: int = 8, min_obs: int = 4, months: int = 12, tol_days: int = 35) -> pd.DataFrame:
     """The SUE of a series indexed by PERIOD END, with the year-ago observation looked up by DATE (the observation ``months`` earlier within ``tol_days``: a 52/53-week year still matches) and not by
     position. A period whose year-ago observation was not filed has NO change and NO surprise (NaN), and it does not enter the expectation of later periods: a two-year change is never read as a

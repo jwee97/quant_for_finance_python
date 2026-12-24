@@ -28,6 +28,7 @@ COUNT = {"window", "n", "steps", "periods", "span", "k", "bars", "days", "length
 SINK_METHODS = {"shift", "rolling", "diff", "pct_change", "head", "tail", "roll", "arange", "iloc", "take", "searchsorted", "get_indexer", "ewm", "expanding", "nlargest", "nsmallest", "repeat", "tile",
                 "zeros", "ones", "empty", "full", "linspace", "islice", "range", "reshape", "split", "array_split"}
 VALIDATORS = ("positive_int", "finite_number", "finite_limit", "non_negative", "require", "validate", "_check", "horizon_days", "check_count", "as_count", "int_arg", "_positive", "_count", "whole_number")
+EXACT_VALIDATORS = {"_int", "_count", "_whole", "_nonneg"}                          # module-private validators that raise a domain error (a SurpriseError, a RegistryError ...)
 CLAMP = {"max", "min", "abs"}
 
 
@@ -136,7 +137,7 @@ def _guard(func, param: str, first_sink: int) -> str:
         if isinstance(n, ast.Call):
             f = n.func
             name = f.attr if isinstance(f, ast.Attribute) else (f.id if isinstance(f, ast.Name) else "")
-            if any(v in name for v in VALIDATORS) and any(param in _names(a) for a in list(n.args) + [k.value for k in n.keywords]) and getattr(n, "lineno", 0) <= first_sink:
+            if (name in EXACT_VALIDATORS or any(v in name for v in VALIDATORS)) and any(param in _names(a) for a in list(n.args) + [k.value for k in n.keywords]) and getattr(n, "lineno", 0) <= first_sink:
                 return "raise"
     # a clamp: every use of the parameter is inside max/min/abs
     uses = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id in taint and isinstance(n.ctx, ast.Load)]
