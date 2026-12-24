@@ -419,6 +419,9 @@ def test_arrow_backed_dtypes_and_tz_spelling_hash_like_numpy_backed():
     assert str(back["t"].dtype).endswith("Etc/UTC]") and di.frame_hash(back) == di.frame_hash(df[["t"]])                          # 'Etc/UTC' and 'UTC' are one identity
 
 
+# ROUND-2 RULING (E1/E2): these two pins target ``identity.dataset_hash`` (dataset-v2), which is protected and byte-identical to ed7136e; the fixer's answer is the NEW scheme dataset-v3 (identity_v3). They stay strict
+# xfail on the v2 function (they still fail for the stated reason) and are SUPERSEDED, not satisfied: the v3 equivalents are tests/test_verify_phase2_temporal_v2r2_identity.py::test_one_dataset_v3_identity_across_
+# polars_lazy_arrow_batch_and_duckdb and ::test_a_nullable_integer_or_boolean_column_has_the_same_identity_in_a_native_pandas_nullable_frame.
 @pytest.mark.xfail(strict=True, reason="PIN E1 (OD-13 'one dataset identity across engines'): a nullable integer column read through Polars->pandas (default) becomes float64, so the SAME logical dataset hashes differently from pandas Int64")
 def test_pin_nullable_integer_column_has_one_identity_across_pandas_and_polars():
     pl = pytest.importorskip("polars")
@@ -506,7 +509,10 @@ def test_manifest_identities_react_to_each_input_and_to_the_environment():
     base = mf.build_manifest(canon(), _verdicts(), dataset_hashes=DS, code_revision="abc", dependency_versions=DEPS, seed=1, research_tier="exploratory", env=PERM)
     again = mf.build_manifest(copy.deepcopy(canon()), _verdicts(), dataset_hashes=dict(DS), code_revision="abc", dependency_versions=dict(DEPS), seed=1, research_tier="exploratory", env=PERM)
     assert again == base
-    for kw in (dict(code_revision="abd"), dict(seed=2), dict(dependency_versions={**DEPS, "numpy": "9"}), dict(dataset_hashes={"prices": "dataset-v2:" + "f" * 64}), dict(research_tier="formal")):
+    # ROUND-2 PREMISE CHANGE: the round-1 mutation ``research_tier="formal"`` over exploratory node verdicts is now REFUSED by build_manifest (pin M3, fixed: the run tier cannot exceed its weakest claim-bearing node), so a
+    # formal mutation cannot be built from these verdicts. The tier dimension is kept with another tier of benchmarks.policy.TIERS ("library"), and the formal case is covered in
+    # tests/test_verify_phase2_temporal_v2r2_identity.py::test_control_a_formal_manifest_over_formal_verdicts_and_a_point_in_time_vintage_is_accepted (+ the exec-v2 tier mutation test there).
+    for kw in (dict(code_revision="abd"), dict(seed=2), dict(dependency_versions={**DEPS, "numpy": "9"}), dict(dataset_hashes={"prices": "dataset-v2:" + "f" * 64}), dict(research_tier="library")):
         full = dict(dataset_hashes=DS, code_revision="abc", dependency_versions=DEPS, seed=1, research_tier="exploratory", env=PERM)
         full.update(kw)
         m = mf.build_manifest(canon(), _verdicts(), **full)

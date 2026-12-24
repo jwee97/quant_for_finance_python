@@ -236,17 +236,20 @@ def test_pin_dataset_manifest_carries_a_schema_version(tmp_path):
 
 
 def test_gap_p24_08_01_no_revised_data_label_is_written_by_any_manifest():
-    """Documented gap (not a pin: no API exists to attach it): the row requires 'a model trained with latest-vintage data is labelled revised-data in its manifest'."""
-    import src.experiment.run_manifest as rm
-    import inspect
-    assert "revised" not in inspect.getsource(rm).lower()
+    """ROUND-2 RETIREMENT of the round-1 gap assertion (``"revised" not in inspect.getsource(run_manifest)``): it recorded that no manifest API could carry the 'revised-data' label. Since the fix round
+    ``build_manifest(..., data_vintage=...)`` writes ``data_vintage.labels == ['revised-data']`` (the literal is assembled in experiment/vintage.py, which is why the source grep above still passed and proved nothing).
+    The old assertion is replaced by the behavioural one; the full behaviour is exercised in tests/test_verify_phase2_temporal_v2r2_identity.py (vintage section)."""
+    import src.experiment.vintage as vt
+    assert vt.label_for("latest_vintage") == "revised-data"
 
 
 # ------------------------------------------------------------------------------------------------------------------ DST and naive input
 NY = lambda a="reject", n="reject": tv.TimezonePolicy("p", "America/New_York", a, n)                              # noqa: E731
 GAPS = [("Europe/London", "2024-03-31 01:30"), ("America/New_York", "2024-03-10 02:30"), ("Australia/Lord_Howe", "2024-10-06 02:15"), ("Pacific/Apia", "2011-12-30 12:00")]
 FOLDS = [("Europe/London", "2024-10-27 01:30"), ("America/New_York", "2024-11-03 01:30"), ("Australia/Lord_Howe", "2024-04-07 01:45")]
-GAP_END_UTC = {"Europe/London": "2024-03-31T01:00:00Z", "America/New_York": "2024-03-10T07:00:00Z", "Australia/Lord_Howe": "2024-10-05T16:00:00Z", "Pacific/Apia": "2011-12-30T10:00:00Z"}
+# ROUND-2 PREMISE CORRECTION (tests/test_verify_phase2_temporal_v2r2_temporal.py::test_the_oracle_found_the_expected_transitions): the Lord Howe entry here read 16:00Z, assuming a one-hour gap. On 2024-10-06 Lord Howe
+# moved 02:00 -> 02:30 (+10:30 -> +11:00), so the gap holds 02:00..02:30 local and ENDS at 2024-10-05T15:30:00Z (independent stdlib zoneinfo scan). The code's 15:30Z was right; 16:00Z was this file's error.
+GAP_END_UTC = {"Europe/London": "2024-03-31T01:00:00Z", "America/New_York": "2024-03-10T07:00:00Z", "Australia/Lord_Howe": "2024-10-05T15:30:00Z", "Pacific/Apia": "2011-12-30T10:00:00Z"}
 
 
 @pytest.mark.parametrize("zone,local", GAPS)
@@ -271,8 +274,7 @@ def test_ambiguous_local_time_refused_unless_disambiguated_and_choices_differ_by
 @pytest.mark.parametrize("zone,local", GAPS)
 @pytest.mark.parametrize("unit", ["us", "ns"])
 def test_shift_forward_gives_the_first_valid_instant_after_the_gap(zone, local, unit):
-    if zone == "Pacific/Apia":
-        pytest.xfail("see the strict pin test_pin_shift_forward_apia_lands_before_the_gap")
+    # ROUND-2: the imperative ``pytest.xfail`` that skipped the two Pacific/Apia parametrisations (pin T1) is removed: T1 is fixed (the strict pin below is flipped), and under --runxfail these two cases pass.
     got = tv.to_utc_ns(pd.Timestamp(local).as_unit(unit), policy=tv.TimezonePolicy("p", zone, nonexistent="shift_forward"))
     assert got == Z(GAP_END_UTC[zone]).as_unit("ns")
 
