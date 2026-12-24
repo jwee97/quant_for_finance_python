@@ -843,9 +843,12 @@ class App:
         raise ApiError('say which run to clear: {"id": ...} for one, or {"ended": true} for every run that is over')
 
     def reset_trials(self) -> dict:
-        with self._lock:
-            self.trials.clear()
-        return {"ok": True}
+        from . import labauth as LA
+
+        with LA.privileged(self, "trials.reset", ["trials"], "reset the recorded trial counts", "api") as auth:                  # the trial counts feed the multiple-testing correction: an authenticated operator
+            with self._lock:
+                self.trials.clear()
+        return {"ok": True, **auth.label()}
 
 
     # ------------------------------------------------------------------------------------------------------ the execution lab

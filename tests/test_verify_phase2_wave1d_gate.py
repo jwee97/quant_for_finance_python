@@ -95,6 +95,8 @@ def test_my_own_idiom_ledger_matches_and_the_gap_is_stated():
     assert len(missed) >= 10
 
 
+# RETIRED (gate stage re-baseline, Dec 24): superseded premise, assertion left untouched. os.rename is now found (strict xfail now passes); see test_corrected_pin_os_rename_is_found. New file: tests/test_verify_phase2_gatestage_rebaseline.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above and tests/test_verify_phase2_gatestage_rebaseline.py)")
 @pytest.mark.parametrize("snippet", [
     pytest.param("os.rename(a, b)", marks=pytest.mark.xfail(strict=True, reason="W1D-G1 (os.rename): NOT flipped. Detecting os.rename(a, b) contradicts two committed ledger tests that assert it is NOT found (test_verify_phase2_wave1c_gate WRITERS ledger and test_earlier_ledger_gap_numbers: exactly 30 of 103 missed); changing those assertions is outside the fixer's remit. Needs the verifier/lead to re-baseline both ledgers")),
     "pd.ExcelWriter('x.xlsx')",
@@ -103,6 +105,8 @@ def test_pin_os_rename_and_excelwriter_are_found(snippet, tmp_path):
     assert found_writer(tmp_path, 3000, snippet)
 
 
+# RETIRED (gate stage re-baseline, Dec 24): superseded premise, assertion left untouched. 29 of 103 missed after os.rename; see test_corrected_ledger_os_rename_is_found_and_exactly_29_of_103_remain_missed. New file: tests/test_verify_phase2_gatestage_rebaseline.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above and tests/test_verify_phase2_gatestage_rebaseline.py)")
 def test_earlier_ledger_gap_numbers():
     tmp = Path(tempfile.mkdtemp())
     total = len(WRITERS)

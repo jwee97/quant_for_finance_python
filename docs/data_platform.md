@@ -93,3 +93,17 @@ Gate scan widened and four inventory entries added (operation mapping a proposal
 
 ## Temporal v2, latency policy and identity v2 (owner directive Part B; implemented, unverified)
 `dataplatform.temporal_v2` / `dataplatform.latency` extend the temporal contract (see `docs/temporal_contract.md` section 7); the experiment-side identities, run manifest, cache and tier inheritance are in `src/experiment/identity_v2.py`, `run_manifest.py`, `cache.py`, `inheritance.py`, `verdict.py` (ADR-0009, ADR-0010). The registry rows carry no latency policy field; `pit_capability` is unchanged.
+
+## 5d. Staged enforcement of the licence gate (owner directive items 11-13) — `src/dataplatform/gate_stages.py`
+
+Five stages, no calendar wait; the ACTUAL activation date and commit are recorded when stage 5 happens.
+
+| Stage | State | Evidence |
+|---|---|---|
+| 1 inventory + shadow | done | `gate.PATHS` (now 39 entries; `route.viz_export` and the inference-simulation script were added for Waves 8 and 3), `gate.shadow_route` on every export route |
+| 2 operation-mapping verification | implemented, unverified | `PATH_OWNER_OPERATIONS` maps every path to the owner's eleven operations; `mapping_verification()` is total, lists the 9 paths whose legacy entry evaluates fewer registry rights than their owner operations need, and carries a `mapping_digest` |
+| 3 remediate legitimate internal workflows | implemented, unverified | `GATE_CLASS`: `export`, `internal`, `not_provider_data`. An internal path with undeclared datasets (stores, caches, logs, ingestion) is not refused for it, and says so (`internal_unscoped`); with declared datasets it is evaluated like an export (unknown = denied). A PROPOSAL for stage 4 |
+| 4 independent gate verification | NOT started | must be a different agent from the implementer |
+| 5 activation | NOT active | `config/gate_activation.json` does not exist; `validate_activation_record` defines the record (`activated_on`, `commit`, `mode`, `mapping_digest`, `independent_verifier`, `verification_report`, `owner_approval_ref`) and refuses a changed mapping, an implementer as verifier, a bad date or commit; `activation_state()` only reports |
+
+There is no override anywhere (amendment A2-001, `docs/phase_ii/amendments.md`): an operator cannot manufacture a missing redistribution right. `shadow` stays the default; `enforce` still needs explicit configuration. The tracked data files are inventoried in `docs/data_raw_inventory.md` (228 files under `data/`, 218 of them under `data/raw`; `python scripts/data_raw_inventory.py --check`), with a guard test that fails on a tracked file without an entry. Future acquisitions are PROPOSED to go to the git-ignored `data/acquired/`; nothing is moved.

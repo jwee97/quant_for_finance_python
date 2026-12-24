@@ -1,0 +1,199 @@
+"""Staged enforcement of the licence gate (owner directive items 11-13; P24.14.01; OD-09; ADR-0005).
+
+The owner required five stages, with NO calendar wait: (1) inventory + shadow, (2) operation-mapping verification, (3) remediation of legitimate internal workflows, (4) independent gate verification, (5) activation, recording the
+ACTUAL activation date and commit. This module holds stages 2 and 3 and the record schema of stage 5. It activates nothing: :func:`gate.current_mode` still reads only the environment, ``shadow`` stays the default, and
+:func:`activation_state` reports ``active: False`` until a valid, independently verified activation record exists in ``config/gate_activation.json`` (no such file is committed).
+
+* :data:`PATH_OWNER_OPERATIONS` maps EVERY inventoried path (:data:`gate.PATHS`) to the owner's eleven operations (:data:`registry.OWNER_OPERATIONS`): acquisition, retention, internal research, transformation, derived data
+  generation, internal display, raw data export, derived result export, redistribution, repository bundling, publication. :data:`GATE_CLASS` says whether the path leaves the working tree (``export``), stays inside it
+  (``internal``), or carries no provider data (``not_provider_data``: vendored third-party code).
+* :func:`mapping_verification` checks the mapping is total, uses only the owner's operations, and lists the gaps between what the inventory entry evaluates today (its registry operations) and what its owner operations need.
+  The staged decision uses the owner-derived operations, so a gap in the legacy entry cannot let a path through.
+* :func:`staged_decision` is the decision a stage-5 gate would take. ``export`` paths: unknown scope is denied; every declared dataset must permit every registry right the owner operations need. ``internal`` paths
+  (stage 3 remediation): a path whose datasets are declared is evaluated exactly like an export path (unknown right = denied); a path whose datasets are NOT declared is not refused for it, because local working state
+  (stores, caches, logs, ingestion into ignored local storage) never leaves the tree and its content is not known to the scan. That is a PROPOSAL awaiting stage 4: the decision says so (``internal_unscoped``).
+* Nothing here weakens the export rule: an operator override can never manufacture a missing redistribution right (amendment A2-001, ``docs/phase_ii/amendments.md``); there is no override parameter anywhere.
+Not legal advice.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from . import gate, registry
+from .registry import LicenceError
+
+ROOT = Path(__file__).resolve().parents[2]
+ACTIVATION_FILE = Path("config") / "gate_activation.json"
+GATE_CLASSES = ("export", "internal", "not_provider_data")
+
+
+class GateStageError(ValueError):
+    """An invalid mapping, decision request or activation record."""
+
+
+STAGES = (
+    {"stage": 1, "name": "inventory and shadow", "status": "done", "evidence": "gate.PATHS, gate.scan, gate.shadow_route (shadow hook on every export route)", "independent": False},
+    {"stage": 2, "name": "operation mapping verification", "status": "implemented_unverified", "evidence": "PATH_OWNER_OPERATIONS, mapping_verification()", "independent": False},
+    {"stage": 3, "name": "remediate legitimate internal workflows", "status": "implemented_unverified", "evidence": "GATE_CLASS, staged_decision() internal class", "independent": False},
+    {"stage": 4, "name": "independent gate verification", "status": "not_started", "evidence": "", "independent": True},
+    {"stage": 5, "name": "activation", "status": "not_active", "evidence": "", "independent": False},
+)
+
+_EXPORT_ROUTE = dict(gate.ROUTE_OWNER_OPERATIONS)
+PATH_OWNER_OPERATIONS = {
+    **{pid: ops for pid, ops in _EXPORT_ROUTE.items()},
+    "route.storage_backups_list": ("internal_display",), "route.health_verify_backup": ("retention",),
+    "route.lab_dynamic": ("derived_result_export",),
+    "client.download": ("derived_result_export",), "client.vendor_echarts": (),
+    "bundle.rawstore_export": ("raw_data_export", "redistribution"), "bundle.any": ("repository_bundling", "redistribution"),
+    "writer.reports": ("derived_data_generation", "derived_result_export"), "writer.markdown_renderers": ("derived_result_export",),
+    "writer.scripts": ("derived_data_generation", "repository_bundling"),
+    "writer.route_modules": ("retention",), "writer.state": ("retention",), "writer.append_logs": ("retention",), "writer.model_serialisation": ("derived_data_generation", "retention"),
+    "writer.signalroute_user_records": ("retention",), "writer.experiment_cache": ("retention", "derived_data_generation"),
+    "writer.ingest": ("acquisition", "retention"),
+    "data.committed_etf_csv": ("repository_bundling",), "data.committed_macro": ("repository_bundling",), "data.committed_framework": ("repository_bundling",), "data.committed_altdata": ("repository_bundling",),
+    "data.committed_crypto": ("repository_bundling",), "data.committed_factors": ("repository_bundling",), "data.committed_fomc_text": ("repository_bundling",), "data.committed_manifests": ("repository_bundling",),
+    "package.free_data_csv": ("repository_bundling",), "package.webapp_static": (),
+}
+_INTERNAL = {"route.health_report", "route.health_snapshots", "route.storage_backups_list", "route.health_verify_backup", "writer.route_modules", "writer.state", "writer.append_logs", "writer.model_serialisation",
+             "writer.signalroute_user_records", "writer.experiment_cache", "writer.ingest"}
+_NOT_PROVIDER = {"client.vendor_echarts", "package.webapp_static"}
+GATE_CLASS = {p.id: ("not_provider_data" if p.id in _NOT_PROVIDER else "internal" if p.id in _INTERNAL else "export") for p in gate.PATHS}
+
+
+def required_registry_operations(path_id: str) -> tuple:
+    """The registry rights the path's owner operations need (union, in registry order)."""
+    need = {op for o in PATH_OWNER_OPERATIONS.get(path_id, ()) for op in registry.OWNER_OPERATION_MAP.get(o, ())}
+    return tuple(op for op in registry.OPERATIONS if op in need)
+
+
+def mapping_verification() -> dict:
+    """Stage 2: is every inventoried path mapped, to the owner's operations only, and where does the legacy inventory entry evaluate fewer rights than its owner operations need?"""
+    ids = [p.id for p in gate.PATHS]
+    unmapped = sorted(set(ids) - set(PATH_OWNER_OPERATIONS))
+    stray = sorted(set(PATH_OWNER_OPERATIONS) - set(ids))
+    bad_ops = sorted({o for ops in PATH_OWNER_OPERATIONS.values() for o in ops if o not in registry.OWNER_OPERATIONS})
+    unclassed = sorted(set(ids) - set(GATE_CLASS))
+    gaps = []
+    for p in gate.PATHS:
+        need, have = set(required_registry_operations(p.id)), set(p.operations)
+        if need - have:
+            gaps.append({"path": p.id, "class": GATE_CLASS.get(p.id), "owner_operations": list(PATH_OWNER_OPERATIONS.get(p.id, ())), "inventory_evaluates": sorted(have), "owner_needs_additionally": sorted(need - have)})
+    empty = sorted(i for i in ids if not PATH_OWNER_OPERATIONS.get(i) and GATE_CLASS.get(i) != "not_provider_data" and i != "route.storage_backups_list")
+    return {"complete": not (unmapped or stray or bad_ops or unclassed or empty), "n_paths": len(ids), "unmapped": unmapped, "stray": stray, "unknown_owner_operations": bad_ops, "unclassified": unclassed,
+            "mapped_to_no_operation": empty, "gaps": gaps,
+            "note": "gaps are paths whose legacy inventory entry evaluates fewer registry rights than their owner operations need; staged_decision() evaluates the owner-derived rights, so a gap cannot admit a path",
+            "mapping_digest": mapping_digest()}
+
+
+def mapping_digest() -> str:
+    """SHA-256 of the canonical mapping: an activation record must name the digest the independent verifier checked."""
+    blob = json.dumps({"ops": {k: list(v) for k, v in sorted(PATH_OWNER_OPERATIONS.items())}, "class": dict(sorted(GATE_CLASS.items()))}, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(blob.encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class StagedDecision:
+    path_id: str
+    gate_class: str
+    owner_operations: tuple
+    registry_operations: tuple
+    datasets: tuple
+    refusals: tuple
+    would_refuse: bool
+    internal_unscoped: bool = False
+    note: str = ""
+
+    def as_dict(self) -> dict:
+        return asdict(self)
+
+
+def staged_decision(path_id: str, datasets=None) -> StagedDecision:
+    """The decision a stage-5 gate would take for the path. Pure: records nothing, raises nothing for a refusal, has no override parameter."""
+    p = gate._BY_ID.get(path_id)
+    if p is None:
+        return StagedDecision(path_id, "unknown", (), (), (), ({"dataset": "", "operation": "", "reason": "the path is not in the gate inventory: unknown is denied"},), True)
+    cls, oops, rops = GATE_CLASS[path_id], PATH_OWNER_OPERATIONS.get(path_id, ()), required_registry_operations(path_id)
+    ds = tuple(datasets if datasets is not None else p.datasets)
+    if cls == "not_provider_data":
+        return StagedDecision(path_id, cls, oops, rops, ds, (), False, note="carries no provider data (vendored third-party code)")
+    if not rops and not oops:
+        return StagedDecision(path_id, cls, oops, rops, ds, (), False, note="performs no operation on data")
+    refusals = []
+    if not ds:
+        if cls == "export":
+            refusals.append({"dataset": "", "operation": ",".join(oops), "reason": "the datasets this export carries were not declared: scope unknown, so denied"})
+        else:
+            return StagedDecision(path_id, cls, oops, rops, ds, (), False, internal_unscoped=True,
+                                  note="internal working state: datasets not declared, nothing leaves the working tree; PROPOSED stage-3 remediation awaiting independent verification (stage 4)")
+    for key in ds:
+        provider, _, dataset = str(key).partition("/")
+        for o in oops:
+            try:
+                registry.owner_gate(o, provider, dataset)
+            except (LicenceError, registry.RegistryError) as error:
+                refusals.append({"dataset": key, "operation": o, "reason": str(error)})
+    return StagedDecision(path_id, cls, oops, rops, ds, tuple(refusals), bool(refusals))
+
+
+_COMMIT = re.compile(r"[0-9a-f]{40}")
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}\Z")
+ACTIVATION_FIELDS = ("activated_on", "commit", "mode", "mapping_digest", "independent_verifier", "verification_report", "owner_approval_ref")
+ACTIVATION_SCHEMA = {
+    "activated_on": "ISO date the gate was ACTUALLY switched to enforce (never a planned date)",
+    "commit": "40-hex git commit at which enforcement became the default",
+    "mode": "'enforce'",
+    "mapping_digest": "mapping_digest() value the independent verifier checked (a changed mapping needs a new verification)",
+    "independent_verifier": "role or session of the verifier; must differ from every implementer of stages 2-3",
+    "verification_report": "repository path of the stage-4 verification report",
+    "owner_approval_ref": "reference to the owner's approval of activation (a gate that blocks existing workflows is an owner-visible change)",
+}
+
+
+def validate_activation_record(rec: dict, implementers=("gate-stage-implementer",)) -> dict:
+    """Schema and consistency check of a stage-5 record. It validates; it does not activate anything."""
+    if not isinstance(rec, dict):
+        raise GateStageError("an activation record is a JSON object")
+    extra, missing = set(rec) - set(ACTIVATION_FIELDS), [f for f in ACTIVATION_FIELDS if not rec.get(f)]
+    if extra or missing:
+        raise GateStageError(f"activation record fields: missing {missing}, unexpected {sorted(extra)}")
+    if not isinstance(rec["activated_on"], str) or not _DATE.match(rec["activated_on"]):
+        raise GateStageError("activated_on must be an ISO date")
+    if not isinstance(rec["commit"], str) or not _COMMIT.fullmatch(rec["commit"]):
+        raise GateStageError("commit must be a 40-hex git commit")
+    if rec["mode"] != "enforce":
+        raise GateStageError("mode must be 'enforce'")
+    if rec["mapping_digest"] != mapping_digest():
+        raise GateStageError("mapping_digest does not match the current mapping: the mapping changed after verification")
+    if rec["independent_verifier"] in implementers:
+        raise GateStageError("the verifier must be independent of the implementer")
+    return dict(rec)
+
+
+def activation_state(root=None) -> dict:
+    """``active`` is True only when a VALID record exists. This function is a report: the gate mode is still decided by :func:`gate.current_mode` alone."""
+    path = Path(root or ROOT) / ACTIVATION_FILE
+    if not path.is_file():
+        return {"active": False, "reason": "no activation record: stage 4 (independent verification) and stage 5 have not happened", "record": None, "schema": ACTIVATION_SCHEMA}
+    try:
+        rec = validate_activation_record(json.loads(path.read_text(encoding="utf-8")))
+    except (ValueError, OSError) as error:
+        return {"active": False, "reason": f"activation record invalid: {error}", "record": None, "schema": ACTIVATION_SCHEMA}
+    return {"active": True, "reason": "valid record", "record": rec, "schema": ACTIVATION_SCHEMA}
+
+
+def report() -> dict:
+    mv = mapping_verification()
+    decisions = {p.id: staged_decision(p.id).as_dict() for p in gate.PATHS}
+    return {"stages": [dict(s) for s in STAGES], "activation": activation_state(), "mapping": mv, "decisions": decisions,
+            "summary": {"paths": len(decisions), "would_refuse": sum(d["would_refuse"] for d in decisions.values()), "internal_unscoped_allowed": sum(d["internal_unscoped"] for d in decisions.values()),
+                        "not_provider_data": sum(d["gate_class"] == "not_provider_data" for d in decisions.values())}}
+
+
+if __name__ == "__main__":
+    print(json.dumps(report()["summary"], indent=1))

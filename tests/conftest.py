@@ -36,6 +36,13 @@ def _no_finzdata_key(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _lab_ledger_policy_local_dev(monkeypatch):
+    """The PRODUCTION default for privileged Alpha Lab / ML Lab actions (ledger commit and settlement, promotion, experiment deletion, trial-count reset) is an authenticated operator key (src/webapp/labauth.py,
+    policy 'operator', fail closed). The older suite exercises those actions on the page token alone, so it runs under the documented 'local_dev' policy; tests/test_verify_phase2_labauth.py set the policy themselves."""
+    monkeypatch.setenv("QUANT_LAB_LEDGER_POLICY", "local_dev")
+
+
+@pytest.fixture(autouse=True)
 def _short_deep_hedge(monkeypatch):
     """The hedging report trains a network (about half a minute at the app's budget). Tests that only read the report get a few steps; the tests of the network itself set their own budget."""
     from src.assets import option_models

@@ -355,6 +355,23 @@ class SignalRoute:
                 self._log("lab_ledger_write", self._now(), role="page_token", op="lab.commit", resources=res, reason=f"{actor} commits to the ledger with the page token only (no operator)", detail=detail)
             yield
 
+    @contextlib.contextmanager
+    def privileged_write(self, action: str, resources: list[str], detail: str = "") -> Iterator[str]:
+        """The operator-authenticated counterpart of :meth:`ledger_write` (owner directive, Dec 23, item 15): the Alpha Lab and ML Lab actions that change AUTHORITATIVE records (a ledger commitment or settlement, a promotion,
+        a deleted formal experiment, a reset of the trial counts) need an operator credential (``Authorization: Bearer <key>``, role ``operator`` or ``admin``) that this route's directory recognises. The credential is checked
+        on every call (fail closed: no operators file, a malformed or group-readable file, no keyring, an unknown, wrong or revoked key, a viewer, a locked source or operator, an unwritable audit log all refuse), the exclusive
+        locks of ``resources`` are held, and a signed audit entry naming the OPERATOR (never the key) is written BEFORE the action runs; a failure of the action is logged too. It is not the dry-run/token route: that route
+        stays the way to register panels and commit fundamentals panels; this one authenticates the existing lab commit actions without changing what they do."""
+        now = self._now()
+        name, role = self._authenticate("operator", now, op=action)
+        with Z.resource_locks(self.dir, list(resources)):
+            self._log("lab_privileged", now, operator=name, role=role, op=action, resources=list(resources), reason="authenticated operator performs a privileged lab action", detail=detail)
+            try:
+                yield name
+            except BaseException as error:
+                self._log("lab_privileged_failed", self._now(), operator=name, role=role, op=action, resources=list(resources), reason=f"the action raised {type(error).__name__}")
+                raise
+
     @staticmethod
     def _op(body: dict) -> tuple[Op, dict]:
         name = body.get("operation")

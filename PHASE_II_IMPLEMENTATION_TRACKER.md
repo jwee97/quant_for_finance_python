@@ -9,12 +9,14 @@ denominator here, and are verified only through their original id.
 | Status | Requirements |
 |---|---|
 | Not started | 214 |
+| Not started | 213 |
 | Existing — unverified | 0 |
 | Existing — verified | 0 |
 | In progress | 9 |
 | Implemented — unverified | 13 |
 | Verified | 14 |
 | Blocked | 20 |
+| Blocked | 21 |
 | Failed verification | 0 |
 | **Total (denominator)** | **270** |
 | Excluded, consolidation work items (not counted) | 4 |

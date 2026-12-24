@@ -96,6 +96,8 @@ def test_merged_packages_not_in_layers_diff(ready):
     assert ready.ca.LAYERS["dataplatform"] == 2 and ready.ca.LAYERS["experiment"] == 6
 
 
+# RETIRED (gate stage re-baseline, Dec 24): superseded premise, assertion left untouched. S14.0.27 amendment is applied (A-001); see test_exploratory_amendment_is_applied_and_original_draft_is_quoted_verbatim_in_the_readiness_document. New file: tests/test_verify_phase2_gatestage_rebaseline.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above and tests/test_verify_phase2_gatestage_rebaseline.py)")
 def test_exploratory_amendment_text_is_verbatim():
     kl = (ROOT / "KNOWN_LIMITATIONS.md").read_text()
     doc = DOC.read_text()

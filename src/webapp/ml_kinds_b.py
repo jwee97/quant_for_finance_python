@@ -12,6 +12,7 @@ from ..mllab import leakage as lk
 from ..mllab import online as on
 from ..mllab import stability as sb
 from ..ops import hpo
+from . import labauth as LA
 from .alpha_ml_common import Fld, Kind, Result, bars, df_table, kv, line, table, text
 from .api import ApiError
 from .ml_kinds_data import DATA, make_panel, manifest, model_field, models_field, panel_cost, parse_groups, parse_models, r10k, result, wf_cost
@@ -226,22 +227,23 @@ def run_prospective(app, p):
         last = panel.dates[-1]
         rows = panel.X[panel.X.index.get_level_values(0) == last]
         f = pd.Series(est.predict(rows.to_numpy(float)), index=rows.index.get_level_values(1))
-        route = getattr(app, "signalroute", None)                                                  # the signed-authorisation route's lock for this ledger + a signed audit entry (page token only, no operator)
-        with (route.ledger_write(sv, "ml_lab_ui", f"decision {last.date()} horizon {panel.horizon}") if route is not None else __import__("contextlib").nullcontext()):
-            res = pr.commit(reg, strategy_version=sv, decision_ts=last, universe_version="platform-default", horizon=panel.horizon, forecasts={str(k): float(v) for k, v in f.items()}, data_cutoff=last, fit_cutoff=panel.dates[ft - panel.horizon], model_created=None, actor="ml_lab_ui")
+        with LA.privileged(app, "ml.prospective.commit", ["ledger:" + sv], f"decision {last.date()} horizon {panel.horizon}", "ml_lab_ui") as auth:                  # an authenticated operator (policy 'operator', the default) or the labelled local-dev path
+            res = pr.commit(reg, strategy_version=sv, decision_ts=last, universe_version="platform-default", horizon=panel.horizon, forecasts={str(k): float(v) for k, v in f.items()}, data_cutoff=last, fit_cutoff=panel.dates[ft - panel.horizon], model_created=None, actor=auth.actor)
+            res = {**res, **auth.label()}
         blocks = [kv("Commitment written to the platform's immutable ledger", res), text("A commitment counts as prospective only if it was made before its outcome could be observed AND the model artifact existed before it. A model fitted now on bundled history for a past date is a replay and never counts.", "warn")]
         return result(blocks, panel, "prospective", p, f"Committed {sv} for {last.date()}: {res.get('classification', res.get('status'))}.", source="platform")
     if p["action"] == "settle_due":
         n_ok = n_wait = 0
-        for r in pr._rows(reg, sv):
-            if pr._settlements(reg, [r["commitment_id"]])[r["commitment_id"]]:
-                continue
-            try:
-                px = app.builder.default_bundle().prices
-                lc.settle_from_prices(reg, r["commitment_id"], r["decision_ts"], int(r["horizon"]), px, actor="ml_lab_ui")
-                n_ok += 1
-            except ValueError:
-                n_wait += 1
+        with LA.privileged(app, "ml.prospective.settle", ["ledger:" + sv], "settle due commitments", "ml_lab_ui") as auth:
+            for r in pr._rows(reg, sv):
+                if pr._settlements(reg, [r["commitment_id"]])[r["commitment_id"]]:
+                    continue
+                try:
+                    px = app.builder.default_bundle().prices
+                    lc.settle_from_prices(reg, r["commitment_id"], r["decision_ts"], int(r["horizon"]), px, actor=auth.actor)
+                    n_ok += 1
+                except ValueError:
+                    n_wait += 1
         return result([kv("Settlement", {"settled_now": n_ok, "still_waiting": n_wait}), text("An incomplete forward window is not an outcome and is never settled.")], panel, "prospective", p, f"{n_ok} settled, {n_wait} waiting.", source="platform")
     out = pr.counts(reg, sv)
     ev = pr.evaluate(reg, sv)

@@ -1,0 +1,23 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/dataplatform/gate_stages.py",
+   "scripts/data_raw_inventory.py",
+   "reports/data_raw_inventory.json",
+   "docs/data_raw_inventory.md",
+   "docs/phase_ii/amendments.md"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1e_misc.py",
+   "tests/test_dataplatform_gate.py",
+   "tests/test_verify_phase2_gatestage.py",
+   "tests/test_verify_phase2_gatestage_rebaseline.py",
+   "tests/test_data_raw_inventory.py"
+  ],
+  "evidence": "Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pydantic 2.13.5, polars 2.2.0, ray 2.61.0, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, no network). Pin audit: AST/text diff of the 8 wave1d test files vs 39bd570: ONLY the 44 strict decorators were removed (plus the parametrize change in wave1d_gate that keeps os.rename strict-xfail and un-marks ExcelWriter): faithful. Pre-fix run at d2dc44b with --runxfail: 47 failed (46 pin cases + test_unprivileged_user_over_unreadable_dirs, which also failed through the recursion); at the tip 316 passed, 2 xfailed (S1, os.rename), 0 failed, so all 44 flipped cases failed before and pass now. Edits to older tests judged: test_dataplatform_gate.py and wave1b_gate 'who imports the gate' now allow src/webapp/server.py and add assertions that the server only calls shadow_route and never guard/current_mode/MODE_ENV: faithful; wave1c_regex count bound 40->20: the review converted 28 sites (measured count now 25) so the old bound is stale, but a lower bound of 20 loosens the sentinel (it should be re-pinned at the measured value): weak, not hiding a defect. Earlier suites at the tip (test_verify_phase2_*, test_phase2_*, test_dataplatform_*, test_instruments*, test_experiment_*, test_baseline_tools/fix_guards, test_webapp_dataplatform_gate_browser, test_engineering_docs, test_architecture): 3298 passed, 30 xfailed, 1 skipped, 2 failed (one is a test-bug of mine fixed afterwards, the other is the committed browser test tests/test_webapp_dataplatform_gate_browser.py::test_gate_card_shows_mode_paths_rights_and_provenance, which passes at d2dc44b and FAILS at the tip: W1E-B1). New tests tests/test_verify_phase2_wave1e_*.py (4 files): 207 passed, 27 strict xfail pin cases (13 defect pins). Re-checked, status unchanged: stage 1 of 5 only (inventory + shadow): no refusal on any route; the P24.14.01 override clause is not yet amended; W1E-G2 mapping defect; W1E-B1 browser test broken by the shadow log; committed data/raw files stay 'redistribution unknown'. | Gate stage implementer (Dec 24, NOT independent): gate stage 2-3 in src/dataplatform/gate_stages.py (mapping total over 39 paths, internal/export/not_provider_data classes, activation record schema, no override); amendment A2-001 supersedes the override clause; data/ inventory of 228 tracked files with a guard test; commands: python -m pytest tests/test_verify_phase2_gatestage.py tests/test_verify_phase2_gatestage_rebaseline.py tests/test_data_raw_inventory.py -q -o addopts=\"\" (all pass); python scripts/data_raw_inventory.py --check (ok).",
+  "limitations": "stage 1-3 of 5 only: shadow remains the default and nothing is enforced; stage 4 (independent gate verification) and stage 5 (activation, record the actual date and commit) NOT done; the override clause is superseded by amendment A2-001 (docs/phase_ii/amendments.md) but the pinned planning text still quotes it; committed data/raw files stay 'redistribution unknown'; dataset mapping of committed files is a candidate, not verified file by file; the stage-3 internal-workflow rule is a proposal awaiting stage 4."
+ }
+]

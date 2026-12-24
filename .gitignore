@@ -44,3 +44,6 @@ artifacts/ml/
 coverage.xml
 /mllab/
 .claude/worktrees/
+
+# PROPOSED (gate stage 3, Dec 24): future provider acquisitions go to this git-ignored local path; nothing existing is moved
+data/acquired/
