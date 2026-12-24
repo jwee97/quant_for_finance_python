@@ -196,3 +196,68 @@ RECEIVERS = {
     "dataplatform.revisions:RevisionStore": _revision_store,
 }
 
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- Phase II temporal v2 / latency / cache, Wave 3 inference (additive: round 14)
+def _ts(text="2030-03-01T00:00:00Z"):
+    return pd.Timestamp(text)
+
+
+def _v2_policy_kwargs() -> dict:
+    from src.dataplatform.latency import DelayRule
+    return {"policy_id": "probe.policy", "version": 1, "basis": "assumed", "source": "synthetic probe", "timestamp_fields": ("event_time",), "delay": DelayRule("fixed", delay_seconds=3600.0), "data_type": "price_bar",
+            "assumptions": ("the vendor delivers one hour after the bar",), "uncertainty": "plus or minus ten minutes"}
+
+
+def _tagged(payload):
+    from src.experiment import cache as cc
+    from src.experiment.verdict import EnvironmentRestrictions, judge
+    return judge("fc", "forecast.ml_neural", [], cc._payload_hash(payload), "exploratory", policy_id="ml.forward_return.neural",
+                 env=EnvironmentRestrictions.from_environ({}))[1]
+
+
+_KEY = "exec-v2:" + "ab" * 32
+_LEDGER = {"schema": "consumed-holdouts-v1", "holdouts": [{"holdout_id": "h", "assets": ["ZZZ"], "covers_from": "2008-01-02", "covers_through": "2008-12-31"}]}
+
+
+def _losses(seed=0):
+    rng = np.random.default_rng(seed)
+    return rng.normal(1.0, 0.2, 120), rng.normal(1.0, 0.2, 120)
+
+
+def _real_v1_record():
+    from src.dataplatform.temporal import TemporalRecord
+    return TemporalRecord(event_time="2030-03-01T00:00:00Z", valid_time="2030-03-01T00:00:00Z", known_time="2030-03-02T00:00:00Z", available_time="2030-03-02T00:00:00Z") if False else _v1_stub()
+
+
+def _v1_stub():
+    from src.dataplatform.temporal import TemporalRecord
+    return TemporalRecord(**{f: "2030-03-01T00:00:00Z" for f in ("event_time", "valid_time", "valid_end", "publication_time", "receipt_time", "known_time", "available_time") if f in TemporalRecord.__dataclass_fields__})
+
+
+FIXTURES.update({
+    "dataplatform.latency:AvailabilityResult.__init__": lambda: {"available_at": _ts(), "status": "observed", "policy_identity": "probe.policy:1"},
+    "dataplatform.latency:DelayRule.__init__": lambda: {"kind": "fixed", "delay_seconds": 3600.0, "release_time": None},
+    "dataplatform.latency:LatencyPolicy.__init__": lambda: _v2_policy_kwargs(),
+    "dataplatform.temporal_v2:ScheduledRecord.__init__": lambda: {"kind": "scheduled_announcement", "announced_at": _ts("2030-01-01T00:00:00Z"), "available_at": _ts("2030-01-02T00:00:00Z"), "scheduled_for": _ts("2030-03-01T00:00:00Z"), "target_time": None, "effective_time": None,
+                                                                    "revision_time": None},
+    "dataplatform.temporal_v2:TemporalRecordV2.__init__": lambda: {"event_time": _ts("2030-03-01T00:00:00Z"), "valid_time": _ts("2030-03-01T00:00:00Z"), "valid_end": None, "source_known_at": _ts("2030-03-02T00:00:00Z"),
+                                                                   "available_at": _ts("2030-03-02T00:00:00Z"), "revision_time": None, "decision_time": None, "latency_policy": None},
+    "dataplatform.temporal_v2:from_v1": lambda: {"rec": _v1_stub(), "known_time_as": "source_known_at"},
+    "dataplatform.temporal_v2:read_record": lambda: {"m": {"schema_version": 2, "event_time": "2030-03-01T00:00:00Z", "valid_time": "2030-03-01T00:00:00Z"}, "known_time_as": None},
+    "experiment.cache:ArtifactCache.get": lambda: {"key": _KEY, "holdout_ledger": _LEDGER, "assets": ["AAPL"], "window": ("2030-01-01T00:00:00Z", "2030-06-01T00:00:00Z")},
+    "experiment.cache:ArtifactCache.put": lambda: {"key": _KEY, "payload": {"w": 1}, "artifact": _tagged({"w": 1}), "holdout_ledger": _LEDGER, "assets": ["AAPL"], "window": ("2030-01-01T00:00:00Z", "2030-06-01T00:00:00Z")},
+    "research.temporal_bridge:strict_append": lambda: {"store": _revision_store(), "series": "x", "valid_time": "2030-03-01T00:00:00Z", "known_time": "2030-03-02T00:00:00Z", "value": 1.0,
+                                                       "received_at": "2030-03-02T01:00:00Z"},
+    "validation.dependent_resampling:ljung_box": lambda: {"x": np.random.default_rng(0).normal(size=120), "max_lag": 5},
+    "validation.dm_tests:clark_west": lambda: {"actual": np.random.default_rng(1).normal(size=120), "restricted": np.random.default_rng(2).normal(size=120), "unrestricted": np.random.default_rng(3).normal(size=120), "horizon": 1, "lag": 4},
+    "validation.dm_tests:diebold_mariano": lambda: {"loss_a": _losses(1)[0], "loss_b": _losses(1)[1], "horizon": 1, "lag": 4},
+    "validation.dm_tests:giacomini_white": lambda: {"loss_a": _losses(2)[0], "loss_b": _losses(2)[1], "horizon": 1, "lag": 4},
+    "validation.dm_tests:hac_variance": lambda: {"d": np.random.default_rng(4).normal(size=120), "lag": 3},
+    "validation.dm_tests:long_run_covariance": lambda: {"z": np.random.default_rng(5).normal(size=(120, 2)), "lag": 3},
+    "validation.dm_tests:resolve_lag": lambda: {"lag": 4, "horizon": 1, "n": 120, "kernel": "bartlett"},
+    "validation.inference_adapter:forecast_comparison": lambda: {"loss_a": _losses(3)[0], "loss_b": _losses(3)[1], "horizon": 1},
+    "validation.inference_studies:clark_west_task": lambda: {"rng": np.random.default_rng(6), "beta": 0.0},
+    "validation.inference_studies:mcs_task": lambda: {"rng": np.random.default_rng(7), "n": 60, "m": 3, "shift": 0.0, "statistic": "T_max", "n_boot": 49},
+})
+RECEIVERS["experiment.cache:ArtifactCache"] = lambda: __import__("src.experiment.cache", fromlist=["x"]).ArtifactCache(__import__("tempfile").mkdtemp(prefix="autoprobe_"))

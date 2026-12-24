@@ -286,3 +286,38 @@ def test_corrupt_entry_files_are_noticed_when_the_directory_is_read(tmp_path):
     p = next((tmp_path / "c").glob("exec-v2_*.json"))
     p.write_text("{not json")
     assert ("corrupt", p.name) in cc.ArtifactCache(tmp_path / "c").events
+
+
+# ------------------------------------------------------------------------------------------------------------------ corrected equivalents of older verifier controls (new file; the old assertions are left to the next verifier)
+def _fm(monkeypatch, env=ENF, **kw):
+    return mf.build_manifest(_canon(), _formal_verdicts(monkeypatch, env), dataset_hashes=DS, code_revision="a", dependency_versions=DEPS, seed=1, research_tier="formal", env=env, **kw)
+
+
+def test_corrected_latest_vintage_is_revised_data_and_cannot_support_a_formal_run(monkeypatch):
+    m = _build(research_tier="exploratory", data_vintage={"prices": "latest_vintage"})
+    assert m["data_vintage"]["labels"] == ["revised-data"] and m["data_vintage"]["by_input"] == {"prices": "latest_vintage"}
+    assert "revised-data" in mf.render_report_markdown(mf.build_report(m))
+    with pytest.raises(iv.IdentityError, match="revised-data|point-in-time"):
+        _fm(monkeypatch, data_vintage={"prices": "latest_vintage"})
+    for dv in ({"prices": "point_in_time"}, {"prices": "first_release"}, {"prices": "as_of"}):
+        assert _fm(monkeypatch, data_vintage=dv)["data_vintage"]["labels"] == []
+
+
+def test_corrected_formal_with_an_unspecified_vintage_is_recorded_not_refused(monkeypatch):
+    m = _fm(monkeypatch)
+    assert m["data_vintage"]["labels"] == ["vintage-unspecified"] and m["inputs"]["research_tier"] == "formal"
+    assert _fm(monkeypatch, data_vintage={"prices": "unspecified"})["data_vintage"]["labels"] == ["vintage-unspecified"]
+
+
+def test_corrected_a_forged_formal_verdict_without_a_record_note_is_refused_but_a_forged_note_is_trusted(monkeypatch):
+    """The in-process trust limit remains (an unsealed verdict): a rewritten verdict that also carries the 'benchmark record' note is accepted. Without the note (the earlier forgery) it is now refused."""
+    import dataclasses
+    v = _formal_verdicts(monkeypatch, ENF)
+    ex, _ = judge("fc", "forecast.ml_neural", [], "p3", "exploratory", policy_id=POL, env=PERM)
+    forged = dataclasses.replace(ex, final_verdict="run_formal", environment_restrictions=ENF.as_dict(), label=inh.Label("formal", True, (), (), "claim_bearing_artifact"))
+    bad = {**v, "fc": forged}
+    with pytest.raises(iv.IdentityError):
+        mf.build_manifest(_canon(), bad, dataset_hashes=DS, code_revision="a", dependency_versions=DEPS, seed=1, research_tier="formal", env=ENF, data_vintage={"prices": "point_in_time"})
+    noted = dataclasses.replace(forged, reasons=forged.reasons + ("benchmark record forged-by-hand",))
+    m = mf.build_manifest(_canon(), {**v, "fc": noted}, dataset_hashes=DS, code_revision="a", dependency_versions=DEPS, seed=1, research_tier="formal", env=ENF, data_vintage={"prices": "point_in_time"})
+    assert m["node_verdicts"]["fc"]["final_verdict"] == "run_formal" and m["node_verdicts"]["fc"]["requested_tier"] == "exploratory"

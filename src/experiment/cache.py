@@ -56,7 +56,7 @@ _LEDGER_ZONE = tv.TimezonePolicy("holdout-ledger-dates", "UTC")      # the ledge
 def _consumed_overlap(ledger: Mapping, assets, window) -> list:
     """Ids of consumed holdouts that cover any of ``assets`` inside ``window = (start, end)`` (aware instants)."""
     from ..dataplatform.temporal_v2 import to_utc_ns
-    if isinstance(assets, str) or not hasattr(assets, "__iter__") or window is None or len(window) != 2:
+    if isinstance(assets, str) or not hasattr(assets, "__iter__") or not isinstance(window, (tuple, list)) or len(window) != 2:
         raise CacheRefusal("assets (a list of tickers) and window (start, end) are both required for a holdout check")
     assets = {str(a).strip().upper() for a in assets}
     s, e = to_utc_ns(window[0], "window start", error=CacheRefusal), to_utc_ns(window[1], "window end", error=CacheRefusal)

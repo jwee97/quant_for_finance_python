@@ -1,12 +1,12 @@
 {
- "probed": 538,
- "targets": 1548,
- "skipped_max": 1012,
+ "probed": 562,
+ "targets": 1572,
+ "skipped_max": 1010,
  "unreached_max": 177,
  "unimportable_max": 2,
  "unimportable_allowed": [
   "src.fundamentals.streamlit_app"
  ],
  "probed_share_min": 0.33999999999999997,
- "note": "floor figures of the round-13 probe (540 probed, 1,010 skipped, 172 unreached) with a small slack; raise them when coverage improves, never lower them. The baseline call of a callable is now repeated at 12 s before it is classed as slow."
+ "note": "floor figures of the round-13 probe (540 probed, 1,010 skipped, 172 unreached) with a small slack; raise them when coverage improves, never lower them. The baseline call of a callable is now repeated at 12 s before it is classed as slow. Round 14 (temporal v2 / Wave 3 fixtures): probed 562, skipped 1010, unreached 174; the skip cap went DOWN from 1012 to 1010."
 }

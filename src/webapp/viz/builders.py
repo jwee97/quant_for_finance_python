@@ -46,6 +46,8 @@ def _series(sid: str, name: str, role: str, origin: str, x, y, lo=None, hi=None)
 @checked_counts(**{**COUNTS, "positive": ("steps", "n_paths", "n_display")})
 def ou_paths(*, x0: float, theta: float, mu: float, sigma: float, horizon: float, steps: int, n_paths: int, n_display: int, band_sd: float, seed: int) -> dict:
     seed = _seed(seed)
+    if isinstance(horizon, bool) or not isinstance(horizon, (int, float)) or not math.isfinite(horizon) or horizon <= 0:
+        raise VizError(f"horizon must be a finite positive number of years, got {horizon!r}")
     if n_display > 1000:
         raise VizError("at most 1000 paths can be drawn")
     n_display = min(n_display, n_paths)
