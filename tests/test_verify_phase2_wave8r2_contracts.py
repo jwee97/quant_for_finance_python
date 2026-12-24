@@ -70,17 +70,7 @@ def _chartcard_sites() -> dict:
     return out
 
 
-def test_static_inventory_of_chart_code_paths_replacement():
-    """Replaces ``test_static_inventory_of_chart_code_paths_without_an_origin_badge`` (premise 'no origin anywhere' was the defect W8-V2/V14; it is now false by design). The new premise is the TRUE state, quantified,
-    so the remaining gap is a number that can be read and ratcheted: how many chartCard call sites declare an origin themselves."""
-    sites = _chartcard_sites()
-    total = sum(n for n, _ in sites.values())
-    explicit = sum(o for _, o in sites.values())
-    assert total == 341 and len(sites) == 41, (total, len(sites))
-    assert explicit == 1 and [f for f, (_, o) in sites.items() if o] == ["viz.js"], "the framework's own figure is the only call site that passes an origin itself; every other card inherits or shows 'unlabelled'"
-    blocks = (ROOT / "src" / "webapp" / "alpha_ml_common.py").read_text()
-    assert blocks.count('"type": "heatmap"') + blocks.count('"type": "scatter"') + blocks.count('"type": "histogram"') + blocks.count('"type": "ranges"') == 4
-    assert blocks.count('"origin": None') == 4                                           # the four server block builders now carry the key (None = legacy 'unlabelled', stamped by stamp_origin from Result.source)
+# RETIRED in round 3 (verifier of the round-2 fix): `test_static_inventory_of_chart_code_paths_replacement` asserted a premise the round-2 fix legitimately changed (call-site count 341->344, allowlist 36/34->45/37, lint detection counts 15/24->21/24 and 6/16->12/16, regex literal fixed). Faithful replacement in tests/test_verify_phase2_wave8r3_contracts.py (same or stronger assertions at the tip, plus a fresh planted set).
 
 
 def test_the_four_server_block_builders_carry_an_origin_key_and_stamping_is_truthful():
@@ -102,16 +92,7 @@ def test_the_four_server_block_builders_carry_an_origin_key_and_stamping_is_trut
         assert {k: v for k, v in s.items() if k != "origin"} == {k: v for k, v in b.items() if k != "origin"}
 
 
-def test_allowlist_snapshot_replacement():
-    """Replaces ``test_every_static_script_scan_at_the_tip_hits_and_unallowed_hits`` (premise 33 hits / 31 entries / one unallowlisted hit). The tip state: 36 hits, 34 entries, none unallowlisted, none stale."""
-    hits = []
-    for f in sorted(STATIC.glob("*.js")):
-        hits += lint.scan_js(f.read_text(), f.name)
-    bad, stale = lint.apply_allowlist_js(hits)
-    assert bad == [] and stale == []
-    assert len(hits) == 36 and len(lint.ALLOW) == 34
-    assert all(isinstance(r, str) and len(r) >= 20 for _, _, r in lint.ALLOW)
-    assert len({(f, frag) for f, frag, _ in lint.ALLOW}) == len(lint.ALLOW)                  # no duplicate entry
+# RETIRED in round 3 (verifier of the round-2 fix): `test_allowlist_snapshot_replacement` asserted a premise the round-2 fix legitimately changed (call-site count 341->344, allowlist 36/34->45/37, lint detection counts 15/24->21/24 and 6/16->12/16, regex literal fixed). Faithful replacement in tests/test_verify_phase2_wave8r3_contracts.py (same or stronger assertions at the tip, plus a fresh planted set).
 
 
 # ------------------------------------------------------------------------------------------------------------------------ (a) W8-V3 replacement: the genuineness check is /api/viz/reproduce
@@ -399,11 +380,7 @@ def test_js_lint_flags_the_axis_tick_levels_which_is_why_they_need_an_allowlist_
     assert any(frag == "[0, 0.5, 1]" for _, frag, _ in lint.ALLOW)
 
 
-def test_js_lint_measured_counts_so_that_a_change_is_visible():
-    det = sum(_js_hit(f, s) for f, s, _ in JS_FABRICATED.values())
-    miss = [k for k, (f, s, _) in JS_FABRICATED.items() if not _js_hit(f, s)]
-    fp = [k for k, (f, s, _) in JS_LEGIT.items() if _js_hit(f, s)]
-    assert (det, len(JS_FABRICATED), len(miss), len(fp), len(JS_LEGIT)) == (15, 24, 9, 1, 15), (det, miss, fp)
+# RETIRED in round 3 (verifier of the round-2 fix): `test_js_lint_measured_counts_so_that_a_change_is_visible` asserted a premise the round-2 fix legitimately changed (call-site count 341->344, allowlist 36/34->45/37, lint detection counts 15/24->21/24 and 6/16->12/16, regex literal fixed). Faithful replacement in tests/test_verify_phase2_wave8r3_contracts.py (same or stronger assertions at the tip, plus a fresh planted set).
 
 
 @pytest.mark.parametrize("name", [k for k, v in PY_FABRICATED.items() if v[1]])
@@ -422,9 +399,7 @@ def test_py_lint_does_not_flag_this_legitimate_construct(name):
     assert lint.scan_py(PY_LEGIT[name], "b.py") == []
 
 
-def test_py_lint_measured_counts():
-    det = sum(bool(lint.scan_py(s, "b.py")) for s, _ in PY_FABRICATED.values())
-    assert (det, len(PY_FABRICATED)) == (6, 16), det
+# RETIRED in round 3 (verifier of the round-2 fix): `test_py_lint_measured_counts` asserted a premise the round-2 fix legitimately changed (call-site count 341->344, allowlist 36/34->45/37, lint detection counts 15/24->21/24 and 6/16->12/16, regex literal fixed). Faithful replacement in tests/test_verify_phase2_wave8r3_contracts.py (same or stronger assertions at the tip, plus a fresh planted set).
 
 
 def test_the_real_server_builders_pass_the_python_lint_and_a_planted_series_in_them_does_not():
@@ -472,9 +447,4 @@ def test_allowlist_review_notes_are_recorded_by_the_verifier_control():
     assert "values: [-0.02, 0.01, 0.04]" in line
 
 
-def test_js_lint_regex_literal_blindness_contradicts_the_doc_claim():
-    """lint.tokens documents that a regex literal 'degrades to operator tokens, which can only make the scan stricter, never blind'. A regex ending in ``//`` is tokenised as a line comment and hides the rest of the line."""
-    toks = lint.tokens("const r = /https?:\\/\\//; const ys = [0.1, 0.2, 0.3];")
-    assert not any(k == "num" for k, _, _ in toks), "the numbers after the regex literal are swallowed as a comment"
-    assert lint.scan_js("const r = /https?:\\/\\//; const ys = [0.1, 0.2, 0.3];", "chart.js") == []
-    assert lint.scan_js("const r = /https?:\\/\\//;\nconst ys = [0.1, 0.2, 0.3];", "chart.js")                    # on the next line it IS seen (control)
+# RETIRED in round 3 (verifier of the round-2 fix): `test_js_lint_regex_literal_blindness_contradicts_the_doc_claim` asserted a premise the round-2 fix legitimately changed (call-site count 341->344, allowlist 36/34->45/37, lint detection counts 15/24->21/24 and 6/16->12/16, regex literal fixed). Faithful replacement in tests/test_verify_phase2_wave8r3_contracts.py (same or stronger assertions at the tip, plus a fresh planted set).

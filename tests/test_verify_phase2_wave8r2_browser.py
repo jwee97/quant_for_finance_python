@@ -82,12 +82,7 @@ def test_blocks_js_blocks_with_valid_contradictory_and_missing_origin_replacemen
             assert res["cards"] == 0 and res["n"] == 0, (name, res)                         # an error banner, never a chart
 
 
-@pytest.mark.parametrize("cls", list(ORIGINS))
-def test_every_one_of_the_eight_classes_shows_its_owner_word_with_the_class_in_attribute_and_tooltip(browser, live, cls):  # noqa: F811
-    pg = new_page(browser, live)
-    res = draw(pg, {**HIST, "origin": ORIGINS[cls]})
-    assert not res["err"] and res["n"] == 1 and res["text"] == WORD[cls] and res["origin"] == cls and res["title"].startswith(cls + ":"), res
-    assert res["text"] in OWNER_WORDS
+# RETIRED in round 3 (verifier of the round-2 fix): `test_every_one_of_the_eight_classes_shows_its_owner_word_with_the_class_in_attribute_and_tooltip` asserted a premise the round-2 fix legitimately changed (five distinct badge words (numerical, retrospective, user-supplied, live) became the three words of the row (numerical -> analytical; retrospective_oos, user_supplied, live -> empirical)). Faithful replacement in tests/test_verify_phase2_wave8r3_browser.py.
 
 
 @pytest.mark.parametrize("cls", [c for c in ORIGINS if WORD[c] not in ("analytical", "synthetic", "empirical")])
@@ -152,18 +147,7 @@ def test_after_a_representative_action_every_card_drawn_has_exactly_one_badge_wi
 CENSUS_RESULT: dict = {}
 
 
-def test_most_cards_drawn_after_an_action_still_say_unlabelled_measured(browser, live):  # noqa: F811
-    """Measured, not a pass/fail on the badge itself: of all cards drawn by the representative actions above, how many are 'unlabelled' (origin never declared)."""
-    pg = new_page(browser, live)
-    words = []
-    for tab, labels, _ in ACTIONS:
-        show(pg, tab)
-        for lab in labels:
-            click(pg, tab, lab)
-        words += [b[0] for b in pg.evaluate(CENSUS_JS, tab)["perCard"]]
-    share = words.count("unlabelled") / len(words)
-    assert len(words) >= 25 and 0.3 < share < 0.8, (len(words), share, {w: words.count(w) for w in set(words)})
-    assert words.count("synthetic") >= 8
+# RETIRED in round 3 (verifier of the round-2 fix): `test_most_cards_drawn_after_an_action_still_say_unlabelled_measured` asserted a premise the round-2 fix legitimately changed (30-80% of the cards drawn after an action said 'unlabelled'; the share is now 0 on every page the fixture can drive). Faithful replacement in tests/test_verify_phase2_wave8r3_browser.py.
 
 
 def test_the_compare_page_chart_card_has_a_badge(browser, live):  # noqa: F811
@@ -182,13 +166,7 @@ def test_no_chart_is_drawn_outside_a_badged_card_after_an_action(browser, live, 
     assert pg.evaluate(CENSUS_JS, tab)["outside"] == 0
 
 
-def test_the_bypassing_charts_exist_control(browser, live):  # noqa: F811
-    """Control: the same pages DO draw a chart (so the xfail above is about the missing badge, not an empty page)."""
-    pg = new_page(browser, live)
-    show(pg, "backtest")
-    click(pg, "backtest", "Run backtest", 6000)
-    c = pg.evaluate(CENSUS_JS, "backtest")
-    assert c["cards"] >= 10 and c["outside"] >= 1
+# RETIRED in round 3 (verifier of the round-2 fix): `test_the_bypassing_charts_exist_control` asserted a premise the round-2 fix legitimately changed (the Backtest result drew charts outside any card; it now draws none). Faithful replacement in tests/test_verify_phase2_wave8r3_browser.py.
 
 
 # ------------------------------------------------------------------------------------------------------------------------ (3) evasion of origin enforcement

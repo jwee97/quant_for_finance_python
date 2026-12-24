@@ -1,0 +1,206 @@
+[
+ {
+  "section": "P31",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r3_contracts.py",
+   "tests/test_verify_phase2_wave8r3_browser.py",
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip f00ce39 + this branch's tests (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pytest 9.1.1, playwright 1.66.1): python -m pytest tests/test_verify_phase2_wave8r3_contracts.py -q -o addopts='' -> 151 passed, 32 xfailed (strict pins); tests/test_verify_phase2_wave8r3_browser.py -> 85 passed, 9 xfailed (326 s); r2 browser 66 passed 2 xfailed; r1 browser 89 passed; non-browser regression (test_viz_spec/proof/lint/wave8_fixes/wave8r2, time_parse_sweep_wave8, wave8 r1/r2/r3 recompute+contracts, test_architecture, test_blocks, test_route_schemas, verify_engineering_static, engineering_docs, count_guard_audit): 878 passed, 39 xfailed, 1 failed (test_count_guard_audit::test_the_count_ledger_only_shrinks: unrelated, inference_studies count params, not Wave 8); test_viz_browser+test_inference_browser 48 passed; 22 further browser files passed except: test_webapp_browser resize test (pre-existing: fails identically at 3e47de0, 864 vs 800 drift), test_webapp_fundamentals_browser inline-colour test (pre-existing, fails at 3e47de0), test_webapp_covariance_browser 'more assets' (passes alone at the tip and 5/5 as a file: load/order flake), test_webapp_workspaces_browser teardown error Plotly 'Resize must be passed a displayed plot div' (pre-existing: same error at 3e47de0). Pin audit: 12 lint flags + ALLOW pin + 7 browser decorators + TICK flag: all fail at 3e47de0 under --runxfail and pass at the tip; faithful, not loosenings. ROW: Impact review of the fix round: 22 new structural layer-1b mutants (20 caught, 2 missed: see P31.1.03), origin enforcement via chartCard (11 malformed/contradicting origins -> banner, none drawn), 8 classes accepted, legacy 'unlabelled' still served and flagged. Unchanged criteria all hold.",
+  "evidence_commit": "f00ce39",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction)",
+  "match": "^P31\\.1\\.01$",
+  "status": "Verified",
+  "limitations": "Eight classes vs the row's three kinds (owner directive; row text never amended). Page-level origin classes are hard-coded in several pages (Backtest/Compare/Forecast/Tune: historical_descriptive; Rates: user_supplied) and do not consult the payload's data source or dataset id: in this fixture the 'platform' bundle is synthetic yet the Backtest badge reads empirical; the real platform bundles ETF CSVs of unrecorded provenance (data/raw inventory pending).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "census_every_card": "n/a",
+   "badge_exact_three_words": "n/a"
+  }
+ },
+ {
+  "section": "P31",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r3_contracts.py",
+   "tests/test_verify_phase2_wave8r3_browser.py",
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip f00ce39 + this branch's tests (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pytest 9.1.1, playwright 1.66.1): python -m pytest tests/test_verify_phase2_wave8r3_contracts.py -q -o addopts='' -> 151 passed, 32 xfailed (strict pins); tests/test_verify_phase2_wave8r3_browser.py -> 85 passed, 9 xfailed (326 s); r2 browser 66 passed 2 xfailed; r1 browser 89 passed; non-browser regression (test_viz_spec/proof/lint/wave8_fixes/wave8r2, time_parse_sweep_wave8, wave8 r1/r2/r3 recompute+contracts, test_architecture, test_blocks, test_route_schemas, verify_engineering_static, engineering_docs, count_guard_audit): 878 passed, 39 xfailed, 1 failed (test_count_guard_audit::test_the_count_ledger_only_shrinks: unrelated, inference_studies count params, not Wave 8); test_viz_browser+test_inference_browser 48 passed; 22 further browser files passed except: test_webapp_browser resize test (pre-existing: fails identically at 3e47de0, 864 vs 800 drift), test_webapp_fundamentals_browser inline-colour test (pre-existing, fails at 3e47de0), test_webapp_covariance_browser 'more assets' (passes alone at the tip and 5/5 as a file: load/order flake), test_webapp_workspaces_browser teardown error Plotly 'Resize must be passed a displayed plot div' (pre-existing: same error at 3e47de0). Pin audit: 12 lint flags + ALLOW pin + 7 browser decorators + TICK flag: all fail at 3e47de0 under --runxfail and pass at the tip; faithful, not loosenings. ROW: Literal criterion not met. 'the badge text is the exact word analytical, synthetic or empirical' on every chart card of every page: the Crypto page card at rest says 'unlabelled' (pin W8R3-UNLABELLED); the fixer admits 53 chartCard sites in 12 scripts undeclared; census: 344 sites in 41 scripts (own token census == round-2 census), 4 pass an origin explicitly, the rest inherit a page-level class or show 'unlabelled'. Pages that need more history than the fixture has (tune, strategy, forecast, scenarios, regime, finml, universe, alphalab, fundamentals, ml) could not be driven, so 'every card on every page' is not demonstrated. Honesty of the 8->3 mapping: numerical->analytical is mild; retrospective_oos and live->empirical acceptable; user_supplied->empirical misleads (typed or invented numbers read 'empirical'; the caveat is a hover-only title attribute, no aria-label, absent on touch/print) and is in tension with OD-22/directive evidence classes; concrete instance: Rates 'Use the made-up example' + 'Fit the curve' badges invented yields 'empirical' (pin W8R3-RATES-EXAMPLE). The inference page handles its example correctly ('Synthetic example (unedited)', edit -> 'Your numbers', tested). Met: no chart outside a card after actions on 11 driven pages (0 bypasses; Backtest 14 cards, Compare, Builder fixed), unknown/malformed/contradicting origin through chartCard -> error banner not chart (17 probes), saved SVG (XML-parsed metadata), PNG (tEXt chunks, CRCs valid) and CSV (# origin_class/# origin_badge/# origin_declared) carry the class for Backtest, Compare and Options cards and for an unlabelled card (says undeclared).",
+  "evidence_commit": "f00ce39",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction)",
+  "match": "^P31\\.1\\.02$",
+  "status": "In progress",
+  "limitations": "Owner decision needed on the row text: either amend the row to allow the eight classes (or a fourth word) or keep three words and show the class visibly (not hover-only). The row also says a block lacking origin is an error banner while P31.1.01 serves legacy as 'unlabelled': the two rows conflict; implementation follows 01.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "census_every_card": "no (W8R3-UNLABELLED; undrivable pages)",
+   "badge_exact_three_words": "mapping yes, honesty of user_supplied no"
+  }
+ },
+ {
+  "section": "P31",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r3_contracts.py",
+   "tests/test_verify_phase2_wave8r3_browser.py",
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip f00ce39 + this branch's tests (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pytest 9.1.1, playwright 1.66.1): python -m pytest tests/test_verify_phase2_wave8r3_contracts.py -q -o addopts='' -> 151 passed, 32 xfailed (strict pins); tests/test_verify_phase2_wave8r3_browser.py -> 85 passed, 9 xfailed (326 s); r2 browser 66 passed 2 xfailed; r1 browser 89 passed; non-browser regression (test_viz_spec/proof/lint/wave8_fixes/wave8r2, time_parse_sweep_wave8, wave8 r1/r2/r3 recompute+contracts, test_architecture, test_blocks, test_route_schemas, verify_engineering_static, engineering_docs, count_guard_audit): 878 passed, 39 xfailed, 1 failed (test_count_guard_audit::test_the_count_ledger_only_shrinks: unrelated, inference_studies count params, not Wave 8); test_viz_browser+test_inference_browser 48 passed; 22 further browser files passed except: test_webapp_browser resize test (pre-existing: fails identically at 3e47de0, 864 vs 800 drift), test_webapp_fundamentals_browser inline-colour test (pre-existing, fails at 3e47de0), test_webapp_covariance_browser 'more assets' (passes alone at the tip and 5/5 as a file: load/order flake), test_webapp_workspaces_browser teardown error Plotly 'Resize must be passed a displayed plot div' (pre-existing: same error at 3e47de0). Pin audit: 12 lint flags + ALLOW pin + 7 browser decorators + TICK flag: all fail at 3e47de0 under --runxfail and pass at the tip; faithful, not loosenings. ROW: Re-verified after the fix: round-1/2/3 oracles pass at the tip (numerical fidelity V4/V6/V8/V16 regressions: no change); layer 1b: 22 new mutants, 20 caught; lint re-measured on a fresh planted set (JS 22/39 detected, 0/24 legitimate flagged; Python 14/25 detected, 1/15 false positive: numeric docstring) - declared a tripwire and honest about it; the 12 flipped lint pins truly detect the planted source; the 9 round-2 free-text mutants are now caught; 8 presentation mutants of viz.js (colour, dash, band opacity/colour, reference-line value, legend names, axis unit, forced log) are caught by the verifier's invariants (layer 2).",
+  "evidence_commit": "f00ce39",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction)",
+  "match": "^P31\\.1\\.03$",
+  "status": "Verified",
+  "limitations": "Not proven by layer 1b: ORDER of series and statistics (legend order, colour by position, table row order; pin W8R3-ORDER; /api/viz/reproduce does catch it) and perturbations below 1e-9 relative (by design). Lint evasions kept as pins: 17 JS, 11 Python fresh forms incl. regex literal ending in // after ')' or '}' (the tokenizer docstring 'never blind' is false for that form), unicode-escaped digits, numeric separators, base64, formula with one literal. Allowlist is position-exact (adjacent fabricated arrays on the same line are reported) but matches text, not role: a fabricated series written exactly as an allowlisted fragment ([0, 0.5, 1] in charts.js) is absorbed (pin W8R3-ALLOW-IDENTICAL). Numeric docstring false positive.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "census_every_card": "n/a",
+   "badge_exact_three_words": "n/a"
+  }
+ },
+ {
+  "section": "P31",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r3_contracts.py",
+   "tests/test_verify_phase2_wave8r3_browser.py",
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip f00ce39 + this branch's tests (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pytest 9.1.1, playwright 1.66.1): python -m pytest tests/test_verify_phase2_wave8r3_contracts.py -q -o addopts='' -> 151 passed, 32 xfailed (strict pins); tests/test_verify_phase2_wave8r3_browser.py -> 85 passed, 9 xfailed (326 s); r2 browser 66 passed 2 xfailed; r1 browser 89 passed; non-browser regression (test_viz_spec/proof/lint/wave8_fixes/wave8r2, time_parse_sweep_wave8, wave8 r1/r2/r3 recompute+contracts, test_architecture, test_blocks, test_route_schemas, verify_engineering_static, engineering_docs, count_guard_audit): 878 passed, 39 xfailed, 1 failed (test_count_guard_audit::test_the_count_ledger_only_shrinks: unrelated, inference_studies count params, not Wave 8); test_viz_browser+test_inference_browser 48 passed; 22 further browser files passed except: test_webapp_browser resize test (pre-existing: fails identically at 3e47de0, 864 vs 800 drift), test_webapp_fundamentals_browser inline-colour test (pre-existing, fails at 3e47de0), test_webapp_covariance_browser 'more assets' (passes alone at the tip and 5/5 as a file: load/order flake), test_webapp_workspaces_browser teardown error Plotly 'Resize must be passed a displayed plot div' (pre-existing: same error at 3e47de0). Pin audit: 12 lint flags + ALLOW pin + 7 browser decorators + TICK flag: all fail at 3e47de0 under --runxfail and pass at the tip; faithful, not loosenings. ROW: Exports re-checked: server CSV/JSON (11 hostile titles incl. =cmd, +, -, @, tab, CR/LF, bidi, unicode: no formula line start, rectangular, header comments carry origin/method/seed/request hash/parameters; JSON re-hashes); browser SVG XML-parses with metadata, PNG tEXt CRC valid, CSV comment lines; origin_* fields present; 24 reproduce tamper kinds incl. series rename, origin edits, annotation, band swap, float32 cast refused with the right reason category ('numbers differ' vs 'labels, names or structure differ').",
+  "evidence_commit": "f00ce39",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction)",
+  "match": "^P31\\.1\\.04$",
+  "status": "Verified",
+  "limitations": "Browser 'Save numbers (CSV)' of non-framework cards quotes every cell but does not neutralise a leading = or @ (pin W8R3-CSV-FORMULA, low severity: ranges-block row labels; server export refuses non-identifier columns).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "census_every_card": "n/a",
+   "badge_exact_three_words": "n/a"
+  }
+ },
+ {
+  "section": "P31",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r3_contracts.py",
+   "tests/test_verify_phase2_wave8r3_browser.py",
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip f00ce39 + this branch's tests (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pytest 9.1.1, playwright 1.66.1): python -m pytest tests/test_verify_phase2_wave8r3_contracts.py -q -o addopts='' -> 151 passed, 32 xfailed (strict pins); tests/test_verify_phase2_wave8r3_browser.py -> 85 passed, 9 xfailed (326 s); r2 browser 66 passed 2 xfailed; r1 browser 89 passed; non-browser regression (test_viz_spec/proof/lint/wave8_fixes/wave8r2, time_parse_sweep_wave8, wave8 r1/r2/r3 recompute+contracts, test_architecture, test_blocks, test_route_schemas, verify_engineering_static, engineering_docs, count_guard_audit): 878 passed, 39 xfailed, 1 failed (test_count_guard_audit::test_the_count_ledger_only_shrinks: unrelated, inference_studies count params, not Wave 8); test_viz_browser+test_inference_browser 48 passed; 22 further browser files passed except: test_webapp_browser resize test (pre-existing: fails identically at 3e47de0, 864 vs 800 drift), test_webapp_fundamentals_browser inline-colour test (pre-existing, fails at 3e47de0), test_webapp_covariance_browser 'more assets' (passes alone at the tip and 5/5 as a file: load/order flake), test_webapp_workspaces_browser teardown error Plotly 'Resize must be passed a displayed plot div' (pre-existing: same error at 3e47de0). Pin audit: 12 lint flags + ALLOW pin + 7 browser decorators + TICK flag: all fail at 3e47de0 under --runxfail and pass at the tip; faithful, not loosenings. ROW: Table views equal payload: framework figures (r1/r2 tests pass), new Compare card (Table cells equal an independent derivation from the stored run to 0.1; Linear/Log toggle, aria-pressed). Four figures at 1400/390 px, light/dark: no clipping, no 2-D text overlap (new correct test, 16 cases), single y axis, legends present, e-process threshold ink and dashed line verified, screenshots viewed.",
+  "evidence_commit": "f00ce39",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction)",
+  "match": "^P31\\.1\\.05$",
+  "status": "Verified",
+  "limitations": "Not row criteria but dataviz defects pinned: y axis labels padded or raw data extremes next to round ticks on all four figures (-1.52781/2.37778 OU, -0.02381/0.50006 density, -0.35932/1.38009 e-process; W8R3-TICKS) and the CDF probability axis labels -0.05 and 1.05 with no 0 or 1 tick (W8R3-CDF-AXIS); the shared line-chart kit draws a log axis over data with zero/negative values and silently drops those points (W8R3-LOG-NONPOSITIVE; all-nonpositive data is handled; viz.js refuses such specs). The round-2 OU tick pin is a mis-specified assertion (x extents only): superseded.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "census_every_card": "n/a",
+   "badge_exact_three_words": "n/a"
+  }
+ },
+ {
+  "section": "P31",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r3_contracts.py",
+   "tests/test_verify_phase2_wave8r3_browser.py",
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip f00ce39 + this branch's tests (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pytest 9.1.1, playwright 1.66.1): python -m pytest tests/test_verify_phase2_wave8r3_contracts.py -q -o addopts='' -> 151 passed, 32 xfailed (strict pins); tests/test_verify_phase2_wave8r3_browser.py -> 85 passed, 9 xfailed (326 s); r2 browser 66 passed 2 xfailed; r1 browser 89 passed; non-browser regression (test_viz_spec/proof/lint/wave8_fixes/wave8r2, time_parse_sweep_wave8, wave8 r1/r2/r3 recompute+contracts, test_architecture, test_blocks, test_route_schemas, verify_engineering_static, engineering_docs, count_guard_audit): 878 passed, 39 xfailed, 1 failed (test_count_guard_audit::test_the_count_ledger_only_shrinks: unrelated, inference_studies count params, not Wave 8); test_viz_browser+test_inference_browser 48 passed; 22 further browser files passed except: test_webapp_browser resize test (pre-existing: fails identically at 3e47de0, 864 vs 800 drift), test_webapp_fundamentals_browser inline-colour test (pre-existing, fails at 3e47de0), test_webapp_covariance_browser 'more assets' (passes alone at the tip and 5/5 as a file: load/order flake), test_webapp_workspaces_browser teardown error Plotly 'Resize must be passed a displayed plot div' (pre-existing: same error at 3e47de0). Pin audit: 12 lint flags + ALLOW pin + 7 browser decorators + TICK flag: all fail at 3e47de0 under --runxfail and pass at the tip; faithful, not loosenings. ROW: Slider/debounce/race/out-of-range tests of r1/r2 pass at the tip (viz.js changed by 21 lines); the plotted values still equal a direct API call.",
+  "evidence_commit": "f00ce39",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction)",
+  "match": "^P31\\.1\\.06$",
+  "status": "Verified",
+  "limitations": "None new.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "census_every_card": "n/a",
+   "badge_exact_three_words": "n/a"
+  }
+ }
+]
