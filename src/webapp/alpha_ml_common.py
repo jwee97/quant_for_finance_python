@@ -227,7 +227,7 @@ def df_heatmap(title: str, df: pd.DataFrame, note: str | None = None, diverging:
     Table view lists them. At most ``max_side`` rows and columns are kept (a longer matrix is cut, and ``truncated`` says so)."""
     d = df.iloc[:max_side, :max_side]
     return {"type": "heatmap", "title": title, "rows": [str(i) for i in d.index], "cols": [str(c) for c in d.columns], "values": [[_cell(float(v)) for v in r] for r in d.to_numpy(dtype=float)], "diverging": bool(diverging), "mid": float(mid),
-            "note": note, "truncated": bool(df.shape[0] > max_side or df.shape[1] > max_side)}
+            "origin": None, "note": note, "truncated": bool(df.shape[0] > max_side or df.shape[1] > max_side)}
 
 
 def scatter(title: str, x, y, xlabel: str = "", ylabel: str = "", note: str | None = None, diagonal: bool = False, labels=None, cap: int = 600) -> dict:
@@ -236,7 +236,7 @@ def scatter(title: str, x, y, xlabel: str = "", ylabel: str = "", note: str | No
     ok = np.isfinite(x) & np.isfinite(y)
     idx = np.nonzero(ok)[0]
     idx = idx[thin(len(idx), cap)] if len(idx) else idx
-    return {"type": "scatter", "title": title, "points": [{"x": float(x[i]), "y": float(y[i]), "label": (str(labels[i]) if labels is not None else "")} for i in idx], "xlabel": xlabel, "ylabel": ylabel, "diagonal": bool(diagonal), "note": note}
+    return {"type": "scatter", "title": title, "points": [{"x": float(x[i]), "y": float(y[i]), "label": (str(labels[i]) if labels is not None else "")} for i in idx], "xlabel": xlabel, "ylabel": ylabel, "diagonal": bool(diagonal), "origin": None, "note": note}
 
 
 def histogram(title: str, values, bins: int = 30, xlabel: str = "", note: str | None = None, markers: dict | None = None) -> dict:
@@ -246,7 +246,7 @@ def histogram(title: str, values, bins: int = 30, xlabel: str = "", note: str | 
     if len(v) < 2:
         return text("Too few finite values to draw a distribution.", "warn")
     counts, edges = np.histogram(v, bins=int(min(max(bins, 2), 80)))
-    return {"type": "histogram", "title": title, "counts": [int(c) for c in counts], "edges": [float(e) for e in edges], "xlabel": xlabel, "n": int(len(v)),
+    return {"type": "histogram", "title": title, "counts": [int(c) for c in counts], "edges": [float(e) for e in edges], "xlabel": xlabel, "n": int(len(v)), "origin": None,
             "markers": [{"label": str(k), "x": float(x)} for k, x in (markers or {}).items() if np.isfinite(x)], "note": note}
 
 
@@ -256,7 +256,33 @@ def ranges(title: str, labels, low, high, point=None, ref: float | None = None, 
     for i, lab in enumerate(list(labels)[:40]):
         lo, hi = float(low[i]), float(high[i])
         rows.append({"label": str(lab), "low": lo if math.isfinite(lo) else None, "high": hi if math.isfinite(hi) else None, "point": (float(point[i]) if point is not None and math.isfinite(float(point[i])) else None)})
-    return {"type": "ranges", "title": title, "rows": rows, "ref": (None if ref is None or not math.isfinite(ref) else {"value": float(ref), "label": ref_label}), "note": note}
+    return {"type": "ranges", "title": title, "rows": rows, "ref": (None if ref is None or not math.isfinite(ref) else {"value": float(ref), "label": ref_label}), "origin": None, "note": note}
+
+
+ORIGIN_BLOCKS = ("heatmap", "scatter", "histogram", "ranges")
+LAB_ORIGIN = {"simulated": ("synthetic_simulation", "simulator"), "platform": ("historical_descriptive", "dataset"), "user_file": ("user_supplied", "user_input")}
+PLATFORM_DATASET = "platform bundled daily prices (train and validation segments)"
+
+
+def stamp_origin(blocks: list, source: str, params: dict) -> list:
+    """Declare the origin of each heatmap / scatter / histogram / ranges block (P31.1.01-02) from what the lab result itself says about its data (``Result.source``): a simulated world is
+    ``synthetic_simulation`` and needs the request's integer seed; the platform's stored prices are ``historical_descriptive`` (the weaker of the two historical classes) naming the dataset; typed numbers are
+    ``user_supplied``. A block is left with ``origin`` None (served and badged "unlabelled") when the facts needed for a truthful label (a simulation's seed) are not in the request; nothing is guessed."""
+    cls_src = LAB_ORIGIN.get(source)
+    seed = params.get("seed") if isinstance(params, dict) else None
+    for b in blocks:
+        if not isinstance(b, dict) or b.get("type") not in ORIGIN_BLOCKS or b.get("origin") is not None or cls_src is None:
+            continue
+        cls, data_source = cls_src
+        o = {"class": cls, "data_source": data_source}
+        if cls == "synthetic_simulation":
+            if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+                continue
+            o["seed"] = seed
+        elif cls == "historical_descriptive":
+            o["dataset_id"] = PLATFORM_DATASET
+        b["origin"] = o
+    return blocks
 
 
 def text(msg: str, level: str = "note") -> dict:
@@ -352,7 +378,7 @@ class LabRoutes:
             raise
         except (ValueError, KeyError, TypeError, OverflowError, ZeroDivisionError, np.linalg.LinAlgError, MemoryError, FloatingPointError, ImportError, IndexError) as error:
             raise ApiError(str(error)) from None
-        data = {"tab": tab, "view": kind.id, "label": kind.label, "rows": list(kind.rows), "description": res.description, "reading": res.reading, "blocks": res.blocks, "params": params, "source_text": SOURCE_TEXT.get(res.source, res.source), **res.data}
+        data = {"tab": tab, "view": kind.id, "label": kind.label, "rows": list(kind.rows), "description": res.description, "reading": res.reading, "blocks": stamp_origin(res.blocks, res.source, params), "params": params, "source_text": SOURCE_TEXT.get(res.source, res.source), **res.data}
         if handoff is not None:
             data["handoff_check"] = handoff
         if self.lab == "mllab" and not (data.get("manifest") or {}).get("request_hash"):

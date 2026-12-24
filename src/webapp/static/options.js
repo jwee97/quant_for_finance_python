@@ -444,11 +444,15 @@
 
   /* ---------- overview ---------- */
   const header = (root, title, sub, guide) => Q.labHead(root, title, sub, guide || GUIDE);
+  /* P31.1.02: the charts of these views are read from the option CHAIN, so their origin class is the chain's own source (the platform provenance line above mixes it with the spot's source): a simulated
+     chain is synthetic, a file of yours is user-supplied, downloaded quotes are empirical (described, not tested). An unknown chain source declares nothing and shows "unlabelled". */
+  const CHAIN_CLASS = { simulated: "synthetic_simulation", user_file: "user_supplied", downloaded: "historical_descriptive", platform: "historical_descriptive" };
+  const chainOrigin = (root, d) => { const c = CHAIN_CLASS[(d.sources || {}).chain]; if (c) root.dataset.originClass = c; else delete root.dataset.originClass; };
   function buildOverview(root, d) {
     const ov = d.overview, ref = ov.reference_index, sk = ov.skew || {};
     remember(d);
     header(root, `${nameOf(d)} options`, `${money(ov.spot, 2)} · nearest expiry ${ov.nearest_expiry} (${ov.nearest_dte} days) · ${d.chain.quotes} quotes in that expiry`);
-    W.provenance(root, { ...d, warnings: ov.risk_flags });
+    W.provenance(root, { ...d, warnings: ov.risk_flags }); chainOrigin(root, d);
     const k = h("div", "earnrow", root);
     tile(k, "Implied volatility, 30 days", pct(ov.atm_iv_30d), { text: `${W.points(ov.iv_premium)} against realised` }, "", "At-the-money implied volatility interpolated to 30 days");
     tile(k, "Realised volatility, 21 days", pct(ov.realized_vol_21d), { text: `63 days ${pct(ov.realized_vol_63d)} · long run ${pct(ov.long_run_vol)}` }, "", "Annualised standard deviation of the underlying's daily returns");
@@ -493,7 +497,7 @@
     const ch = d.chain, f = O.form;
     remember(d);
     header(root, `${nameOf(d)} chain: ${ch.expiry}`, `${ch.dte} days · forward ${num(ch.forward, 2)} · at-the-money volatility ${pct(ch.atm_iv, 1)} · ${ch.quotes} quotes`);
-    W.provenance(root, { ...d, warnings: d.warnings.filter((w) => !d.overview.risk_flags.includes(w)) });
+    W.provenance(root, { ...d, warnings: d.warnings.filter((w) => !d.overview.risk_flags.includes(w)) }); chainOrigin(root, d);
     const row = h("div", "filters", root);
     W.pills(row, ch.expiries.slice(0, 20).map((e) => [e.expiry, `${e.expiry.slice(5)} · ${e.dte}d`, `${e.expiry}: ${e.dte} days, ${e.strikes} strikes`]), ch.expiry, (v) => { f.expiry = v; O.run(true); });
     const k = h("div", "earnrow", root), t = ch.totals;
@@ -537,7 +541,7 @@
     const ch = d.chain, sk = d.skew || {}, surf = O.cache.get(key("surface", settings()));
     remember(d);
     header(root, `${nameOf(d)} smile and skew`, `${ch.expiry} · ${ch.dte} days · at-the-money volatility ${pct(ch.atm_iv, 1)}`);
-    W.provenance(root, { ...d, warnings: [] });
+    W.provenance(root, { ...d, warnings: [] }); chainOrigin(root, d);
     const row = h("div", "filters", root);
     W.pills(row, ch.expiries.slice(0, 20).map((e) => [e.expiry, `${e.expiry.slice(5)} · ${e.dte}d`, `${e.expiry}: ${e.dte} days`]), ch.expiry, (v) => { O.form.expiry = v; O.run(true); });
     const k = h("div", "earnrow", root);
@@ -568,7 +572,7 @@
   function buildSurface(root, d) {
     const s = d.surface, tm = d.term_metrics;
     header(root, `${nameOf(d)} implied-volatility surface`, `${s.expiries.length} expiries · strikes from ${num(s.moneyness[0], 2)} to ${num(s.moneyness[s.moneyness.length - 1], 2)} times the price`);
-    W.provenance(root, d);
+    W.provenance(root, d); chainOrigin(root, d);
     const k = h("div", "earnrow", root);
     tile(k, "30-day volatility", pct(tm.iv_30d, 1)); tile(k, "90-day volatility", pct(tm.iv_90d, 1));
     tile(k, "Term slope", W.points(tm.term_slope), { text: tm.inverted ? "inverted" : "normal" }, "", "90-day less 30-day at-the-money volatility");
@@ -599,7 +603,7 @@
     const dist = d.distribution, em = dist.expected_move, mf = d.model_free, mom = dist.moments, fit = dist.fit, q = dist.quantiles;
     rememberExpiries(d);
     header(root, `${nameOf(d)}: what the options imply`, `${dist.expiry} · ${dist.dte} days · forward ${num(dist.forward, 2)} · at-the-money volatility ${pct(dist.atm_iv, 1)}`, GUIDES.distribution);
-    W.provenance(root, d);
+    W.provenance(root, d); chainOrigin(root, d);
     W.pills(h("div", "filters", root), d.expiries.slice(0, 20).map((e) => [e.expiry, `${e.expiry.slice(5)} · ${e.dte}d`, `${e.expiry}: ${e.dte} days`]), dist.expiry, (v) => { O.form.expiry = v; O.run(true); }, "expiry");
     const fall = dist.tails.find((t) => t.side === "fall" && t.move === 0.1) || dist.tails.find((t) => t.side === "fall"), k = h("div", "earnrow", root);
     tile(k, "Move the straddle prices in", "±" + pct(em.straddle_pct, 1), { text: `±${num(em.straddle, 2)} · one standard deviation ±${pct(em.one_sd_pct, 1)}` }, "", "The price of the at-the-money call and put together as a share of the price. For a normal move it is about 0.8 of a standard deviation, so the two differ when the smile does");
@@ -658,7 +662,7 @@
     const p = d.positioning, g = p.gex;
     rememberExpiries(d);
     header(root, `${nameOf(d)}: open interest and gamma`, `${p.scope === "all expiries" ? "all expiries together" : p.scope + " expiry"} · price ${money(p.spot, 2)}`, GUIDES.positioning);
-    W.provenance(root, d);
+    W.provenance(root, d); chainOrigin(root, d);
     W.pills(h("div", "filters", root), [["", "All expiries", "Every expiry together"], ...d.expiries.slice(0, 19).map((e) => [e.expiry, `${e.expiry.slice(5)} · ${e.dte}d`, `${e.expiry}: ${e.dte} days`])], d.expiry || "", (v) => { O.form.expiry = v; O.run(true); }, "expiry");
     const k = h("div", "earnrow", root), away = (x) => (x === null || x === undefined ? "" : `${W.signed((x / p.spot - 1) * 100, 1)}% from the price`);
     tile(k, "Put-call ratio, open interest", Q.bad(p.put_call_oi) ? "n/a" : num(p.put_call_oi, 2), { text: `calls ${grouped(p.call_oi)} · puts ${grouped(p.put_oi)}` }, "", "Open interest in puts over open interest in calls (above 1: more puts outstanding)");
@@ -697,7 +701,7 @@
   function buildRisk(root, d) {
     const t = d.totals;
     header(root, `Book on ${nameOf(d)}`, `${d.positions.length} position${d.positions.length === 1 ? "" : "s"} · price ${money(d.spot, 2)} · valued today`);
-    W.provenance(root, d);
+    W.provenance(root, d); chainOrigin(root, d);
     const k = h("div", "earnrow", root);
     tile(k, "Value", smoney(t.value), { text: "at the model's mids" });
     tile(k, "Delta", smoney(t.delta_dollars), { text: `${num(t.delta_shares, 0)} shares equivalent` }, "", "Dollar value of the shares the book is equivalent to");
@@ -745,7 +749,7 @@
   function buildStrategy(root, d) {
     const a = d.analysis, c = a.curve, f = O.form, label = (n) => (n ? n.replace(/_/g, " ") : "your own legs"), name = label(d.strategy), others = d.compare || [];
     header(root, `${name[0].toUpperCase()}${name.slice(1)} on ${nameOf(d)}`, `${d.text} · expiry ${d.expiry} · horizon ${a.horizon_days} days`, GUIDES.strategy);
-    W.provenance(root, d);
+    W.provenance(root, d); chainOrigin(root, d);
     const k = h("div", "earnrow", root), cash = a.net_debit > 0 ? `pay ${money(a.net_debit)}` : `receive ${money(a.net_credit)}`;
     tile(k, "Most it can make", a.unlimited_profit ? "Unlimited" : smoney(a.max_profit), { text: a.reward_risk === null ? cash : `reward to risk ${num(a.reward_risk, 2)} · ${cash}` });
     tile(k, "Most it can lose", a.unlimited_loss ? "Unlimited" : smoney(a.max_loss), { text: a.unlimited_loss ? "no floor: size it with care" : "if held to the horizon" });

@@ -46,7 +46,7 @@ fuzzes them with 21 garbage values and compares them with the copies they replac
 in `regimes_api`, ten readers in all, each with a documented reason in `DIVERGENCE_REASONS` of the audit script, which exits 1 for an undocumented one) are kept; `typed.num` checks type and range before any float conversion, so a 400-digit integer is refused with HTTP 400 and `integer=True` keeps an int exact. Unifying the others would change what an existing client may send: unifying them would change what an existing client may send. Route table: 174 GET and 304 POST routes (`--routes`).
 
 Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **5405 of 9263** public functions and methods are fully annotated (58.4%; per package in
-Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **5312 of 9127** public functions and methods are fully annotated (58.2%; per package in
+Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **5408 of 9270** public functions and methods are fully annotated (58.3%; per package in
 Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **5277 of 9081** public functions and methods are fully annotated (58.1%; per package in
 `reports/engineering_audit.json`); the ratchet in `tests/test_engineering_docs.py` forbids a lower fraction.
 

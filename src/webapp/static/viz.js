@@ -32,11 +32,16 @@
     }
     return null;
   };
+  /* The badge shows the owner-facing word; the technical class (one of the eight) is the tooltip and the data-origin attribute. Mapping (docs/mathematical_visualisation.md): analytical -> analytical,
+     numerical -> numerical, synthetic_simulation and simulation_recovery -> synthetic, historical_descriptive -> empirical, retrospective_oos -> retrospective, user_supplied -> user-supplied, live -> live. */
+  const WORD = { analytical: "analytical", numerical: "numerical", synthetic_simulation: "synthetic", simulation_recovery: "synthetic", historical_descriptive: "empirical", retrospective_oos: "retrospective", user_supplied: "user-supplied", live: "live" };
+  Q.originWord = (cls) => WORD[cls] || "unlabelled";
   Q.originBadge = (card, origin) => {
-    const bar = card && card.querySelector && card.querySelector(".bar"); if (!bar || bar.querySelector("[data-role=origin-badge]")) return null;
+    const bar = card && card.querySelector && card.querySelector(".bar"); if (!bar) return null;
     const cls = origin === undefined || origin === null ? "unlabelled" : typeof origin === "string" ? origin : origin.class;
-    const b = h("span", "pill", bar, cls); b.dataset.role = "origin-badge"; b.dataset.origin = cls;
-    b.title = cls === "unlabelled" ? "A legacy block: the server declared no origin class for it. It is flagged until it is migrated." : `${cls}: ${MEANING[cls] || ""}`;
+    const old = bar.querySelector("[data-role=origin-badge]"); if (old) { if (old.dataset.origin === cls) return old; old.remove(); }       // a more specific declaration replaces the default "unlabelled" one
+    const b = h("span", "pill", bar, Q.originWord(cls)); b.dataset.role = "origin-badge"; b.dataset.origin = cls;
+    b.title = cls === "unlabelled" ? "Origin not declared: this chart card does not say whether its numbers are analytical, synthetic, empirical or typed in. It is flagged until its origin class is declared." : `${cls}: ${MEANING[cls] || ""}`;
     if (cls === "unlabelled") b.style.borderColor = css("--warn");
     return b;
   };
@@ -48,12 +53,17 @@
     const p = spec.provenance || {}, o = Q.originProblem(spec.origin && typeof spec.origin === "object" ? { ...spec.origin, seed: p.seed, dataset_id: p.dataset_id } : spec.origin, false); if (o) return o;
     if (!/^[0-9a-f]{64}$/.test(p.request_hash || "") || !p.code_identity) return "the provenance has no request hash or code identity";
     if (!Array.isArray(spec.series) || !spec.series.length) return "it has no data series";
-    const n = spec.series[0].x.length;
+    const n = spec.series[0].x.length, NEUTRAL = ["analytical", "numerical"], classes = new Set(), cls = spec.origin.class;
     for (const s of spec.series) {
       if (typeof s.origin !== "string" || Q.originProblem(s.origin, false)) return `series ${s.id} declares no valid origin class`;
+      if (!NEUTRAL.includes(s.origin)) classes.add(s.origin);
       for (const k of ["x", "y", "lo", "hi"]) if (s[k] !== null && (!Array.isArray(s[k]) || s[k].length !== n || s[k].some((v) => typeof v !== "number" || !isFinite(v)))) return `series ${s.id} has a missing or non-finite number in ${k}`;
       if (s.lo !== null && !(spec.uncertainty || []).some((u) => u.target === s.id)) return `series ${s.id} draws a band without declaring what the band means`;
     }
+    if (classes.size > 1) return `the figure mixes origin classes ${[...classes].sort().join(", ")}: a figure carries one class`;            // the same rules as spec.validate on the server
+    if (classes.size && !classes.has(cls)) return `its origin class ${cls} differs from the class of its data series ${[...classes].join(", ")}`;
+    if (!classes.size && !NEUTRAL.includes(cls)) return `its origin class ${cls} but every series is labelled analytical or numerical`;
+    if (NEUTRAL.includes(cls) && classes.size) return `its origin class ${cls} but a series is labelled ${[...classes].join(", ")}`;
     return null;
   }
 
@@ -62,12 +72,12 @@
     const col = [css("--s1"), css("--s2"), css("--s3")];
     let k = 0, drawn = [], bands = [];
     for (const s of spec.series) {
-      if (s.role === "simulated_path") { drawn.push({ id: s.id, name: s.name, color: PATH_COLOR(), width: 1, values: s.y, opacity: 0.55 }); continue; }
+      if (s.role === "simulated_path") { drawn.push({ id: s.id, name: s.name, legendName: `simulated paths (${spec.series.filter((t) => t.role === "simulated_path").length} drawn)`, color: PATH_COLOR(), width: 1, values: s.y, opacity: 0.55 }); continue; }
       const c = col[k++ % col.length];
       drawn.push({ id: s.id, name: s.name, color: c, width: 2, values: s.y, dash: s.role === "analytical" && spec.series.some((t) => t !== s && t.role !== "analytical" && t.role !== "simulated_path") ? "6 3" : undefined });
       if (s.lo) { const u = (spec.uncertainty || []).find((x) => x.target === s.id); bands.push({ lo: s.lo, hi: s.hi, color: c, opacity: 0.14, name: `${u.type.replace(/_/g, " ")}${u.level === null ? "" : ", level " + fmt(u.level)}` }); }
     }
-    for (const a of spec.annotations || []) if (a.kind === "hline") drawn.push({ id: "annotation", name: a.label, color: css("--crit"), width: 1.25, dash: "5 4", values: spec.series[0].x.map(() => a.value) });
+    for (const a of spec.annotations || []) if (a.kind === "hline") drawn.push({ id: "annotation", name: a.label, color: css("--ink-2"), width: 1.25, dash: "5 4", values: spec.series[0].x.map(() => a.value) });
     return { drawn, bands };
   }
 
@@ -80,8 +90,8 @@
     const n = xs.length, ys = spec.series.flatMap((s) => s.y), positive = ys.every((v) => v > 0), decades = positive && Math.max(...ys) / Math.min(...ys) >= 100;
     let log = ax.y.scale === "log";
     const card = Q.chartCard(fig, spec.title, spec.subtitle, {
-      wide: true,
-      draw: (box) => { C.line(box, { xs, xLabel: `${ax.x.label} (${ax.x.unit})`, series: drawn, bands, log, legend: drawn.length <= 4, yFormat: fmt, xFormat: fmt, tipFormat: fmt, height: 300, zoom: false, label: spec.title }); if (drawn.length > 4) legendNote(box, spec); },
+      wide: true, origin: spec.origin,
+      draw: (box) => { C.line(box, { xs, xLabel: `${ax.x.label} (${ax.x.unit})`, yLabel: `${ax.y.label} (${ax.y.unit})`, xEdges: false, series: drawn, bands, log, legend: true, yFormat: fmt, xFormat: fmt, tipFormat: fmt, height: 300, zoom: false, label: spec.title }); if (drawn.length > 4) legendNote(box, spec); },
       table: (box) => {
         const cols = [{ label: `${ax.x.label} (${ax.x.unit})`, num: true, get: (i) => fmt(xs[i]) }];
         for (const s of spec.series) { cols.push({ label: s.name, num: true, get: (i) => fmt(s.y[i]) }); if (s.lo) cols.push({ label: s.name + " lower", num: true, get: (i) => fmt(s.lo[i]) }, { label: s.name + " upper", num: true, get: (i) => fmt(s.hi[i]) }); }
@@ -93,8 +103,8 @@
     card._prov = reply.export_header;
     card._caption = [`origin: ${spec.origin.class} | seed: ${pv.seed === null ? "none" : pv.seed} | request ${pv.request_hash.slice(0, 16)} | spec ${reply.spec_hash.slice(0, 16)}`,
       `code: ${pv.code_identity.builder} v${pv.code_identity.version} sha256:${pv.code_identity.source_sha256.slice(0, 16)} | ${(spec.uncertainty[0] ? spec.uncertainty[0].type + " " + (spec.uncertainty[0].level === null ? "" : fmt(spec.uncertainty[0].level)) : "no band drawn")}`];
-    card._exports = [["json", "Save specification (JSON)", () => JSON.stringify({ export_header: reply.export_header, spec_hash: reply.spec_hash, spec }, null, 1) + "\n"]];
-    Q.originBadge(card, spec.origin);
+    // The saved specification carries the SERVER'S canonical text of the spec verbatim (reply.spec_canonical): the page never re-serialises a number (JSON.stringify would write 2.0 as 2 and the file would not rehash to its spec_hash).
+    card._exports = typeof reply.spec_canonical === "string" ? [["json", "Save specification (JSON)", () => `{\n "export_header": ${JSON.stringify(reply.export_header)},\n "spec": ${reply.spec_canonical},\n "spec_hash": ${JSON.stringify(reply.spec_hash)}\n}\n`]] : [];
     if (decades) { const l = h("label", "f inline", card._extra || card, ""); const cb = h("input", "", l); cb.type = "checkbox"; cb.checked = log; cb.dataset.role = "viz-log"; l.appendChild(document.createTextNode(" log scale")); cb.addEventListener("change", () => { log = cb.checked; card._draw(); }); }
 
     const meta = h("p", "hint", fig); meta.dataset.role = "viz-provenance";
@@ -113,7 +123,8 @@
     return fig;
   }
   function legendNote(box, spec) {
-    const k = spec.series.filter((s) => s.role === "simulated_path").length, p = h("p", "hint", box); p.dataset.role = "viz-legend";
+    const k = spec.series.filter((s) => s.role === "simulated_path").length, p = h("p", "hint", box); p.dataset.role = "viz-legend";                      // the drawn legend is the chart's own; this text restates it for assistive technology
+    p.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap";
     p.textContent = `Grey lines: ${k} simulated paths. ` + spec.series.filter((s) => s.role !== "simulated_path").map((s, i) => `${["blue", "orange", "green"][i % 3]}: ${s.name}`).join("; ") + ".";
   }
 

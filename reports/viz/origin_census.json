@@ -1,0 +1,9 @@
+{
+ "pages": 32,
+ "cards_at_rest": 4,
+ "declared": 2,
+ "unlabelled": 2,
+ "unlabelled_by_page": {
+  "options": 2
+ }
+}

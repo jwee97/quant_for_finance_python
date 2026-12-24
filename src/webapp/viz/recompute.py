@@ -13,6 +13,11 @@ import math
 import numpy as np
 
 
+def _sem(p: dict, axes: dict, series: dict, uncertainty: dict, annotation_labels: list, units: dict) -> dict:
+    """The labels a reader relies on, written out again (they are claims about the numbers: units, roles, what a band means, which seed and parameters were used)."""
+    return {"axes": axes, "series_origin_role": series, "uncertainty_type": uncertainty, "annotation_labels": annotation_labels, "statistic_units": units, "seed": p["seed"], "parameters": dict(p)}
+
+
 def _phi(z: float) -> float:
     return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
 
@@ -44,7 +49,11 @@ def ou_paths(p: dict) -> dict:
     inside = sum(1 for v in term.tolist() if abs(v - mean[-1]) <= k * sd[-1]) / n_paths
     stats = {"terminal_mean_analytical": mean[-1], "terminal_mean_empirical": emp[-1], "terminal_sd_analytical": sd[-1], "terminal_sd_empirical": None if var is None else math.sqrt(var),
              "band_coverage_nominal": nominal, "band_coverage_empirical": inside, "max_mean_error_in_se": max(zs)}
-    return {"series": series, "statistics": stats, "annotations": [], "levels": {"analytical_mean": nominal}}
+    sem = _sem(p, {"x": ("time", "years", "linear"), "y": ("X(t)", "level of the process", "linear")},
+               {**{f"path_{i + 1}": ("synthetic_simulation", "simulated_path") for i in range(n_display)}, "empirical_mean": ("synthetic_simulation", "simulated_aggregate"), "analytical_mean": ("analytical", "analytical")},
+               {"analytical_mean": "analytical_band"}, [], {"terminal_mean_analytical": "level", "terminal_mean_empirical": "level", "terminal_sd_analytical": "level", "terminal_sd_empirical": "level",
+                                                          "band_coverage_nominal": "share", "band_coverage_empirical": "share", "max_mean_error_in_se": "standard errors"})
+    return {"series": series, "statistics": stats, "annotations": [], "levels": {"analytical_mean": nominal}, "semantics": sem}
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ normal density and CDF
@@ -71,7 +80,10 @@ def normal_density(p: dict) -> dict:
     m = sum(sample) / n
     sd = math.sqrt(sum((v - m) ** 2 for v in sample) / (n - 1)) if n > 1 else None
     stats = {"sample_mean": m, "sample_sd": sd, "total_variation_bins": 0.5 * sum(abs(c / n - q) for c, q in zip(counts, prob)), "share_outside_range": 1.0 - sum(counts) / n}
-    return {"series": {"histogram_density": {"x": centers, "y": emp}, "analytical_density": {"x": centers, "y": [q / width for q in prob]}}, "statistics": stats, "annotations": []}
+    sem = _sem(p, {"x": ("value", "units of the variable", "linear"), "y": ("density", "per unit of the variable", "linear")},
+               {"histogram_density": ("synthetic_simulation", "simulated_aggregate"), "analytical_density": ("analytical", "analytical")}, {}, [],
+               {"sample_mean": "units of the variable", "sample_sd": "units of the variable", "total_variation_bins": "share", "share_outside_range": "share"})
+    return {"series": {"histogram_density": {"x": centers, "y": emp}, "analytical_density": {"x": centers, "y": [q / width for q in prob]}}, "statistics": stats, "annotations": [], "semantics": sem}
 
 
 def normal_cdf(p: dict) -> dict:
@@ -92,7 +104,9 @@ def normal_cdf(p: dict) -> dict:
         ks = max(ks, (i + 1) / n - f, f - i / n)
     series = {"empirical_cdf": {"x": grid, "y": ecdf, "lo": [max(0.0, e - eps) for e in ecdf], "hi": [min(1.0, e + eps) for e in ecdf]},
               "analytical_cdf": {"x": grid, "y": [_phi((g - mu) / sigma) for g in grid]}}
-    return {"series": series, "statistics": {"ks_statistic": ks, "dkw_epsilon": eps}, "annotations": [], "levels": {"empirical_cdf": 0.95}}
+    sem = _sem(p, {"x": ("value", "units of the variable", "linear"), "y": ("cumulative probability", "probability", "linear")},
+               {"empirical_cdf": ("synthetic_simulation", "simulated_aggregate"), "analytical_cdf": ("analytical", "analytical")}, {"empirical_cdf": "confidence"}, [], {"ks_statistic": "probability", "dkw_epsilon": "probability"})
+    return {"series": series, "statistics": {"ks_statistic": ks, "dkw_epsilon": eps}, "annotations": [], "levels": {"empirical_cdf": 0.95}, "semantics": sem}
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ sequential e-process
@@ -116,7 +130,9 @@ def sequential_eprocess(p: dict) -> dict:
     thr = math.log10(1.0 / alpha)
     first = next((i + 1 for i, v in enumerate(ys) if v >= thr), None)
     stats = {"final_log10_e": ys[-1], "max_log10_e": max(ys), "threshold_log10": thr, "first_crossing": None if first is None else float(first), "share_clipped": sum(1 for x in xs if abs(x) >= b) / n}
-    return {"series": {"log10_e_process": {"x": [float(i) for i in range(1, n + 1)], "y": ys}}, "statistics": stats, "annotations": [thr]}
+    sem = _sem(p, {"x": ("observation number", "count", "linear"), "y": ("log10 of the e-process", "log10 of capital", "linear")}, {"log10_e_process": ("synthetic_simulation", "estimate")}, {},
+               [f"reject at alpha = {alpha:g}: log10(1/alpha)"], {"final_log10_e": "log10 of capital", "max_log10_e": "log10 of capital", "threshold_log10": "log10 of capital", "first_crossing": "observation number", "share_clipped": "share"})
+    return {"series": {"log10_e_process": {"x": [float(i) for i in range(1, n + 1)], "y": ys}}, "statistics": stats, "annotations": [thr], "semantics": sem}
 
 
 RECOMPUTE = {"ou_paths": ou_paths, "normal_density": normal_density, "normal_cdf": normal_cdf, "sequential_eprocess": sequential_eprocess}

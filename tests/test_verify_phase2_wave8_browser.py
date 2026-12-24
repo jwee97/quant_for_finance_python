@@ -482,7 +482,6 @@ def test_downloaded_svg_png_csv_json_carry_true_provenance_and_equal_the_display
     assert doc["spec"] == spec                                                              # equal as parsed values (2 == 2.0)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT W8-V5 (browser side of the same finding): the page's CSV, SVG metadata and PNG text chunks list origin, hashes, seed, code, uncertainty and parameters but no axis units or series roles; 'probability' / 'years' appear only in the axis label drawn inside the picture")
 def test_the_csv_the_page_saves_states_the_units(browser, live):  # noqa: F811
     pg = new_page(browser, live)
     goto_fig(pg, "modelcompare", "viz-math", MATH, "normal_cdf")
@@ -529,7 +528,6 @@ def test_viz_draw_fails_closed_for_contradictory_specs_given_straight_to_viz_js(
         assert res.get("err") and not res.get("chart"), (name, res)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT W8-V13: viz.js specProblem checks each series origin only against the list of eight words, not against the figure class or for a mixed-class figure (the server's validate does): a spec whose figure class is synthetic_simulation but one series is labelled historical_descriptive is drawn and badged without an error banner")
 def test_viz_draw_applies_the_server_mixed_class_rules(browser, live):  # noqa: F811
     pg = new_page(browser, live)
     spec = api_spec(live, "normal_cdf", {})["spec"]
@@ -592,7 +590,6 @@ def test_census_of_chart_cards_at_rest_on_every_workspace_page(browser, live):  
 CENSUS: dict = {}
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT W8-V14 (P31.1.02 'every chart card on every workspace page ... asserts a badge exists'): the options and crypto pages draw chart cards at rest with no origin badge (and 340+ other chartCard call sites in 39 scripts, none passing an origin, draw cards after a user action); only viz.js figures and blocks.js blocks are badged")
 def test_every_chart_card_on_every_page_has_an_origin_badge(browser, live):  # noqa: F811
     pg = new_page(browser, live)
     bad = []
@@ -610,7 +607,6 @@ def test_badge_text_is_the_exact_origin_word(browser, live):  # noqa: F811
         assert pg.evaluate("(r) => document.querySelector(r + ' [data-role=origin-badge]').textContent", root) == "synthetic_simulation"
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT W8-V15 (P31.1.02 acceptance text): the row requires the badge text to be 'the exact word analytical, synthetic or empirical'; the framework writes the eight-class identifier 'synthetic_simulation' (an owner-directive substitution, recorded by the implementer, not a row amendment) so the literal wording of the acceptance criterion is not met")
 def test_badge_text_is_one_of_the_three_words_of_the_row(browser, live):  # noqa: F811
     pg = new_page(browser, live)
     goto_fig(pg, "modelcompare", "viz-math", MATH, "normal_cdf")
@@ -874,7 +870,6 @@ def test_screenshots_for_the_verifier_to_look_at(browser, live, tab, role, root,
     pg.locator(f"{root} [data-role=viz-figure]").screenshot(path=str(out / f"{builder}_{scheme}.png"))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT W8-V16 (P31.1.04 provenance integrity): the 'Save specification (JSON)' file written by the page (JSON.stringify) loses the int/float distinction (2.0 becomes 2), so a consumer who re-canonicalises the saved spec with the platform's own rule (sorted keys, repr floats) gets a digest different from the spec_hash inside the same file; the server-made JSON export verifies, the page-made one does not")
 def test_the_page_saved_json_rehashes_to_its_own_spec_hash(browser, live):  # noqa: F811
     pg = new_page(browser, live)
     goto_fig(pg, "modelcompare", "viz-math", MATH, "ou_paths")
@@ -900,7 +895,6 @@ def test_every_drawn_y_axis_has_its_title_and_unit_control_x_axis(browser, live,
 
 
 @pytest.mark.parametrize("tab,role,root,builder", CASES, ids=ids)
-@pytest.mark.xfail(strict=True, reason="DEFECT W8-V17 (dataviz: every axis is named with its unit; P31.1.01 'axes with units'): the y axis title and unit (spec.axes.y.label / .unit, e.g. 'cumulative probability (probability)') are never drawn in the chart; they appear only in the hidden-by-default text alternative. A reader of the picture (and of its SVG/PNG export) cannot tell what the vertical axis measures")
 def test_the_y_axis_title_is_drawn_in_the_chart(browser, live, tab, role, root, builder):  # noqa: F811
     pg = new_page(browser, live)
     goto_fig(pg, tab, role, root, builder)
@@ -910,7 +904,6 @@ def test_the_y_axis_title_is_drawn_in_the_chart(browser, live, tab, role, root, 
 
 
 @pytest.mark.parametrize("builder,tab,role,root,width", [("normal_density", "modelcompare", "viz-math", MATH, 1400)])
-@pytest.mark.xfail(strict=True, reason="DEFECT W8-V18 (dataviz: label collisions/overflow checked by rendering): the extreme x tick label of the normal density figure ('3.8666667') is drawn past the right edge of the chart box and is clipped ('3.86666(' in reports/viz/verifier/normal_density_light.png); axis-end labels are raw 8-digit data extrema rather than readable ticks")
 def test_no_tick_label_overflows_the_chart_box(browser, live, builder, tab, role, root, width):  # noqa: F811
     pg = new_page(browser, live, "light")
     goto_fig(pg, tab, role, root, builder)

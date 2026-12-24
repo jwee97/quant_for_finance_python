@@ -50,13 +50,13 @@
     // a one-series chart needs no legend; the title names it
     const shown = o.series.length + bands.filter((b) => b.name).length > 1 && o.legend !== false;
     const key = o.series.map((s) => s.name).join("\u0001"); if (host._ecKey !== key) { host._ecKey = key; host._ecOff = new Set(); }
-    const off = host._ecOff, toggleable = o.series.length > 1 && o.legend !== false && o.toggle !== false && !o.area;
+    const off = host._ecOff, toggleable = o.series.length > 1 && o.legend !== false && o.toggle !== false && !o.area && !o.series.some((s) => s.legendName);
     const bar = document.createElement("div"); bar.className = "chartbar ec-bar";
     const box = document.createElement("div"); box.className = "ec-chart"; box.style.cssText = `width:100%;height:${H}px;touch-action:pan-y`; box.setAttribute("role", "img"); box.setAttribute("aria-label", o.label || "line chart");
     let legendBox = null;
     if (shown) {
       legendBox = document.createElement("div"); legendBox.className = "legend";
-      const items = o.series.map((s, k) => ({ name: s.name, color: s.color, k })).concat(bands.filter((b) => b.name).map((b) => ({ name: b.name, color: b.color, box: true, opacity: b.opacity })));
+      const seen = new Set(), items = o.series.map((s, k) => ({ name: s.legendName || s.name, color: s.color, k })).filter((it) => !seen.has(it.name) && seen.add(it.name)).concat(bands.filter((b) => b.name).map((b) => ({ name: b.name, color: b.color, box: true, opacity: b.opacity })));       // series that share a legendName (the simulated paths of Wave 8) are one legend entry
       for (const it of items) {
         const span = document.createElement("span"), i = document.createElement("i"); if (it.box) { i.className = "box"; i.style.opacity = String(Math.min(1, (it.opacity || 0.14) * 2.5)); } i.style.setProperty("--c", it.color); span.append(i, document.createTextNode(it.name));
         if (toggleable && !it.box) {
@@ -110,12 +110,13 @@
       const padded = (e) => { const span = (e.max - e.min) || 1, p = span * 0.05 || 0.5; let a = e.min - p, b = e.max + p; if (o.include !== undefined) { a = Math.min(a, o.include); b = Math.max(b, o.include); } if (o.floor !== undefined) a = Math.min(a, o.floor); if (o.ceil !== undefined) b = Math.max(b, o.ceil); return [a, b]; };
       chart.setOption({
         animation: false, backgroundColor: "transparent", textStyle: { fontFamily: t.font, color: t.muted },
-        grid: { left: 8, right: o.series.some((x) => x.pointLabel) ? 78 : 14, top: regions.length || vlines.length ? 24 : 10, bottom: (zoomable ? 30 : 6) + (o.xLabel ? 18 : 0), containLabel: true },
+        grid: { left: 8, right: o.series.some((x) => x.pointLabel) ? 78 : 14, top: o.yLabel ? 28 : regions.length || vlines.length ? 24 : 10, bottom: (zoomable ? 30 : 6) + (o.xLabel ? 18 : 0), containLabel: true },
+        graphic: o.yLabel ? [{ type: "text", left: 6, top: 4, silent: true, style: { text: o.yLabel, fill: t.ink2, font: "12px " + t.font, width: Math.max(100, (box.clientWidth || 600) - 14), overflow: "break" } }] : [],       // the y axis title (label and unit), at the top left of the chart where the axis starts
         legend: { show: false, selectedMode: "multiple", data: [...new Set(series.map((s) => s.name).filter(Boolean))], selected: Object.fromEntries(o.series.map((s, k) => [s.name, !off.has(k)])) },
         xAxis: { type: numeric ? "value" : "time", name: o.xLabel || "", nameLocation: "middle", nameGap: 26, nameTextStyle: { color: t.ink2 }, min: numeric ? "dataMin" : undefined, max: numeric ? "dataMax" : undefined, scale: numeric,
-          axisLine: { lineStyle: { color: t.axis } }, axisTick: { show: false }, axisLabel: { color: t.muted, hideOverlap: true, formatter: numeric ? (v) => (o.xFormat || fmt.num)(v) : undefined }, splitLine: { show: false },
+          axisLine: { lineStyle: { color: t.axis } }, axisTick: { show: false }, axisLabel: { color: t.muted, hideOverlap: true, formatter: numeric ? (v) => (o.xFormat || fmt.num)(v) : undefined, showMinLabel: o.xEdges !== false, showMaxLabel: o.xEdges !== false }, splitLine: { show: false },       // xEdges false: only the axis' own round ticks are labelled (the raw data extremes are not, so no label runs past the chart box)
           axisPointer: { snap: true, lineStyle: { color: t.ink2, width: 1, type: "dashed" }, label: { show: false } } },
-        yAxis: { type: log ? "log" : "value", scale: true, min: o.ylim ? o.ylim[0] : (e) => padded(e)[0], max: o.ylim ? o.ylim[1] : (e) => padded(e)[1], splitNumber: 5,
+        yAxis: { type: log ? "log" : "value",  scale: true, min: o.ylim ? o.ylim[0] : (e) => padded(e)[0], max: o.ylim ? o.ylim[1] : (e) => padded(e)[1], splitNumber: 5,
           axisLabel: { color: t.muted, formatter: (v) => yf(v), showMaxLabel: !log, showMinLabel: true }, axisLine: { show: false }, splitLine: { lineStyle: { color: t.grid } } },
         dataZoom: zoomable ? [
           { type: "inside", xAxisIndex: 0, filterMode: "filter", zoomOnMouseWheel: "ctrl", moveOnMouseWheel: false, moveOnMouseMove: "shift", preventDefaultMouseMove: false, startValue: xs[winA], endValue: xs[winB] },

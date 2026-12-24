@@ -91,7 +91,7 @@
     const problem = Q.originProblem ? Q.originProblem(b.origin, true) : null;                    // P31.1.02: a block that DECLARES a contradictory origin is an error banner, never a chart (a block with no origin is legacy: drawn, badged "unlabelled")
     if (problem) { h("div", "banner err", out, `The ${b.type} "${b.title || ""}" is not drawn: ${problem}`).dataset.role = (prefix || "blk") + "-error"; return true; }
     const before = out.lastElementChild;
-    try { f(out, b, prefix || "blk"); if (Q.originBadge && out.lastElementChild !== before) Q.originBadge(out.lastElementChild, b.origin); } catch (e) { h("div", "banner err", out, `The ${b.type} "${b.title || ""}" could not be drawn: ${e.message}`).dataset.role = (prefix || "blk") + "-error"; }
+    try { f(out, b, prefix || "blk"); if (Q.originBadge && out.lastElementChild !== before && (b.origin != null || !out.lastElementChild.querySelector("[data-role=origin-badge]"))) Q.originBadge(out.lastElementChild, b.origin); } catch (e) { h("div", "banner err", out, `The ${b.type} "${b.title || ""}" could not be drawn: ${e.message}`).dataset.role = (prefix || "blk") + "-error"; }
     return true;
   };
 })();
