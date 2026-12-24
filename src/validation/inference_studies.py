@@ -4,6 +4,7 @@ Every function is ``task(rng, **params) -> dict`` for ``validation.simulation_ha
 
 from __future__ import annotations
 
+import math
 import numpy as np
 from scipy import stats
 
@@ -109,6 +110,8 @@ def gw_task(rng, n: int, delta: float) -> dict:
 # ---------------------------------------------------------------------------------------------------------------------------- MCS
 def mcs_task(rng, n: int, m: int, shift: float, statistic: str, alpha: float = 0.10, n_boot: int = 299) -> dict:
     """m models, losses iid chi-square(1); the LAST model's loss is raised by ``shift`` (0: all equal). Seed of the bootstrap comes from the replication's stream."""
+    if isinstance(shift, (bool, np.bool_)) or not isinstance(shift, (int, float, np.integer, np.floating)) or not math.isfinite(shift):
+        raise ValueError(f"shift is a finite number (the amount added to the last model's loss), got {shift!r}")
     L = rng.standard_normal((n, m)) ** 2
     L[:, -1] += shift
     r = mcs.model_confidence_set(L, alpha, statistic, n_boot, seed=int(rng.integers(0, 2 ** 31 - 1)))
