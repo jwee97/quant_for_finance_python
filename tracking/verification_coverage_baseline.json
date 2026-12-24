@@ -187,7 +187,7 @@
     "solver_feasibility": 1,
     "timestamp_integrity": 16
    },
-   "tests_direct": 563
+   "tests_direct": 564
   },
   "assistant": {
    "categories": {
@@ -292,17 +292,17 @@
     "convergence": 0,
     "dimensional_consistency": 0,
     "extreme_values": 1,
-    "invalid_inputs": 47,
+    "invalid_inputs": 54,
     "known_solutions": 0,
     "limiting_cases": 0,
     "parameter_recovery": 0,
     "reproducibility": 3,
     "stability": 0,
-    "statistical_calibration": 7,
+    "statistical_calibration": 10,
     "synthetic_recovery": 0
    },
    "empirical": {
-    "benchmarks": 65,
+    "benchmarks": 66,
     "costs": 0,
     "embargo": 0,
     "liquidity": 0,
@@ -328,7 +328,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 2
    },
-   "tests_direct": 137
+   "tests_direct": 153
   },
   "books": {
    "categories": {
@@ -950,7 +950,7 @@
     "convergence": 0,
     "dimensional_consistency": 0,
     "extreme_values": 7,
-    "invalid_inputs": 172,
+    "invalid_inputs": 173,
     "known_solutions": 0,
     "limiting_cases": 0,
     "parameter_recovery": 1,
@@ -986,7 +986,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 3
    },
-   "tests_direct": 367
+   "tests_direct": 374
   },
   "features": {
    "categories": {
@@ -1138,7 +1138,7 @@
     "convergence": 0,
     "dimensional_consistency": 1,
     "extreme_values": 20,
-    "invalid_inputs": 171,
+    "invalid_inputs": 174,
     "known_solutions": 4,
     "limiting_cases": 7,
     "parameter_recovery": 6,
@@ -1148,7 +1148,7 @@
     "synthetic_recovery": 10
    },
    "empirical": {
-    "benchmarks": 11,
+    "benchmarks": 12,
     "costs": 29,
     "embargo": 0,
     "liquidity": 5,
@@ -1174,7 +1174,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 2
    },
-   "tests_direct": 572
+   "tests_direct": 578
   },
   "fundamentals": {
    "categories": {
@@ -1514,7 +1514,7 @@
     "convergence": 0,
     "dimensional_consistency": 0,
     "extreme_values": 8,
-    "invalid_inputs": 99,
+    "invalid_inputs": 108,
     "known_solutions": 11,
     "limiting_cases": 2,
     "parameter_recovery": 7,
@@ -1524,7 +1524,7 @@
     "synthetic_recovery": 7
    },
    "empirical": {
-    "benchmarks": 43,
+    "benchmarks": 45,
     "costs": 11,
     "embargo": 0,
     "liquidity": 0,
@@ -1550,7 +1550,7 @@
     "solver_feasibility": 3,
     "timestamp_integrity": 0
    },
-   "tests_direct": 307
+   "tests_direct": 323
   },
   "models": {
    "categories": {
@@ -1702,7 +1702,7 @@
     "convergence": 0,
     "dimensional_consistency": 0,
     "extreme_values": 1,
-    "invalid_inputs": 14,
+    "invalid_inputs": 15,
     "known_solutions": 0,
     "limiting_cases": 0,
     "parameter_recovery": 0,
@@ -1712,7 +1712,7 @@
     "synthetic_recovery": 0
    },
    "empirical": {
-    "benchmarks": 1,
+    "benchmarks": 2,
     "costs": 1,
     "embargo": 0,
     "liquidity": 0,
@@ -1738,7 +1738,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 0
    },
-   "tests_direct": 49
+   "tests_direct": 50
   },
   "portfolio": {
    "categories": {
@@ -2501,7 +2501,7 @@
     "convergence": 0,
     "dimensional_consistency": 4,
     "extreme_values": 27,
-    "invalid_inputs": 302,
+    "invalid_inputs": 305,
     "known_solutions": 0,
     "limiting_cases": 12,
     "parameter_recovery": 6,
@@ -2511,7 +2511,7 @@
     "synthetic_recovery": 7
    },
    "empirical": {
-    "benchmarks": 36,
+    "benchmarks": 37,
     "costs": 24,
     "embargo": 0,
     "liquidity": 4,
@@ -2537,7 +2537,7 @@
     "solver_feasibility": 1,
     "timestamp_integrity": 15
    },
-   "tests_direct": 1050
+   "tests_direct": 1056
   },
   "validation": {
    "categories": {
@@ -2700,9 +2700,9 @@
   "model_cells_with_a_tagged_test": 383,
   "model_families": 41,
   "property_based_tests": 667,
-  "test_files": 1055,
-  "tests_scanned": 14843,
-  "tests_with_any_family": 13215,
-  "tests_with_no_category_tag": 8387
+  "test_files": 1058,
+  "tests_scanned": 14880,
+  "tests_with_any_family": 13249,
+  "tests_with_no_category_tag": 8407
  }
 }
