@@ -87,7 +87,10 @@ class DelayRule:
         hs = []
         for h in self.holidays:
             try:
-                hs.append(date.fromisoformat(h) if isinstance(h, str) else (_ for _ in ()).throw(ValueError))
+                m = re.fullmatch(r"([0-9]{4})-([0-9]{2})-([0-9]{2})", h) if isinstance(h, str) else None
+                if m is None:
+                    raise ValueError(h)
+                hs.append(date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
             except ValueError:
                 raise LatencyError(f"holidays are ISO dates YYYY-MM-DD (got {h!r})") from None
         if self.kind == "calendar_days_after" and hs:

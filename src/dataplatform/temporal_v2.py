@@ -141,7 +141,10 @@ def to_utc_ns(x: Any, name: str = "timestamp", *, policy: TimezonePolicy | None 
         if policy is None:
             raise error(f"{name} has no timezone: a naive time is not an instant (give an offset or 'Z', or have the provider declare a TimezonePolicy); got {x!r}")
         t = _localise(t, policy, name, error)
-    return t.tz_convert("UTC").as_unit("ns")
+    try:
+        return t.tz_convert("UTC").as_unit("ns")
+    except (ValueError, OverflowError) as exc:                                         # an aware instant outside 1677-09-21..2262-04-11 (pandas OutOfBoundsDatetime is a ValueError)
+        raise error(f"{name} is outside the nanosecond range (1677-09-21 .. 2262-04-11): {exc}") from None
 
 
 def instant_key(t: Any, name: str = "timestamp") -> str:

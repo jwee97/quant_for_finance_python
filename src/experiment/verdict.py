@@ -108,6 +108,9 @@ def judge(node_id: str, component_id: str, inputs, payload_hash: str | None, req
     inputs = list(inputs)
     role = inh.role_of(component_id)
     reasons: list = []
+    if not (requested_tier is None or (isinstance(requested_tier, str) and requested_tier in inh.CLAIM_TIERS)):
+        return NodeVerdict(node_id, component_id, role, "ineligible", "invalid", {"allowed_tiers": [], "gate_mode": env.effective_mode, "operator_floor": env.operator_floor}, env.as_dict(), "refused",
+                           (f"requested_tier must be None, 'formal' or 'exploratory', got {requested_tier!r}",)), None
     try:
         for i, a in enumerate(inputs):
             if type(a) is not inh.TaggedArtifact:
@@ -151,6 +154,8 @@ def judge(node_id: str, component_id: str, inputs, payload_hash: str | None, req
         if role == "reference_baseline" and inh.baseline_ceiling(component_id):
             weak = inh.EXPLORATORY
         final = {"formal": "run_formal", "exploratory": "run_exploratory", None: "run_unclaimed"}[weak]
+        if final == "run_formal" and not env.formal_available:
+            final, reasons = "refused", reasons + ["the environment lowers the benchmark gate: formal output (requested or inherited from a formal lineage) cannot be certified"]
         if final == "run_exploratory" and requested_tier != inh.EXPLORATORY:
             if not env.exploratory_available:
                 final, reasons = "refused", reasons + ["the output would be exploratory but the operator floor removes the exploratory mode"]
@@ -209,6 +214,8 @@ def judge_benchmarked(node_id: str, component_id: str, inputs, payload_hash: str
 
     if c is None:
         return refuse(f"component {component_id!r} is not in the registry")
+    if not c.gated and c.kind == "forecaster":
+        return refuse(f"component {component_id!r} is of kind 'forecaster' (a trainer / predictor) but declares no benchmark policy: a node of a covered kind without a policy is refused")
     missing = covered_policy_without_gate(component_id, config, reg)
     if missing is not None:
         return refuse(f"the architecture {(config or {}).get('model')!r} is covered by benchmark policy {missing!r} but component {component_id!r} declares no policy: a node of a covered kind without a policy is refused")
@@ -221,6 +228,15 @@ def judge_benchmarked(node_id: str, component_id: str, inputs, payload_hash: str
             return refuse(f"no benchmark record of policy {pid} for identity {benchmark_identity!r} (formal without a record is refused; run the benchmark ladder first)")
         if rec.get("verdict") != "passed":
             return refuse(f"the benchmark record of policy {pid} has verdict {rec.get('verdict')!r}: the candidate did not beat the best required baseline (a preserved negative result); only an exploratory (unvalidated) run is allowed")
+        spec = (rec.get("identity") or {}).get("spec")
+        if config is not None:
+            if not isinstance(spec, Mapping):
+                return refuse(f"the benchmark record of policy {pid} carries no spec: it cannot be bound to this node's configuration")
+            if "model" in config and spec.get("model") != config["model"]:
+                return refuse(f"the benchmark record of policy {pid} is for model {spec.get('model')!r}, not this node's {config['model']!r}: a record authorises only the configuration it was run for")
+            for k, val in config.items():
+                if k in spec and spec[k] != val:
+                    return refuse(f"the benchmark record's spec disagrees with this node's configuration on {k!r}")
         note = f"benchmark record {(rec.get('identity') or {}).get('hash')} of policy {pid} v{bp.VERSION}: passed"
     v, art = judge(node_id, component_id, inputs, payload_hash, requested_tier, policy_id=pid, env=env, data_flags=data_flags)
     if note and not v.refused:

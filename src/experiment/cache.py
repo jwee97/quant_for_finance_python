@@ -9,6 +9,8 @@ In-memory by default; ``root`` persists entries as JSON files named by key (atom
 
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -71,9 +73,13 @@ def _consumed_overlap(ledger: Mapping, assets, window) -> list:
 
 
 class ArtifactCache:
-    """Execution-identity keyed cache. BOUNDED: at most ``max_entries`` entries (default 1024). DOCUMENTED EVICTION (deterministic, no wall clock): when a ``put`` would exceed the bound the least recently
-    used UNPINNED entry is evicted (recency = a logical counter bumped by every put and every served get; ties cannot occur); ``pin(key)`` protects an entry that a run manifest references (it is never
-    evicted; if every entry is pinned the ``put`` is refused rather than evicting one). A persisted cache re-reads its recency from each entry's stored ``seq``."""
+    """Execution-identity keyed cache. BOUNDED: at most ``max_entries`` entries PER DIRECTORY (default 1024) when persisted: every write, eviction and recency update takes an exclusive file lock on
+    ``<root>/.cache.lock`` and counts the files on disk, so several instances and processes sharing a root cannot exceed the bound. DOCUMENTED EVICTION (deterministic, no wall clock): the least recently used
+    UNPINNED entry goes first (recency = a logical counter, global per directory, bumped by every put and served get and stored in the entry's ``seq``); a pinned entry (``pin(key)`` / ``pin_manifest``,
+    recorded in the entry file so every instance sees it) is never evicted, and if every entry is pinned the ``put`` is refused rather than evicting one. In-memory caches (no root) follow the same rules.
+
+    Holdout ledger (P25.03.02), FAIL CLOSED: an entry stored under a ledger digest is served only to a caller that supplies the same ledger; its stored assets / window (or the caller's) must clear the
+    consumed holdouts; an entry that stored a digest but no scope and a caller that gives none is refused (what it covers is unknown)."""
 
     def __init__(self, root=None, *, max_entries: int = DEFAULT_MAX_ENTRIES):
         if isinstance(max_entries, bool) or not isinstance(max_entries, int) or max_entries < 1:
@@ -82,18 +88,41 @@ class ArtifactCache:
         self.max_entries = max_entries
         self.root = None if root is None else Path(root)
         self.events: list = []
-        self._order: dict = {}                     # key -> recency counter
+        self._order: dict = {}                     # in-memory mode only: key -> recency counter
         self._pinned: set = set()
         self._tick = 0
         if self.root is not None:
             self.root.mkdir(parents=True, exist_ok=True)
-            for f in sorted(self.root.glob("exec-v2_*.json")):
-                try:
-                    e = json.loads(f.read_text(encoding="utf-8"))
-                    self._order[e["key"]] = int(e.get("seq", 0))
-                    self._tick = max(self._tick, int(e.get("seq", 0)))
-                except (ValueError, KeyError, TypeError, OSError):
-                    self.events.append(("corrupt", f.name))
+            self._scan()                                     # a corrupt entry file is noticed (and logged) when the directory is read
+
+    # ------------------------------------------------------------------------------------------------------------------ locking and disk view
+    @contextlib.contextmanager
+    def _lock(self):
+        if self.root is None:
+            yield
+            return
+        with open(self.root / ".cache.lock", "a+") as fh:
+            fcntl.flock(fh, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(fh, fcntl.LOCK_UN)
+
+    def _scan(self) -> dict:
+        """``{key: (seq, pinned)}`` of the entries on disk (under the lock)."""
+        out = {}
+        for f in sorted(self.root.glob("exec-v2_*.json")):
+            try:
+                e = json.loads(f.read_text(encoding="utf-8"))
+                out[e["key"]] = (int(e.get("seq", 0)), bool(e.get("pinned", False)))
+            except (ValueError, KeyError, TypeError, OSError):
+                self.events.append(("corrupt", f.name))
+        return out
+
+    def _view(self) -> dict:
+        if self.root is None:
+            return {k: (t, k in self._pinned) for k, t in self._order.items()}
+        return self._scan()
 
     @staticmethod
     def key(**parts) -> str:
@@ -109,9 +138,32 @@ class ArtifactCache:
         self._check_key(key)
         return self.root / (key.replace(":", "_") + ".json")
 
+    def _write(self, key: str, entry: dict) -> None:
+        fd, tmp = tempfile.mkstemp(dir=self.root, suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(entry, f, sort_keys=True)
+            os.replace(tmp, self._path(key))
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)                # a failed write leaves no temporary file behind
+            raise
+
+    def _next_tick(self, view: dict) -> int:
+        self._tick = max([self._tick, *[t for t, _ in view.values()]]) + 1
+        return self._tick
+
+    # ------------------------------------------------------------------------------------------------------------------ pins, size
     def pin(self, key: str) -> None:
-        """Protect an entry referenced by a run manifest from eviction."""
-        self._pinned.add(self._check_key(key))
+        """Protect an entry referenced by a run manifest from eviction (recorded in the entry file when persisted, so other instances honour it)."""
+        self._check_key(key)
+        self._pinned.add(key)
+        if self.root is not None:
+            with self._lock():
+                p = self._path(key)
+                if p.exists():
+                    e = json.loads(p.read_text(encoding="utf-8"))
+                    e["pinned"] = True
+                    self._write(key, e)
 
     def pin_manifest(self, manifest) -> str:
         """Pin the execution identity a run manifest records (``manifest['identities']['execution_identity']``): an artifact a manifest references is never evicted."""
@@ -120,10 +172,18 @@ class ArtifactCache:
         return key
 
     def unpin(self, key: str) -> None:
-        self._pinned.discard(self._check_key(key))
+        self._check_key(key)
+        self._pinned.discard(key)
+        if self.root is not None:
+            with self._lock():
+                p = self._path(key)
+                if p.exists():
+                    e = json.loads(p.read_text(encoding="utf-8"))
+                    if e.pop("pinned", None):
+                        self._write(key, e)
 
     def __len__(self) -> int:
-        return len(self._order)
+        return len(self._view())
 
     def _drop(self, key: str) -> None:
         self._mem.pop(key, None)
@@ -131,11 +191,10 @@ class ArtifactCache:
         if self.root is not None:
             self._path(key).unlink(missing_ok=True)
 
-    def evict(self, count: int = 1) -> list:
-        """Evict ``count`` least recently used unpinned entries; returns the evicted keys. Never evicts a pinned entry."""
+    def _evict_locked(self, count: int) -> list:
         out = []
         for _ in range(count):
-            cand = sorted((t, k) for k, t in self._order.items() if k not in self._pinned)
+            cand = sorted((t, k) for k, (t, pinned) in self._view().items() if not pinned and k not in self._pinned)
             if not cand:
                 break
             self._drop(cand[0][1])
@@ -143,52 +202,74 @@ class ArtifactCache:
             out.append(cand[0][1])
         return out
 
-    def put(self, key: str, payload, artifact: inh.TaggedArtifact, *, holdout_ledger=None) -> str:
+    def evict(self, count: int = 1) -> list:
+        """Evict ``count`` least recently used unpinned entries; returns the evicted keys. Never evicts a pinned entry."""
+        with self._lock():
+            return self._evict_locked(count)
+
+    def put(self, key: str, payload, artifact: inh.TaggedArtifact, *, holdout_ledger=None, assets=None, window=None) -> str:
         self._check_key(key)
         h = _payload_hash(payload)
         if artifact.payload_hash != h:
             raise CacheRefusal("the labelled artifact does not describe this payload")
         artifact.verify()
-        if key not in self._order and len(self._order) >= self.max_entries:
-            self.evict(len(self._order) - self.max_entries + 1)
-            if len(self._order) >= self.max_entries:
-                raise CacheRefusal("the cache is full and every entry is pinned by a manifest: nothing was evicted and nothing was stored")
-        self._tick += 1
-        entry = {"key": key, "payload": payload, "payload_hash": h, "artifact": json.loads(artifact.to_json()), "seq": self._tick,
-                 "holdout_ledger": None if holdout_ledger is None else holdout_ledger_digest(holdout_ledger)}
-        if self.root is not None:
-            fd, tmp = tempfile.mkstemp(dir=self.root, suffix=".tmp")
-            try:
-                with os.fdopen(fd, "w", encoding="utf-8") as f:
-                    json.dump(entry, f, sort_keys=True)
-                os.replace(tmp, self._path(key))
-            except BaseException:
-                Path(tmp).unlink(missing_ok=True)                # a failed write leaves no temporary file behind
-                raise
-        self._mem[key] = entry
-        self._order[key] = self._tick
+        scope = None
+        if holdout_ledger is not None and (assets is not None or window is not None):
+            _consumed_overlap(holdout_ledger, assets, window)                      # validates the scope (raises CacheRefusal for a malformed one)
+            scope = {"assets": sorted({str(a).strip().upper() for a in assets}), "window": [tv.to_utc_ns(w, "window", error=CacheRefusal).isoformat() for w in window]}
+        with self._lock():
+            view = self._view()
+            if key not in view and len(view) >= self.max_entries:
+                self._evict_locked(len(view) - self.max_entries + 1)
+                if len(self._view()) >= self.max_entries:
+                    raise CacheRefusal("the cache is full and every entry is pinned by a manifest: nothing was evicted and nothing was stored")
+            tick = self._next_tick(self._view())
+            entry = {"key": key, "payload": payload, "payload_hash": h, "artifact": json.loads(artifact.to_json()), "seq": tick, "pinned": key in self._pinned,
+                     "holdout_ledger": None if holdout_ledger is None else holdout_ledger_digest(holdout_ledger), "holdout_scope": scope}
+            if self.root is not None:
+                self._write(key, entry)
+            else:
+                self._mem[key] = entry
+                self._order[key] = tick
         return key
 
     def _load(self, key: str):
-        if key in self._mem:
-            return self._mem[key]
-        if self.root is not None and self._path(key).exists():
+        if self.root is None:
+            return self._mem.get(key)
+        p = self._path(key)                                  # persisted: the disk is the single source of truth (another instance may have evicted or rewritten the entry)
+        if p.exists():
             try:
-                return json.loads(self._path(key).read_text(encoding="utf-8"))
+                return json.loads(p.read_text(encoding="utf-8"))
             except ValueError:
                 self.events.append(("corrupt", key))
-                return None
         return None
+
+    def _touch(self, key: str) -> None:
+        with self._lock():
+            if self.root is None:
+                if key in self._order:
+                    self._order[key] = self._next_tick(self._view())
+                return
+            p = self._path(key)
+            if p.exists():
+                try:
+                    e = json.loads(p.read_text(encoding="utf-8"))
+                except ValueError:
+                    return
+                e["seq"] = self._next_tick(self._scan())
+                self._write(key, e)
 
     def get(self, key: str, *, env: EnvironmentRestrictions | None = None, holdout_ledger=None, assets=None, window=None):
         """``(payload, TaggedArtifact)`` or ``None`` on a miss. Raises :class:`CacheRefusal` for a corrupt or environment-forbidden entry (the caller recomputes and the event is logged).
 
-        ``holdout_ledger`` (the READ-ONLY consumed-holdout ledger mapping): an entry stored under another ledger state is refused (a result computed before a plan was consumed is never served after it), and, with
-        ``assets`` and ``window=(start, end)``, a request whose assets and window overlap a consumed holdout is refused outright (P25.03.02: a consumed holdout plan refuses cached results)."""
+        ``holdout_ledger`` (the READ-ONLY consumed-holdout ledger mapping): an entry stored under another ledger state, or under none, is refused; an entry stored under a ledger is refused to a caller
+        that supplies none (omission never skips the check); the caller's ``assets`` / ``window=(start, end)`` and the scope the entry stored must both clear the consumed holdouts, and when neither
+        is known the entry is refused (P25.03.02: a consumed holdout plan refuses cached results)."""
         if iv.parse_identity(key)[0] != "exec-v2":
             self.events.append(("foreign_key", key))                  # a legacy / other-scheme value is never a v2 hit: a plain miss
             return None
         env = env or EnvironmentRestrictions.from_environ()
+        digest = None
         if holdout_ledger is not None:
             digest = holdout_ledger_digest(holdout_ledger)
             if assets is not None or window is not None:
@@ -196,8 +277,6 @@ class ArtifactCache:
                 if hits:
                     self.events.append(("holdout_consumed", key))
                     raise CacheRefusal(f"the request overlaps consumed holdout(s) {hits}: no cached result is served")
-        else:
-            digest = None
         e = self._load(key)
         if e is None:
             return None
@@ -211,9 +290,23 @@ class ArtifactCache:
             raise CacheRefusal(f"cache entry has no valid label: {exc}") from None
         if art.payload_hash != e["payload_hash"]:
             raise CacheRefusal("cache entry label belongs to another payload")
-        if digest is not None and e.get("holdout_ledger") != digest:
+        stored = e.get("holdout_ledger")
+        if digest is None and stored is not None:
+            self.events.append(("ledger_omitted", key))
+            raise CacheRefusal("the entry was stored under a holdout-ledger state: a caller must supply the ledger (omitting it never skips the consumed-holdout check)")
+        if digest is not None and stored != digest:
             self.events.append(("ledger_changed", key))
             raise CacheRefusal("the entry was stored under another holdout-ledger state (or none): not served")
+        if digest is not None:
+            sc = e.get("holdout_scope")
+            if sc is None and assets is None and window is None:
+                self.events.append(("scope_unknown", key))
+                raise CacheRefusal("the entry stored no assets / window and the caller gave none: what it covers is unknown, so it is not served (fail closed)")
+            if sc is not None:
+                hits = _consumed_overlap(holdout_ledger, sc["assets"], sc["window"])
+                if hits:
+                    self.events.append(("holdout_consumed", key))
+                    raise CacheRefusal(f"the entry was computed on consumed holdout(s) {hits}: not served")
         tier = art.label.tier
         if tier == inh.EXPLORATORY and not env.exploratory_available:
             self.events.append(("floor", key))
@@ -221,6 +314,5 @@ class ArtifactCache:
         if tier == inh.FORMAL and not env.formal_available:
             self.events.append(("gate_lowered", key))
             raise CacheRefusal("the current environment cannot certify formal results: a cached formal artifact is not served")
-        self._tick += 1
-        self._order[key] = self._tick
+        self._touch(key)
         return e["payload"], art
