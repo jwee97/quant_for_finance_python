@@ -25,9 +25,10 @@ import json
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from ..utils.timeparse import as_timestamp
@@ -107,7 +108,23 @@ class DelayRule:
         return cls(m.get("kind"), m.get("delay_seconds"), m.get("days"), m.get("release_time"), None if tz is None else (tz if isinstance(tz, TimezonePolicy) else TimezonePolicy(**dict(tz))), tuple(m.get("holidays") or ()))
 
     def apply(self, base: pd.Timestamp) -> pd.Timestamp:
-        """The availability instant for ``base`` (aware UTC)."""
+        """The availability instant for ``base`` (aware UTC). ``base`` must be an aware instant: None / NaN / NaT / '' / a naive time are refused with :class:`LatencyError` (a missing base has no availability;
+        a naive one would silently be read in some zone). A result outside the nanosecond range (about 1678..2262) is a :class:`LatencyError`, not a pandas overflow."""
+        if base is None or base is pd.NaT or (isinstance(base, float) and base != base) or (isinstance(base, str) and not base.strip()):
+            raise LatencyError("the base instant is missing (None / NaN / NaT / empty): no availability can be derived")
+        if isinstance(base, np.datetime64):
+            raise LatencyError("the base instant is a naive numpy datetime64: give an aware timestamp")
+        if not isinstance(base, datetime):                                                   # pd.Timestamp is a datetime; text and numbers are not instants
+            raise LatencyError(f"the base instant is an aware Timestamp / datetime, got {type(base).__name__}")
+        base = to_utc_ns(base, "base instant", error=LatencyError)
+        if base is pd.NaT or pd.isna(base):
+            raise LatencyError("the base instant is NaT")
+        try:
+            return self._apply(base)
+        except (OverflowError, pd.errors.OutOfBoundsDatetime, pd.errors.OutOfBoundsTimedelta) as exc:
+            raise LatencyError(f"the availability is outside the representable nanosecond range: {exc}") from None
+
+    def _apply(self, base: pd.Timestamp) -> pd.Timestamp:
         if self.kind == "fixed":
             return (base + pd.Timedelta(seconds=float(self.delay_seconds))).as_unit("ns")
         tz = self.timezone
@@ -255,6 +272,20 @@ class AvailabilityResult:
     warnings: tuple = ()
     base: pd.Timestamp | None = None
 
+    def __post_init__(self):
+        for name in ("available_at", "base"):
+            v = getattr(self, name)
+            if v is None:
+                continue
+            if not isinstance(v, pd.Timestamp) or v is pd.NaT or v.tzinfo is None:
+                raise LatencyError(f"{name} is an aware pandas Timestamp (or None), got {type(v).__name__} {v!r}")
+        if self.status not in ("observed", "estimated", "timing_missing", "legacy_unstructured"):
+            raise LatencyError(f"status is observed | estimated | timing_missing | legacy_unstructured, got {self.status!r}")
+        if not isinstance(self.policy_identity, str) or not self.policy_identity:
+            raise LatencyError("policy_identity is a non-empty text")
+        if self.status in ("observed", "estimated") and self.available_at is None:
+            raise LatencyError(f"status {self.status!r} needs an available_at")
+
 
 def adapt_legacy_text(text: Any) -> LatencyPolicy:
     """The documented legacy adapter: a v1 free-text ``latency_policy`` becomes a policy with ``legacy_unstructured=True``. It preserves the text, is hashable and serialisable, and can never satisfy a
@@ -311,6 +342,17 @@ def gate_build(records: Sequence[TemporalRecordV2], *, mode: str = "formal", req
             label, why = "legacy_unstructured", f"availability rests on a legacy unstructured latency text ({lp.legacy_text!r})"
         elif st == "estimated" and require_policy_for_estimates and (lp is None):
             label, why = "timing_missing", "available_at is estimated but no structured latency policy backs it"
+        if label in ("observed", "estimated") and lp is not None and not lp.legacy_unstructured:
+            # the attached policy must REPRODUCE the record's availability and agree with its observed/estimated label (an unrelated policy re-wrapped onto a record launders it)
+            try:
+                res = lp.derive(r, mode="exploratory")
+            except LatencyError as exc:
+                label, why = "timing_missing", f"the attached latency policy cannot derive the availability ({exc})"
+            else:
+                if res.available_at is None or res.available_at != r.available_at:
+                    label, why = "timing_missing", f"the attached latency policy {lp.policy_id} v{lp.version} does not reproduce available_at (policy gives {res.available_at}, record has {r.available_at})"
+                elif label == "observed" and res.status != "observed":
+                    label, why = "timing_missing", f"available_at is labelled observed but the attached latency policy {lp.policy_id} gives only an {res.status} availability"
         if label in ("timing_missing", "legacy_unstructured"):
             msg = f"record {i}: {why}"
             if mode == "formal":

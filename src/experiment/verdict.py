@@ -109,7 +109,7 @@ def judge(node_id: str, component_id: str, inputs, payload_hash: str | None, req
     reasons: list = []
     try:
         for i, a in enumerate(inputs):
-            if not isinstance(a, inh.TaggedArtifact):
+            if type(a) is not inh.TaggedArtifact:
                 raise inh.TaintError(f"input {i} of node {node_id} is not a labelled artifact: an unlabelled input is refused (fail closed)")
             a.verify()
         elig, why = intrinsic_eligibility(component_id, inputs, requested_tier, policy_id=policy_id)
@@ -125,6 +125,14 @@ def judge(node_id: str, component_id: str, inputs, payload_hash: str | None, req
         if any(a.label.claim_bearing for a in inputs):
             final = "run_formal" if all(a.label.tier == inh.FORMAL for a in inputs if a.label.claim_bearing) else "run_exploratory"
             reasons.append("pass-through: the restrictions of the claim-bearing inputs travel with the output")
+            # the environment applies to a pass-through node exactly as to a claim-bearing one (it carries a claim-bearing lineage): the operator floor removes exploratory output, a lowered or invalid gate
+            # cannot certify formal output
+            if env.effective_mode == "invalid":
+                final, reasons = "refused", reasons + [f"{GATE_ENV}={env.raw!r} is not one of {list(ENV_MODES)}: a node over claim-bearing inputs is refused (fail closed)"]
+            elif final == "run_exploratory" and not env.exploratory_available:
+                final, reasons = "refused", reasons + ["the operator floor (QUANT_BENCHMARK_GATE=enforce) removes the exploratory mode: a pass-through of an exploratory artifact is refused"]
+            elif final == "run_formal" and not env.formal_available:
+                final, reasons = "refused", reasons + ["the environment lowers the benchmark gate: a formal lineage cannot be passed through as certified"]
         if requested_tier is not None:
             final, reasons = "refused", ["a non-claim-bearing node cannot request a tier"]
     elif env.effective_mode == "invalid":

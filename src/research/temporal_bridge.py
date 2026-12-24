@@ -114,13 +114,44 @@ def bitemporal_records(store, series: str, entity: str | None, known_at, point_o
 
 
 # ------------------------------------------------------------------------------------------------------------------ strict boundary for the revision store (owner directive Part B item 6)
+NO_RECEIPT_PLACEHOLDER = "1970-01-01T00:00:00.000Z"
+"""The fixed instant written as ``retrieved_at`` when no receipt time is known (the raw store requires one). Always accompanied by ``params['receipt_recorded'] = False``; never a receipt time."""
+
+
+class _NoReceiptRaw:
+    """A delegating view of a raw store whose ``put`` marks the fetch record ``receipt_recorded=false`` (additive; the wrapped store is untouched)."""
+
+    def __init__(self, raw):
+        object.__setattr__(self, "_raw", raw)
+
+    def put(self, body, **kw):
+        kw["params"] = {**(kw.get("params") or {}), "receipt_recorded": False}
+        return self._raw.put(body, **kw)
+
+    def __getattr__(self, name):
+        return getattr(self._raw, name)
+
+
+def _without_receipt(store):
+    import copy
+
+    view = copy.copy(store)
+    view.raw = _NoReceiptRaw(store.raw)
+    return view
+
+
 def strict_append(store, series: str, valid_time, known_time, value, *, source: str = "", received_at=None, tz_policy=None):
     """``RevisionStore.append`` for a STRICT research boundary: every time is first made an aware UTC nanosecond instant by :func:`src.dataplatform.temporal_v2.to_utc_ns`, which REJECTS a naive time
     (the store itself still reads a naive clock time as UTC, its legacy behaviour, unchanged) unless the provider declared a :class:`~src.dataplatform.temporal_v2.TimezonePolicy` (DST fold and gap are
-    rejected unless the policy disambiguates). A time that is not an instant is a ``TemporalError`` before the store is touched; the store's own refusals (sub-millisecond, order) still apply."""
+    rejected unless the policy disambiguates). A time that is not an instant is a ``TemporalError`` before the store is touched; the store's own refusals (sub-millisecond, order) still apply. Without ``received_at`` the receipt time is recorded as NOT RECORDED (never as known_time)."""
     from ..dataplatform.temporal_v2 import to_utc_ns
 
     def z(x, name):
         return to_utc_ns(x, name, policy=tz_policy).isoformat()
 
-    return store.append(series, z(valid_time, "valid_time"), z(known_time, "known_time"), value, source=source, received_at=None if received_at is None else z(received_at, "received_at"))
+    # No ``received_at``: the receipt time stays MISSING. The store's own default (retrieved_at := known_time) would FABRICATE one and is never used by this strict path. The raw store requires a
+    # retrieved_at, so a view of the store whose raw layer writes the fixed placeholder instant NO_RECEIPT_PLACEHOLDER with the explicit marker ``receipt_recorded=false`` in the fetch record's params is
+    # used (the verified RevisionStore is not modified); the placeholder is NOT a receipt time and the revision body and chain hashes are identical to a normal append.
+    if received_at is None:
+        return _without_receipt(store).append(series, z(valid_time, "valid_time"), z(known_time, "known_time"), value, source=source, received_at=NO_RECEIPT_PLACEHOLDER)
+    return store.append(series, z(valid_time, "valid_time"), z(known_time, "known_time"), value, source=source, received_at=z(received_at, "received_at"))

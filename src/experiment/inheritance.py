@@ -78,6 +78,10 @@ def check_roles(registry: Registry | None = None) -> list:
     for c in reg:
         if c.gated and ROLE_TABLE.get(c.id) not in CLAIM_ROLES:
             out.append(f"{c.id}: a policy-gated component is claim-bearing")
+        if c.kind == "forecaster" and c.id in ROLE_TABLE and ROLE_TABLE[c.id] not in CLAIM_ROLES:
+            out.append(f"{c.id}: a component of kind 'forecaster' (a trainer / predictor) produces model-derived claims and cannot be declared {ROLE_TABLE.get(c.id)!r}")
+        if c.kind == "baseline" and ROLE_TABLE.get(c.id) != "reference_baseline":
+            out.append(f"{c.id}: a component of kind 'baseline' has the reference_baseline role")
         if ROLE_TABLE.get(c.id) == "reference_baseline" and c.gated:
             out.append(f"{c.id}: a baseline is not itself gated by a candidate policy")
     return out
@@ -174,7 +178,7 @@ def derive_output(node_id: str, component_id: str, inputs: Iterable, payload_has
         raise TaintError("node_id and payload_hash are non-empty text")
     ins = []
     for i, a in enumerate(inputs):
-        if not isinstance(a, TaggedArtifact):
+        if type(a) is not TaggedArtifact:
             raise TaintError(f"input {i} of node {node_id} is not a labelled artifact: an unlabelled input is refused (fail closed)")
         ins.append(a.verify())
     flags = set(data_flags)

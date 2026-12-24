@@ -205,6 +205,20 @@ class FeatureStore:
 
 
 # ------------------------------------------------------------------------------------------------------------------ immutable dataset versions
+MANIFEST_SCHEMA_VERSION = 1
+"""Manifest schema versions of :class:`DatasetVersions`. Version 0 = manifests written before the field existed (no ``schema_version`` key; they verify exactly as before, their seal is over the stored
+fields and they are NEVER rewritten). Version 1 adds ``schema_version`` itself. The content hash, the version id and ``experiment_manifest``'s ``manifest_id`` do not depend on the schema version, so
+the same frame commits to the same content identity under either version."""
+
+
+def manifest_schema_version(manifest: dict) -> int:
+    """The schema version of a stored manifest: an absent field is version 0 (the reader for pre-field manifests); an unknown, non-integer or future version is refused."""
+    v = manifest.get("schema_version", 0)
+    if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= MANIFEST_SCHEMA_VERSION:
+        raise DataLayerError(f"unsupported dataset manifest schema_version {v!r} (this reader supports 0..{MANIFEST_SCHEMA_VERSION})")
+    return v
+
+
 class DatasetVersions:
     """Content-addressed, write-once dataset versions on disk: ``<root>/<name>/<version>/{data.parquet,manifest.json}``. Committing the same content under the same parent returns the same version; a version is never rewritten (files are made read-only and ``verify`` recomputes the hash)."""
 
@@ -234,7 +248,7 @@ class DatasetVersions:
         d.mkdir(parents=True)
         data = d / "data.parquet"
         frame.to_parquet(data)
-        manifest = {"name": name, "version": vid, "parent": parent, "content": h, "meta": meta or {}, "known_at": stamp, "source": source,
+        manifest = {"schema_version": MANIFEST_SCHEMA_VERSION, "name": name, "version": vid, "parent": parent, "content": h, "meta": meta or {}, "known_at": stamp, "source": source,
                     "created_at": _iso(pd.Timestamp.now(tz="UTC")), "file_sha256": hashlib.sha256(data.read_bytes()).hexdigest()}
         manifest["manifest_sha256"] = self._seal(manifest)
         mp = d / "manifest.json"
@@ -271,6 +285,10 @@ class DatasetVersions:
         m = self.manifest(name, version)
         data = self._dir(name, version) / "data.parquet"
         problems = []
+        try:
+            manifest_schema_version(m)
+        except DataLayerError as exc:
+            problems.append(str(exc))
         if not data.exists():
             problems.append("data file missing")
         else:

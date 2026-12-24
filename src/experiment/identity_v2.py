@@ -93,7 +93,10 @@ def _jsonable(x):
     if isinstance(x, (list, tuple)):
         return [_jsonable(i) for i in x]
     if isinstance(x, Mapping):
-        return {str(k): _jsonable(v) for k, v in x.items()}
+        bad = [k for k in x if not isinstance(k, str)]
+        if bad:
+            raise IdentityError(f"mapping keys in a hashed structure are text; got {[type(k).__name__ for k in bad]} (str()-casting would make {{1: x}} and {{'1': x}} the same identity)")
+        return {k: _jsonable(v) for k, v in x.items()}
     return x
 
 
