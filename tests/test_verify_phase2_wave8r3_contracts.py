@@ -32,6 +32,7 @@ STATIC = ROOT / "src" / "webapp" / "static"
 
 
 # ------------------------------------------------------------------------------------------------------------------------ (a) replacements of five red round-2 assertions
+# RETIRED (round 4, comment only, assertions untouched): its premise (three app.js chartCard sites pass a hard-coded historical origin) was the defect that the round-3 fix removed. Replacement: tests/test_verify_phase2_wave8r4_contracts.py.
 def test_static_inventory_of_chart_code_paths_round3_replacement():
     """Replaces ``test_static_inventory_of_chart_code_paths_replacement`` (premise: 341 chartCard sites in 41 scripts, one explicit origin). The tip has 344 sites in 41 scripts; four sites pass an origin themselves (three in app.js
     that stamp Compare/Backtest/Builder through chartCard, one in viz.js). Same strength: exact counts and the exact list of files with an explicit origin."""
@@ -44,6 +45,7 @@ def test_static_inventory_of_chart_code_paths_round3_replacement():
     assert blocks.count('"origin": None') == 4                                           # the four server block builders carry the key (None = legacy 'unlabelled', stamped from Result.source)
 
 
+# RETIRED (round 4, comment only, assertions untouched): same premise (4 sites name an origin; now 1). Replacement: tests/test_verify_phase2_wave8r4_contracts.py.
 def test_independent_token_census_of_chartcard_call_sites_agrees():
     """Own census, no shared code with the round-2 helper: strip comments, find ``chartCard(`` that is not a declaration, match the parentheses, look for the word ``origin`` inside the call."""
     import re
@@ -66,6 +68,7 @@ def test_independent_token_census_of_chartcard_call_sites_agrees():
     assert (total, explicit) == (344, 4)
 
 
+# RETIRED (round 4, comment only, assertions untouched): its premise (37 allowlist entries) changed when the per-file duplicates were merged (36 entries, 45 hits). Replacement: tests/test_verify_phase2_wave8r4_contracts.py.
 def test_allowlist_snapshot_round3_replacement():
     """Replaces ``test_allowlist_snapshot_replacement`` (premise 36 hits / 34 entries). Tip: 45 hits, 37 entries, none unallowed, none stale, every reason a real sentence, no duplicate entry."""
     hits = []
@@ -242,6 +245,7 @@ def test_py_lint_does_not_flag_this_fresh_legitimate_construct(name):
     assert lint.scan_py(PY_NEW_LEGIT[name], "b.py") == []
 
 
+# RETIRED (round 4, comment only, assertions untouched): its premise (22 of 39 planted forms detected) changed when detection was widened (39 of 39, no false positive). Replacement: tests/test_verify_phase2_wave8r4_contracts.py.
 def test_fresh_lint_measured_detection_and_false_positives():
     jd = sum(bool(lint.scan_js(s, f)) for f, s, _ in JS_NEW.values())
     jfp = [k for k, s in JS_NEW_LEGIT.items() if lint.scan_js(s, "chart.js")]
@@ -263,6 +267,7 @@ def test_an_adjacent_fabricated_array_beside_an_allowlisted_token_is_still_repor
     assert _reported(src, "charts.js"), src
 
 
+# RETIRED (round 4, comment only, assertions untouched): its premise (the bare statement const ys = [0, 0.5, 1]; is allowed in charts.js) was the defect that the role-bound fix removed. Replacement: tests/test_verify_phase2_wave8r4_contracts.py.
 def test_allowlisted_text_is_not_allowed_in_another_file_control():
     assert _reported("const ys = [0, 0.5, 1];", "app.js") and not _reported("const ys = [0, 0.5, 1];", "charts.js")
 

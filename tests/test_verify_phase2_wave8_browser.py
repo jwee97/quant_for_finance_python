@@ -893,6 +893,7 @@ def test_no_tick_label_overflows_the_chart_box(browser, live, builder, tab, role
     assert [t["text"] for t in st["texts"] if t["right"] > st["w"] + 0.5 or t["left"] < -0.5] == []
 
 
+# RETIRED (round 4, comment only, assertions untouched): its observation (the density axis labels -0.0238125) was removed by the round-3 tick fix. Replacement: tests/test_verify_phase2_wave8r4_browser.py.
 def test_density_y_axis_runs_below_zero_for_a_quantity_that_cannot_be_negative_observation(browser, live):  # noqa: F811
     """OBSERVATION pinned as a passing control (not a defect claim): the density axis minimum label is negative ('-0.0238125'), i.e. the axis is padded below the physical floor of 0."""
     pg = new_page(browser, live)

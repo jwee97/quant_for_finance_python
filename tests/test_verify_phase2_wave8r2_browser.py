@@ -337,6 +337,7 @@ def test_the_e_process_threshold_is_drawn_in_neutral_ink_not_a_status_colour_and
     assert "reject at alpha" in pg.evaluate("(r) => document.querySelector(r).textContent", SEQ)
 
 
+# RETIRED (round 4, comment only, assertions untouched): its observation (the badge has no aria-label) was the gap that the round-3 fix closed. Replacement: tests/test_verify_phase2_wave8r4_browser.py.
 def test_badge_and_legend_accessibility_observations(browser, live):  # noqa: F811
     """What a keyboard or screen-reader user gets. The badge is a plain span whose meaning is a ``title`` tooltip (mouse only); the figure has role=img, aria-label and a text alternative. Recorded as measured facts."""
     pg = new_page(browser, live)

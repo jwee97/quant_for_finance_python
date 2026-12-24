@@ -39,6 +39,7 @@ def test_every_one_of_the_eight_classes_shows_one_of_the_three_row_words_with_th
     assert not res["err"] and res["n"] == 1 and res["text"] == WORD3[cls] and res["text"] in THREE and res["origin"] == cls and res["title"].startswith(cls + ":"), res
 
 
+# RETIRED (round 4, comment only, assertions untouched): its premise (at least 14 empirical cards) changed when Backtest/Compare/Rates followed the payload provenance (synthetic on the generated fixture). Replacement: tests/test_verify_phase2_wave8r4_browser.py.
 def test_cards_after_a_representative_action_say_a_row_word_never_unlabelled_round3_replacement(browser, live):  # noqa: F811
     """Replaces ``test_most_cards_drawn_after_an_action_still_say_unlabelled_measured`` (premise: 30-80% of the cards say 'unlabelled'). On every page this fixture can drive, the share of 'unlabelled' cards is now 0: the cards
     of the 11 pages below say analytical, synthetic or empirical. (The pages that need more history than the fixture has cannot be driven: see the pin below.)"""
@@ -89,6 +90,7 @@ def test_a_result_computed_from_the_loaded_synthetic_example_says_synthetic_exam
 
 
 # ------------------------------------------------------------------------------------------------------------------------ (2) what the word alone says
+# RETIRED (round 4, comment only, assertions untouched): its last assertion (aria-label is None) was the accessibility gap that the round-3 fix closed. Replacement: tests/test_verify_phase2_wave8r4_browser.py.
 def test_the_word_collapses_four_classes_into_empirical_measured_control(browser, live):  # noqa: F811
     """Measured, not a pass/fail on honesty: the visible text of historical_descriptive, retrospective_oos, live and user_supplied is the same word, and numerical and analytical share a word; the class is in
     the tooltip (hover) and data-origin only. This control records the information the badge text loses so that the owner can judge it (see the limitations of the verdict)."""
@@ -240,6 +242,7 @@ def _first_card_sel(pg, tab):
 
 @pytest.mark.parametrize("tab,labels,word,cls", [("backtest", ["Run backtest"], "empirical", "historical_descriptive"), ("compare", ["1M"], "empirical", "historical_descriptive"), ("options", ["Model data allowed", "Smile and skew"], "synthetic", "synthetic_simulation")],
                          ids=["backtest", "compare", "options"])
+# RETIRED (round 4, comment only, assertions untouched): its backtest and compare parameters (class historical_descriptive) were the hard-coded class that the round-3 fix removed; the options parameter stays valid. Replacement: tests/test_verify_phase2_wave8r4_browser.py.
 def test_saved_svg_png_and_csv_of_a_badged_card_carry_the_origin(browser, live, tab, labels, word, cls):  # noqa: F811
     pg = new_page(browser, live)
     if tab == "compare":
@@ -303,6 +306,7 @@ def test_csv_of_a_card_does_not_write_a_cell_that_starts_with_a_formula_characte
 
 
 # ------------------------------------------------------------------------------------------------------------------------ (6) the Compare card
+# RETIRED (round 4, comment only, assertions untouched): its badge assertion ('empirical') was the hard-coded class that the round-3 fix removed. Replacement: tests/test_verify_phase2_wave8r4_browser.py.
 def test_compare_chart_has_a_table_view_with_the_same_runs_and_a_linear_log_toggle(browser, live):  # noqa: F811
     pg = new_page(browser, live)
     show(pg, "backtest")

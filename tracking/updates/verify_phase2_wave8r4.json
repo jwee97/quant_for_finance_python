@@ -1,0 +1,218 @@
+[
+ {
+  "section": "P31",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r4_contracts.py",
+   "tests/test_verify_phase2_wave8r4_browser.py",
+   "tests/test_verify_phase2_wave8r3_contracts.py",
+   "tests/test_verify_phase2_wave8r3_browser.py",
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip 7fe482e + this branch's tests (browser files alone, one at a time). New: tests/test_verify_phase2_wave8r4_contracts.py -> 232 passed, 48 xfailed (strict pins; all 48 fail under --runxfail); tests/test_verify_phase2_wave8r4_browser.py -> 135 passed, 10 xfailed (strict pins; all 10 fail under --runxfail; 875 s). Round-3 files at the tip: contracts r2+r3 306 passed, 7 xfailed, 6 failed (the six red-by-design, see below); r3 browser 89 passed, 5 failed (red-by-design); r2 browser 67 passed, 1 failed (red-by-design); r1 browser 88 passed, 1 failed (red-by-design). The 13 red-by-design assertions were each judged: the pre-fix premise was a real defect now fixed (hard-coded historical class, bare allowlist entry, missing aria-label, labelled padded extreme) and not a loosening; faithful replacements are in the r4 files and the old tests carry RETIRED comments only. Non-browser regression (viz lint/proof/spec/wave8 fixes r2 r3, time_parse_sweep_wave8, wave8 r1/r2/r3/r4 recompute+contracts, architecture, blocks, route_schemas, verify_engineering_static, engineering_docs, count_guard_audit): 1187 passed, 1 skipped, 55 xfailed, 6 failed (exactly the six red-by-design contracts tests). Other browser files, one at a time: test_viz_browser 45, test_inference_browser 3, webapp_browser 35 (+1 failed: resize test, pre-existing, fails identically at 3e47de0), charts_touch 4, interactive_charts 6, workspaces 47 (3 skipped), research 23, tune 7, models 9, ml_models 12 (+1 failed: model-menu family test, pre-existing, fails identically at 3e47de0), ml_importance 14, fundamentals 33, finzdata 3, verify_engineering 22: 263 passed, 2 pre-existing failures, no new failure. ROW: spec, origin object, builder enforcement and legacy 'unlabelled' re-checked at the tip: 8 classes accepted, 11 malformed/contradicting origins and 10 object-property-like class names (constructor, __proto__, toString ...) are an error banner, none drawn; the class follows the payload provenance (34 crafted payloads incl. unavailable-part and real-mixture cases).",
+  "evidence_commit": "7fe482e",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references",
+  "match": "^P31\\.1\\.01$",
+  "status": "Verified",
+  "limitations": "Eight classes vs the row's three kinds (owner directive). Legacy blocks are served 'unlabelled' (row conflict with P31.1.02 kept). Pinned, not criterion failures: W8R4-ENVELOPE (the answers of /api/viz/reproduce, validate, prove and catalog carry envelope provenance 'historical_observed / Real prices or quotes of past dates.' for synthetic figures: render and export say synthetic); W8R4-BUNDLE-NAME / W8R4-BUNDLE-SPOOF (the platform default bundle's class is read from its NAME: generated data under another name, ' synthetic7' or a homoglyph, is stored history and its cards say 'empirical'; a real bundle named 'synthetic_...' is called synthetic); W8R4-FALSY-PART and W8R4-DECLARE-STALE (declareOrigin ignores a part of null/'' source and leaves a stale class for a non-object payload). Verified on a synthetic fixture only: the real platform bundle ('platform', ETF CSVs of unrecorded provenance) path to 'empirical' is not exercised end to end.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "census_every_card": "n/a",
+   "badge_exact_three_words": "n/a"
+  }
+ },
+ {
+  "section": "P31",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r4_contracts.py",
+   "tests/test_verify_phase2_wave8r4_browser.py",
+   "tests/test_verify_phase2_wave8r3_contracts.py",
+   "tests/test_verify_phase2_wave8r3_browser.py",
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip 7fe482e + this branch's tests (browser files alone, one at a time). New: tests/test_verify_phase2_wave8r4_contracts.py -> 232 passed, 48 xfailed (strict pins; all 48 fail under --runxfail); tests/test_verify_phase2_wave8r4_browser.py -> 135 passed, 10 xfailed (strict pins; all 10 fail under --runxfail; 875 s). Round-3 files at the tip: contracts r2+r3 306 passed, 7 xfailed, 6 failed (the six red-by-design, see below); r3 browser 89 passed, 5 failed (red-by-design); r2 browser 67 passed, 1 failed (red-by-design); r1 browser 88 passed, 1 failed (red-by-design). The 13 red-by-design assertions were each judged: the pre-fix premise was a real defect now fixed (hard-coded historical class, bare allowlist entry, missing aria-label, labelled padded extreme) and not a loosening; faithful replacements are in the r4 files and the old tests carry RETIRED comments only. Non-browser regression (viz lint/proof/spec/wave8 fixes r2 r3, time_parse_sweep_wave8, wave8 r1/r2/r3/r4 recompute+contracts, architecture, blocks, route_schemas, verify_engineering_static, engineering_docs, count_guard_audit): 1187 passed, 1 skipped, 55 xfailed, 6 failed (exactly the six red-by-design contracts tests). Other browser files, one at a time: test_viz_browser 45, test_inference_browser 3, webapp_browser 35 (+1 failed: resize test, pre-existing, fails identically at 3e47de0), charts_touch 4, interactive_charts 6, workspaces 47 (3 skipped), research 23, tune 7, models 9, ml_models 12 (+1 failed: model-menu family test, pre-existing, fails identically at 3e47de0), ml_importance 14, fundamentals 33, finzdata 3, verify_engineering 22: 263 passed, 2 pre-existing failures, no new failure. CENSUS: every card on the 14 pages this fixture can drive (Backtest, Builder, Signals run, Options, Universe, Model comparison, Evidence, Alpha lab, Futures, Crypto, Rates, Execution, Cash, Regime) has exactly one badge and one of the three words and no chart sits outside a card, EXCEPT the Crypto page (Model data allowed -> Derivatives Intelligence): two cards read 'unlabelled' (W8R4-P31.1.02-CRYPTO-DERIVATIVES, strict xfail). A generic driver (every Run button and up to 14 other buttons on each of the 32 pages; slow job pages polled 150 s) drew no card at all on Overview, Saved, Experiments, Workspaces, Forecast, Scenarios, FinML, Tune, Strategy, Fundamentals, Research compare, Data, Data health, Jobs, Settings, Guides; at rest only 5 pages draw a card (measured). Signals 'Paper value' chart cannot be drawn with a fresh fixture. 20 chartCard sites in 5 scripts (fundamentals_lab 14, fundamentals_expansion 3, importance 1, modelcompare 1, signals 1) declare nothing in their own text.",
+  "evidence_commit": "7fe482e",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references",
+  "match": "^P31\\.1\\.02$",
+  "status": "In progress",
+  "limitations": "NOT met: the literal criterion (exact word on every card of every page) fails on a page the fixture can drive (Crypto Derivatives Intelligence, a payload that mixes parts declares nothing and shows 'unlabelled') and is undemonstrable on ~16 pages and on the Signals paper chart, importance.js and the Fundamentals cards. Residual hard-coded class: the EMPTY Compare page badges an empty chart 'empirical' (app.js renderCompare, W8R4-COMPARE-EMPTY). Row conflict kept (error banner vs legacy 'unlabelled'); owner decision on the row text still open. Verified features: badge survives SVG/PNG/CSV for all 8 classes (class, not only word), visible origin chip for exactly the five classes whose word hides a distinction (numerical, recovery, retrospective, user-supplied, live), aria-label on every badge, Rates example synthetic until the text differs, Compare one class only when all runs agree.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "census_every_card": "no (crypto derivatives unlabelled; ~16 pages undemonstrable)",
+   "badge_exact_three_words": "mapping yes; literal criterion not met on every driven page"
+  }
+ },
+ {
+  "section": "P31",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r4_contracts.py",
+   "tests/test_verify_phase2_wave8r4_browser.py",
+   "tests/test_verify_phase2_wave8r3_contracts.py",
+   "tests/test_verify_phase2_wave8r3_browser.py",
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip 7fe482e + this branch's tests (browser files alone, one at a time). New: tests/test_verify_phase2_wave8r4_contracts.py -> 232 passed, 48 xfailed (strict pins; all 48 fail under --runxfail); tests/test_verify_phase2_wave8r4_browser.py -> 135 passed, 10 xfailed (strict pins; all 10 fail under --runxfail; 875 s). Round-3 files at the tip: contracts r2+r3 306 passed, 7 xfailed, 6 failed (the six red-by-design, see below); r3 browser 89 passed, 5 failed (red-by-design); r2 browser 67 passed, 1 failed (red-by-design); r1 browser 88 passed, 1 failed (red-by-design). The 13 red-by-design assertions were each judged: the pre-fix premise was a real defect now fixed (hard-coded historical class, bare allowlist entry, missing aria-label, labelled padded extreme) and not a loosening; faithful replacements are in the r4 files and the old tests carry RETIRED comments only. Non-browser regression (viz lint/proof/spec/wave8 fixes r2 r3, time_parse_sweep_wave8, wave8 r1/r2/r3/r4 recompute+contracts, architecture, blocks, route_schemas, verify_engineering_static, engineering_docs, count_guard_audit): 1187 passed, 1 skipped, 55 xfailed, 6 failed (exactly the six red-by-design contracts tests). Other browser files, one at a time: test_viz_browser 45, test_inference_browser 3, webapp_browser 35 (+1 failed: resize test, pre-existing, fails identically at 3e47de0), charts_touch 4, interactive_charts 6, workspaces 47 (3 skipped), research 23, tune 7, models 9, ml_models 12 (+1 failed: model-menu family test, pre-existing, fails identically at 3e47de0), ml_importance 14, fundamentals 33, finzdata 3, verify_engineering 22: 263 passed, 2 pre-existing failures, no new failure. LAYERS re-run at the tip: layer 1 + 1b recompute (all four builders pass), 16 NEW order mutants (legend order, colour by position, statistics order, transform order) each shown to change the spec and each caught (the round-3 order proof holds); layer 2 geometry/table tests (r1-r3 browser) pass; layer 3 lint: fresh sets written this round: 73 fabricated JavaScript forms (63 detected, 4 undocumented evasions pinned, 6 documented gaps), 39 Python (34 detected, 4 evasions pinned, 1 documented gap), 33 legitimate JavaScript constants and 32 Python ones: 0 false positives; the old planted sets: 39 of 39 JS and 25 of 25 Python detected (was 22 and 14), 0 false positives; tokenizer: 15 regex-after-paren/brace forms read correctly, 6 evasions pinned.",
+  "evidence_commit": "7fe482e",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references",
+  "match": "^P31\\.1\\.03$",
+  "status": "Verified",
+  "limitations": "The lint is a tripwire, as documented. Pinned: W8R4-ALLOW-BARE / SAME-TEXT / MAP / MOVED (10 of 36 allowlist entries are bare number lists and absorb the same text in any role in their file; an allowlisted '.map' absorbs a derived series; the documentation says every entry is role-bound), W8R4-TOKENIZER (a '/' after a method named with/if/for/while, after a for-await header or a same-line '}' hides the numbers that follow), W8R4-LINT-JS/PY (BigInt literals, numeric strings mapped to Number, \\u escapes inside numbers, list(range(a,b)), literal bytes, map(lambda, range)). A number built by computation is the job of layers 1-2. The fixer edited the assertions of two older tests IN PLACE (tests/test_viz_wave8_fixes.py and tests/test_viz_wave8r2.py: 37->36 entries, backtest 'empirical'->'synthetic') against the repository rule to write corrected tests in new files; the premises were legitimately changed, so no weakening was found, but the process rule was broken.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "census_every_card": "n/a",
+   "badge_exact_three_words": "n/a"
+  }
+ },
+ {
+  "section": "P31",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r4_contracts.py",
+   "tests/test_verify_phase2_wave8r4_browser.py",
+   "tests/test_verify_phase2_wave8r3_contracts.py",
+   "tests/test_verify_phase2_wave8r3_browser.py",
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip 7fe482e + this branch's tests (browser files alone, one at a time). New: tests/test_verify_phase2_wave8r4_contracts.py -> 232 passed, 48 xfailed (strict pins; all 48 fail under --runxfail); tests/test_verify_phase2_wave8r4_browser.py -> 135 passed, 10 xfailed (strict pins; all 10 fail under --runxfail; 875 s). Round-3 files at the tip: contracts r2+r3 306 passed, 7 xfailed, 6 failed (the six red-by-design, see below); r3 browser 89 passed, 5 failed (red-by-design); r2 browser 67 passed, 1 failed (red-by-design); r1 browser 88 passed, 1 failed (red-by-design). The 13 red-by-design assertions were each judged: the pre-fix premise was a real defect now fixed (hard-coded historical class, bare allowlist entry, missing aria-label, labelled padded extreme) and not a loosening; faithful replacements are in the r4 files and the old tests carry RETIRED comments only. Non-browser regression (viz lint/proof/spec/wave8 fixes r2 r3, time_parse_sweep_wave8, wave8 r1/r2/r3/r4 recompute+contracts, architecture, blocks, route_schemas, verify_engineering_static, engineering_docs, count_guard_audit): 1187 passed, 1 skipped, 55 xfailed, 6 failed (exactly the six red-by-design contracts tests). Other browser files, one at a time: test_viz_browser 45, test_inference_browser 3, webapp_browser 35 (+1 failed: resize test, pre-existing, fails identically at 3e47de0), charts_touch 4, interactive_charts 6, workspaces 47 (3 skipped), research 23, tune 7, models 9, ml_models 12 (+1 failed: model-menu family test, pre-existing, fails identically at 3e47de0), ml_importance 14, fundamentals 33, finzdata 3, verify_engineering 22: 263 passed, 2 pre-existing failures, no new failure. EXPORTS at the tip: saved SVG (XML parse, title/desc/metadata), PNG (tEXt chunks with valid CRCs, caption) and CSV (comment lines, rectangular) for all 8 classes carry the exact class and the three-word badge, and for Backtest and Compare carry the class the card shows on screen (synthetic_simulation / synthetic here); CSV numbers equal the Table view; server CSV/JSON exports re-hash; 12 fresh /api/viz/reproduce tamper kinds all refuse, an untouched and a key-reordered spec reproduce; card CSV: 17 formula triggers (= + - @ tab CR, nested, DDE) are prefixed with an apostrophe, 10 plain numbers (-1, -.5, -1e-3, +5, -12.5%) are not, 10 non-trigger texts are untouched.",
+  "evidence_commit": "7fe482e",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references",
+  "match": "^P31\\.1\\.04$",
+  "status": "Verified",
+  "limitations": "W8R4-REPRODUCE-NO-REASON (strict xfail x4): a spec whose provenance fields (dataset id, as-of, seed, method key) were edited is refused with an EMPTY reasons list. Measured side effect of the CSV fix (not a defect): text that starts with an ASCII '-' or '+' and carries a unit or a thousands separator ('-1,234', '-1234.5 bps', '+$1,235') gets an apostrophe; the platform's money and percent formatters use U+2212 or plain numbers and are untouched. A leading space before '=' is not neutralised (spreadsheets read it as text).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "census_every_card": "n/a",
+   "badge_exact_three_words": "n/a"
+  }
+ },
+ {
+  "section": "P31",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r4_contracts.py",
+   "tests/test_verify_phase2_wave8r4_browser.py",
+   "tests/test_verify_phase2_wave8r3_contracts.py",
+   "tests/test_verify_phase2_wave8r3_browser.py",
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip 7fe482e + this branch's tests (browser files alone, one at a time). New: tests/test_verify_phase2_wave8r4_contracts.py -> 232 passed, 48 xfailed (strict pins; all 48 fail under --runxfail); tests/test_verify_phase2_wave8r4_browser.py -> 135 passed, 10 xfailed (strict pins; all 10 fail under --runxfail; 875 s). Round-3 files at the tip: contracts r2+r3 306 passed, 7 xfailed, 6 failed (the six red-by-design, see below); r3 browser 89 passed, 5 failed (red-by-design); r2 browser 67 passed, 1 failed (red-by-design); r1 browser 88 passed, 1 failed (red-by-design). The 13 red-by-design assertions were each judged: the pre-fix premise was a real defect now fixed (hard-coded historical class, bare allowlist entry, missing aria-label, labelled padded extreme) and not a loosening; faithful replacements are in the r4 files and the old tests carry RETIRED comments only. Non-browser regression (viz lint/proof/spec/wave8 fixes r2 r3, time_parse_sweep_wave8, wave8 r1/r2/r3/r4 recompute+contracts, architecture, blocks, route_schemas, verify_engineering_static, engineering_docs, count_guard_audit): 1187 passed, 1 skipped, 55 xfailed, 6 failed (exactly the six red-by-design contracts tests). Other browser files, one at a time: test_viz_browser 45, test_inference_browser 3, webapp_browser 35 (+1 failed: resize test, pre-existing, fails identically at 3e47de0), charts_touch 4, interactive_charts 6, workspaces 47 (3 skipped), research 23, tune 7, models 9, ml_models 12 (+1 failed: model-menu family test, pre-existing, fails identically at 3e47de0), ml_importance 14, fundamentals 33, finzdata 3, verify_engineering 22: 263 passed, 2 pre-existing failures, no new failure. TICKS at the tip: all four figures x light/dark x 1400/390 px: y and x tick labels are round (at most 3 significant digits), the density axis labels no negative value, the probability axis labels only 0..1 with ticks at 0 and 1; no two text marks overlap or are clipped (r3 test); aria-label on the badge, role=img figure, text alternative, aria-pressed Chart/Table switch; log-axis message appears exactly when a plotted series or band value is not positive (10 cases), once per host, never for a null gap or a tiny positive value; Compare Table view and Linear/Log toggle work.",
+  "evidence_commit": "7fe482e",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references",
+  "match": "^P31\\.1\\.05$",
+  "status": "Verified",
+  "limitations": "Measured: the density axis extent still starts below zero (-0.0238125); only the label was removed. W8R4-PROB-CLAMP (strict xfail x2): a probability axis is fixed to [0, 1] and silently cuts data outside it (a wrong or tampered spec), the Table shows them. The badge is not focusable (tabIndex -1, read as text).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "census_every_card": "n/a",
+   "badge_exact_three_words": "n/a"
+  }
+ },
+ {
+  "section": "P31",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r4_contracts.py",
+   "tests/test_verify_phase2_wave8r4_browser.py",
+   "tests/test_verify_phase2_wave8r3_contracts.py",
+   "tests/test_verify_phase2_wave8r3_browser.py",
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip 7fe482e + this branch's tests (browser files alone, one at a time). New: tests/test_verify_phase2_wave8r4_contracts.py -> 232 passed, 48 xfailed (strict pins; all 48 fail under --runxfail); tests/test_verify_phase2_wave8r4_browser.py -> 135 passed, 10 xfailed (strict pins; all 10 fail under --runxfail; 875 s). Round-3 files at the tip: contracts r2+r3 306 passed, 7 xfailed, 6 failed (the six red-by-design, see below); r3 browser 89 passed, 5 failed (red-by-design); r2 browser 67 passed, 1 failed (red-by-design); r1 browser 88 passed, 1 failed (red-by-design). The 13 red-by-design assertions were each judged: the pre-fix premise was a real defect now fixed (hard-coded historical class, bare allowlist entry, missing aria-label, labelled padded extreme) and not a loosening; faithful replacements are in the r4 files and the old tests carry RETIRED comments only. Non-browser regression (viz lint/proof/spec/wave8 fixes r2 r3, time_parse_sweep_wave8, wave8 r1/r2/r3/r4 recompute+contracts, architecture, blocks, route_schemas, verify_engineering_static, engineering_docs, count_guard_audit): 1187 passed, 1 skipped, 55 xfailed, 6 failed (exactly the six red-by-design contracts tests). Other browser files, one at a time: test_viz_browser 45, test_inference_browser 3, webapp_browser 35 (+1 failed: resize test, pre-existing, fails identically at 3e47de0), charts_touch 4, interactive_charts 6, workspaces 47 (3 skipped), research 23, tune 7, models 9, ml_models 12 (+1 failed: model-menu family test, pre-existing, fails identically at 3e47de0), ml_importance 14, fundamentals 33, finzdata 3, verify_engineering 22: 263 passed, 2 pre-existing failures, no new failure. SLIDERS/controls: r1-r3 browser debounce, abort, out-of-order response, server range refusal and plotted-equals-API tests pass at the tip; test_viz_browser 45 passed.",
+  "evidence_commit": "7fe482e",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references",
+  "match": "^P31\\.1\\.06$",
+  "status": "Verified",
+  "limitations": "Unchanged from round 3. The framework has four builders, all synthetic or analytical, so no empirical viz is exercised end to end.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "census_every_card": "n/a",
+   "badge_exact_three_words": "n/a"
+  }
+ }
+]

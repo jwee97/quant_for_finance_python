@@ -375,6 +375,7 @@ def test_js_lint_does_not_flag_this_legitimate_constant(name):
     assert not _js_hit(f, src)
 
 
+# RETIRED (round 4, comment only, assertions untouched): its premise (an allowlist entry whose text is exactly [0, 0.5, 1]) was the defect that the round-3 fix removed (role-bound entries). Replacement: tests/test_verify_phase2_wave8r4_contracts.py.
 def test_js_lint_flags_the_axis_tick_levels_which_is_why_they_need_an_allowlist_entry_and_that_entry_exists():
     assert _js_hit("chart.js", "const ticks = [0, 0.5, 1];")
     assert any(frag == "[0, 0.5, 1]" for _, frag, _ in lint.ALLOW)
