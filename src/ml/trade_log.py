@@ -223,6 +223,7 @@ def _inside_scored_period(held: pd.DataFrame, trades: pd.DataFrame, scores: pd.D
     return held, trades.loc[trades.index <= held.index[-1]]
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def build(decisions: pd.DataFrame | None, parts: dict, returns: pd.DataFrame, cfg: dict, lag: int | None = None, scores: pd.DataFrame | None = None) -> dict:
     """Everything the Strategy Explorer needs for one run: the decision log, the executed trades, the round trips and a compact summary (the analytics, counts and the policy in force).
 

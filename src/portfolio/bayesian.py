@@ -31,7 +31,7 @@ short; the spread of the optima is the uncertainty about the allocation itself.
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_REPLICATIONS
 
 from dataclasses import dataclass
 
@@ -195,6 +195,7 @@ def weight_distribution(window: pd.DataFrame, constraints: Constraints, risk_ave
 
 
 @checked_counts(positive=('horizon',), whole=('horizon',))
+@checked_counts(positive=('n_draws',))
 def predictive_quantiles(window: pd.DataFrame, weights: pd.Series, horizon: int = 21, levels=(0.5, 0.9),
                          nu0: float = 126.0, n_draws: int = 400, seed: int = 11) -> dict:
     """Central predictive intervals for the book's ``horizon``-day return, integrating over (mu, Sigma)."""
@@ -212,6 +213,7 @@ def predictive_quantiles(window: pd.DataFrame, weights: pd.Series, horizon: int 
     return out
 
 
+@checked_counts(finite=('n_bootstrap',), maximum={'n_bootstrap': MAX_REPLICATIONS})
 def weight_stability_bayes(window: pd.DataFrame, methods: dict, constraints: Constraints, n_bootstrap: int = 60,
                            block_length: int = 21, seed: int = 5, risk_aversion: float = 5.0) -> pd.DataFrame:
     """Dispersion of each method's weights when the window is block-bootstrapped (cf. Stage 18).

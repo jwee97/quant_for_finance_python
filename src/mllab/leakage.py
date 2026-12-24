@@ -18,6 +18,8 @@ and quantify the mistake so that the checks have a measured size.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, RegressorMixin
@@ -174,6 +176,7 @@ KINDS = {"selection": "feature selection on the whole sample", "tuning": "choosi
          "scaling": "full-sample standardisation"}
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def run_audit(kind: str, reps: int = 20, n_assets: int = 20, n_days: int = 300, n_features: int = 40, k: int = 3, n_candidates: int = 12, horizon: int = 10, seed: int = 0) -> dict:
     """Run ``reps`` null panels through the honest and the leaky pipeline of ``kind`` and summarise (see the module docstring)."""
     if kind not in KINDS:

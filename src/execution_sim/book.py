@@ -28,6 +28,8 @@ not re-read for this module). The queue models are standard modelling choices, n
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import heapq
 import math
 from collections import deque
@@ -597,6 +599,7 @@ class QueueTracker:
     ``all_behind`` no cancel was ahead of us (conservative: only trades move the order up).
     Trades at the level consume the queue ahead first, then our order."""
 
+    @checked_counts(finite=('size',))
     def __init__(self, ahead: float, size: int, model: str = "pro_rata"):
         if model not in QUEUE_MODELS:
             raise ValueError(f"model must be one of {QUEUE_MODELS}")

@@ -12,7 +12,7 @@ The three add to the profit exactly. Timing is not market timing in the usual se
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -21,6 +21,7 @@ ANN = 252.0
 
 
 @checked_counts(non_negative=('lag',), whole=('lag',))
+@checked_counts(finite=('lag',), maximum={'lag': MAX_COUNT})
 def selection_sizing_timing(weights: pd.DataFrame, returns: pd.DataFrame, lag: int = 1) -> dict:
     """The decomposition above. ``weights`` at date ``t`` earn the return of ``t + lag`` (``lag = 1``: positions set at the close of ``t`` earn the next day's return). Returns the per-date components and
     a summary (total, share of the total, annualised information ratio of each, the hit rate of the sides picked)."""
@@ -75,6 +76,7 @@ def stop_loss(returns: pd.Series, limit: float, scale: float = 0.0, cooloff: int
 
 
 @checked_counts(positive=('lookback',), whole=('lookback',))
+@checked_counts(finite=('lookback',), maximum={'lookback': MAX_COUNT})
 def volatility_target(returns: pd.Series, target: float = 0.10, lookback: int = 63, max_leverage: float = 3.0, periods_per_year: float = ANN) -> dict:
     """Scale each day's exposure to ``target`` annualised volatility on the volatility measured over the previous ``lookback`` days (never including the day it is applied to), capped at ``max_leverage``."""
     vol = returns.rolling(lookback, min_periods=max(lookback // 2, 10)).std(ddof=1).shift(1) * np.sqrt(periods_per_year)

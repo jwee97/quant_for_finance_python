@@ -30,7 +30,7 @@ tranches that each stay for ``H`` days) and ``extra_lag`` (a delay on top of the
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -63,6 +63,7 @@ def _wide(frame: pd.DataFrame) -> np.ndarray:
     return frame.to_numpy(dtype=float)
 
 
+@checked_counts(non_negative=('n',), maximum={'n': MAX_COUNT})
 def top_n_long_short(score: pd.DataFrame, n: int = 3, gross: float = 1.0, net: float = 0.0) -> pd.DataFrame:
     """The best ``n`` long and the worst ``n`` short per date, equally weighted within each side. With fewer than ``2n`` valid scores each side takes half of them; with fewer than 2, no position."""
     s = _wide(score)
@@ -210,6 +211,7 @@ def uncertainty_weighted(score: pd.DataFrame, std: pd.DataFrame, gross: float = 
 
 
 @checked_counts(positive=('lookback',), whole=('lookback',))
+@checked_counts(finite=('lookback',), maximum={'lookback': MAX_COUNT})
 def uncertainty_mean_variance(score: pd.DataFrame, std: pd.DataFrame, returns: pd.DataFrame, gross: float = 1.0, net: float = 0.0, kappa: float = 0.0, power: float = 1.0, lookback: int = 126,
                               rebalance: int = 5) -> pd.DataFrame:
     """The views (shrunk scores divided by ``std ** power``) through the inverse covariance of the trailing ``lookback`` days of returns (Ledoit-Wolf), re-solved every ``rebalance`` days and held between. The book is made dollar neutral along

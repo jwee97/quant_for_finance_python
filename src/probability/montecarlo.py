@@ -71,6 +71,7 @@ def simulate_ou(x0: float, kappa: float, theta: float, sigma: float, horizon: fl
 
 
 @checked_counts(positive=('n_paths',), whole=('n_paths',))
+@checked_counts(positive=('steps',))
 def simulate_merton_jump(s0: float, mu: float, sigma: float, lam: float, jump_mean: float, jump_std: float, horizon: float, steps: int, n_paths: int, seed=0) -> np.ndarray:
     """Merton (1976) jump diffusion: GBM plus Poisson(``lam``) jumps whose log size is ``N(jump_mean, jump_std^2)``. The drift is compensated so that
     ``E[S_T] = s0 e^{mu T}``."""

@@ -15,7 +15,7 @@ book with and without the filter, so the diversification the filter takes away i
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 from src.utils.numeric import positive_int
 
@@ -29,6 +29,7 @@ EPS = 1e-9
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('horizon', 'lag', 'window'), maximum={'horizon': MAX_COUNT, 'lag': MAX_COUNT, 'window': MAX_COUNT})
 def forecast_error_scale(scores: pd.DataFrame, returns: pd.DataFrame, horizon: int, lag: int, window: int = 252, min_dates: int = 40) -> pd.Series:
     """``sigma_e`` by decision date: the root-mean-square of ``score - realised forward return`` over the last ``window`` decisions whose outcome had settled by that date. NaN until ``min_dates`` have settled."""
     from .targets import forward_return

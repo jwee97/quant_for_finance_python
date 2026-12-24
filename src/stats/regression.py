@@ -22,7 +22,7 @@ All results are validated against ``statsmodels`` in the test suite.
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 from dataclasses import dataclass, field
 
@@ -31,6 +31,7 @@ import pandas as pd
 from scipy import stats as sps
 
 
+@checked_counts(finite=('n',))
 def newey_west_lag(n: int) -> int:
     """The Newey-West (1994) rule of thumb ``floor(4 (n/100)^(2/9))``."""
     return int(np.floor(4.0 * (n / 100.0) ** (2.0 / 9.0)))
@@ -126,6 +127,7 @@ def _cluster_meat(scores: np.ndarray, groups: np.ndarray) -> tuple[np.ndarray, i
     return sums.T @ sums, len(uniq)
 
 
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def covariance(X: np.ndarray, resid: np.ndarray, cov: str = "nonrobust", lags: int | None = None, groups=None, use_correction: bool = True,
                sigma2: float | None = None) -> tuple[np.ndarray, dict]:
     """The sandwich ``(X'X)^-1 meat (X'X)^-1`` for the chosen estimator. Returns ``(V, detail)``."""
@@ -259,6 +261,7 @@ def gls(y, X, sigma: np.ndarray, add_constant: bool = True) -> OLSResult:
 
 
 @checked_counts(positive=('max_iter',), whole=('max_iter',))
+@checked_counts(finite=('max_iter',), maximum={'max_iter': MAX_COUNT})
 def feasible_gls_ar1(y, X, add_constant: bool = True, max_iter: int = 50, tol: float = 1e-8) -> OLSResult:
     """Prais-Winsten feasible GLS for AR(1) errors ``u_t = rho u_{t-1} + e_t``; iterates ``rho`` to convergence and keeps the first observation."""
     names, index, yv, Xv, _ = _prepare(y, X, add_constant)
@@ -284,6 +287,7 @@ def feasible_gls_ar1(y, X, add_constant: bool = True, max_iter: int = 50, tol: f
 
 
 @checked_counts(positive=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def rolling_ols(y: pd.Series, X, window: int, expanding: bool = False, min_obs: int | None = None, add_constant: bool = True) -> dict[str, pd.DataFrame]:
     """OLS on every trailing window in one batched solve. Returns ``{'params', 'bse', 'tvalues'}`` frames indexed like ``y``.
 

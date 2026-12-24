@@ -49,16 +49,22 @@ def positive_int(x: object, name: str = "count", low: int = 1, error: type[Excep
     return int(v)
 
 
-def checked_counts(*, non_negative: tuple = (), positive: tuple = (), finite: tuple = (), whole: tuple = (), error: type[Exception] = ValueError):
+MAX_REPLICATIONS = 10_000_000          # the most simulation paths / bootstrap resamples / replications any study here can sensibly ask for: a larger count is a typo or an attempt to hang the process
+MAX_COUNT = 1_000_000_000              # the most elements, lags, windows or horizons any in-memory computation here can hold: a larger count overflows a C integer or exhausts memory, never a real request
+MAX_RESTARTS = 10_000                  # the most random restarts of an optimiser
+
+
+def checked_counts(*, non_negative: tuple = (), positive: tuple = (), finite: tuple = (), whole: tuple = (), maximum: dict | None = None, error: type[Exception] = ValueError):
     """A decorator that checks count-like arguments of a function (a lag, an embargo, a skip, a delay, a horizon in bars or days) when they are GIVEN, before the body runs.
 
     ``non_negative``: finite, not a flag, zero or more (a negative lag, embargo or skip reads the future); ``positive``: the same, above zero; ``finite``: finite and not a flag, sign unrestricted (a fixing lag
     before the payment is negative by convention); ``whole``: the named arguments must also be whole numbers. A violation is a ValueError that names the function and the argument. The stored or returned
-    values are not changed. ``error`` is the exception class raised (a module's own domain error that subclasses ValueError, so its callers keep catching it). Put it directly above ``def`` (above ``__init__`` for a class)."""
+    values are not changed. ``maximum``: ``{name: limit}``, an argument above its documented limit is refused (a huge replication count would hang the process or overflow). ``error`` is the exception class raised (a module's own domain error that subclasses ValueError, so its callers keep catching it). Put it directly above ``def`` (above ``__init__`` for a class)."""
     import functools
     import inspect
 
-    names = tuple(non_negative) + tuple(positive) + tuple(finite)
+    maximum = dict(maximum or {})
+    names = tuple(dict.fromkeys(tuple(non_negative) + tuple(positive) + tuple(finite) + tuple(maximum)))
 
     def decorate(func):
         sig = inspect.signature(func)
@@ -76,10 +82,14 @@ def checked_counts(*, non_negative: tuple = (), positive: tuple = (), finite: tu
                         v = finite_number(item, where, low=low, low_open=n in positive)
                         if n in whole and v != int(v):
                             raise ValueError(f"{where} must hold whole numbers, got {item!r}")
+                        if n in maximum and v > maximum[n]:
+                            raise ValueError(f"{where} may not exceed {maximum[n]}, got {item!r}")
                     continue
                 v = finite_number(value, where, low=low, low_open=n in positive)
                 if n in whole and v != int(v):
                     raise ValueError(f"{where} must be a whole number, got {value!r}")
+                if n in maximum and v > maximum[n]:
+                    raise ValueError(f"{where} may not exceed {maximum[n]}, got {value!r}")
 
         @functools.wraps(func)
         def wrapper(*args, **kwargs):

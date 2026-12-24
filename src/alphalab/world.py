@@ -14,6 +14,8 @@ common market return (it adds nothing to a cross-sectional IC). Because the sign
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from src.utils.timeparse import as_timestamp
@@ -45,6 +47,7 @@ def hmm_filter(loglik: np.ndarray, stay: tuple[float, float]) -> np.ndarray:
     return out
 
 
+@checked_counts(positive=('n_days','n_assets'), whole=('n_days','n_assets'), maximum={'n_days': 10_000_000, 'n_assets': 1_000_000})
 def simulate_alpha_world(n_assets: int = 60, n_days: int = 1500, betas=(0.04, 0.03, 0.0), phi=(0.9, 0.5, 0.5), sigma: float = 1.0, tau=None, redundant_of: dict | None = None, redundancy_noise: float = 0.3,
                          regime_betas: dict | None = None, regime_stay=(0.98, 0.98), regime_obs_noise: float = 0.7, market_vol: float = 0.0, scale: float = 0.01, start: str = "2012-01-02", seed: int = 0) -> dict:
     """A seeded alpha world. ``betas[k]`` is signal k's loading (``b_k``), ``phi[k]`` its persistence, ``tau[k]`` (optional) the decay time constant of its effect. ``redundant_of={k: j}`` makes signal k a noisy

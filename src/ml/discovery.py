@@ -20,6 +20,8 @@ Searching many expressions for one that works is the surest way to find somethin
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts, MAX_COUNT
+
 import ast
 
 import numpy as np
@@ -162,6 +164,7 @@ def causal_check(expr: str, panel: dict[str, pd.DataFrame], at: int | None = Non
     return {"causal": bool(agree.all()), "checked_through": str(base.index[at]), "differences": int((~agree).sum()), "tolerance": CAUSAL_TOLERANCE}
 
 
+@checked_counts(finite=('n',), maximum={'n': MAX_COUNT})
 def generate(features: list[str], n: int, seed: int = 0, depth: int = 2) -> list[str]:
     """Up to ``n`` distinct random expressions from the grammar (fewer if the grammar runs out at this depth). The budget is applied here: asking for more returns ``n`` at most."""
     rng = np.random.default_rng(seed)
@@ -265,6 +268,7 @@ def confirm(expr: str, panel: dict[str, pd.DataFrame], target: pd.DataFrame, *, 
             "note": "one rule, named before it was scored, on rows the search never used: the only part of this procedure that is independent evidence (and it is development data, not the sealed segments)"}
 
 
+@checked_counts(finite=('n_features', 'depth'), maximum={'depth': MAX_COUNT})
 def pairs_budget(n_features: int, depth: int = 2) -> int:
     """A rough count of how many distinct expressions the grammar offers at a depth, to size a budget sensibly: it grows very fast, which is the reason for the budget."""
     unary = 4 + 4 * 6

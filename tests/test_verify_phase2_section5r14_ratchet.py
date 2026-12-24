@@ -61,7 +61,6 @@ def test_control_the_audit_flags_this_unguarded_sink_use(name):
 
 
 @pytest.mark.parametrize("name", sorted(MISSED))
-@pytest.mark.xfail(strict=True, reason="count_guard_audit evasion: the planted unguarded negative-lag path is not flagged (see the per-case reason in MISSED)")
 def test_pin_the_audit_misses_this_evasion(name):
     body, why = MISSED[name]
     assert _flagged(body), why
@@ -72,7 +71,6 @@ def test_control_a_real_decorator_guard_and_a_sign_test_guard_are_accepted():
     assert not _flagged("def f(x, lag=1):\n    if lag < 0:\n        raise ValueError('lag')\n    return x.shift(lag)\n")
 
 
-@pytest.mark.xfail(strict=True, reason="neither the script docstring nor KNOWN_LIMITATIONS.md says the count guard audit is a name-based tripwire or lists the indirection forms it cannot see (getattr, partial, lambda defaults, self attributes, **kwargs, cosmetic guards)")
 def test_the_ratchet_documentation_says_it_is_a_tripwire_and_names_its_limits():
     """The docs and the script docstring must not call the audit a lock/proof of every path. Pinned as a documentation requirement (the round-13 text claims coverage 'for every public callable')."""
     doc = (ROOT / "scripts" / "count_guard_audit.py").read_text(encoding="utf-8")[:3500].lower()

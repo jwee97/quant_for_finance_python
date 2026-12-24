@@ -20,7 +20,7 @@ and the result is reported as inconclusive rather than as a pass).
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 from src.utils.timefields import time_fields
 
@@ -211,6 +211,7 @@ def check_signal_causality(signal_fn: Callable[[MarketData], pd.DataFrame], mark
 
 
 @checked_counts(non_negative=('max_lead',), whole=('max_lead',))
+@checked_counts(finite=('max_lead',), maximum={'max_lead': MAX_COUNT})
 def detect_suspicious_alignment(signal: pd.DataFrame, returns: pd.DataFrame,
                                 max_lead: int = 3, implausible: float = 0.30) -> pd.DataFrame:
     """Profile a signal's correlation against returns at leads and lags.

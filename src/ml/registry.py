@@ -22,6 +22,8 @@ result is deflated by, so a result cannot be reported as if it were the first th
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts, MAX_COUNT
+
 import hashlib
 import json
 import shutil
@@ -167,6 +169,7 @@ class Registry:
                                                                   json.dumps(environment or {}, default=str), artifact_hash, artifact_path, reason, time.strftime("%Y-%m-%d %H:%M:%S")))
             return int(cur.lastrowid)
 
+    @checked_counts(non_negative=('limit',), maximum={'limit': MAX_COUNT})
     def list_checks(self, requirement_id: str | None = None, limit: int = 500) -> list[dict]:
         sql, args = "SELECT * FROM verification_checks" + (" WHERE requirement_id=?" if requirement_id else "") + " ORDER BY id DESC LIMIT ?", ([requirement_id] if requirement_id else []) + [int(limit)]
         with self._conn() as c:
@@ -243,6 +246,7 @@ class Registry:
         with self._lock, self._conn() as c:
             c.execute("INSERT OR REPLACE INTO artifacts VALUES (?,?,?,?,?,?)", (exp_id, name, str(path), kind, len(data), hashlib.sha256(data).hexdigest()[:16]))
 
+    @checked_counts(non_negative=('n',), maximum={'n': MAX_COUNT})
     def log_prediction_summary(self, exp_id: str, segment: str, n: int, path: Path, ic: float | None) -> None:
         with self._lock, self._conn() as c:
             c.execute("INSERT OR REPLACE INTO predictions VALUES (?,?,?,?,?)", (exp_id, segment, int(n), str(path), None if ic is None else float(ic)))
@@ -273,6 +277,7 @@ class Registry:
             raise RegistryError(f"experiment '{exp_id}' has no report")
         return json.loads(p.read_text())
 
+    @checked_counts(non_negative=('limit',), maximum={'limit': MAX_COUNT})
     def list_experiments(self, limit: int = 200, universe: str | None = None, model_kind: str | None = None, stage: str | None = None, status: str = "done") -> list[dict]:
         q, args = "SELECT * FROM experiments WHERE status=?", [status]
         for col, val in (("universe", universe), ("model_kind", model_kind), ("stage", stage)):
@@ -332,6 +337,7 @@ class Registry:
             c.execute("INSERT INTO trials (study, dataset_key, experiment_id, number, params, value, seconds, created, stage) VALUES (?,?,?,?,?,?,?,?,?)",
                       (study, dataset_key, experiment_id, int(number), json.dumps(params, default=str, sort_keys=True), None if value != value else float(value), float(seconds), time.strftime("%Y-%m-%d %H:%M:%S"), stage))
 
+    @checked_counts(non_negative=('limit',), maximum={'limit': MAX_COUNT})
     def list_trials(self, study: str | None = None, dataset_key: str | None = None, limit: int = 500) -> list[dict]:
         q, args = "SELECT * FROM trials WHERE 1=1", []
         for col, val in (("study", study), ("dataset_key", dataset_key)):

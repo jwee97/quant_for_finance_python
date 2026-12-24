@@ -125,6 +125,7 @@ def skill(model_loss, base_loss) -> float:
     return float(1.0 - a[ok].mean() / b[ok].mean())
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def better_than(model_loss, base_loss, lag: int = 0) -> dict:
     """Diebold-Mariano test, one-sided: is the model's mean loss below the baseline's? ``lag``: Newey-West lag (``stride - 1`` for overlapping forecasts). Returns the statistic and ``p`` (small when better)."""
     a, b = np.asarray(model_loss, dtype=float), np.asarray(base_loss, dtype=float)

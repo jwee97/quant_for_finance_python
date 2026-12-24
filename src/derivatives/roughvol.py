@@ -439,6 +439,7 @@ def realised_vol_of_vol(rv, window: int, step: int | None = None, periods_per_ye
     return out
 
 
+@checked_counts(positive=('dt',))
 def simulate_fbm(H: float, n: int, seed: int = 0, dt: float = 1.0) -> np.ndarray:
     """Exact fractional Brownian motion ``B^H`` at ``dt, 2dt, ..., n dt`` by the Cholesky factor of ``(t^{2H} + s^{2H} - |t-s|^{2H}) / 2``: ``n <= 4000``."""
     if not (0 < H < 1 and 2 <= n <= 4000):

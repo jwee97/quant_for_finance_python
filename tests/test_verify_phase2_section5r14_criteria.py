@@ -142,8 +142,6 @@ def test_a_pipeline_run_flags_a_stage_dated_after_the_decision():
     assert any("look-ahead" in p for p in run.problems())
 
 
-@pytest.mark.xfail(strict=True, reason="PIPELINE-RECORDED-BEFORE-AS-OF: PipelineRun.add builds StageRecord under the _BUILT_BY_RUN exemption, so a DATA stage recorded (2024-03-01) three days before the instant it describes (2024-03-04) "
-                                       "is accepted and PipelineRun.problems() is empty in batch mode: an availability contradiction (the round-13 swap pin only covers StageRecord built directly)")
 def test_a_data_stage_recorded_before_its_own_as_of_is_a_problem():
     r2 = pl.PipelineRun("r2", "2024-03-05", mode="batch")
     r2.add("data", "d", "2024-03-04", content={"x": 1}, recorded_at="2024-03-01")                  # recorded three days BEFORE the moment the data is as of

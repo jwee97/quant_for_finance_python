@@ -284,6 +284,7 @@ def cir_loglik(params, x: np.ndarray, dt: float) -> float:
     return float(np.sum(ll)) if np.all(np.isfinite(ll)) else -np.inf
 
 
+@checked_counts(positive=('dt',))
 def fit_cir(x, dt: float = 1.0 / 252.0, start=None) -> FitResult:
     """Maximum-likelihood fit of ``(kappa, theta, xi)`` of a square-root process to a positive series (a variance proxy such as a VIX squared, or an interest rate), from the exact
     non-central chi-square transition density. The start is the least-squares fit of the discretised mean reversion; the standard errors come from a numerical Hessian."""

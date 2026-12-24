@@ -13,6 +13,8 @@ the rest (a lookup for sector and identifiers, then the statements).
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts, MAX_COUNT
+
 import json
 import math
 from dataclasses import dataclass, field
@@ -634,11 +636,14 @@ class FundamentalsService:
                 "database_bytes": self.store.db.size_bytes(), "quality": self.store.quality_counts()}
 
     # ------------------------------------------------------------------------------------------------------------ the demonstration world
+    @checked_counts(non_negative=('n_companies',), maximum={'n_companies': MAX_COUNT})
     def load_simulated(self, n_companies: int = 120, start_year: int = 2009, end_year: int = 2022, seed: int = 7, progress=None, planted: dict | None = None) -> dict:
         """Fill the database from the simulated world through the same path a real provider takes: security master, raw payloads, statements, quality, daily prices and exchange rates.
 
         ``planted`` overrides the strength of the alphas hidden in the world (see :data:`providers.simulated.PLANTED`); a small test world needs stronger ones to be conclusive."""
         from .providers.simulated import PLANTED, SimulatedProvider
+        if int(end_year) < int(start_year):
+            raise ValueError(f"load_simulated: end_year ({end_year}) is before start_year ({start_year})")
         say = progress or (lambda text: None)
         with self.store.db.transaction() as conn:
             real = int(conn.execute("SELECT COUNT(*) FROM securities WHERE source IS NOT NULL AND source <> 'simulated'").fetchone()[0])

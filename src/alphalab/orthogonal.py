@@ -14,7 +14,7 @@ Cross-sectional operations are done DATE BY DATE: the value on date ``t`` uses t
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -139,6 +139,7 @@ def max_sharpe_sq(R) -> float:
 
 
 @checked_counts(non_negative=('hac_lags',), whole=('hac_lags',))
+@checked_counts(finite=('hac_lags',), maximum={'hac_lags': MAX_COUNT})
 def marginal_sharpe(existing: pd.DataFrame, new: pd.Series, hac_lags: int = 0) -> dict:
     """What a new return stream adds to the best combination of the existing ones.
 

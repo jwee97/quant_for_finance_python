@@ -8,12 +8,15 @@ gap. With many candidate factors, correct the p-values for the number tried (:fu
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
 from .evaluate import newey_west, rank_ic
 
 
+@checked_counts(non_negative=('embargo',), positive=('n_dates','train','test','step'), whole=('n_dates','train','test','embargo','step'))
 def folds(n_dates: int, train: int, test: int, embargo: int, step: int | None = None) -> list[tuple[int, int, int, int]]:
     """``(train_start, train_end, test_start, test_end)`` as positions, rolling by ``step`` (default the test length)."""
     step = test if step is None else step
@@ -26,6 +29,7 @@ def folds(n_dates: int, train: int, test: int, embargo: int, step: int | None = 
     return out
 
 
+@checked_counts(finite=('horizon_dates',))
 def run_panels(signal: pd.DataFrame, forward: pd.DataFrame, horizon_dates: int = 1, train: int = 36, test: int = 12, min_assets: int = 20) -> dict:
     ic = rank_ic(signal, forward, min_assets).reindex(signal.index)
     fl = folds(len(ic), train, test, embargo=max(0, int(horizon_dates)))

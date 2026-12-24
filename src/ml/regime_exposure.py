@@ -19,6 +19,8 @@ against cost. Its effect on risk is reported with the experiment (and the compar
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -44,6 +46,7 @@ class VolQuantileEngine:
 
     name = "vol_quantile"
 
+    @checked_counts(finite=('n_states',))
     def __init__(self, n_states: int, seed: int = 0):
         self.k = int(n_states)
 

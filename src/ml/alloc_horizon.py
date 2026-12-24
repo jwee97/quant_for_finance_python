@@ -19,6 +19,8 @@ Covariance over L. Three estimators, recorded with every decision:
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import math
 
 import numpy as np
@@ -36,6 +38,8 @@ BEYOND = ("zero", "persist")
 FORECAST_SOURCES = ("scaled", "direct")
 
 
+@checked_counts(non_negative=('holding','horizon'), whole=('holding','horizon'))
+@checked_counts(positive=('horizon',))
 def edge_scale(holding: int, horizon: int, beyond: str = "zero") -> float:
     """Share of the h-day expected return earned over an L-day holding window. ``zero`` (the default): evenly within the horizon and nothing beyond it, ``min(L, h) / h``. ``persist``: the same daily rate
     continues past the horizon, ``L / h`` (an assumption nothing in a model trained on an h-day target supports; offered, labelled, and never the default)."""
@@ -43,6 +47,8 @@ def edge_scale(holding: int, horizon: int, beyond: str = "zero") -> float:
     return frac
 
 
+@checked_counts(non_negative=('holding','horizon'), whole=('holding','horizon'))
+@checked_counts(positive=('horizon',))
 def scale_expected_return(mu, holding: int, horizon: int, model: str = "linear", beyond: str = "zero"):
     """Expected simple return over the holding window from the h-day forecast ``mu``.
 

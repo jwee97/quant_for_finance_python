@@ -72,6 +72,7 @@ def purged_kfold_splits(n: int, n_splits: int, purge: int, embargo: int = 0) -> 
 
 
 @checked_counts(non_negative=('purge', 'embargo'), whole=('purge', 'embargo'))
+@checked_counts(finite=('n',))
 def embargoed_split(n: int, test_fraction: float, purge: int, embargo: int) -> Split:
     """The first ``1 - test_fraction`` of the positions to train (less the purge and the embargo), the rest to test."""
     if not 0.05 <= test_fraction <= 0.5:

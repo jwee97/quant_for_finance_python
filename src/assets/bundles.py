@@ -11,6 +11,8 @@ instrument's ``CARRY_<name>`` (the expected return if nothing moves, known at ea
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -34,6 +36,7 @@ def _hold_through_closures(frame: pd.DataFrame, limit: int) -> pd.DataFrame:
     return out
 
 
+@checked_counts(non_negative=('hold_days',), whole=('hold_days',))
 def futures_bundle(curves: dict[str, pd.DataFrame], asset_class: dict | None = None, roll_days: int = 5, name: str = "futures", hold_days: int = 0) -> MarketBundle:
     """From ``{root: long contract table}`` (columns ``date, contract, expiry, price``) build the excess-return index and the carry signals of each root. Roots on different exchange calendars have
     dates the others lack; ``hold_days`` (default 0: none) carries a root's index and signals across at most that many such dates, which is the right return for a closed market (zero)."""

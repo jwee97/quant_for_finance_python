@@ -18,7 +18,7 @@ Everything on date ``t`` uses information available at ``t`` (the scores up to `
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -42,6 +42,7 @@ def cross_sectional_slopes(score: pd.DataFrame, fwd: pd.DataFrame, min_assets: i
 
 
 @checked_counts(non_negative=('lag',), positive=('horizon',), whole=('horizon', 'lag'))
+@checked_counts(finite=('horizon', 'lag', 'window'), maximum={'horizon': MAX_COUNT, 'lag': MAX_COUNT})
 def calibration(score: pd.DataFrame, returns: pd.DataFrame, horizon: int, lag: int, window: int = 504, min_dates: int = 60) -> pd.DataFrame:
     """The walk-forward calibration by decision date: ``slope`` (mean of the settled slopes in the window), ``se`` (Newey-West, lag at least ``horizon - 1``), ``t`` and the number of settled dates used."""
     prices = (1.0 + returns.fillna(0.0)).cumprod()
@@ -84,6 +85,7 @@ def project(w: np.ndarray, net: float, cap: float) -> np.ndarray:
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def rank_stability(score: pd.DataFrame, window: int = 21) -> pd.Series:
     """The mean over the last ``window`` dates of the cross-sectional Spearman correlation between a date's score and the previous date's, clipped to [0, 1]."""
     r = score.rank(axis=1)

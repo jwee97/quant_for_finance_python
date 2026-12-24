@@ -41,6 +41,7 @@ FAN_LEVELS = (0.01, 0.05, 0.10, 0.25, 0.5, 0.75, 0.90, 0.95, 0.99)
 HIST_BINS = 41
 
 
+@checked_counts(finite=('horizon',))
 def scored_horizons(horizon: int) -> tuple[int, ...]:
     if not 1 <= int(horizon) <= MAX_HORIZON:
         raise ForecastError(f"the horizon must be between 1 and {MAX_HORIZON} trading days")

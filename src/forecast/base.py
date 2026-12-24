@@ -10,7 +10,7 @@ and the tests replace everything after the origin with noise to check that no fo
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -96,6 +96,7 @@ class Forecast:
         return self.samples.shape[1]
 
     @checked_counts(positive=('horizon',), whole=('horizon',))
+    @checked_counts(finite=('horizon',), maximum={'horizon': MAX_COUNT})
     def at(self, horizon: int) -> np.ndarray:
         """The draws of the ``horizon``-day return."""
         return self.samples[:, horizon - 1]

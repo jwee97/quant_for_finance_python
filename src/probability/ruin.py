@@ -62,6 +62,7 @@ def max_drawdown_of_paths(paths: np.ndarray) -> np.ndarray:
 
 
 @checked_counts(positive=('horizon',), whole=('horizon',))
+@checked_counts(positive=('n_paths',))
 def drawdown_distribution(returns, horizon: int = 252, n_paths: int = 5000, kind: str = "stationary", block: float | None = None, seed: int = 0) -> dict:
     """Bootstrap ``n_paths`` paths of ``horizon`` returns and summarise the maximum drawdown of each (negative numbers)."""
     r = np.asarray(returns, dtype=float)
@@ -78,6 +79,7 @@ def drawdown_distribution(returns, horizon: int = 252, n_paths: int = 5000, kind
             "block": block, "horizon": horizon}
 
 
+@checked_counts(positive=('n_paths',))
 def prob_drawdown_exceeds(returns, depth: float, horizon: int = 252, n_paths: int = 5000, seed: int = 0, **kwargs) -> float:
     """Bootstrap probability that the maximum drawdown over ``horizon`` days is worse than ``-depth``."""
     d = drawdown_distribution(returns, horizon, n_paths, seed=seed, **kwargs)
@@ -100,6 +102,7 @@ def prob_fall_below(mu: float, sigma: float, depth: float) -> float:
     return float(np.exp(-2.0 * mu * depth / sigma ** 2))
 
 
+@checked_counts(positive=('steps',))
 def brownian_max_drawdown_probability(mu: float, sigma: float, depth: float, horizon: float, n_sim: int = 20000, steps: int = 1000, seed: int = 0) -> float:
     """P(maximum drawdown from the running peak of ``dX = mu dt + sigma dW`` reaches ``depth`` within ``horizon``), by Monte Carlo (biased slightly low by discretisation)."""
     rng = np.random.default_rng(seed)
@@ -114,6 +117,7 @@ def prob_ruin_brownian(mu: float, sigma: float, capital_fraction_lost: float) ->
     return prob_fall_below(mu - 0.5 * sigma ** 2, sigma, -np.log(1.0 - capital_fraction_lost))
 
 
+@checked_counts(positive=('steps',))
 def expected_max_drawdown(mu: float, sigma: float, horizon: float, n_sim: int = 20000, seed: int = 0, steps: int = 1000) -> float:
     """Expected maximum drawdown (absolute units) of arithmetic Brownian motion ``dX = mu dt + sigma dW`` over ``horizon``.
 

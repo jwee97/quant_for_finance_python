@@ -11,7 +11,7 @@ Holm-adjusts the p-value of each against the equal-weight book, and gives the de
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -59,6 +59,7 @@ def _segment_metrics(net: pd.Series, turnover: pd.Series, costs: pd.Series, weig
 
 
 @checked_counts(non_negative=('lag',), positive=('horizon',), whole=('lag', 'horizon'))
+@checked_counts(finite=('horizon', 'lag'), maximum={'horizon': MAX_COUNT, 'lag': MAX_COUNT})
 def prediction_quality(score: pd.DataFrame, returns: pd.DataFrame, horizon: int, lag: int, labels: pd.Series | None = None, segments=("validation",)) -> dict:
     """What the forecasts did against what followed, on the segments asked for: the pooled correlation of forecast and outcome, the share of right-signed forecasts, the error of the forecast and of the zero forecast
     (how much a forecast beats 'no change'), and the cross-sectional rank correlation only when at least five assets are present on a date."""

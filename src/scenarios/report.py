@@ -7,6 +7,8 @@ yardstick, not to say how to invest.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import time
 
 import numpy as np

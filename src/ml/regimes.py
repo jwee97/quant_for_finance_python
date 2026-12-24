@@ -10,6 +10,8 @@ the market-wide level has to come from the returns themselves). States are numbe
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import inspect
 import warnings
 
@@ -43,6 +45,7 @@ class HMMEngine:
 
     name = "hmm"
 
+    @checked_counts(finite=('n_states', 'n_iter'))
     def __init__(self, n_states: int, covariance: str = "diag", n_iter: int = 60, seed: int = 0):
         self.k, self.covariance, self.n_iter, self.seed = int(n_states), covariance, int(n_iter), int(seed)
 
@@ -96,6 +99,7 @@ class MarkovSwitchingEngine:
 
     name = "markov_switching"
 
+    @checked_counts(finite=('n_states',))
     def __init__(self, n_states: int, switching_variance: bool = True, seed: int = 0):
         self.k, self.switching_variance, self.seed = int(n_states), bool(switching_variance), int(seed)
 

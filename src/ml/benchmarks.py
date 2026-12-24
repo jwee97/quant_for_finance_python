@@ -15,7 +15,7 @@ All exposures follow the engine's convention: the book held at the close of ``t`
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT, MAX_REPLICATIONS
 
 import numpy as np
 import pandas as pd
@@ -39,6 +39,7 @@ def book_exposures(held: pd.DataFrame) -> pd.DataFrame:
 
 
 @checked_counts(non_negative=('window', 'min_obs'), whole=('window', 'min_obs'))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def causal_beta(strategy: pd.Series, factor: pd.Series, window: int = 252, min_obs: int = 60) -> pd.Series:
     """The slope of ``strategy`` on ``factor`` estimated from the ``window`` observations that end the day BEFORE each date (``NaN`` until ``min_obs`` exist). Changing any return from day ``t`` on cannot change
     the beta used on day ``t`` or earlier."""
@@ -51,6 +52,7 @@ def causal_beta(strategy: pd.Series, factor: pd.Series, window: int = 252, min_o
     return beta.reindex(strategy.index)
 
 
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def beta_matched(strategy: pd.Series, market: pd.Series, window: int = 252, min_obs: int = 60) -> tuple[pd.Series, pd.Series]:
     """``(benchmark, beta)``: ``benchmark_t = beta_t * market_t`` with ``beta_t`` known before ``t``. Days without an estimate have no benchmark (they are not filled)."""
     beta = causal_beta(strategy, market, window, min_obs)
@@ -74,6 +76,7 @@ def sector_matched(held: pd.DataFrame, returns: pd.DataFrame, group: dict[str, s
 
 
 @checked_counts(non_negative=('window', 'min_obs'), whole=('window', 'min_obs'))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def risk_matched(strategy: pd.Series, market: pd.Series, window: int = 63, min_obs: int = 30) -> pd.Series:
     """The market scaled so that its volatility equals the strategy's, both measured on the window ending the day before."""
     sv = strategy.rolling(window, min_periods=min_obs).std(ddof=1).shift(1)
@@ -88,6 +91,7 @@ def turnover_cost(weights: pd.DataFrame, cost_bps: float) -> pd.Series:
     return (traded.abs().sum(axis=1) * cost_bps / 1e4).rename("benchmark_cost")
 
 
+@checked_counts(finite=('horizon', 'lags', 'n_boot'), maximum={'n_boot': MAX_REPLICATIONS})
 def incremental(strategy: pd.Series, benchmark: pd.Series, *, kind: str, frequency: str = "daily", label: str = "", horizon: int = 1, lags: int | None = None, n_boot: int = 1000, seed: int = 0) -> dict:
     """The strategy against one benchmark on their common days: the active return (``strategy - benchmark``) with a HAC standard error, the HAC regression ``strategy = alpha + beta benchmark + e`` (alpha and
     beta with their uncertainty), and the paired annualised Sharpe difference. ``kind`` names the matching so a report cannot present an unmatched comparison as a matched one."""

@@ -12,7 +12,7 @@ comparable:
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -42,6 +42,7 @@ def annualised_volatility(returns: pd.Series, periods_per_year: int = ANN) -> fl
     return 0.0 if spread <= FLAT else float(spread * np.sqrt(periods_per_year))                  # a series that never moves has no volatility, not 1e-17
 
 
+@checked_counts(positive=('periods_per_year',))
 def sharpe_ratio(returns: pd.Series, risk_free: pd.Series | float = 0.0,
                  periods_per_year: int = ANN) -> float:
     clean = returns.dropna()
@@ -174,6 +175,7 @@ def comparison_table(strategies: dict[str, pd.Series], risk_free: pd.Series | fl
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def rolling_sharpe(returns: pd.Series, window: int = 252, periods_per_year: int = ANN) -> pd.Series:
     mean = returns.rolling(window, min_periods=max(window // 2, 40)).mean()
     vol = returns.rolling(window, min_periods=max(window // 2, 40)).std(ddof=1)
@@ -181,6 +183,7 @@ def rolling_sharpe(returns: pd.Series, window: int = 252, periods_per_year: int 
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def rolling_volatility(returns: pd.Series, window: int = 63, periods_per_year: int = ANN) -> pd.Series:
     return returns.rolling(window, min_periods=max(window // 2, 20)).std(ddof=1) * np.sqrt(periods_per_year)
 

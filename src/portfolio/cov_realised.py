@@ -27,6 +27,8 @@ Everything is per day (the integration interval is the length of the supplied sa
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 
 DAILY_ONLY_MESSAGE = ("realised covariance and realised kernels need intraday returns: at least tens of returns inside each day. A daily OHLCV series has one return per day, so there is nothing inside "
@@ -86,6 +88,7 @@ def quadratic_spectral_bandwidth_constant() -> float:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ realised covariance
+@checked_counts(finite=('step',))
 def realised_covariance(x, step: int = 1, subsample: bool = True) -> np.ndarray:
     """``sum_j x_j x_j'`` of the (synchronised) return rows ``x`` (n x N). ``step > 1`` sparse-samples: returns are summed over ``step`` consecutive rows (a ``step``-times coarser grid); with ``subsample`` the
     estimate is averaged over the ``step`` possible starting offsets (the 'subsampled RV' of Zhang, Mykland and Ait-Sahalia, 2005; the idea, not their exact corrections), which uses all the data
@@ -196,6 +199,7 @@ def realised_kernel(x, bandwidth: int | None = None, kernel: str = "parzen", noi
             "psd_guaranteed": kernel in ("parzen", "bartlett")}
 
 
+@checked_counts(positive=('n_sparse',))
 def integrated_quarticity(x: np.ndarray, n_sparse: int = 50) -> np.ndarray:
     """Per asset ``IQ = (n_s / 3) sum r^4`` of ``n_s``-return sparse (summed) returns, averaged over all starting offsets (a subsampled realised quarticity), for a unit integration interval."""
     a = require_intraday(x, 20)
@@ -209,6 +213,7 @@ def integrated_quarticity(x: np.ndarray, n_sparse: int = 50) -> np.ndarray:
     return iq / step
 
 
+@checked_counts(positive=('n_sparse',))
 def choose_bandwidth(x, kernel: str = "parzen", n_sparse: int = 50) -> dict:
     """The kernel bandwidth ``H`` from the data, per weight function.
 

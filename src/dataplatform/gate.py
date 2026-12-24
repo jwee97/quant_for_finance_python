@@ -25,6 +25,8 @@ owner-approved amendment of that row; no override exists here. Candidate dataset
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import ast
 import os
 import re
@@ -269,6 +271,7 @@ def check_bundle(datasets, mode: str | None = None) -> GateDecision:
 class ShadowLog:
     """What the gate WOULD have refused, from :func:`guard` calls in this process (bounded; in memory; never persisted). Provenance: ``observed_call``, not simulated."""
 
+    @checked_counts(positive=('size',), whole=('size',), maximum={'size': 10_000_000})
     def __init__(self, size: int = LOG_SIZE):
         self._d: deque = deque(maxlen=size)
 

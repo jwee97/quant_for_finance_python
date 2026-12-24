@@ -251,7 +251,7 @@ def momentum_panel(book: StatementBook, day, tickers=None) -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ revisions
-@checked_counts(positive=('lookback_days',), whole=('lookback_days',))
+@checked_counts(positive=('lookback_days',), whole=('lookback_days',), error=SurpriseError)
 def revisions(estimates: list[dict], day, lookback_days: int = 90, scale: dict | None = None) -> pd.DataFrame:
     """Consensus revisions from user-supplied vintages ``[{ticker, target_period_end, estimate_date, consensus, n_up?, n_down?}]``: for each target, the latest estimate on or before ``day`` against the
     latest on or before ``day - lookback_days``; revision = difference over ``scale[ticker]`` (default the absolute earlier estimate); breadth = (n_up - n_down)/(n_up + n_down) from the latest record."""
@@ -303,7 +303,7 @@ def diebold_mariano(loss_a: np.ndarray, loss_b: np.ndarray) -> dict:
             "formula": "dm_hln = dm * sqrt((n + 1 - 2h + h(h-1)/n)/n) at h = 1; p from Student t with n-1 df"}
 
 
-@checked_counts(non_negative=('min_train',), whole=('min_train',))
+@checked_counts(non_negative=('min_train',), whole=('min_train',), error=SurpriseError)
 def nowcast_backtest(y: pd.Series, indicator: pd.Series, min_train: int = 12, season: int = 4) -> dict:
     """Pseudo-real-time nowcast of the flow ``y`` (positive, one value per quarter) from ``indicator`` (positive, known before ``y`` is filed). At each quarter t after ``min_train``, using ONLY
     quarters before t (an expanding window): the DRIFT benchmark is the mean of past year-on-year log growth; the OWN-HISTORY benchmark regresses growth on the previous quarter's growth; the NOWCAST

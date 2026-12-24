@@ -3,7 +3,6 @@
 algo.market:Order.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 alphalab.breadth:effective_breadth|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 alphalab.calibrate:AlphaForecast.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-alphalab.ic:ic_summary|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 alphalab.monitor:cusum_arl|shift|negative-ok|a negative shift of the mean is a legitimate downward shift; NaN, infinity and a flag are refused
 alphalab.signal_eval:rank_ic_report|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 assets.common:realized_vol|periods|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
@@ -18,7 +17,6 @@ engine.strategies.ensemble:VolRegime.__init__|window|bar-count|a count of bars o
 engine.strategy:Signal.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 execution_sim.assumptions:Convention.__init__|fill_time|passive-label|a text label of the convention (e.g. 'next open'), not an instant
 execution_sim.studies:queue_estimator_study|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-forecast.evaluate:scored_horizons|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 framework.allocators_overlay:LiquidityCap.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 framework.allocators_overlay:TcaMeanVariance.__init__|periods|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 framework.allocators_portfolio:DynamicCovarianceMinVar.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
@@ -31,7 +29,6 @@ fundamentals.discovery:DiscoverySpec.__init__|horizon|bar-count|a count of bars 
 fundamentals.evaluate:EvalSpec.__init__|end|passive-label|validated by workbench.eval_spec before the spec is built (form layer)
 fundamentals.evaluate:EvalSpec.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 fundamentals.evaluate:EvalSpec.__init__|start|passive-label|validated by workbench.eval_spec before the spec is built (form layer)
-fundamentals.evaluate:overlap_lags|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 fundamentals.importer.model:TableColumn.__init__|period|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 fundamentals.importer.statements:Column.__init__|period|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 fundamentals.service:SyncTask.__init__|period|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
@@ -53,8 +50,6 @@ marketdata.contracts:QualityReport.__init__|stale|not-a-lag|an output record's c
 marketdata.models:BarsRequest.__init__|end|optional-none|''/NaT/None mean 'no bound' or 'not set' by documented contract (the bad values that are not refused are exactly those spellings)
 marketdata.models:BarsRequest.__init__|start|optional-none|''/NaT/None mean 'no bound' or 'not set' by documented contract (the bad values that are not refused are exactly those spellings)
 microstructure.market_making:simulate_market_making|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-ml.alloc_horizon:edge_scale|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-ml.benchmarks:incremental|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 ml.calibration:adaptive_conformal|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 ml.calibration:rolling_split_conformal|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 ml.deep.gradients:GradientMonitor.__init__|interval|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
@@ -120,6 +115,6 @@ strategies.trend:ADXTrend.__init__|window|bar-count|a count of bars or steps (no
 strategies.trend:KeltnerBreakout.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 utils.dates:slice_dates|start|optional-none|''/NaT/None mean 'no bound' or 'not set' by documented contract (the bad values that are not refused are exactly those spellings)
 utils.providers:RateLimiter.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+validation.inference_studies:mcs_task|shift|negative-ok|the amount added to one model loss: a negative shift makes that model better, which is a legitimate scenario; NaN, infinity and a flag are refused
 webapp.alpha_kinds_data:Ctx.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 webapp.authz:Limiter.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-validation.inference_studies:mcs_task|shift|negative-ok|the amount added to one model loss: a negative shift makes that model better, which is a legitimate scenario; NaN, infinity and a flag are refused

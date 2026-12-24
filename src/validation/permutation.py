@@ -25,7 +25,7 @@ over-rejecting and the studentised one holding its level).
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -129,6 +129,7 @@ def shuffle_test(values, flag, n_permutations: int = 2000, seed: int = 7) -> dic
 
 
 @checked_counts(non_negative=('lag',), whole=('lag',))
+@checked_counts(finite=('lag',), maximum={'lag': MAX_COUNT})
 def lagged_pair(flag: pd.Series, outcome: pd.Series, lag: int = 1) -> tuple[pd.Series, pd.Series]:
     """Flag at the close of t aligned with the outcome on day t + ``lag``."""
     joined = pd.concat([flag.rename("flag"), outcome.shift(-lag).rename("outcome")], axis=1).dropna()

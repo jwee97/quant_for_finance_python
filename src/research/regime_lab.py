@@ -14,7 +14,7 @@ and no number, never a zero.
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_RESTARTS
 
 import math
 
@@ -30,6 +30,7 @@ STATE_NAMES = {2: ("LowVol", "HighVol"), 3: ("LowVol", "MidVol", "HighVol")}
 MIN_DAYS = 60
 
 
+@checked_counts(positive=('k',), whole=('k',), maximum={'k': 50})
 def state_names(k: int) -> list[str]:
     return list(STATE_NAMES.get(k, tuple(f"State{i}" for i in range(k))))
 
@@ -59,6 +60,7 @@ def filtered_hmm(proxy: pd.Series, n_states: int = 2, min_train: int = 750, refi
             "settings": {"n_states": n_states, "min_train": min_train, "refit_every": refit_every, "seed": seed}}
 
 
+@checked_counts(positive=('n_init', 'n_states'), non_negative=('seed',), whole=('n_init', 'n_states', 'seed'), maximum={'n_init': MAX_RESTARTS, 'n_states': 50, 'seed': 2 ** 31 - 1})
 def smoothed_hmm(proxy: pd.Series, n_states: int = 2, seed: int = 11, n_init: int = 3) -> pd.DataFrame:
     """The retrospective estimate: one fit on the whole sample and the backward pass. Never to be traded on."""
     out = mr.full_sample_hmm(proxy.to_frame("proxy"), n_states, n_init=n_init, seed=seed)["smoothed"].copy()

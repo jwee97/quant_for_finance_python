@@ -19,6 +19,8 @@ companies it prefers, so ``rank(x)``, ``zscore(x)`` and ``neg(x)`` are the same 
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import hashlib
 import json
 import math
@@ -59,6 +61,7 @@ def const(value: float) -> dict:
     return {"c": float(value)}
 
 
+@checked_counts(finite=('k',))
 def op(name: str, *args: dict, k: int | None = None) -> dict:
     node: dict = {"op": name, "args": list(args)}
     if k is not None:

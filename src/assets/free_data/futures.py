@@ -23,6 +23,8 @@ back in one download (prices are the last trade of each day, volume is in dollar
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import re
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -410,6 +412,7 @@ def _last_friday(year: int, month: int) -> pd.Timestamp:
     return last - pd.Timedelta(days=(last.weekday() - 4) % 7)
 
 
+@checked_counts(non_negative=('months_ahead',), whole=('months_ahead',))
 def deribit_expiries(today, first_year: int = DERIBIT_FIRST_YEAR, months_ahead: int = 12) -> list[pd.Timestamp]:
     """The last Friday of every month from January of ``first_year`` to ``months_ahead`` months after ``today``: the days Deribit's monthly and quarterly futures expire (08:00 UTC). Not every one of them
     existed (the early years had only the quarters, ETH started later); the download asks for each and keeps the ones Deribit answers for."""

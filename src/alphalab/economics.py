@@ -24,7 +24,7 @@ All are exact for this model, which is an ASSUMPTION about costs (the impact coe
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT, MAX_REPLICATIONS
 
 import numpy as np
 import pandas as pd
@@ -35,6 +35,7 @@ from .signal_eval import block_bootstrap_indices
 
 
 @checked_counts(non_negative=('lag',), whole=('lag',))
+@checked_counts(finite=('lag',), maximum={'lag': MAX_COUNT})
 def signal_book(signal: pd.DataFrame, returns: pd.DataFrame, lag: int = 1, scheme: str = "zscore") -> dict:
     """Dollar-neutral gross-1 weights from the signal and the book's gross return, traded notional (``turnover``: ``sum|dw|``) and one-way turnover (``turnover_one_way``: half of it). ``returns[t]`` is the return earned over date ``t``; the weights held over date ``t`` are those formed from
     the signal known at ``t - lag`` (``lag >= 1``: nothing known at ``t`` is traded on ``t``'s return). ``scheme``: ``zscore`` (weights proportional to the demeaned signal) or ``rank`` (to its
@@ -56,6 +57,7 @@ def signal_book(signal: pd.DataFrame, returns: pd.DataFrame, lag: int = 1, schem
 
 
 @checked_counts(non_negative=('lag',), whole=('lag',))
+@checked_counts(finite=('lag',), maximum={'lag': MAX_COUNT})
 def turnover_report(signal: pd.DataFrame, returns: pd.DataFrame, lag: int = 1, scheme: str = "zscore", periods_per_year: float = 252.0) -> dict:
     """Turnover of the signal's book and of the signal itself: mean one-way turnover per period and per year, its by-year path, the rank autocorrelation at lags 1, 5, 21 and the half-life of a position
     ``ln(1/2)/ln(phi)`` and the AR(1)-implied turnover ``sqrt((1-phi)/2)`` to compare with the measured one. ``phi`` is the AR(1) coefficient implied by the lag-1 RANK autocorrelation ``rho_S`` under a
@@ -76,6 +78,7 @@ def turnover_report(signal: pd.DataFrame, returns: pd.DataFrame, lag: int = 1, s
 
 
 @checked_counts(positive=('horizon',), whole=('horizon',))
+@checked_counts(positive=('n_boot',), whole=('n_boot',), maximum={'n_boot': MAX_REPLICATIONS})
 def breakeven_cost(gross: pd.Series, turnover: pd.Series, periods_per_year: float = 252.0, t_target: float = 2.0, horizon: int = 1, n_boot: int = 300, seed: int = 0,
                    grid_bps=(0, 1, 2, 5, 10, 20, 50)) -> dict:
     """The proportional cost per unit of notional traded that wipes out the alpha. ``turnover`` is the TRADED notional per period (``sum|dw|``, purchases plus sales: ``signal_book(...)["turnover"]``, NOT the
@@ -147,6 +150,7 @@ def capacity_closed_form(gross_alpha: float, turnover: float, linear_cost: float
             "net_at_zero": g - T * c, "floor_share": float(floor_share)}
 
 
+@checked_counts(positive=('trading_days',))
 def kappa_from_market(sigma_daily: float, adv: float, turnover_per_year: float, impact_coefficient: float = 1.0, trading_days: float = 252.0) -> float:
     """``kappa`` of the square-root law for a book TRADING (purchases plus sales) ``turnover_per_year`` multiples of its capital a year in a universe whose aggregate average daily volume is ``adv`` (currency) and typical daily
     volatility ``sigma_daily``: cost per unit traded ``= k sigma sqrt(Q/ADV)`` with ``Q = A T / days`` traded a day, so ``kappa = k sigma sqrt(T / (days ADV))``. A HYPOTHESIS about the market, not an estimate."""

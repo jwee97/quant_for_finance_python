@@ -125,18 +125,21 @@ def _learned(model, returns: pd.DataFrame, n: int, horizon: int, seed: int, wind
     return flat[:, :horizon]
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def wgan_gp(returns: pd.DataFrame, n: int, horizon: int, seed: int = 0, window: int = 1, **kw) -> np.ndarray:
     from ..models.generative import WGANGP
 
     return _learned(WGANGP(seed=seed, **kw), returns, n, horizon, seed, window)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def factor_vae(returns: pd.DataFrame, n: int, horizon: int, seed: int = 0, window: int = 1, **kw) -> np.ndarray:
     from ..models.generative import FactorVAE
 
     return _learned(FactorVAE(seed=seed, **kw), returns, n, horizon, seed, window)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def diffusion(returns: pd.DataFrame, n: int, horizon: int, seed: int = 0, window: int = 1, **kw) -> np.ndarray:
     from ..models.diffusion import Diffusion
 

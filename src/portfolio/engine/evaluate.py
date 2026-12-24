@@ -16,7 +16,7 @@ solves. :func:`numerical_stability` perturbs the inputs by a relative ``1e-8`` a
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import time
 from dataclasses import replace
@@ -34,6 +34,7 @@ ANN = 252.0
 
 
 @checked_counts(non_negative=('window',), positive=('step',), whole=('window', 'step'))
+@checked_counts(finite=('n',), maximum={'n': MAX_COUNT})
 def decision_dates(n: int, window: int, step: int, max_dates: int | None = None) -> list[int]:
     pos = list(range(window, n - step + 1, step))
     return pos[-max_dates:] if max_dates else pos

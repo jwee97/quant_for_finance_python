@@ -6,6 +6,8 @@ Several classic equity factors (value, quality) need company fundamentals, which
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from src.utils.numeric import positive_int
 
 import numpy as np
@@ -36,6 +38,7 @@ class RelativeStrength(ForecastModel):
 
     name, family = "relative_strength", "momentum"
 
+    @checked_counts(positive=('lookback',), whole=('lookback',))
     def __init__(self, lookback: int = 126):
         self.lookback = lookback
 
@@ -80,6 +83,7 @@ class ValueProxy(ForecastModel):
 
     name, family = "value_proxy", "value"
 
+    @checked_counts(positive=('lookback',), whole=('lookback',))
     def __init__(self, lookback: int = 1260):
         self.lookback = lookback
 

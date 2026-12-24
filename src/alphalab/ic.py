@@ -10,7 +10,7 @@ still captures is ``exp(-d/tau)``. :func:`fit_decay` fits it by weighted least s
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 from src.utils.numeric import positive_int
 
@@ -26,6 +26,7 @@ def ic_series(signal: pd.DataFrame, forward: pd.DataFrame, method: str = "spearm
     return cross_sectional_ic(signal, forward, method=method, min_assets=min_assets)
 
 
+@checked_counts(finite=('horizon',), maximum={'horizon': MAX_COUNT})
 def known_at(ic: pd.Series, horizon: int) -> pd.Series:
     """The IC series as it was KNOWN: the IC of date ``t`` needs the return of ``t+1 .. t+horizon``, so it is available at ``t + horizon``. Shifted so that row ``t`` holds only what was known at ``t``."""
     return ic.shift(positive_int(horizon, "horizon", 0))                    # a negative shift would hand row t the IC of t + |h|
@@ -41,6 +42,7 @@ def _newey_west_se(x: np.ndarray, lags: int) -> float:
     return float(np.sqrt(max(var, 0.0) / n))
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def ic_summary(ic: pd.Series, horizon: int = 1, periods_per_year: float = 252.0) -> dict:
     """Mean IC, its dispersion, the t-statistic of the mean (Newey-West with ``horizon - 1`` lags, because forward windows that overlap make neighbouring ICs dependent), the information ratio of the IC
     series, the hit rate, and how steady the sign is."""
@@ -68,6 +70,7 @@ def stability(ic: pd.Series, horizon: int = 1, blocks: int = 6) -> float:
 
 
 @checked_counts(non_negative=('window', 'min_periods'), whole=('window', 'min_periods'))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def rolling_ic(ic: pd.Series, window: int = 63, min_periods: int | None = None) -> pd.DataFrame:
     """The rolling mean IC and its rolling information ratio."""
     r = ic.rolling(window, min_periods=min_periods or max(window // 2, 5))

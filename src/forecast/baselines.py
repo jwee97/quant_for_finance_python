@@ -29,6 +29,7 @@ class RandomWalk(Forecaster):
     fails = "Too narrow when a calm spell ends in a storm; too wide for months after one."
     min_history = 260
 
+    @checked_counts(finite=('days',))
     def __init__(self, days: int = TRADING_DAYS):
         self.days = int(days)
 
@@ -109,6 +110,7 @@ class GBM(Forecaster):
     min_history = 260
     mean_signal = True
 
+    @checked_counts(finite=('days',))
     def __init__(self, days: int = TRADING_DAYS):
         self.days = int(days)
 
