@@ -87,6 +87,7 @@ def _robust_t(a: np.ndarray, max_lag: int) -> np.ndarray:
     return out
 
 
+@checked_counts(non_negative=('max_lag',), whole=('max_lag',))
 def lead_lag_network(x, names=None, max_lag: int = 3, q: float = 0.05, fdr: str = "by", min_abs: float = 0.0, robust: bool = True) -> DirectedGraph:
     a = np.asarray(x, float)
     C = lagged_cross_correlation(a, max_lag)

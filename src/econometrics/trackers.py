@@ -11,6 +11,7 @@ r"""Two scalar Kalman filters that track what a fixed-window estimate cannot: ho
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass, field
 
@@ -117,6 +118,7 @@ class SVTrack:
     def params(self) -> dict:
         return {"mu": self.mu, "phi": self.phi, "sigma_eta": self.sigma_eta}
 
+    @checked_counts(positive=('steps',), whole=('steps',))
     def forecast_variance(self, steps: int) -> np.ndarray:
         """The expected daily variance ``E[sigma^2_{T+k} | returns through T]`` for ``k = 1 .. steps``: the log variance reverts to ``mu`` at rate ``phi`` and the lognormal convexity
         ``exp(mean + variance / 2)`` is applied, with the variance of the state forecast (the filter's uncertainty carried forward plus the shocks to come)."""
@@ -126,6 +128,7 @@ class SVTrack:
         var = self.phi ** (2 * k) * p + self.sigma_eta ** 2 * (1.0 - self.phi ** (2 * k)) / (1.0 - self.phi ** 2)
         return np.exp(mean + 0.5 * var)
 
+    @checked_counts(positive=('steps', 'n_paths'), whole=('steps', 'n_paths'))
     def simulate_log_variance(self, steps: int, n_paths: int, seed=0) -> np.ndarray:
         """Draws of the future log variance ``h_{T+1..T+steps}`` given the data: the state's uncertainty at ``T``, then the AR(1) shocks. Shape ``(n_paths, steps)``."""
         rng = np.random.default_rng(seed)

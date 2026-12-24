@@ -15,6 +15,7 @@ The two means have the same determinant (the weighted geometric mean of the dete
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 from scipy.linalg import eigh
@@ -101,6 +102,7 @@ def geometric_mean_two(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     return airm_geodesic(a, b, 0.5)
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def frechet_mean(matrices, weights=None, metric: str = "affine_invariant", tol: float = 1e-12, max_iter: int = 200) -> dict:
     """Weighted Frechet (Karcher) mean. Returns ``mean``, ``iterations``, ``gradient_norm`` (the norm of ``sum w_i log(M^-1/2 A_i M^-1/2)``, zero at the mean) and ``converged``.
 

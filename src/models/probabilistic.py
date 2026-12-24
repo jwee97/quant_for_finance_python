@@ -164,6 +164,7 @@ class PlattCalibrator:
 # ---------------------------------------------------------------------------
 # Features
 # ---------------------------------------------------------------------------
+@checked_counts(non_negative=('window',), whole=('window',))
 def rsi(prices: pd.DataFrame, window: int = 14) -> pd.DataFrame:
     """Wilder's relative strength index, scaled to [0, 1]."""
     delta = prices.diff()
@@ -267,6 +268,7 @@ def design_matrix(frame: pd.DataFrame, panel: Panel, variant: str, stats_: dict 
     return pd.concat([scaled, dummies], axis=1).to_numpy(dtype=float), stats_
 
 
+@checked_counts(non_negative=('embargo',), positive=('horizon',), whole=('embargo', 'horizon'))
 def walk_forward_probabilistic(panel: Panel, variant: str, min_train: int = 1260, refit_every: int = 252,
                                horizon: int = 21, embargo: int = 21, calibration_fraction: float = 0.20,
                                classifier_c: float = 0.1, ridge_alpha: float = 100.0,

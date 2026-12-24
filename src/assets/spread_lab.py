@@ -14,6 +14,7 @@ a mean-reversion rule that works in one sample can fail in the next. So each too
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -92,6 +93,7 @@ def diagnostics(a: pd.Series, b: pd.Series | None, spread: pd.Series, beta: floa
     return out
 
 
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def zscore(spread: pd.Series, lookback: int = 126) -> pd.Series:
     """The spread against the mean and standard deviation of the ``lookback`` days BEFORE each date (the date itself excluded)."""
     mu = spread.shift(1).rolling(lookback).mean()

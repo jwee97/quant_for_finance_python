@@ -14,6 +14,7 @@ choices are open to inspection. The comparison at the end is honest about what s
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import hashlib
 import json
@@ -81,6 +82,7 @@ def candidate_nets(cfg: dict, grid: list[dict], ds, train, progress=None) -> dic
     return out
 
 
+@checked_counts(non_negative=('embargo',), positive=('lookback_days',), whole=('embargo', 'lookback_days'))
 def select_schedule(nets: dict[str, pd.Series], starts: list[pd.Timestamp], grid: list[dict], default_id: str, *, lookback_days: int = 252, min_days: int = 63, embargo: int = 5) -> list[dict]:
     """At each refit date (``starts``), the candidate with the best Sharpe ratio over the ``lookback_days`` that END ``embargo`` days before it, using only those days. With fewer than ``min_days`` of
     history for a candidate the default is kept. Returns one record per refit: the choice and every candidate's score, so the selection can be inspected."""

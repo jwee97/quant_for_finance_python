@@ -13,6 +13,7 @@ Existing estimators are wrapped, not copied: Black-Litterman (:mod:`src.portfoli
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass, field, replace
 
@@ -61,6 +62,7 @@ def bayes_stein_mean(returns: pd.DataFrame) -> pd.Series:
     return pd.Series((1.0 - w) * xbar + w * m0, index=returns.columns)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def estimate_inputs(returns: pd.DataFrame, horizon: int = 21, cov_method: str = "lw_constant_correlation", mu_method: str = "zero", mu_given: pd.Series | None = None, w0: pd.Series | None = None,
                     market_weights: pd.Series | None = None, cov_params: dict | None = None) -> Inputs:
     """Moments of the window for the holding horizon. ``cov_method`` is any estimator of :mod:`src.portfolio.cov_registry`; ``mu_method``: ``zero`` (none: honest default, the historical mean of a
@@ -175,6 +177,7 @@ def frontier(inp: Inputs, cons: EngineConstraints, n_points: int = 25, risk_free
     return out
 
 
+@checked_counts(positive=('signal_lookback',), whole=('signal_lookback',))
 def black_litterman(inp: Inputs, cons: EngineConstraints, risk_aversion: float = 5.0, tau: float = 0.05, view_confidence: float = 0.3, views: list | None = None, signal_lookback: int = 126,
                     view_spread: float = 0.03, market_risk_aversion: float = 2.5, linear_cost: float = 0.0, **_) -> dict:
     """Black-Litterman: reverse optimisation ``Pi = lambda_m Sigma w_mkt`` (``w_mkt`` supplied, else equal weight: STATED), posterior by :func:`src.portfolio.black_litterman.black_litterman_posterior`,

@@ -149,6 +149,7 @@ def _black(F, K, T, sigma, call):
 
 
 # =========================================================================================================== variance premium
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def hac_mean(x, lags: int | None = None) -> dict:
     """Mean of ``x`` with a Newey-West (Bartlett kernel) long-run standard error: for overlapping horizon-``h`` differences use ``lags >= h - 1`` (default ``floor(4 (n/100)^{2/9})``)."""
     x = np.asarray(x, float)
@@ -170,6 +171,7 @@ def _har_design(rv_daily: np.ndarray):
     return np.column_stack([np.ones(len(s)), s, s.rolling(5).mean(), s.rolling(22).mean()])
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def har_forecast(spot: pd.Series, horizon: int = 21, refit: int = 21, min_train: int = 252) -> pd.Series:
     """Point-in-time forecast ``E_t[RV_{t -> t+h}]`` (average annualised daily squared log return over the NEXT ``h`` days) from a HAR-RV regression (Corsi 2009 form: daily, weekly and monthly
     averages of past squared returns). The regression at date ``t`` uses only target windows that ENDED by ``t`` (rows ``s <= t - h``) and regressors known at ``s``; refitted every ``refit`` days on an
@@ -202,12 +204,14 @@ def har_forecast(spot: pd.Series, horizon: int = 21, refit: int = 21, min_train:
     return pd.Series(out, index=spot.index, name="har_forecast")
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def realised_forward(spot: pd.Series, horizon: int = 21) -> pd.Series:
     """Realised variance over the days ``t+1 .. t+h`` (annualised): known only at ``t + h``; the ex post comparison."""
     r2 = np.log(spot).diff() ** 2 * 252.0
     return r2.rolling(horizon).mean().shift(-horizon)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def vrp_estimates(implied_var: pd.Series, spot: pd.Series, horizon: int = 21, n_boot: int = 0, block: int = 21, seed: int = 0, min_train: int = 252) -> dict:
     """Variance risk premium of an implied-variance series (annualised variance, the horizon-``h`` implied variance of each date) against the spot:
 
@@ -326,6 +330,7 @@ def signal_series(market, **kw) -> pd.DataFrame:
     return pd.DataFrame(rows).T.sort_index()
 
 
+@checked_counts(non_negative=('min_obs',), whole=('min_obs',))
 def expanding_zscore(x: pd.Series, min_obs: int = 60) -> pd.Series:
     """z-score of each value against the mean and standard deviation of the values STRICTLY BEFORE it (expanding window): point in time, no look-ahead."""
     mean = x.expanding(min_obs).mean().shift(1)
@@ -366,6 +371,7 @@ class SignalTimed(OptionStrategy):
         return []
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def signal_predictiveness(signals: pd.Series, target: pd.Series, horizon: int, min_obs: int = 60) -> dict:
     """Does the point-in-time z-score of a signal predict the FORWARD change of ``target`` over ``horizon`` dates? OLS of ``target_{t+h} - target_t`` on ``z_t`` with a HAC standard error
     (``h - 1`` lags): the slope, its t-statistic, the number of observations and the correlation. An association in the sample, not a trading rule: the forward change uses dates after ``t``,
@@ -428,6 +434,7 @@ def wilson(k: int, n: int, z: float = 1.96) -> list[float]:
 
 
 # ====================================================================================================== cross-asset volatility
+@checked_counts(non_negative=('window',), whole=('window',))
 def vol_panel(returns: pd.DataFrame, window: int = 21, log: bool = True) -> pd.DataFrame:
     """Trailing realised volatility (annualised) of every column over ``window`` days, in logs by default: the value at ``t`` uses returns up to ``t`` only."""
     v = returns.rolling(window).std(ddof=1) * math.sqrt(252.0)
@@ -504,6 +511,7 @@ def generalized_fevd(A: list, Sigma: np.ndarray, H: int = 10) -> np.ndarray:
     return theta / theta.sum(axis=1, keepdims=True)
 
 
+@checked_counts(non_negative=('n_boot',), whole=('n_boot',))
 def connectedness(vols: pd.DataFrame, p: int = 1, H: int = 10, n_boot: int = 0, seed: int = 0, differences: bool = False) -> dict:
     """Diebold-Yilmaz total connectedness of a panel of volatilities (log volatilities recommended): the share of forecast-error variance that comes from OTHER series, ``100 * (sum of
     off-diagonals) / m``, with the directional 'from' and 'to' measures and the net. ``n_boot`` re-estimates on a bootstrap of the VAR residuals for a percentile interval. The statistic is non-negative and biased upwards in finite samples, so near zero the percentile interval lies ABOVE the point estimate (independent series: estimate 0.11, interval 0.13-2): read the interval's upper edge, not its centre. Association

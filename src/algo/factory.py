@@ -5,6 +5,7 @@ An algorithm is written ``[tactic+]name[:key=value,key=value]``: ``vwap``, ``is:
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 
@@ -51,6 +52,7 @@ def build_algo(spec: str) -> Algo:
     return TACTICS[tactic](algo) if tactic else algo
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def run_order(algos, side: str = "buy", shares: float = 200_000.0, adv: float = 2_000_000.0, sigma: float = 0.02, price: float = 50.0, spread_bps: float = 4.0, intervals: int = 26,
               days: int = 1, max_participation: float = 0.35, style: str = "aggressive", scenario: str = "normal", paths: int = 400, seed: int = 0, target_bps: float | None = None,
               horizon: int | None = None, alpha_bps: float = 0.0) -> dict:

@@ -23,6 +23,7 @@ This is a policy and integrity control, not a security boundary (the record file
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from typing import Any
 
@@ -224,6 +225,7 @@ def _finite(x) -> bool:
 MIN_EVAL = 30   # observations in the common evaluation set below which evidence is refused as underpowered (the corrected test below is not reliable under 30 paired losses)
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def paired_loss_test(loss_candidate: Any, loss_baseline: Any, lag: int = 0) -> dict:
     """Paired one-sided test that the candidate's expected loss is LOWER than the baseline's on the same observations. ``mean_diff`` is candidate minus baseline (negative = the candidate is better); ``p_one_sided`` is
     the p-value of 'the candidate is better'.

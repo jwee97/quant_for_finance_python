@@ -67,7 +67,7 @@ def _all_shift_t_statistics(v: np.ndarray, f: np.ndarray) -> np.ndarray:
     return (mean_in - mean_out) / np.sqrt(var_in / n_in + var_out / n_out)
 
 
-@checked_counts(non_negative=('min_shift',), whole=('min_shift',))
+@checked_counts(non_negative=('min_shift',), positive=('n_shifts',), whole=('min_shift', 'n_shifts'))
 def circular_shift_test(values, flag, n_shifts: int = 5000, min_shift: int = 63,
                         seed: int = 7) -> dict:
     """Two-sided circular-shift permutation test of a regime flag against an outcome.

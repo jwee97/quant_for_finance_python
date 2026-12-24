@@ -17,6 +17,7 @@ p-values come from ``statsmodels.tsa.adfvalues``. Tests compare against ``statsm
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from src.utils.timefields import time_fields
 
@@ -118,6 +119,7 @@ def adf_test(x, regression: str = "c", maxlag: int | None = None, autolag: str |
     return UnitRootResult(float(stat), p, int(lags), int(nobs), crit, regression, "unit root")
 
 
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def phillips_perron(x, regression: str = "c", lags: int | None = None, test_type: str = "tau") -> UnitRootResult:
     """Phillips-Perron (1988): the Dickey-Fuller regression with a Newey-West correction to the t statistic (``tau``) or to the coefficient (``rho``)."""
     y = np.asarray(x, dtype=float)
@@ -158,6 +160,7 @@ def phillips_perron(x, regression: str = "c", lags: int | None = None, test_type
 _KPSS_CRIT = {"c": {"10%": 0.347, "5%": 0.463, "2.5%": 0.574, "1%": 0.739}, "ct": {"10%": 0.119, "5%": 0.146, "2.5%": 0.176, "1%": 0.216}}
 
 
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def kpss_test(x, regression: str = "c", lags: int | None = None) -> UnitRootResult:
     """KPSS (Kwiatkowski-Phillips-Schmidt-Shin 1992). H0: level- (``c``) or trend- (``ct``) stationary. The p-value is interpolated in the published table
     and is capped to the range 0.01 to 0.10."""
@@ -285,6 +288,7 @@ def acf(x, nlags: int = 20) -> np.ndarray:
     return np.array([x[k:] @ x[: len(x) - k] / d for k in range(nlags + 1)])
 
 
+@checked_counts(positive=('lags',), whole=('lags',))
 def ljung_box(x, lags: int = 10, model_df: int = 0) -> dict:
     """Ljung-Box Q: are the first ``lags`` autocorrelations jointly zero? ``model_df`` subtracts fitted ARMA parameters."""
     r = acf(x, lags)[1:]
@@ -293,6 +297,7 @@ def ljung_box(x, lags: int = 10, model_df: int = 0) -> dict:
     return {"statistic": q, "pvalue": float(sps.chi2.sf(q, lags - model_df)), "lags": lags}
 
 
+@checked_counts(positive=('lags',), whole=('lags',))
 def arch_lm(x, lags: int = 5) -> dict:
     """Engle's ARCH-LM test: regress squared (demeaned) values on their own lags; ``n R^2`` is chi-square(lags) under no ARCH effect."""
     e = np.asarray(x, dtype=float)

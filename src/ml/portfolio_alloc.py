@@ -764,6 +764,7 @@ def _cvar_lp(mu: pd.Series, scenarios: np.ndarray, w0: pd.Series, cfg: AllocConf
     return Result(w, "optimal", "", {"cvar_alpha": a, "scenarios": int(K), "objective": float(res.fun)})
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def scenario_matrix(returns: pd.DataFrame, asof_pos: int, window: int, horizon: int, names: list[str]) -> np.ndarray:
     """Overlapping ``horizon``-day compounded returns over the ``window`` days to row ``asof_pos`` inclusive, de-meaned (the forecast supplies the mean)."""
     past = returns[names].iloc[max(0, asof_pos - window + 1):asof_pos + 1].dropna(how="any")

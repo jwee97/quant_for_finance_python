@@ -1,6 +1,7 @@
 """One call from a panel of prices to the whole study: eligibility, nested discovery, and every robustness diagnostic, as a JSON-ready dictionary."""
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -28,6 +29,7 @@ def _clean(x):
     return x
 
 
+@checked_counts(non_negative=('embargo',), positive=('lookbacks',), whole=('embargo', 'lookbacks'))
 def run_study(prices: pd.DataFrame, screen_specs: list[dict], methods: list[str], lookbacks: list[int], *, volume: pd.DataFrame | None = None, membership=None, groups: dict | None = None,
               folds: int = 4, min_train_days: int = 504, embargo: int = 5, step: int = 21, cost_bps: float = 10.0, max_weight: float = 1.0, bootstrap: int = 300, progress=None, strict_membership: bool = False, known_at=None, as_known: str = "final") -> dict:
     """``known_at`` / ``as_known`` are passed to a bitemporal ``PitUniverse`` membership (``as_known='decision'`` reads on each date only what was known that day); other membership types refuse them (they do not record when facts became known)."""

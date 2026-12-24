@@ -18,6 +18,7 @@ volatility at half weight at most, and caps the move of any weight at 10 points 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -58,6 +59,7 @@ def confidence_alpha(conf: pd.Series | None, names: list, blend_max: float) -> t
     return a, f"mean confidence {float(c.mean()):.2f} over the assets held, times the cap {blend_max:g}"
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def validation_alpha(history: list, real: pd.DataFrame, i: int, lag: int, L: int, window: int, min_obs: int, risk_aversion: float) -> tuple[float, dict]:
     """The alpha that would have done best, by mean-variance utility, over the last ``window`` decisions whose holding window had ended before row ``i``. ``history`` holds (row, baseline book, ML book) for each past decision."""
     resolved = [(s, wb, wm) for (s, wb, wm) in history if s <= i - lag - L]

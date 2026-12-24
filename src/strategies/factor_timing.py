@@ -16,6 +16,7 @@ revised after they are published and the files hold the latest versions, so the 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from pathlib import Path
 
@@ -47,6 +48,7 @@ def factor_slopes(z: np.ndarray, forward: np.ndarray, min_assets: int = 8) -> np
     return out
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def conditional_premium(slopes: np.ndarray, state: np.ndarray, shrink: float = 12.0, min_obs: int = 24, window: int = 0) -> np.ndarray:
     """The forecast premium of month ``t``: the mean of the premiums earned in earlier months (those with ``s <= t - 1``, whose returns are known at ``t``), moved toward the mean of the earlier months in
     the same state as ``t`` by ``n / (n + shrink)``, where ``n`` is how many there were. ``state`` gives each month's state (an integer, ``-1`` if unknown), known at the decision date. ``window`` limits the

@@ -16,6 +16,7 @@ statistic computed from it.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -178,6 +179,7 @@ def front_month_dates(long: pd.DataFrame, roll_days: int = 5, slack: int = 10) -
     return pd.Series(distance <= span.reindex(live["expiry"].to_numpy()).to_numpy(float) + roll_days + slack, index=as_datetime_index(live["date"]), name="front_month")
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def basis_momentum(contract_returns: pd.DataFrame, window: int = 252, near: str = "F1", far: str = "F2") -> pd.Series:
     """Boons & Prado (2019): the trailing mean of the daily return of the nearest contract minus that of the second; high basis momentum means the front of the curve is
     outperforming the back (tightening supply) and has predicted subsequent returns."""

@@ -6,6 +6,7 @@ until a position in it is opened and closed (see ``futures_analytics.roll_decomp
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -36,6 +37,7 @@ def spread_matrix(data, date=None, depth: int = 8) -> dict:
             "multiplier": data.spec.multiplier}
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def spread_history(data, near: int = 1, far: int = 2, window: int = 252) -> dict:
     """The history of the spread between the ``near``-th and ``far``-th nearest contracts (by rank on each date) with its z-score and percentile against the trailing ``window``. The contract behind a rank
     changes at each expiry: a jump at a roll is the next pair of contracts, not a move of the market (the series marks those dates)."""

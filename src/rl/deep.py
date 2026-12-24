@@ -127,6 +127,7 @@ class DQN(Agent):
         self.n_actions, self.double, self.gamma, self.lr, self.batch, self.hidden, self.target_every, self.eps, self.warmup = n_actions, double, gamma, lr, batch, hidden, target_every, eps, warmup
         self.grid = None
 
+    @checked_counts(positive=('steps',), whole=('steps',))
     def train(self, env, steps: int = 6000, seed: int = 0):
         rng = _seed(seed)
         self.hi = env.max_fraction
@@ -206,6 +207,7 @@ class DDPG(Agent):
         x = torch.cat([o, a], dim=1)
         return [net(x) for net in nets]
 
+    @checked_counts(positive=('steps',), whole=('steps',))
     def train(self, env, steps: int = 5000, seed: int = 0):
         rng = _seed(seed)
         self.hi = env.max_fraction
@@ -306,6 +308,7 @@ class SAC(Agent):
         logp = (-0.5 * ((u - mean) / std) ** 2 - std.log() - 0.5 * np.log(2 * np.pi)).sum(-1, keepdim=True) - torch.log(1 - a ** 2 + 1e-6).sum(-1, keepdim=True)
         return self.hi * 0.5 * (a + 1.0), logp - np.log(self.hi * 0.5)
 
+    @checked_counts(positive=('steps',), whole=('steps',))
     def train(self, env, steps: int = 5000, seed: int = 0):
         rng = _seed(seed)
         self.hi = env.max_fraction
@@ -409,6 +412,7 @@ class PPO(Agent):
         mean = self.hi * torch.sigmoid(self.actor(obs))
         return torch.distributions.Normal(mean, self.log_std.exp())
 
+    @checked_counts(positive=('steps',), whole=('steps',))
     def train(self, env, steps: int = 20000, seed: int = 0):
         rng = _seed(seed)
         self.hi = env.max_fraction

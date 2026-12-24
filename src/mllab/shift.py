@@ -20,6 +20,7 @@ function itself (concept shift): no use of unlabelled features can repair that.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -249,6 +250,7 @@ def mmd_test(A, B, n_perm: int = 100, seed: int = 0, max_rows: int = 800, groups
     return {"mmd2": stat, "p_value": float((1 + sum(v >= stat for v in null)) / (1 + len(null))), "bandwidth": s, "permutation": "rows"}
 
 
+@checked_counts(positive=('block',), whole=('block',))
 def detect_shift(panel: cm.Panel, split_frac: float = 0.6, n_perm: int = 60, seed: int = 0, block: int | None = None) -> dict:
     """Reference = dates before ``split_frac`` of the sample, recent = after. Per-feature PSI / KS (BH across features; KS at effective sample sizes), C2ST and MMD on the joint features. Information used: features
     only (no labels). The joint tests PERMUTE BLOCKS of consecutive dates (``block`` dates, default from the features' persistence, see :func:`block_plan`; the result carries the plan and ``size_controlled``) and hold whole blocks out in the
@@ -270,6 +272,7 @@ def detect_shift(panel: cm.Panel, split_frac: float = 0.6, n_perm: int = 60, see
 
 
 # ------------------------------------------------------------------------------------------------------------------ temporal transfer
+@checked_counts(non_negative=('window',), whole=('window',))
 def temporal_transfer(panel: cm.Panel, model: str = "ridge", complexity: float | None = None, train_frac: float = 0.4, window: int = 63, seed: int = 0, refit_window: int = 150) -> dict:
     """Fit once on the first ``train_frac`` of the dates (labels ended by then) and apply the frozen model to consecutive windows of ``window`` dates; compare with a model refitted at the start of each window on the last ``refit_window`` dates (a rolling window adapts after a shift; an expanding one would stay dominated by the old regime)."""
     n = len(panel.dates)

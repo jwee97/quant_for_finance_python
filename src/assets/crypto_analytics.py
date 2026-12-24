@@ -15,6 +15,7 @@ perpetual position (positive when longs pay shorts, the usual state); annualised
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import hashlib
 import math
@@ -382,6 +383,7 @@ def volatility_cone(spot: pd.Series, horizons: tuple = VOL_CONE_DAYS) -> dict:
     return {"rows": rows, "history_days": int(len(returns))}
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def long_average_view(spot: pd.Series, window: int = 200, days: int = 730, cap: float = MAYER_CAP) -> dict | None:
     """The price, its ``window``-day average and the multiple of the one over the other (the *Mayer multiple* for a 200-day window: Trace Mayer's measure of how stretched Bitcoin is) over the last ``days``
     days, with today's multiple and its percentile in the whole history. ``None`` when the history is shorter than the window."""
@@ -396,6 +398,7 @@ def long_average_view(spot: pd.Series, window: int = 200, days: int = 730, cap: 
             "share_above_cap": float((multiple >= cap).mean()), "share_below_one": float((multiple < 1.0).mean())}
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def relative_view(coin: CryptoSeries, other: CryptoSeries, window: int = 60, corr_window: int = 90, days: int = 730) -> dict | None:
     """One coin priced in another: the ratio, its z-score against the last ``window`` days of its own log (how stretched the pair is), and the rolling correlation of the two coins' daily returns over
     ``corr_window`` days. ``None`` when the two share fewer than ``window + 30`` days."""

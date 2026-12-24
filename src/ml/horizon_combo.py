@@ -39,6 +39,7 @@ def per_session(scores_by_h: dict[int, pd.DataFrame]) -> dict[int, pd.DataFrame]
     return {int(h): s / float(h) for h, s in scores_by_h.items()}
 
 
+@checked_counts(non_negative=('min_assets',), whole=('min_assets',))
 def dependence(scores_by_h: dict[int, pd.DataFrame], min_assets: int = 5) -> dict:
     """The mean cross-sectional correlation between the per-session signals of every pair of horizons, and the effective number of independent signals (participation ratio of the eigenvalues)."""
     ps = per_session(scores_by_h)
@@ -129,6 +130,7 @@ def build(scores_by_h: dict[int, pd.DataFrame], signal_cfg: dict, *, prices: pd.
             "dependence": dependence(scores_by_h), "flat_dates": int(((w.sum(axis=1) <= 1e-12)).sum()), "ic": ic}
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def evaluate(scores_by_h: dict[int, pd.DataFrame], signal_cfg: dict, returns: pd.DataFrame, prices: pd.DataFrame, bt_cfg: dict, *, lag: int = 1, investable: pd.DataFrame | None = None, n_boot: int = 500,
              seed: int = 0, **kw) -> dict:
     """The combination and each single-horizon book through the same engine and costs, with the paired Sharpe difference of the combination against each."""

@@ -14,6 +14,7 @@ A page that shows a simulated number as if it were a market quote would mislead,
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from src.utils.timefields import time_fields
 
@@ -99,6 +100,7 @@ def range_rank(history: pd.Series | np.ndarray, value: float) -> float:
     return float(np.clip((value - lo) / (hi - lo), 0.0, 1.0)) if hi > lo else float("nan")
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def last_zscore(series: pd.Series, window: int = 90) -> float:
     """The last value of ``series`` in standard deviations of its trailing ``window`` (the last value included); NaN when the window has no spread."""
     s = series.dropna().tail(window)

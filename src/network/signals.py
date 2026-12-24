@@ -23,6 +23,7 @@ Contagion: ``contagion_factor`` propagates today's shocks (z-scored residuals, o
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -32,6 +33,7 @@ from .graphs import Graph, GraphError, GraphSeries
 ANN = 252.0
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def residual_state(residuals: pd.DataFrame, horizon: int = 5, vol_window: int = 60) -> pd.DataFrame:
     """The z-scored cumulative residual (see the module docstring). Needs all ``horizon`` residuals in the sum and ``vol_window // 2`` for the volatility."""
     cum = residuals.rolling(horizon, min_periods=horizon).sum()
@@ -159,6 +161,7 @@ def ou_scores(residuals: pd.DataFrame, window: int = 60, min_half_life: float = 
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ centrality
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def centrality(W: np.ndarray, edges: np.ndarray | None = None, damping: float = 0.85, tol: float = 1e-12, max_iter: int = 1000) -> pd.DataFrame:
     """degree, strength, eigenvector and PageRank of each node of the weighted undirected graph ``W`` (see the module docstring)."""
     W = np.asarray(W, float)

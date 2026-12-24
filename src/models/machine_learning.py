@@ -25,6 +25,7 @@ not selected by what improves the score.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass, field
 
@@ -216,6 +217,7 @@ def cross_validate(dataset: MLDataset, models: dict | None = None, n_splits: int
     return pd.DataFrame(rows)
 
 
+@checked_counts(positive=('embargo_days',), whole=('embargo_days',))
 def walk_forward_predictions(dataset: MLDataset, model, train_years: float = 5.0,
                              test_months: int = 12, embargo_days: int = 21,
                              min_train: int = 2000) -> pd.Series:

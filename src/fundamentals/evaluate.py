@@ -16,6 +16,7 @@ The verdict never says "validated". A factor that looks good here is "interestin
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 from dataclasses import dataclass, field
@@ -73,6 +74,7 @@ class EvalSpec:
 
 
 # ------------------------------------------------------------------------------------------------------------------ statistics
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def newey_west(x, lags: int | None = None) -> dict:
     """Mean of ``x`` with a Newey-West (Bartlett kernel) standard error: ``{mean, se, t, p, lags, n}``. ``lags`` defaults to the rule of thumb ``floor(4 (n/100)^(2/9))``."""
     v = np.asarray(pd.Series(x).dropna(), dtype=float)

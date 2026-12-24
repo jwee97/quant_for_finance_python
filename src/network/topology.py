@@ -13,6 +13,7 @@ All of these describe the network, they do not say the network is informative.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -85,6 +86,7 @@ def spectral_stability(series: GraphSeries, k: int = 3) -> pd.DataFrame:
     return pd.DataFrame(rows).set_index("date")
 
 
+@checked_counts(positive=('block',), whole=('block',))
 def moving_block_bootstrap(a: np.ndarray, block: int, rng: np.random.Generator) -> np.ndarray:
     n = len(a)
     block = max(1, min(int(block), n))
@@ -93,6 +95,7 @@ def moving_block_bootstrap(a: np.ndarray, block: int, rng: np.random.Generator) 
     return np.concatenate([a[s:s + block] for s in starts])[:n]
 
 
+@checked_counts(non_negative=('n_boot',), whole=('n_boot',))
 def bootstrap_edge_stability(x, builder, names=None, n_boot: int = 50, block: int = 10, seed: int = 0) -> dict:
     """Selection frequency of each edge over ``n_boot`` moving-block bootstrap resamples of the window ``x`` (rows = dates). ``builder(array, names) -> Graph``. Resamples the builder refuses are counted."""
     a = np.asarray(x, float)
@@ -124,6 +127,7 @@ def bootstrap_edge_stability(x, builder, names=None, n_boot: int = 50, block: in
 BREAK_SCALE_FLOOR = 0.05                  # the robust sd of the consecutive Jaccards is never taken below this (a documented epsilon): with a perfectly stable network it is exactly 0 and the rule would be off
 
 
+@checked_counts(non_negative=('break_lag',), whole=('break_lag',))
 def topology_report(series: GraphSeries, spectral_k: int = 3, break_z: float = 3.0, break_lag: int = 1, break_scale_floor: float = BREAK_SCALE_FLOOR) -> dict:
     """Stability report of a graph series.
 

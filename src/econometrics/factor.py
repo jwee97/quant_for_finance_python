@@ -15,6 +15,7 @@ posterior mean is OLS on the data augmented with the prior; ``lam -> infinity`` 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -59,6 +60,7 @@ class DynamicFactorResult:
     model: StateSpace
     loglik: float
 
+    @checked_counts(positive=('steps',), whole=('steps',))
     def forecast_factors(self, steps: int = 1) -> pd.DataFrame:
         """Iterate the factor VAR forward from the last filtered factors."""
         k = self.n_factors

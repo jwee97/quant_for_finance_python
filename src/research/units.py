@@ -31,6 +31,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from ..utils.timefields import time_fields
 from ..utils.timeparse import parse_duration, parse_time
 
 CCY = re.compile(r"^[A-Z][A-Z0-9]{1,9}\Z")
@@ -163,6 +164,7 @@ class StalePolicy:
             raise UnitError("need 0 <= fresh_within <= max_age")
 
 
+@time_fields(optional=('observed_at', 'available_at'), order=('observed_at', 'available_at'))                   # the oldest observation used cannot come after the latest availability of a rate used
 @dataclass(frozen=True)
 class Conversion:
     """One conversion with everything needed to audit it."""

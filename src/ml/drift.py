@@ -15,6 +15,7 @@ day will fire by chance some day, and the report says how many looks and feature
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import hashlib
 import json
@@ -58,6 +59,7 @@ class DriftSpec:
         return hashlib.sha256(json.dumps(asdict(self), sort_keys=True).encode()).hexdigest()[:16]
 
 
+@checked_counts(positive=('bins',), whole=('bins',))
 def psi(reference, recent, bins: int = 10) -> float:
     """Population stability index of ``recent`` against ``reference``: the existing ``monitoring.psi`` (deciles of the reference as bin edges, empty bins floored at half an observation, NaN with fewer than 50
     and 20 finite values), with one rule added. A constant reference has no deciles to bin by; ``monitoring.psi`` reads it as 0.0 whatever the recent values are, which would call a feature that left its

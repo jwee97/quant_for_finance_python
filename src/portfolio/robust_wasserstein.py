@@ -11,6 +11,7 @@ current weights after each solve (Kelley's cutting planes), which converges to t
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -32,6 +33,7 @@ def worst_case_cvar(weights, scenarios, eps: float, alpha: float = 0.95) -> floa
     return empirical_cvar(-(R @ w), 1.0 - alpha) + eps * float(np.linalg.norm(w)) / (1.0 - alpha)
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def wasserstein_cvar_weights(scenarios: pd.DataFrame, eps: float = 0.0, alpha: float = 0.95, lb: float = 0.0, ub: float = 1.0, max_iter: int = 80, tol: float = 1e-9) -> dict:
     """Weights (summing to one, within ``[lb, ub]``) that minimise the worst-case CVaR over a Wasserstein ball of radius ``eps`` (in the units of the scenarios' returns: ``0.001`` is ten basis points of
     movement per scenario). Returns the ``weights``, the worst-case and empirical CVaR, the cutting-plane ``gap`` left (zero up to ``tol`` when converged) and ``ok``."""

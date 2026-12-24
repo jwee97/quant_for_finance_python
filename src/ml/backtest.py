@@ -9,6 +9,7 @@ test segment.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -39,6 +40,7 @@ def run_backtest(weights: pd.DataFrame, returns: pd.DataFrame, investable: pd.Da
     return engine.run(w, returns, name, investable, apply_vol_target=engine.target_vol is not None)
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def trim_to_signal(result: BacktestResult, first_signal: pd.Timestamp, lag: int) -> dict:
     """The result's return streams from the first day a position could have earned anything (the decision date plus the lag), dropping the idle days before the first prediction."""
     calendar = result.weights.index                                              # the full calendar: the engine drops the leading days with no return from net_returns, so counting ``lag`` days on that

@@ -49,6 +49,7 @@ def pit_sigma2(y: pd.Series, horizon: int = 1, burn_in: int = 20) -> pd.Series:
     return pd.Series(var.reindex(d).to_numpy(), index=y.index, name="sigma2")
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def economic_scores(pred: pd.Series, y: pd.Series, gamma: float = 5.0, cost_bps: float = 5.0, cap: float = 1.0, horizon: int = 1, sigma2: float | pd.Series | None = None, burn_in: int = 20) -> dict:
     """Out-of-sample losses of one forecast set: ``mse``, ``mae``, ``directional`` (mean of ``|y|`` where the sign is wrong), and for the positions ``w = cap tanh(pred / (gamma sigma^2) / cap)``. ``sigma2``
     sizes the positions and must be known at the decision: pass the TRAINING-window variance (a number, or a Series aligned to ``pred`` with the variance of each row's training window); by default it is

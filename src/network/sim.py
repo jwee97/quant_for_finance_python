@@ -11,6 +11,7 @@
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -158,6 +159,7 @@ def _tint(x) -> dict:
     return {"mean": m, "lower": m - h, "upper": m + h, "n": int(len(x))}
 
 
+@checked_counts(positive=('n_rep',), whole=('n_rep',))
 def recovery_study(run_one, n_rep: int = 20, seed: int = 0, directed: bool = False) -> dict:
     """``run_one(seed) -> (truth, estimated_edges, score_or_None)`` repeated ``n_rep`` times. Per-replication means with t-intervals and the pooled edge-level precision / recall with Wilson intervals."""
     rows = []

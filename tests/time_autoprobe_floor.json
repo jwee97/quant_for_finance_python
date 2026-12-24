@@ -1,12 +1,12 @@
 {
- "probed": 533,
- "targets": 1545,
- "skipped_max": 1017,
+ "probed": 538,
+ "targets": 1548,
+ "skipped_max": 1012,
  "unreached_max": 177,
  "unimportable_max": 2,
  "unimportable_allowed": [
   "src.fundamentals.streamlit_app"
  ],
- "probed_share_min": 0.33899999999999997,
- "note": "round-12 floor figures with a small slack. probed and probed_share_min rose and skipped_max fell (fixtures and receivers for point-in-time callables). unreached_max rose from 154 to 177 on purpose: the newly probed callables (finml.cv, horizon_combo, sessions, walk-forward and as-of helpers, SignalRegistry, BorrowBook, CryptoStore) carry parameters that the generic valid call does not vary, and they are reported, not judged. Raise the floors when coverage improves; never lower them."
+ "probed_share_min": 0.33999999999999997,
+ "note": "floor figures of the round-13 probe (540 probed, 1,010 skipped, 172 unreached) with a small slack; raise them when coverage improves, never lower them. The baseline call of a callable is now repeated at 12 s before it is classed as slow."
 }

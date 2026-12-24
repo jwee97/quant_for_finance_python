@@ -5,6 +5,7 @@ same functions.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -63,6 +64,7 @@ def _frame_rows(df: pd.DataFrame, digits: int = 5) -> list:
     return out
 
 
+@checked_counts(positive=('cov_lookback',), whole=('cov_lookback',))
 def alpha_study(prices: pd.DataFrame, signal: str = "momentum", horizon: int = 5, window: int = 252, min_obs: int = 60, lags=(1, 2, 3, 5, 10, 21, 42, 63), cov_lookback: int = 252) -> dict:
     """IC statistics, decay and the information horizon, calibration to expected residual return with its reliability, breadth, and what a long-only portfolio keeps of the latest alpha."""
     if prices.shape[1] < 6:
@@ -163,6 +165,7 @@ def risk_study(returns: pd.DataFrame, kind: str = "statistical", n_factors: int 
                       "The bias statistic is the standard deviation of the portfolio's daily return divided by the volatility forecast made the day before: 1 when the forecast is right, outside the band when it is not."]}
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def trading_study(prices: pd.DataFrame, signal: str = "momentum", horizon: int = 5, cost_bps: float = 5.0, impact: float = 1e-3, target_gross: float = 1.0, lag: int = 1, warmup: int = 252, long_only: bool = True,
                   policies=("full", "partial", "band", "threshold"), max_days: int = 1500) -> dict:
     """Trade the calibrated alpha of a signal under each policy and show where the paper alpha goes."""
@@ -197,6 +200,7 @@ def _controls(prices: pd.DataFrame, returns: pd.DataFrame) -> dict[str, pd.DataF
     return {"beta": beta.reindex(returns.index), "momentum_12_1": (prices.shift(21) / prices.shift(252) - 1.0).reindex(returns.index)}
 
 
+@checked_counts(non_negative=('min_assets',), whole=('min_assets',))
 def factor_study(prices: pd.DataFrame, signals: list[str], horizon: int = 5, min_assets: int = 5, extra: dict[str, pd.DataFrame] | None = None, extra_info: dict | None = None) -> dict:
     """The discovery, validation and combination stages on price-built signals: coverage and redundancy; each factor evaluated (rank and Pearson IC with a HAC interval, quantile spread, turnover, stability), the IC left
     after neutralising beta and momentum, the sensitivity of the Pearson IC to winsorisation, the family corrected for multiple testing, and the factors combined four ways from the past only and judged on the last 40%

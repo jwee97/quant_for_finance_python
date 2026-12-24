@@ -460,6 +460,7 @@ class RealisticRun:
     inputs: dict
 
 
+@checked_counts(non_negative=('lag_total',), whole=('lag_total',))
 def realistic_run(weights: pd.DataFrame, prices: pd.DataFrame, returns: pd.DataFrame, investable: pd.DataFrame | None, bt_cfg: dict, lag_total: int, settings: dict, *, volume: pd.DataFrame | None = None,
                   data_status: str = "unknown", name: str = "ml_strategy", legacy: BacktestResult | None = None, membership: rz.Membership | None = None, actions: list | None = None,
                   borrow: rz.BorrowBook | None = None, closed: pd.DataFrame | None = None, halted: pd.DataFrame | None = None) -> RealisticRun:

@@ -100,6 +100,7 @@ def garch_filter(returns_scaled: np.ndarray, g: Garch11, sigma2_last: float | No
     return sigma2, eps / np.sqrt(sigma2)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def garch_variance_path(g: Garch11, sigma2_next: float, horizon: int) -> np.ndarray:
     """E[sigma^2_{t+h}] for h = 1..horizon (scaled units), starting from the next day's variance.
 
@@ -185,6 +186,7 @@ def fit_dcc(z: np.ndarray) -> DCC:
                success=bool(best.success))
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def dcc_correlation_forecast(Q_next: np.ndarray, dcc: DCC, horizon: int) -> np.ndarray:
     """R_{t+h|t}, h = 1..horizon, from E[Q_{t+h}] = Qbar + (a+b)^(h-1) (Q_{t+1} - Qbar)."""
     persistence = dcc.a + dcc.b
@@ -345,6 +347,7 @@ def static_forecasts(returns: pd.DataFrame, origins: pd.DatetimeIndex, spec: dic
     return out
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def realised_second_moment(returns: pd.DataFrame, origins: pd.DatetimeIndex, horizon: int) -> np.ndarray:
     """(1/H) sum_{h=1..H} r_{o+h} r_{o+h}' for each origin o (NaN when the future is too short)."""
     values = returns.to_numpy(dtype=float)

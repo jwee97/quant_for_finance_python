@@ -1,6 +1,7 @@
 """Helpers shared by the strategy library. Every function here is causal: the value on date ``t`` uses data through ``t`` only."""
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -30,6 +31,7 @@ def in_classes(data, *classes: str) -> list[str]:
     return [a for a in data.assets if data.asset_class.get(a) in classes or data.group.get(a) in classes]
 
 
+@checked_counts(non_negative=('min_periods',), whole=('min_periods',))
 def expanding_z(x: pd.Series | pd.DataFrame, min_periods: int = 252, clip: float = 4.0):
     """Z-score against the expanding history through each date (the date itself included, as a feature known at the close is)."""
     z = (x - x.expanding(min_periods=min_periods).mean()) / x.expanding(min_periods=min_periods).std(ddof=1).replace(0.0, np.nan)

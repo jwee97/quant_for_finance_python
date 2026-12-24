@@ -74,6 +74,7 @@ def stop_loss(returns: pd.Series, limit: float, scale: float = 0.0, cooloff: int
     return {"returns": s, "exposure": pd.Series(expo, index=returns.index), "stops": stops, "max_drawdown": _mdd(s), "unmanaged_max_drawdown": _mdd(returns.fillna(0.0)), "time_out": float((expo < 1).mean())}
 
 
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def volatility_target(returns: pd.Series, target: float = 0.10, lookback: int = 63, max_leverage: float = 3.0, periods_per_year: float = ANN) -> dict:
     """Scale each day's exposure to ``target`` annualised volatility on the volatility measured over the previous ``lookback`` days (never including the day it is applied to), capped at ``max_leverage``."""
     vol = returns.rolling(lookback, min_periods=max(lookback // 2, 10)).std(ddof=1).shift(1) * np.sqrt(periods_per_year)

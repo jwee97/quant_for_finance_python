@@ -32,6 +32,7 @@ Volatility of volatility (S16.0.10)
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -403,6 +404,7 @@ def vol_of_vol_from_smile(k, iv, window: float = 0.12, min_points: int = 5) -> d
             "heston_xi_equivalent": float(2.0 * nu * alpha) if nu2 > 0 else float("nan")}
 
 
+@checked_counts(non_negative=('n_boot',), positive=('step', 'block'), whole=('step', 'n_boot', 'block'))
 def realised_vol_of_vol(rv, window: int, step: int | None = None, periods_per_year: float = 252.0, correct_noise: bool = True, n_boot: int = 0, block: int = 5, seed: int = 0,
                         smoothing_correction: bool = True) -> dict:
     """Annualised vol-of-vol of ``ln RV`` from a series of realised variances ``rv`` each computed from ``window`` consecutive squared daily returns.

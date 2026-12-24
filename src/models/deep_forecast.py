@@ -10,6 +10,7 @@ can run as an independent task in the distributed executor and give the same ans
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -23,6 +24,7 @@ from ..ml import live
 PATCH = 21
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def normalised_windows(returns: pd.DataFrame, sigma_daily: pd.DataFrame, positions: np.ndarray, asset_index: np.ndarray,
                        window: int = 252, clip: float = 5.0) -> tuple[np.ndarray, np.ndarray]:
     """Windows of normalised returns ending AT each (position, asset); rows with any missing value are flagged invalid.
@@ -58,6 +60,7 @@ class TrainSettings:
     patience: int = 5
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def build_network(kind: str, n_assets: int, window: int = 252, d_model: int = 32, layers: int = 2, heads: int = 4,
                   ff: int = 64, dropout: float = 0.2, family: dict | None = None):
     from .deep_family import FAMILY, build_family_network

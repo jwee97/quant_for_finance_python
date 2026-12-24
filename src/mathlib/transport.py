@@ -23,6 +23,7 @@ Definitions and what is assumed
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 from scipy.optimize import linprog
@@ -91,6 +92,7 @@ def exact_ot(a, b, C) -> dict:
     return {"cost": float(res.fun), "plan": res.x.reshape(n, m), "status": "optimal"}
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def sinkhorn(a, b, C, eps: float, tol: float = 1e-11, max_iter: int = 20000) -> dict:
     """Log-domain Sinkhorn for min_P <P,C> + eps KL(P | a x b) with marginals a, b (Cuturi 2013). ``marginal_error`` is the L1 error of the column marginal after the last row update."""
     C = np.asarray(C, float)
@@ -150,6 +152,7 @@ def sinkhorn_barycenter(hists, C, eps: float, weights=None, n_iter: int = 2000, 
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ multi-marginal
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def multimarginal_sinkhorn(marginals, cost, eps: float, tol: float = 1e-10, max_iter: int = 5000) -> dict:
     """Entropic multi-marginal OT on a dense cost tensor (one axis per marginal), log domain: P = exp((sum_k f_k - C)/eps) with each f_k corrected until the k-th marginal of P equals marginal k."""
     cost = np.asarray(cost, float)
@@ -289,6 +292,7 @@ def forward_start_call_bs(sigma: float, tau: float, k: float, s0: float = 1.0) -
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ scenarios
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def reduce_scenarios(X, K: int, weights=None, n_init: int = 5, max_iter: int = 200, seed: int = 0) -> dict:
     """Quantise weighted scenarios X (n x d) to K atoms by Lloyd's algorithm (k-means++ seeding, best of ``n_init`` runs); weights of the atoms are the cell masses. ``distortion`` equals the squared W_2 distance to the original."""
     X = np.asarray(X, float)
@@ -348,6 +352,7 @@ def sliced_wasserstein(X, Y, n_projections: int = 200, p: float = 2.0, seed: int
     return float(np.mean(vals) ** (1.0 / p))
 
 
+@checked_counts(positive=('block',), whole=('block',))
 def distribution_shift(train, test, n_projections: int = 100, n_perm: int = 199, block: int = 1, seed: int = 0, standardise: bool = True) -> dict:
     """Sliced W_2 and per-feature W_1 between a train and a test sample, with a block-permutation null for 'same distribution'.
 

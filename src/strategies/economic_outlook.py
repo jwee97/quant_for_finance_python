@@ -11,6 +11,7 @@ error corrected for the overlap of the monthly windows. States and assets with t
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -23,6 +24,7 @@ CURVE_STATES = ("bull flattener", "bull steepener", "bear flattener", "bear stee
 CREDIT_STATES = ("recovery", "expansion", "contraction", "late cycle")                          # code = 2 * (spreads widening) + (spreads low)
 
 
+@checked_counts(non_negative=('min_obs',), whole=('min_obs',))
 def conditional_tstat(state: pd.Series, returns: pd.DataFrame, horizon: int, min_obs: int = 500) -> pd.DataFrame:
     """For every date and asset: the t-statistic of the asset's mean next-``horizon``-day return in the state the market is in on that date.
 

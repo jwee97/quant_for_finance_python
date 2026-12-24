@@ -20,6 +20,7 @@ the simplest to the most faithful (Leland 1985; Whalley and Wilmott 1997; Hodges
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import time
 
@@ -126,6 +127,7 @@ def whalley_wilmott_band(S, K: float, tau: float, r: float, q: float, sigma: flo
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ hedging
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def gbm_hedging_paths(S: float, growth: float, sigma: float, T: float, steps: int, n_paths: int, rng: np.random.Generator) -> np.ndarray:
     """``[n_paths, steps + 1]`` prices of a geometric Brownian motion at the hedging dates, starting at ``S``: the paths ``simulate_hedging`` uses, so that another rule can be judged on the very same ones."""
     z = rng.standard_normal((n_paths, steps))
@@ -133,6 +135,7 @@ def gbm_hedging_paths(S: float, growth: float, sigma: float, T: float, steps: in
     return np.concatenate([np.full((n_paths, 1), S), S * np.exp(np.cumsum((growth - 0.5 * sigma ** 2) * dt + sigma * np.sqrt(dt) * z, axis=1))], axis=1)
 
 
+@checked_counts(positive=('steps', 'n_paths'), whole=('steps', 'n_paths'))
 def simulate_hedging(S: float, K: float, T: float, r: float, q: float, sigma: float, cost: float, steps: int, n_paths: int = 20_000, strategy: str = "delta", call: bool = True,
                      risk_aversion: float = 1.0, mu: float | None = None, hedge_sigma: float | None = None, seed: int = 0, model: levy.Model | None = None) -> dict:
     """Sell one option at its Black-Scholes price (at ``hedge_sigma``, default ``sigma``) and hedge it at ``steps`` equally spaced dates, paying ``cost`` on every trade (including the first
@@ -201,6 +204,7 @@ def compare_strategies(S: float, K: float, T: float, r: float, q: float, sigma: 
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------- DPZ tree
+@checked_counts(positive=('n_hold',), whole=('n_hold',))
 def dpz_prices(S: float, K: float, T: float, r: float, sigma: float, cost: float, risk_aversion: float, n_steps: int = 50, call: bool = True, mu: float | None = None, n_hold: int = 201,
                hold_range: tuple[float, float] = (-1.25, 1.25), bands: bool = False) -> dict:
     """The writer's and the buyer's utility-indifference prices of a European option in a binomial market with proportional cost (Hodges and Neuberger 1989; Davis, Panas and

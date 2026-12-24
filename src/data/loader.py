@@ -12,6 +12,7 @@ definition of "the cleaned dataset" in the codebase.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -177,6 +178,7 @@ class MarketData:
         return MarketData(**kwargs, data_version=self.data_version,
                           asset_class=self.asset_class, group=self.group)
 
+    @checked_counts(non_negative=('min_assets',), whole=('min_assets',))
     def common_start(self, min_assets: int | None = None) -> pd.Timestamp:
         """First date on which the required number of assets is investable."""
         counts = self.investable.sum(axis=1)

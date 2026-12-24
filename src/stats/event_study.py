@@ -13,6 +13,7 @@ tests too liberal; ``cluster_by_date=True`` collapses events that share a date i
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -154,6 +155,7 @@ def event_study(returns: pd.DataFrame, events: pd.DataFrame, market: pd.Series |
     return EventStudyResult(ar, car, sigma, nest, ev, window, summary)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def buy_and_hold_abnormal_return(returns: pd.DataFrame, benchmark: pd.Series, events: pd.DataFrame, horizon: int = 21) -> pd.Series:
     """BHAR: the compounded return of the asset minus the compounded return of the benchmark over ``horizon`` days AFTER the event (day +1 onwards)."""
     out = {}

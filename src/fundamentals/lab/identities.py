@@ -20,6 +20,7 @@ reliability (Brier score, expected calibration error, a monotone recalibration) 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -253,6 +254,7 @@ def book_confidence(book: StatementBook, day, tickers=None, identity_checks: dic
                          "second_source": second.to_numpy(), "identities_passed": passed.to_numpy(), "identities_failed": failed.to_numpy(), "available_at": f["available_at"].dt.strftime("%Y-%m-%d").to_numpy()})
 
 
+@checked_counts(positive=('bins',), whole=('bins',))
 def calibration_report(scores, correct, bins: int = 10) -> dict:
     """Reliability of confidence scores against labelled correctness (1 = the extracted value was right): per-bin mean score vs observed accuracy, Brier score, expected calibration error and a
     monotone (pool-adjacent-violators) recalibration map. Needs at least 50 labelled values."""

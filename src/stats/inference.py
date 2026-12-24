@@ -16,6 +16,7 @@ Bootstrap confidence intervals
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from typing import Callable
 
@@ -67,6 +68,7 @@ def storey_qvalues(p, lam: float | None = None) -> dict:
     return {"qvalues": out, "pi0": pi0}
 
 
+@checked_counts(non_negative=('n_boot',), whole=('n_boot',))
 def romano_wolf(returns: pd.DataFrame | np.ndarray, n_boot: int = 2000, block: float | None = None, seed: int = 0, kind: str = "stationary") -> pd.DataFrame:
     """Romano & Wolf (2005) step-down: family-wise-error-controlling p-values for ``H0_j: mean_j <= 0`` across the columns of ``returns``.
 
@@ -101,6 +103,7 @@ def _moments(r: np.ndarray) -> tuple[float, float, float, float]:
     return mu, sd, float(sps.skew(r)), float(sps.kurtosis(r, fisher=False))
 
 
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def sharpe_standard_error(returns, method: str = "mertens", lags: int | None = None) -> float:
     """Standard error of the PER-PERIOD Sharpe ratio. ``iid``: ``sqrt((1 + SR^2/2)/n)``; ``mertens``: adds skewness and kurtosis,
     ``sqrt((1 - g3 SR + (g4 - 1)/4 SR^2)/(n - 1))``; ``lo``: Lo (2002) autocorrelation adjustment, ``sqrt((1 + 2 sum_k (1 - k/(q+1)) rho_k) (1 + SR^2/2)/n)``."""
@@ -200,6 +203,7 @@ def haircut_sharpe(sharpe: float, n_obs: int, n_tests: int, method: str = "holm"
 
 
 # ------------------------------------------------------------------------------------------------------------------ bootstrap CI
+@checked_counts(non_negative=('n_boot',), whole=('n_boot',))
 def bootstrap_ci(data, statistic: Callable, alpha: float = 0.05, n_boot: int = 2000, method: str = "bca", resample: str = "iid", block: float | None = None,
                  seed: int = 0) -> dict:
     """Bootstrap confidence interval of ``statistic(data)``. ``method``: ``percentile``, ``basic``, ``bca`` or ``studentized`` (``statistic`` must then

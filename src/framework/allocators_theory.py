@@ -8,6 +8,7 @@ All three use the forecast of the month-end and a trailing covariance, and data 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -92,6 +93,7 @@ class MeanVarianceCVaR(_MonthlyForecastBook):
         self.fully_invested, self.window, self.scenarios = bool(fully_invested), int(window), int(scenarios)
         self.lookback = int(window)
 
+    @checked_counts(positive=('horizon',), whole=('horizon',))
     def solve(self, mu, window, horizon, ctx):
         h = max(int(horizon), 1)
         daily = window.to_numpy()

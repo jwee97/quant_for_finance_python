@@ -35,6 +35,7 @@ Econometrica 53(6):1315-1335.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -123,6 +124,7 @@ def ac_cost(p: ACParams, x: np.ndarray) -> dict:
             "paper_form": 0.5 * p.gamma * p.X ** 2 + temp_fixed + (p.eta_tilde / p.tau) * float((n ** 2).sum()), "permanent_continuous_limit": 0.5 * p.gamma * p.X ** 2}
 
 
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def simulate_ac(p: ACParams, x: np.ndarray, n_paths: int, seed: int = 0) -> dict:
     """Simulate the sale of the schedule ``x`` on the price process above, path by path, and return the shortfall with its three exact parts (noise, permanent, temporary). The shortfall is also
     recomputed from the prices actually received (``X S_0 - sum n_k S~_k``) so that the identity is checked against the definition, not against itself."""

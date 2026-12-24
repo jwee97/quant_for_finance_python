@@ -11,6 +11,7 @@ Souganidis 1991). The two schemes here are built that way.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -35,6 +36,7 @@ class MertonHJB:
         return float(np.max(np.abs(self.value[inner] / self.exact[inner] - 1.0)))
 
 
+@checked_counts(positive=('horizon',))
 def merton_hjb(mu: float, r: float, sigma: float, gamma: float, horizon: float = 1.0, nx: int = 201, nt: int = 50, half_range: float = 3.0, pi_bounds: tuple = (0.0, 3.0), n_pi: int = 121) -> MertonHJB:
     """Terminal utility ``W^(1-gamma)/(1-gamma)`` (``gamma != 1``) of wealth ``horizon`` years ahead. The log wealth grid spans ``+-half_range`` around zero; the boundary condition is the homothety of power utility,
     ``V_x = (1 - gamma) V`` at both ends. The fraction is searched on ``n_pi`` values in ``pi_bounds``, so a bound that binds is respected (the scheme is the one for the constrained problem)."""

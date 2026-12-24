@@ -12,6 +12,7 @@ comparable:
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -172,12 +173,14 @@ def comparison_table(strategies: dict[str, pd.Series], risk_free: pd.Series | fl
     return pd.DataFrame({k: v for k, v in rows.items() if v}).T
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def rolling_sharpe(returns: pd.Series, window: int = 252, periods_per_year: int = ANN) -> pd.Series:
     mean = returns.rolling(window, min_periods=max(window // 2, 40)).mean()
     vol = returns.rolling(window, min_periods=max(window // 2, 40)).std(ddof=1)
     return (mean / vol.where(vol > FLAT)) * np.sqrt(periods_per_year)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def rolling_volatility(returns: pd.Series, window: int = 63, periods_per_year: int = ANN) -> pd.Series:
     return returns.rolling(window, min_periods=max(window // 2, 20)).std(ddof=1) * np.sqrt(periods_per_year)
 

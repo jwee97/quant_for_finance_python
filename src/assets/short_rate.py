@@ -19,6 +19,7 @@ price falls for a unit rise in ``r``. The parameters here are the risk-neutral o
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 from scipy import optimize
@@ -80,6 +81,7 @@ def long_yield(model: str, kappa: float, theta: float, sigma: float) -> float:
     return float(2.0 * kappa * theta / (kappa + np.sqrt(kappa ** 2 + 2.0 * sigma ** 2)))
 
 
+@checked_counts(positive=('steps', 'n_paths'), whole=('steps', 'n_paths'))
 def bond_price_mc(model: str, r0: float, tau: float, kappa: float, theta: float, sigma: float, steps: int = 100, n_paths: int = 100_000, seed: int = 0) -> dict:
     """``E[exp(-Int_0^tau r dt)]`` over ``n_paths`` exact paths (the Ornstein-Uhlenbeck transition for Vasicek, the non-central chi-square one for CIR), the integral by the trapezoid rule,
     with the standard error. For Vasicek the paths are mirrored (antithetic)."""

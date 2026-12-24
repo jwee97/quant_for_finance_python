@@ -15,6 +15,7 @@ price needs). Euler-Maruyama has strong order 1/2 and weak order 1; Milstein add
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 from typing import Callable
@@ -28,6 +29,7 @@ def _rng(seed) -> np.random.Generator:
 
 
 # --------------------------------------------------------------------------------------------------------------------------- generic schemes
+@checked_counts(positive=('horizon', 'steps', 'n_paths'), whole=('steps', 'n_paths'))
 def euler_maruyama(drift: Callable, diffusion: Callable, x0: float, horizon: float, steps: int, n_paths: int, seed=0, increments: np.ndarray | None = None,
                    return_noise: bool = False):
     """Euler-Maruyama: ``X_{k+1} = X_k + a(X_k) h + b(X_k) dW_k``. ``drift`` and ``diffusion`` take and return arrays. Returns paths of shape ``(n_paths, steps + 1)``; with
@@ -44,6 +46,7 @@ def euler_maruyama(drift: Callable, diffusion: Callable, x0: float, horizon: flo
     return (x, dw) if return_noise else x
 
 
+@checked_counts(positive=('horizon', 'steps', 'n_paths'), whole=('steps', 'n_paths'))
 def milstein(drift: Callable, diffusion: Callable, diffusion_prime: Callable, x0: float, horizon: float, steps: int, n_paths: int, seed=0, increments: np.ndarray | None = None,
              return_noise: bool = False):
     """Milstein: Euler plus ``1/2 b(X) b'(X) (dW^2 - h)``, which lifts the strong order from 1/2 to 1 for a scalar equation. ``diffusion_prime`` is ``b'``."""
@@ -64,6 +67,7 @@ def _gbm_exact(mu: float, sigma: float, x0: float, horizon: float, dw: np.ndarra
     return x0 * np.exp((mu - 0.5 * sigma ** 2) * horizon + sigma * dw.sum(axis=1))
 
 
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def strong_error(scheme: str, mu: float, sigma: float, x0: float = 1.0, horizon: float = 1.0, steps_list=(4, 8, 16, 32, 64), n_paths: int = 20_000, seed: int = 0) -> dict:
     """The strong error ``E|X_T - X_T^h|`` of ``'euler'`` or ``'milstein'`` for geometric Brownian motion, whose exact solution is known, over a list of step counts, and the order
     estimated by the slope of ``log error`` on ``log h`` (about 0.5 for Euler and 1 for Milstein)."""
@@ -88,6 +92,7 @@ def strong_error(scheme: str, mu: float, sigma: float, x0: float = 1.0, horizon:
     return {"scheme": scheme, "steps": list(steps_list), "errors": errors, "order": order}
 
 
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def weak_error(scheme: str, mu: float, sigma: float, x0: float = 1.0, horizon: float = 1.0, steps_list=(2, 4, 8, 16), n_paths: int = 200_000, seed: int = 0) -> dict:
     """The weak error ``|E X_T^h - E X_T|`` of a scheme for geometric Brownian motion over a list of step counts, and the order estimated as for the strong error (about 1 for both
     schemes). The difference of the means is estimated from the scheme and the exact solution driven by the *same* noise, so the Monte Carlo error of the two cancels and the small
@@ -122,6 +127,7 @@ def cir_moments(v, kappa: float, theta: float, xi: float, dt: float) -> tuple[np
     return mean, var
 
 
+@checked_counts(positive=('horizon', 'steps', 'n_paths'), whole=('steps', 'n_paths'))
 def simulate_cir(v0: float, kappa: float, theta: float, xi: float, horizon: float, steps: int, n_paths: int, exact: bool = True, seed=0) -> np.ndarray:
     """Paths of ``dv = kappa (theta - v) dt + xi sqrt(v) dW``, shape ``(n_paths, steps + 1)``.
 
@@ -149,6 +155,7 @@ def simulate_cir(v0: float, kappa: float, theta: float, xi: float, horizon: floa
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ Heston
+@checked_counts(positive=('horizon', 'steps', 'n_paths'), whole=('steps', 'n_paths'))
 def simulate_heston(S0: float, v0: float, r: float, q: float, kappa: float, theta: float, xi: float, rho: float, horizon: float, steps: int, n_paths: int, scheme: str = "qe",
                     seed=0, psi_c: float = 1.5, antithetic: bool = False) -> tuple[np.ndarray, np.ndarray]:
     """Paths of the Heston model ``dS = (r - q) S dt + sqrt(v) S dW_1``, ``dv = kappa (theta - v) dt + xi sqrt(v) dW_2``, ``corr(dW_1, dW_2) = rho``; returns the spot and the

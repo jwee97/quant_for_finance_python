@@ -103,6 +103,7 @@ def pct_change(panel: pd.DataFrame, periods: int = 12) -> pd.DataFrame:
     return out.where(np.isfinite(out))
 
 
+@checked_counts(non_negative=('window', 'min_periods'), whole=('window', 'min_periods'))
 def hist_zscore(panel: pd.DataFrame, window: int = 36, min_periods: int = 12) -> pd.DataFrame:
     """Each security's value against its own past: the z-score of today's value among the previous ``window`` dates' values (today's included)."""
     mean = panel.rolling(window, min_periods=min_periods).mean()

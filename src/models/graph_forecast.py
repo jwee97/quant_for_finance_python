@@ -10,6 +10,7 @@ The target is the same z-score as Stage 27: the 21-day return over the EWMA vola
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -17,6 +18,7 @@ import pandas as pd
 from ..ml import live
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def correlation_neighbours(returns: pd.DataFrame, positions: np.ndarray, window: int = 252, k: int = 4) -> np.ndarray:
     """For each position, the indices of each asset's ``k`` most correlated other assets over ``returns[p - window + 1 : p + 1]``.
 

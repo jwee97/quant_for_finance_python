@@ -128,10 +128,12 @@ def _column(values) -> tuple[str, bytes]:
     if isinstance(dt, pd.ArrowDtype) and getattr(dt, "kind", "") in ("M", "m"):
         # an Arrow-backed timestamp/duration has the same logical content as the numpy-backed one and must hash identically (any unit is normalised to ns below)
         tz = getattr(dt.pyarrow_dtype, "tz", None)
-        if dt.kind == "M":
-            s = s.astype(pd.DatetimeTZDtype("ns", tz) if tz else np.dtype("datetime64[ns]"))
-        else:
-            s = s.astype(np.dtype("timedelta64[ns]"))
+        target = (f"timestamp[ns, tz={tz}][pyarrow]" if tz else "timestamp[ns][pyarrow]") if dt.kind == "M" else "duration[ns][pyarrow]"
+        try:                                                                                          # a SAFE Arrow cast: an instant outside 64-bit nanoseconds (years 1677-2262) is refused, not wrapped into another instant
+            converted = s.astype(target)
+        except (ValueError, OverflowError, NotImplementedError) as exc:                               # pyarrow's ArrowInvalid is a ValueError
+            raise ValueError(f"a {dt} column holds a value outside the range of 64-bit nanoseconds (years 1677 to 2262): it cannot be hashed without wrapping into another instant ({exc})") from None
+        s = pd.Series(converted.array._pa_array.to_pandas().array, index=s.index)                    # noqa: SLF001  (numpy-backed nanoseconds, the same as a numpy-backed column)
         dt = s.dtype
     if isinstance(dt, pd.DatetimeTZDtype) or (getattr(dt, "kind", "") == "M"):
         tag = "datetime64[ns,UTC]" if isinstance(dt, pd.DatetimeTZDtype) else "datetime64[ns]"

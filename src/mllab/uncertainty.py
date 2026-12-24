@@ -16,6 +16,7 @@ variance is ``sigma^2 (rho + (1 - rho)/M)``: diversity, not the number of member
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -30,6 +31,7 @@ def _dates_pos(panel: cm.Panel) -> np.ndarray:
     return pd.Series(np.arange(len(panel.dates)), index=panel.dates).reindex(panel.X.index.get_level_values(0)).to_numpy()
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def interval_report(pred: pd.Series, y: pd.Series, horizon: int = 1, level: float = 0.9, window: int = 126, n_blocks: int = 5, calib_dates: int = 60) -> dict:
     """Coverage of static Gaussian and rolling conformal intervals for out-of-sample forecasts (see the module docstring). The first ``calib_dates`` evaluated dates fix the static sigma and are not scored."""
     df = pd.concat([pred.rename("p"), y.rename("y")], axis=1).dropna()

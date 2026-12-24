@@ -20,6 +20,7 @@ in [0, 1]), so the comparison may be watched as it accumulates without inflating
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -121,6 +122,7 @@ def run_hedge(L: np.ndarray, eta: float | None = None) -> dict:
     return {"learner_loss": float(learner), "best_expert_loss": best, "regret": float(learner - best), "bound": h.regret_bound(T), "eta": eta, "final_weights": h.weights()}
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def expert_aggregation(preds: dict, y: pd.Series, horizon: int = 1, eta: float | None = None) -> dict:
     """Online selection among models by their daily rank IC: loss ``(1 - IC)/2`` in [0, 1]; the weight used on date ``t`` is built from the losses of dates ``<= t - horizon`` (complete labels). Returns the
     regret of the aggregated forecaster against the best single model IN HINDSIGHT, in these losses, with the bound."""
@@ -196,6 +198,7 @@ def model_decay(pred: pd.Series, y: pd.Series, burn_in: int = 120, delta_sigma: 
     return mo.monitor_ic(ic, burn_in, delta_sigma, arl0, horizon, 0.5, 0.002, None, None, 300, seed)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def champion_challenger(champion: pd.Series, challenger: pd.Series, y: pd.Series, horizon: int = 1, alpha: float = 0.05) -> dict:
     """Sequential, anytime-valid comparison of two forecasters' daily ICs (losses ``(1 - IC)/2``, bound 1 declared in advance, every ``horizon``-th date so windows do not overlap). ``verdict`` is 'A better'
     (the champion), 'B better' (the challenger) or 'no decision'."""

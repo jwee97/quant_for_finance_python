@@ -7,6 +7,7 @@ produce, so it is a robustness check next to the walk-forward backtest, never a 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from typing import Callable
 
@@ -33,6 +34,7 @@ def summarise(net: np.ndarray, periods: int = 252) -> dict:
             "max_drawdown": dd, "terminal_wealth": float(wealth[-1])}
 
 
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def scenario_backtest(strategy: Callable[[pd.DataFrame], pd.DataFrame], returns: pd.DataFrame, generator: str = "bootstrap", n_paths: int = 100, horizon: int = 504, seed: int = 0,
                       cost_bps: float = 0.0, **params) -> pd.DataFrame:
     """One row per path. ``params`` go to the generator (for example ``kind='stationary'`` for the bootstrap)."""

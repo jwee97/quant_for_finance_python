@@ -24,6 +24,7 @@ after. ``summarise`` and ``trade_log.py`` build the trade ledger and the analyti
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -145,6 +146,7 @@ def schedule_from(cfg: dict) -> list[tuple[pd.Timestamp, dict]]:
     return out
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def run(score: pd.DataFrame, returns: pd.DataFrame, policy: dict, *, vol: pd.DataFrame | None = None, confidence: pd.DataFrame | None = None, investable: pd.DataFrame | None = None,
         lag: int = 1, forecast_is_return: bool = False, schedule: list | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """``(weights, decisions)``: the target weights stamped at the decision date, and the decision log.

@@ -21,6 +21,7 @@ from ..features.sleeves import month_end_dates
 from ._common import daily_vol
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def steady_state_gains(q_level: float, q_slope: float, tol: float = 1e-13, max_iter: int = 100000) -> tuple[float, float]:
     """Kalman gains of the local linear trend ``(level, slope)`` with unit observation noise and process noise ``diag(q_level, q_slope)``, from iterating the Riccati
     recursion to its fixed point. The filter then reduces to the alpha-beta recursion ``level += g1 v``, ``slope += g2 v``."""

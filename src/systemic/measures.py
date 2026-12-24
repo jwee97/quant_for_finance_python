@@ -26,6 +26,7 @@ Implemented from the formulas of the papers, not replicated (no published number
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -228,6 +229,7 @@ def mes_student(mu_y: float, sd_y: float, rho: float, nu: float, q: float) -> fl
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------- MES
+@checked_counts(positive=('block',), whole=('block',))
 def mes_empirical(market, firm, q: float = 0.05, n_boot: int = 0, seed: int = 0, block: int = 1) -> dict:
     """``MES = -mean(firm | market <= q-quantile of market)``, with the number of tail days; optional bootstrap standard error (pairs resampled jointly in blocks)."""
     m, f = _pair(market, firm, 50)

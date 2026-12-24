@@ -261,6 +261,7 @@ def walk_forward(panel: Panel, factory, features=None, first_test: int | None = 
     return (out, models) if return_models else out
 
 
+@checked_counts(non_negative=('min_assets',), whole=('min_assets',))
 def daily_ic(pred: pd.Series, y: pd.Series, method: str = "spearman", min_assets: int = 5) -> pd.Series:
     """Cross-sectional correlation of forecasts and labels on each date (the date's own cross-section). A date on which the forecast is constant (the naive model) scores 0."""
     df = pd.concat([pred.rename("p"), y.rename("y")], axis=1).dropna()

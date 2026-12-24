@@ -17,6 +17,8 @@ import numpy as np
 import pandas as pd
 
 from . import evaluation as ev
+from src.utils.timeparse import as_timestamp
+
 from .features import FEATURES, GROUPS
 
 VERSION = "feature-registry-v1"
@@ -77,12 +79,33 @@ def groups_summary() -> list[dict]:
     return rows
 
 
-def feature_table(ds, target: str | None = None, min_dates: int = 60) -> list[dict]:
+def _development_cut(ds, target: str):
+    """The last date a feature screen may read: the dataset's stored development end, else the end of the validation segment of the platform's default split (stated on the dataset as a side effect, as a
+    training run does). The reserved test and forward outcomes are after it."""
+    from .config import experiment_config
+    from .training import plan_for
+
+    stored = ds.meta.get("development_end")
+    if stored is None:
+        split = experiment_config()["split"]
+        try:
+            plan, _ = plan_for(ds, split, target)
+            stored = ds.meta.get("development_end") or plan.dates[plan.bounds["validation"][1] - 1]
+        except ValueError:                                                                  # too short for the default warm-up: keep the share the default split leaves for validation and training
+            dates = ds.dates
+            stored = dates[max(int(len(dates) * (1.0 - float(split["test_fraction"]) - float(split["forward_fraction"]))) - 1, 0)]
+    return as_timestamp(stored, name="development_end", naive=True, required=True)
+
+
+def feature_table(ds, target: str | None = None, min_dates: int = 60, evaluation=None) -> list[dict]:
     """Each feature of the dataset against the target: the mean rank information coefficient across dates, its t-statistic, the share of years in which it kept its overall sign, and the coverage.
 
-    The coefficient is measured on the dataset as given (in-sample for anything the model trains on): it ranks candidates, it does not validate them."""
+    The coefficient is measured on the dataset as given (in-sample for anything the model trains on): it ranks candidates, it does not validate them. Only the labelled dates up to the development end are
+    read (the reserved test and forward segments are not), unless ``evaluation`` (the context of an authorised evaluation) is given: the table is then the same as ``explainability.feature_ic`` reads."""
     target = target or ds.target
     y = ds.Y[target].unstack().reindex(columns=ds.assets)
+    if evaluation is None:                                                                  # the screen is a look at the outcomes: without an authorised evaluation it stops at the development end
+        y = y.loc[:_development_cut(ds, target)]
     reg = {r["name"]: r for r in registry()}
     rows = []
     for f in ds.features:

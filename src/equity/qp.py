@@ -12,6 +12,7 @@ the answer must not be used.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import warnings
 from dataclasses import dataclass
@@ -77,6 +78,7 @@ def _ruiz(P, q, A, iterations: int = 15):
     return Ps, qs, As, D, E, c
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def solve_qp(P, q, A=None, l=None, u=None, lb=None, ub=None, x0=None, eps: float = 1e-9, max_iter: int = 40000, rho: float = 0.1, sigma: float = 1e-6, alpha: float = 1.6,
              polish: bool = True, check_every: int = 25) -> QPResult:
     """Solve the quadratic program above. ``P`` (n x n, PSD), ``q`` (n); ``A`` (m x n) with ``l``/``u`` (m) and/or box bounds ``lb``/``ub`` (scalars or length n)."""
@@ -186,6 +188,7 @@ def _polish(P, q, A, l, u, x, y, zs, delta: float = 1e-7, refine: int = 4):
 
 # ------------------------------------------------------------------------------------------------------------------ an interior-point method for small, degenerate problems
 @serial_blas                                                                                  # the dense factorisations are small: single-thread BLAS around THIS solve only (src/utils/threads.py)
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def solve_qp_ipm(P, q, A=None, l=None, u=None, lb=None, ub=None, tol: float = 1e-12, max_iter: int = 100, delta: float = 1e-11) -> QPResult:
     """The same problem as :func:`solve_qp`, solved by a primal-dual interior-point method (Mehrotra's predictor-corrector) with a dense Newton system.
 

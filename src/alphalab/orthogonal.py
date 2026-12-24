@@ -14,6 +14,7 @@ Cross-sectional operations are done DATE BY DATE: the value on date ``t`` uses t
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -137,6 +138,7 @@ def max_sharpe_sq(R) -> float:
     return float((z ** 2 / lam[keep]).sum())
 
 
+@checked_counts(non_negative=('hac_lags',), whole=('hac_lags',))
 def marginal_sharpe(existing: pd.DataFrame, new: pd.Series, hac_lags: int = 0) -> dict:
     """What a new return stream adds to the best combination of the existing ones.
 
@@ -217,6 +219,7 @@ def incremental_ic(new: pd.DataFrame, existing: dict[str, pd.DataFrame], forward
     return {"ic_before": a, "ic_after": b, "share_kept": float(b["mean"] / a["mean"]) if a["mean"] else float("nan"), "mean_r2_on_existing": float(np.nanmean(r2)) if r2 else float("nan")}
 
 
+@checked_counts(positive=('step',), whole=('step',))
 def mean_signal_correlation(signals: dict[str, pd.DataFrame], method: str = "spearman", step: int = 5) -> pd.DataFrame:
     """The mean over dates (every ``step``-th) of the cross-sectional correlation matrix of the signals."""
     names = list(signals)

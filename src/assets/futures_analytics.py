@@ -11,6 +11,7 @@ positive in backwardation (the curve slopes down; a long earns the roll) and neg
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import threading
 from collections import Counter, OrderedDict
@@ -234,6 +235,7 @@ def curve_history(data: CurveData, dates: int = 3, spacing: int = 21, depth: int
 
 
 # ------------------------------------------------------------------------------------------------------------------ the shape of the curve through time and its factors
+@checked_counts(positive=('step',), whole=('step',))
 def curve_shape_history(data: CurveData, depth: int = 8, step: int = 21) -> dict:
     """How the shape of the curve changed: for every ``step``-th date back from the last, the log of each contract's price over the front's (``ln(F_k / F_1)`` for ``k`` = 2 to ``depth``). Positive is
     contango (later contracts dearer), negative backwardation; a contract the curve does not reach on a date is ``None``."""
@@ -328,6 +330,7 @@ def oi_crossover(data: CurveData, front: str, nxt: str) -> pd.Timestamp | None:
     return as_timestamp(joint.index[int(np.argmax(stays))])
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def roll_analysis(data: CurveData, roll_days: int = 5, window: int = 120) -> dict:
     """The roll decision for the contract now in front: the contract held and the one rolled into, days to expiry, the calendar roll date (``roll_days`` before expiry), the date open interest moved to the next
     contract (or has not yet), the suggested roll date (the earlier of the two), the cost of the roll (the calendar spread in dollars per contract plus the spread you cross and commission), and the histories
@@ -374,6 +377,7 @@ def roll_analysis(data: CurveData, roll_days: int = 5, window: int = 120) -> dic
             "history": hist, "past_rolls": past, "risk_flags": flags}
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def roll_decomposition(data: CurveData, front: dict, nxt: dict, spread_points: float, exec_cost: float, window: int = 252) -> dict:
     """What "the cost of a roll" is made of, kept apart because only one of them is a cost:
 

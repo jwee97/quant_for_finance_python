@@ -9,6 +9,7 @@
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 
@@ -150,6 +151,7 @@ class HiddenMarkov(Forecaster):
             raise ForecastError("the hidden Markov model did not give two usable regimes")
         return fit
 
+    @checked_counts(positive=('horizons',), whole=('horizons',))
     def predict(self, state, h: History, horizons, n, rng):
         fit = state
         x = (h.r[-self.lookback:] * 100.0).reshape(-1, 1)

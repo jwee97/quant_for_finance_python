@@ -8,6 +8,7 @@ ridge (:class:`src.ml.complexity.RandomFeatureRidge`) is included for the claim 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -31,6 +32,7 @@ def ridge_effective_df(X: np.ndarray, alpha: float) -> float:
     return float(np.sum(s ** 2 / (s ** 2 + float(alpha))))
 
 
+@checked_counts(positive=('step',), whole=('step',))
 def complexity_frontier(panel: cm.Panel, family: str = "ridge", grid=None, first_test: int | None = None, step: int = 42, seed: int = 0) -> dict:
     """In-sample and out-of-sample rank IC along a complexity grid (ordered simple to complex). ``in_sample`` is fitted and scored on the training rows of the first walk-forward block."""
     if family not in FAMILIES:

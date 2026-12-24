@@ -6,6 +6,7 @@ Carlo noise. These are **simulations on synthetic data**: they show how a method
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 from scipy import stats
@@ -33,6 +34,7 @@ def _rate(k: int, n: int) -> dict:
     return {"rate": p, "ci95": [lo, hi], "k": int(k), "n": int(n)}
 
 
+@checked_counts(positive=('n_sims',), whole=('n_sims',))
 def peeking_type1(n_sims: int = 1000, n_max: int = 400, alpha: float = 0.05, seed: int = 11, min_n: int = 10) -> dict:
     """Under a true null (i.i.d. uniform on [-1, 1], mean 0) compare four procedures that all 'look' after every observation from ``min_n`` on:
 
@@ -64,6 +66,7 @@ def peeking_type1(n_sims: int = 1000, n_max: int = 400, alpha: float = 0.05, see
             "reading": "peeking inflates the t-test's false-positive rate several-fold; the two anytime-valid procedures stay at or below alpha however often they are read."}
 
 
+@checked_counts(positive=('n_sims',), whole=('n_sims',))
 def power_and_delay(effects=(0.05, 0.1, 0.2), n_sims: int = 300, n_max: int = 800, alpha: float = 0.05, seed: int = 12) -> dict:
     """Power and stopping time of the betting e-process (one-sided, mean > 0) for several true means of a uniform[-1, 1] + effect series (bounds [-1 - effect_max, 1 + effect_max])."""
     rng = np.random.default_rng(seed)
@@ -87,6 +90,7 @@ def _rejects(x, lower, upper, null_mean, alpha) -> bool:
     return sq.mixture_e_process(x, null_mean, lower, upper, alpha_levels=(alpha,), clip=True).crossing(alpha) is not None
 
 
+@checked_counts(positive=('n_sims',), whole=('n_sims',))
 def assumption_violations(n_sims: int = 1000, n: int = 500, alpha: float = 0.05, seed: int = 13) -> dict:
     """The e-process against a true null when its assumptions hold and when they do not. All series have unconditional mean 0 and are scaled into [-1, 1] by clipping where unbounded.
 
@@ -131,6 +135,7 @@ def assumption_violations(n_sims: int = 1000, n: int = 500, alpha: float = 0.05,
     return out
 
 
+@checked_counts(positive=('n_sims',), whole=('n_sims',))
 def online_fdr(n_sims: int = 200, n_tests: int = 400, pi1: float = 0.2, effect: float = 3.0, alpha: float = 0.1, rho: float = 0.0, seed: int = 14) -> dict:
     """FDR and power of online procedures on a stream of z-tests. A fraction ``pi1`` of hypotheses is non-null with mean ``effect``; ``rho`` is an equicorrelation between the z-scores (0 = independent).
 
@@ -166,6 +171,7 @@ def _mean_ci(values) -> list:
     return [lo, hi]
 
 
+@checked_counts(positive=('n_sims',), whole=('n_sims',))
 def online_fdr_dependence(n_sims: int = 200, alpha: float = 0.1, seed: int = 16) -> dict:
     """FDR under STRONG dependence, the cases where LORD++ and SAFFRON (independence) are not covered: (a) equicorrelated z-scores with rho = 0.9 (one common factor per stream, 250 tests, 20% non-null,
     effect 3); (b) 'copied nulls': 100 strong signals followed by 300 null p-values that are all the SAME uniform draw. e-LOND and online e-BH (arbitrary dependence) are run on p-values calibrated with kappa = 0.1.
@@ -197,6 +203,7 @@ def online_fdr_dependence(n_sims: int = 200, alpha: float = 0.1, seed: int = 16)
     return out
 
 
+@checked_counts(positive=('n_sims',), whole=('n_sims',))
 def online_e_bh_stopping(n_sims: int = 400, alpha: float = 0.1, seed: int = 17) -> dict:
     """Online e-BH at a fixed time, at a data-adaptive stopping time (the time of the 10th discovery) and as sup_t FDP (SupFDR), with e-values exp(1.5 z - 1.125) for N(0,1) nulls: independent z,
     equicorrelated z (rho = 0.5), and ONE common z for every null (comonotone), at 150 hypotheses with 20% non-null (effect 2). Uniform weights gamma = 1/150 (the e-BH weights) are used so that the
@@ -227,6 +234,7 @@ def online_e_bh_stopping(n_sims: int = 400, alpha: float = 0.1, seed: int = 17) 
     return out
 
 
+@checked_counts(positive=('n_sims',), whole=('n_sims',))
 def confidence_sequence_coverage(n_sims: int = 300, n: int = 200, alpha: float = 0.1, seed: int = 18) -> dict:
     """Uniform-in-time coverage: the share of runs in which the true mean ever left the interval over the n looks (must be <= alpha). Betting CS on Bernoulli(0.2), Beta(2, 5) and Bernoulli(0.03) scaled to
     [0, 1]; normal-mixture CS on N(0, 1) (sigma = 1 known) and on uniform[-1, 1] (sub-Gaussian proxy 1). Mean at the stated truth; Wilson intervals on the miss rate."""
@@ -249,6 +257,7 @@ def confidence_sequence_coverage(n_sims: int = 300, n: int = 200, alpha: float =
     return out
 
 
+@checked_counts(positive=('n_sims',), whole=('n_sims',))
 def confidence_sequence_time_varying_mean(n_sims: int = 300, n_each: int = 150, low: float = 0.3, high: float = 0.7, alpha: float = 0.1, seed: int = 21) -> dict:
     """The betting confidence sequence OUTSIDE its assumption: Bernoulli(low) for ``n_each`` observations, then Bernoulli(high) for ``n_each`` (a conditional mean that changes over time). The sequence
     targets the running average of the conditional means; the study reports the share of runs in which that average left the interval at ANY look (it would be at most alpha if the mean were constant).
@@ -269,6 +278,7 @@ def confidence_sequence_time_varying_mean(n_sims: int = 300, n_each: int = 150, 
             "reading": "With a conditional mean that changes over time the guarantee does not apply: the share of runs that ever missed the running average is far above alpha."}
 
 
+@checked_counts(positive=('n_sims',), whole=('n_sims',))
 def sharpe_coverage(n_sims: int = 120, n: int = 300, alpha: float = 0.1, seed: int = 19) -> dict:
     """Coverage of the true per-period Sharpe ratio S = mu / sigma by ``sequential_sharpe_bounds`` at every look, for i.i.d. normal returns clipped to [-0.1, 0.1] (S computed for the CLIPPED law by a large
     sample) with mean 0.002 and sd 0.02. Reports misses at any look, and median final interval width (the bound is wide at daily scales)."""
@@ -290,6 +300,7 @@ def sharpe_coverage(n_sims: int = 120, n: int = 300, alpha: float = 0.1, seed: i
             "reading": "S itself must be inside the interval at every look in at least 1 - alpha of runs. The interval is wide at this scale: it excludes impossible Sharpe ratios rather than estimating one."}
 
 
+@checked_counts(positive=('n_sims',), whole=('n_sims',))
 def forecast_comparison(n_sims: int = 300, n: int = 400, alpha: float = 0.05, seed: int = 20) -> dict:
     """Size and power of ``compare_forecasters`` (two one-sided e-processes at alpha/2 each; declared bound 1) for bounded losses in [0, 1]: equal forecasters (size: any rejection in either direction at any look)
     and forecaster A better by a mean loss difference of 0.05 and 0.1 (power: A declared better). Benchmarks: a paired t-test read once at n and the same t-test peeked at after every observation from 10."""
@@ -345,6 +356,7 @@ def render_docs_section(rep: dict) -> str:
     return "\n\n".join(L)
 
 
+@checked_counts(positive=('n_sims',), whole=('n_sims',))
 def var_es_backtests(n_sims: int = 300, n: int = 750, level: float = 0.975, alpha: float = 0.05, seed: int = 15) -> dict:
     """Sequential VaR / ES backtests on simulated returns with a correct forecast (type I) and a forecast that understates volatility by 20% and 35% (power); plus a clustered-breach case
     whose long-run breach rate is correct (only the previous-breach bettor can see it)."""

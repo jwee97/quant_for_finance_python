@@ -21,6 +21,7 @@ All the iterative routines return an ``IterativeResult`` with the number of swee
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass, field
 
@@ -136,6 +137,7 @@ def _residual(A, x, b) -> float:
     return float(np.max(np.abs(b - A @ x)))
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def jacobi(A, b, x0=None, tol: float = 1e-10, max_iter: int = 10_000) -> IterativeResult:
     """Jacobi iteration ``x <- D^-1 (b - (A - D) x)``; converges when ``A`` is strictly diagonally dominant."""
     A = _as_square(A)
@@ -155,6 +157,7 @@ def jacobi(A, b, x0=None, tol: float = 1e-10, max_iter: int = 10_000) -> Iterati
     return IterativeResult(x, max_iter, history[-1] if history else float("nan"), False, history)
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def sor(A, b, omega: float = 1.5, x0=None, tol: float = 1e-10, max_iter: int = 10_000) -> IterativeResult:
     """Successive over-relaxation: ``x_i <- (1 - omega) x_i + omega (b_i - sum_{j != i} A_ij x_j) / A_ii``, using the new ``x_j`` for ``j < i`` in the same sweep.
 
@@ -210,6 +213,7 @@ def optimal_omega(lower, diag, upper) -> float:
     return 1.0 if rho >= 1.0 else float(2.0 / (1.0 + np.sqrt(1.0 - rho ** 2)))
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def sor_tridiagonal(lower, diag, upper, rhs, omega: float = 1.5, x0=None, tol: float = 1e-10, max_iter: int = 10_000) -> IterativeResult:
     """SOR for a tridiagonal system, ``O(n)`` a sweep (the stopping rule is the largest change of any unknown in a sweep)."""
     if not 0.0 < omega < 2.0:
@@ -246,6 +250,7 @@ def _tridiagonal_residual(lower, diag, upper, x, rhs) -> float:
 
 
 # ----------------------------------------------------------------------------------------------------------------- the complementarity problem
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def psor_tridiagonal(lower, diag, upper, rhs, obstacle, omega: float = 1.2, x0=None, tol: float = 1e-10, max_iter: int = 10_000) -> IterativeResult:
     """Projected SOR for the linear complementarity problem ``x >= g``, ``M x >= d``, ``(M x - d)'(x - g) = 0`` with a tridiagonal ``M`` (``g`` is ``obstacle``, ``d`` is ``rhs``).
 

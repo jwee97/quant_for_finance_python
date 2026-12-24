@@ -34,6 +34,7 @@ import pandas as pd
 from .volatility import ewma_volatility, rolling_volatility
 
 
+@checked_counts(non_negative=('skip',), whole=('skip',))
 def total_return_momentum(prices: pd.DataFrame, lookback: int = 126, skip: int = 0) -> pd.DataFrame:
     """``P_{t-skip} / P_{t-skip-lookback} - 1``."""
     if lookback < 1:
@@ -42,6 +43,7 @@ def total_return_momentum(prices: pd.DataFrame, lookback: int = 126, skip: int =
     return base / base.shift(lookback) - 1.0
 
 
+@checked_counts(non_negative=('skip',), positive=('lookback',), whole=('lookback', 'skip'))
 def log_momentum(prices: pd.DataFrame, lookback: int = 126, skip: int = 0) -> pd.DataFrame:
     base = np.log(prices).shift(skip)
     return base - base.shift(lookback)
@@ -93,7 +95,7 @@ def time_series_momentum_sign(prices: pd.DataFrame, lookback: int = 252, skip: i
     return np.sign(total_return_momentum(prices, lookback, skip))
 
 
-@checked_counts(non_negative=('skip',), whole=('skip',))
+@checked_counts(non_negative=('skip',), positive=('vol_lookback',), whole=('skip', 'vol_lookback'))
 def momentum_family(prices: pd.DataFrame, returns: pd.DataFrame, lookbacks=(21, 63, 126, 252),
                     skip: int = 1, vol_lookback: int = 63) -> dict[str, pd.DataFrame]:
     """Every (variant, lookback) combination, keyed ``variant_lookback``.

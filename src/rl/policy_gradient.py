@@ -11,6 +11,7 @@ online, without waiting for the episode to end.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass, field
 from typing import Callable
@@ -81,6 +82,7 @@ def reinforce(env: TabularEnv, episodes: int = 2000, gamma: float = 0.95, lr: fl
     return PGResult(theta, None, returns)
 
 
+@checked_counts(positive=('steps',), whole=('steps',))
 def a2c(env: TabularEnv, steps: int = 60000, gamma: float = 0.95, actor_lr: float = 0.05, critic_lr: float = 0.1, n_step: int = 5, features: Callable | None = None, entropy: float = 0.0,
         max_episode: int = 100, seed: int = 0) -> PGResult:
     """``n``-step advantage actor-critic with linear softmax actor and linear critic, updated every ``n_step`` transitions."""
@@ -131,6 +133,7 @@ class DPGResult:
     rewards: list = field(default_factory=list)
 
 
+@checked_counts(positive=('steps',), whole=('steps',))
 def deterministic_policy_gradient(env: Env, steps: int = 40000, gamma: float = 0.9, noise: float = 0.4, actor_lr: float = 0.01, slope_lr: float = 0.05, value_lr: float = 0.05,
                                   init: float = 1.0, seed: int = 0) -> DPGResult:
     """Compatible-critic DPG (COPDAC-Q) for a scalar action in ``[0, env.max_fraction]`` and observations that are feature vectors (the one-hot regime of :class:`RegimeFractionEnv`).

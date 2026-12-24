@@ -10,6 +10,7 @@
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -43,6 +44,7 @@ def vix_series(market_or_chains, target_days: float = 30.0) -> pd.Series:
     return pd.Series(out, name="vix")
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def realised_variance(spot: pd.Series, window: int = 21, forward: bool = False) -> pd.Series:
     """Annualised realised variance of daily log returns over ``window`` days: trailing (through the date) or forward (the ``window`` days after the date)."""
     r2 = np.log(spot).diff() ** 2

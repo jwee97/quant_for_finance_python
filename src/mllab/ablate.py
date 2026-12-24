@@ -10,6 +10,7 @@
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -29,6 +30,7 @@ def _ic_diff_stats(a: pd.Series, b: pd.Series, horizon: int, n_boot: int, seed: 
     return {"delta_ic": h["mean"], "t": h["t"], "ci95": (float(lo), float(hi)), "n": h["n"]}
 
 
+@checked_counts(non_negative=('n_boot',), positive=('step',), whole=('step', 'n_boot'))
 def feature_ablation(panel: cm.Panel, groups: dict[str, list], model: str = "ridge", complexity: float | None = None, first_test: int | None = None, step: int = 42, n_boot: int = 200, seed: int = 0,
                      permutation: bool = True) -> dict:
     """Refit and permutation ablation of each feature group. ``groups`` maps a name to its feature columns (every column must exist)."""
@@ -73,6 +75,7 @@ def feature_ablation(panel: cm.Panel, groups: dict[str, list], model: str = "rid
     return {"full": base, "groups": pd.DataFrame(rows).T, "model": model, "n_features": len(cols), "ic_series": ic_full}
 
 
+@checked_counts(positive=('step',), whole=('step',))
 def model_ablation(panel: cm.Panel, variants: dict, baseline: str, first_test: int | None = None, step: int = 42, n_boot: int = 0, seed: int = 0) -> dict:
     """Walk-forward each variant (a name -> factory) and compare each with ``baseline`` by a paired HAC test on the daily IC. ``delta_ic`` is baseline minus variant: the loss from removing the component."""
     if baseline not in variants:
@@ -102,6 +105,7 @@ def component_variants(kind: str, seed: int = 0) -> tuple[dict, str]:
 LADDER = ("naive", "ridge", "forest", "gbm", "mlp")
 
 
+@checked_counts(positive=('step',), whole=('step',))
 def benchmark_ladder(panel: cm.Panel, models=LADDER, first_test: int | None = None, step: int = 42, alpha: float = 0.05, complexity: dict | None = None, seed: int = 0) -> dict:
     """Walk-forward each model of ``models`` (ordered simplest to most complex) and test every rung against the best simpler one (by mean IC). ``earns_complexity`` is true when the paired test's one-sided p
     (Holm-adjusted over the rungs tested) is below ``alpha`` AND the rung's own IC is positive."""

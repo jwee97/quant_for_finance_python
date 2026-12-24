@@ -27,6 +27,7 @@ Everything is computed on inputs you supply (or a simulated network); no network
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -98,6 +99,7 @@ def fictitious_default(liabilities, external_liabilities=None, external_assets=N
             "network": net}
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def clearing_iteration(liabilities, external_liabilities=None, external_assets=None, alpha: float = 1.0, beta: float = 1.0, start: str = "pbar", max_iter: int = 200000, tol: float = 1e-14) -> dict:
     """The monotone iteration ``p <- Phi(p)`` from ``pbar`` (-> greatest clearing vector) or from 0 (-> least) with the Rogers-Veraart ``Phi``: ``pbar_i`` if ``e_i + (A'p)_i >= pbar_i`` else
     ``alpha e_i + beta (A'p)_i`` (``(.)^+`` and ``min(pbar, .)`` for ``alpha = beta = 1``)."""

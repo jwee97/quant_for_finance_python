@@ -17,6 +17,7 @@ segments are not read unless a frozen plan evaluated them.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import hashlib
 import json
@@ -49,6 +50,7 @@ def declare(delays=DEFAULT_DELAYS, capitals=DEFAULT_CAPITALS) -> dict:
     return {**body, "hash": hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]}
 
 
+@checked_counts(non_negative=('execution_lag',), whole=('execution_lag',))
 def timing(index: pd.DatetimeIndex, decisions: pd.DatetimeIndex, execution_lag: int) -> dict:
     """When positions decided on ``decisions`` are filled, on the real date index: the session ``execution_lag`` sessions later (the position is established at that session's close and earns from the
     next one), and the calendar days that took. A decision with no such session in the data (the last few) is counted and left out, not extrapolated."""
@@ -77,6 +79,7 @@ def ic_at_delay(scores: pd.DataFrame, prices: pd.DataFrame, horizon: int, entry_
             "mean_ic_note": "the plain mean of the daily rank IC (descriptive: it exists even when the interval in `mean` cannot be estimated, for instance for a constant IC)"}
 
 
+@checked_counts(non_negative=('extra_lag', 'lag'), whole=('extra_lag', 'lag'))
 def book_at_delay(positions: pd.DataFrame, returns: pd.DataFrame, investable: pd.DataFrame | None, bt_cfg: dict, lag: int, extra_lag: int, first_signal, plan_labels: pd.Series, segment: str) -> dict:
     """The stale book (decided at the observation close) executed ``extra_lag`` sessions later through the backtest engine: its gross, net, costs and turnover on the segment, and the executed weights."""
     res = run_backtest(positions, returns, investable, bt_cfg, lag, name="delay", extra_lag=int(extra_lag))
@@ -95,6 +98,7 @@ def book_at_delay(positions: pd.DataFrame, returns: pd.DataFrame, investable: pd
     return out
 
 
+@checked_counts(non_negative=('execution_lag',), whole=('execution_lag',))
 def capacity_at_delay(positions: pd.DataFrame, prices: pd.DataFrame, volume: pd.DataFrame | None, decisions: pd.DatetimeIndex, execution_lag: int, capitals, max_participation: float, adv_window: int,
                       max_dates: int = 12) -> dict:
     """The share of the book that one session's participation limit lets through at each capital, at the delayed execution dates (the median over a spread of decisions); not established without volume."""

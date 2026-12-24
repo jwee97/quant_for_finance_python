@@ -10,6 +10,7 @@
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -69,6 +70,7 @@ class KalmanTrend(Forecaster):
         ve, vl, vs = np.exp(res.x)
         return {"ve": float(ve), "vl": float(vl), "vs": float(vs)}
 
+    @checked_counts(positive=('horizons',), whole=('horizons',))
     def predict(self, state, h: History, horizons, n, rng):
         y = np.log(h.close[-self.lookback:])
         y = y - y[0]
@@ -114,6 +116,7 @@ class ARMAReturns(Forecaster):
         except (np.linalg.LinAlgError, ValueError, FloatingPointError) as error:
             raise ForecastError(f"the ARMA model could not be fitted: {error}") from None
 
+    @checked_counts(positive=('horizons',), whole=('horizons',))
     def predict(self, state, h: History, horizons, n, rng):
         model = state
         steps = max(horizons)
@@ -192,6 +195,7 @@ class HAR(Forecaster):
         nu = float(np.clip(4.0 + 6.0 / kurt, 5.0, 100.0)) if kurt > 0.2 else 100.0
         return {"models": models, "scale": scale, "floor": floor, "kind": kind, "nu": nu}
 
+    @checked_counts(positive=('horizons',), whole=('horizons',))
     def predict(self, state, h: History, horizons, n, rng):
         v, kind = self._proxy(h.tail(self.lookback))
         if kind != state["kind"]:

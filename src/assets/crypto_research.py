@@ -14,6 +14,7 @@ Calendar: crypto trades every day, so returns here are daily on every calendar d
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from src.utils.numeric import finite_limit
 
@@ -349,6 +350,7 @@ def funding_calendar(venue: str, now: datetime | None = None, count: int = 6) ->
             "note": "Deribit accrues funding continuously; the platform stores its daily sum, so only the daily total is observed." if venue == "DERIBIT" else "Rate stored daily; the payment is made at each settlement hour."}
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def funding_regimes(f: pd.Series, window: int = 30, high: float = 0.10, low: float = 0.0) -> dict:
     """Regime of the trailing ``window``-day annualised funding: ``negative`` (below ``low``), ``normal``, ``crowded`` (above ``high``) and the dates it changed."""
     ann = (f.rolling(window, min_periods=window).mean() * PERIODS).dropna()

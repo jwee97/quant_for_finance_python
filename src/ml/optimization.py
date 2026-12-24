@@ -110,7 +110,7 @@ class TrialRunner:
             with (op if op is not None else _NoOp()):
                 try:
                     cfg = experiment_config(cfg, name=f"{self.study}-{number}")
-                    exp = run_experiment(cfg, dataset=self._dataset_for(cfg), info=self.info, registry=None, save=False, explain=False, final_model=False, robustness=False, stop_after="validation")
+                    exp = run_experiment(cfg, dataset=self._dataset_for(cfg), info=self.info, registry=None, save=False, explain=False, final_model=False, robustness=False, stop_after="validation", guard_registry=self.registry)
                     score, parts = validation_score(exp.report, self.weights)
                     net = exp.net[exp.labels == "validation"]
                     detail = {"score": score, **parts, "ic": exp.report["ic"]["all"]["mean"], "config_hash": config_hash(cfg), "evidence": self._evidence(exp)}
