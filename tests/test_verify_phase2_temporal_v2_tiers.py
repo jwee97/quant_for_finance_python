@@ -223,7 +223,7 @@ def test_pin_subclass_with_overridden_verify_cannot_launder_taint():
 
 
 def test_what_stops_a_component_from_being_declared_neutral_when_it_is_a_trained_model():
-    """The role table is the declaration; check_roles only flags GATED components and baselines. A gated forecaster cannot be neutral (control); an ungated one can."""
+    """The role table is the declaration; check_roles flags GATED components, baselines and (since the fix round) every 'forecaster'-kind component declared neutral. Round 2: the docstring of round 1 ('an ungated one can') is superseded."""
     reg = Registry()
     sneaky = Component("forecast.sneaky", "forecaster", "x", (Port("snapshot", "DataSnapshot"),), (Port("forecast", "AlphaForecast"),), (), library_reason="a pure converter that only reshapes columns and trains nothing at all")
     reg.register(sneaky)
@@ -235,7 +235,9 @@ def test_what_stops_a_component_from_being_declared_neutral_when_it_is_a_trained
     finally:
         inh.ROLE_TABLE.clear()
         inh.ROLE_TABLE.update(saved)
-    assert probs == []                                                                                                    # recorded: nothing stops the declaration (see the pin below)
+    # ROUND-2 PREMISE CHANGE: round 1 recorded that NOTHING stopped a 'forecaster'-kind component from being declared neutral (``probs == []``, see the pin below). The fix round made check_roles reject it, so the
+    # recorded behaviour is gone; the replacement assertion states the new behaviour (and tests/test_verify_phase2_temporal_v2r2_tiers.py::test_t_i2_* covers three neutral roles and the limits).
+    assert probs and "forecaster" in probs[0]
 
 
 def test_pin_a_forecaster_kind_component_cannot_be_declared_neutral():
