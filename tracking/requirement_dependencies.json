@@ -48026,7 +48026,7 @@
   ]
  },
  "generated_against": {
-  "commit": "fa97d1050b78b0e790636147b08bb1892b34196a",
+  "commit": "67c771fe55ac1bdac9fb84bc5e275f32d76c1cba",
   "rows": 474,
   "tracker_sha256": "9c07765524e6f8d8aea36d715038772d39be3d57eaa191162067e370ba5b34e6",
   "working_tree_dirty": true
@@ -49686,6 +49686,7 @@
     "/api/viz/export",
     "/api/viz/prove",
     "/api/viz/render",
+    "/api/viz/reproduce",
     "/api/viz/validate"
    ]
   },
@@ -56854,7 +56855,7 @@
      "src/webapp/systemic_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 173
+    "importing_route_count": 174
    },
    "benchmark": {
     "modules": {
@@ -57016,7 +57017,7 @@
      "src/webapp/systemic_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 173
+    "importing_route_count": 174
    },
    "benchmark": {
     "modules": {
@@ -57738,7 +57739,7 @@
      "src/webapp/systemic_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 173
+    "importing_route_count": 174
    },
    "benchmark": {
     "modules": {
@@ -58012,7 +58013,7 @@
      "src/webapp/systemic_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 173
+    "importing_route_count": 174
    },
    "benchmark": {
     "modules": {
@@ -58510,7 +58511,7 @@
      "src/webapp/systemic_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 173
+    "importing_route_count": 174
    },
    "benchmark": {
     "modules": {
@@ -58672,7 +58673,7 @@
      "src/webapp/systemic_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 173
+    "importing_route_count": 174
    },
    "benchmark": {
     "modules": {
@@ -58834,7 +58835,7 @@
      "src/webapp/systemic_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 173
+    "importing_route_count": 174
    },
    "benchmark": {
     "modules": {
@@ -89675,7 +89676,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -89873,7 +89874,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -90070,7 +90071,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -90267,7 +90268,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -90536,7 +90537,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -90736,7 +90737,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -90936,7 +90937,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -91136,7 +91137,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -91336,7 +91337,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -91534,7 +91535,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -91736,7 +91737,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -91938,7 +91939,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -92139,7 +92140,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -92341,7 +92342,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -92543,7 +92544,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -92840,7 +92841,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -93039,7 +93040,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -93345,7 +93346,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -93544,7 +93545,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -93833,7 +93834,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -94032,7 +94033,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -94231,7 +94232,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -94431,7 +94432,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 489
+    "importing_route_count": 490
    },
    "benchmark": {
     "modules": {
@@ -109989,7 +109990,7 @@
      "src/webapp/systemic_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 184
+    "importing_route_count": 185
    },
    "benchmark": {
     "modules": {
@@ -110124,7 +110125,7 @@
      "src/webapp/systemic_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 179
+    "importing_route_count": 180
    },
    "benchmark": {
     "modules": {
@@ -111233,7 +111234,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 510
+    "importing_route_count": 511
    },
    "benchmark": {
     "modules": {
@@ -111400,7 +111401,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 510
+    "importing_route_count": 511
    },
    "benchmark": {
     "modules": {
@@ -111564,7 +111565,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 510
+    "importing_route_count": 511
    },
    "benchmark": {
     "modules": {
@@ -111731,7 +111732,7 @@
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 510
+    "importing_route_count": 511
    },
    "benchmark": {
     "modules": {

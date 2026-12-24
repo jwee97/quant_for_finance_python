@@ -9,6 +9,8 @@ from __future__ import annotations
 import hashlib
 import inspect
 import math
+import sys
+import types
 
 from . import builders, recompute
 from .spec import SCHEMA, VizError, digest, validate
@@ -39,10 +41,55 @@ for _k, _e in REGISTRY.items():
     _e["recompute"] = recompute.RECOMPUTE[_k]
 
 
+_LIBRARIES = ("numpy", "scipy", "pandas")
+
+
+def _names(code: types.CodeType) -> set:
+    out = set(code.co_names)
+    for c in code.co_consts:
+        if isinstance(c, types.CodeType):
+            out |= _names(c)
+    return out
+
+
+def _is_own(obj) -> bool:
+    """A function whose code is ours to hash: anything not from the standard library or a third-party numerical library (a test double patched in place of a library function counts, so replacing a callee changes the identity)."""
+    top = (getattr(obj, "__module__", None) or "").split(".")[0]
+    return inspect.isfunction(obj) and top not in sys.stdlib_module_names and top not in _LIBRARIES and top != ""
+
+
+def closure(fn) -> dict:
+    """Every function the builder can call, found by name through the module globals (directly, or as an attribute of a module imported by the builder), followed recursively: ``{qualified name: sha256 of source}``."""
+    found, todo = {}, [inspect.unwrap(fn)]
+    while todo:
+        f = todo.pop()
+        name = f"{getattr(f, '__module__', '?')}.{getattr(f, '__qualname__', repr(f))}"
+        if name in found:
+            continue
+        try:
+            found[name] = hashlib.sha256(inspect.getsource(f).encode("utf-8")).hexdigest()
+        except (OSError, TypeError):
+            found[name] = "source unavailable"
+        names, g = _names(f.__code__), f.__globals__
+        for nm in names:
+            obj = g.get(nm)
+            if inspect.ismodule(obj) and obj.__name__.split(".")[0] not in _LIBRARIES and obj.__name__.split(".")[0] not in sys.stdlib_module_names:
+                todo += [inspect.unwrap(o) for o in (getattr(obj, a, None) for a in names) if _is_own(o)]
+            elif _is_own(obj):
+                todo.append(inspect.unwrap(obj))
+    return found
+
+
 def code_identity(key: str) -> dict:
+    """The builder's own source digest plus a digest of its call closure (the library functions it calls and the versions of numpy / scipy): a change to ``simulate_ou`` changes ``closure_sha256``."""
+    import numpy
+    import scipy
+
     e = REGISTRY[key]
     src = inspect.getsource(e["fn"])
-    return {"builder": key, "version": e["version"], "source_sha256": hashlib.sha256(src.encode("utf-8")).hexdigest()}
+    parts = sorted(closure(e["fn"]).items()) + [("lib.numpy", numpy.__version__), ("lib.scipy", scipy.__version__)]
+    return {"builder": key, "version": e["version"], "source_sha256": hashlib.sha256(src.encode("utf-8")).hexdigest(),
+            "closure_sha256": hashlib.sha256("\n".join(f"{k}:{v}" for k, v in parts).encode("utf-8")).hexdigest(), "closure": [k for k, _ in parts]}
 
 
 def describe() -> dict:
@@ -72,10 +119,15 @@ def normalise(key: str, raw) -> dict:
                     raise VizError(f"{k} must be a whole number")
                 v = int(v)
         else:
-            v = float(v)
+            try:
+                v = float(v) + 0.0                                                        # + 0.0 turns -0.0 into 0.0: one request, one hash
+            except OverflowError:
+                raise VizError(f"{k} must be between {p['min']} and {p['max']}") from None
         if not p["min"] <= v <= p["max"]:
             raise VizError(f"{k} must be between {p['min']} and {p['max']}")
         out[k] = v
+    if "n_display" in out and "n_paths" in out and out["n_display"] > out["n_paths"]:
+        out["n_display"] = out["n_paths"]                                                  # normalisation rule: cannot draw more paths than were simulated; the hash and the echo use the value that is used
     return out
 
 

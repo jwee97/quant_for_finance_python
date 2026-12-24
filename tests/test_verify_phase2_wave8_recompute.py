@@ -384,7 +384,6 @@ LABEL_MUTANTS = [
 
 
 @pytest.mark.parametrize("name,key,old,new", LABEL_MUTANTS, ids=[m[0] for m in LABEL_MUTANTS])
-@pytest.mark.xfail(strict=True, reason="DEFECT W8-V1: proof.compare / recompute compare only series, statistics, annotation values and uncertainty levels; axis units, uncertainty type, the echoed parameters and annotation labels are not recomputed, so a mislabelled figure with correct numbers passes layer 1 (and nothing else checks them)")
 def test_proof_detects_a_label_or_unit_mutation(tmp_path, monkeypatch, name, key, old, new):
     mod = _mutant(tmp_path, name, old, new)
     monkeypatch.setitem(registry.REGISTRY[key], "fn", getattr(mod, key))

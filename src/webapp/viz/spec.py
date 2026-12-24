@@ -121,7 +121,9 @@ def validate(spec) -> dict:
     p = _obj(s["provenance"], "provenance", {"request_hash", "code_identity", "seed", "dataset_id", "method_key", "data_as_of"})
     if not isinstance(p["request_hash"], str) or not _HASH.match(p["request_hash"]):
         raise VizError("provenance.request_hash must be a sha256 hex digest")
-    ci = _obj(p["code_identity"], "provenance.code_identity", {"builder", "version", "source_sha256"})
+    ci = _obj(p["code_identity"], "provenance.code_identity", {"builder", "version", "source_sha256", "closure_sha256", "closure"})
+    if not isinstance(ci["closure_sha256"], str) or not _HASH.match(ci["closure_sha256"]) or not isinstance(ci["closure"], list) or not all(isinstance(c, str) for c in ci["closure"]):
+        raise VizError("provenance.code_identity needs the sha256 of the call closure and the list of closure members")
     _text(ci["builder"], "provenance.code_identity.builder")
     if isinstance(ci["version"], bool) or not isinstance(ci["version"], int) or ci["version"] < 1 or not isinstance(ci["source_sha256"], str) or not _HASH.match(ci["source_sha256"]):
         raise VizError("provenance.code_identity needs an integer version >= 1 and a sha256 source digest")
@@ -281,7 +283,12 @@ def export_header(spec: dict, spec_digest: str | None = None) -> list[list[str]]
     rows = [["title", s["title"]], ["origin", o["class"]], ["data_source", o["data_source"]], ["builder", s["builder"]], ["method_key", p["method_key"]], ["request_hash", p["request_hash"]],
             ["code_identity", f"{p['code_identity']['builder']} v{p['code_identity']['version']} sha256:{p['code_identity']['source_sha256']}"], ["seed", "none" if p["seed"] is None else str(p["seed"])],
             ["dataset_id", p["dataset_id"] or "none"], ["data_as_of", p["data_as_of"] or "none"], ["spec_hash", spec_digest or digest(s)],
-            ["parameters", canonical(s["parameters"])]]
+            ["code_closure", f"sha256:{p['code_identity']['closure_sha256']} ({len(p['code_identity']['closure'])} members)"], ["parameters", canonical(s["parameters"])]]
+    for k in ("x", "y"):
+        a = s["axes"][k]
+        rows.append([f"axis_{k}", f"{a['label']} | unit: {a['unit'] or 'none'} | scale: {a['scale']}"])
+    for e in s["series"]:
+        rows.append(["series", f"{e['id']} | {e['name']} | role: {e['role']} | origin: {e['origin']}" + (" | band: lo, hi" if e["lo"] is not None else "")])
     for u in s["uncertainty"]:
         rows.append(["uncertainty", f"{u['target']}: {u['type']}, level {'n/a' if u['level'] is None else u['level']}, {u['method']}"])
     if not s["uncertainty"]:

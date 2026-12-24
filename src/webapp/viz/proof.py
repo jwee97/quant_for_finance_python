@@ -22,6 +22,32 @@ def _close(a, b, rtol: float, atol: float) -> bool:
     return math.isclose(a, b, rel_tol=rtol, abs_tol=atol)
 
 
+def _compare_semantics(spec: dict, sem, problems: list) -> int:
+    """Layer 1b: the labels that tell a reader what the numbers mean (axis labels, units, scales, series origin and role, the kind of each band, annotation labels, statistic units, the echoed seed and parameters).
+    A recomputation that states no semantics is a coverage gap and fails."""
+    if not isinstance(sem, dict):
+        problems.append("the recomputation states no semantics (axis units, uncertainty kinds, seed, parameters): the labels are unproven")
+        return 0
+    k = 0
+
+    def check(what, got, want):
+        nonlocal k
+        k += 1
+        if got != want:
+            problems.append(f"{what}: payload {got!r} vs recomputed {want!r}")
+
+    for ax in ("x", "y"):
+        a = spec["axes"][ax]
+        check(f"axes.{ax} (label, unit, scale)", (a["label"], a["unit"], a["scale"]), tuple(sem["axes"][ax]))
+    check("series origin and role", {s["id"]: (s["origin"], s["role"]) for s in spec["series"]}, {i: tuple(v) for i, v in sem["series_origin_role"].items()})
+    check("uncertainty types", {u["target"]: u["type"] for u in spec["uncertainty"]}, sem["uncertainty_type"])
+    check("annotation labels", [a["label"] for a in spec["annotations"]], sem["annotation_labels"])
+    check("statistic units", {s["key"]: s["unit"] for s in spec["statistics"]}, sem["statistic_units"])
+    check("provenance seed", spec["provenance"]["seed"], sem["seed"])
+    check("echoed parameters", spec["parameters"], sem["parameters"])
+    return k
+
+
 def compare(spec: dict, recomputed: dict, rtol: float = RTOL, atol: float = ATOL) -> dict:
     problems, n = [], 0
     payload = {s["id"]: s for s in spec["series"]}
@@ -66,6 +92,7 @@ def compare(spec: dict, recomputed: dict, rtol: float = RTOL, atol: float = ATOL
         n += 1
         if not _close(levels[k], want[k], rtol, atol):
             problems.append(f"uncertainty level of {k!r}: payload {levels[k]!r} vs recomputed {want[k]!r}")
+    n += _compare_semantics(spec, recomputed.get("semantics"), problems)
     return {"ok": not problems, "numbers_compared": n, "problems": problems}
 
 

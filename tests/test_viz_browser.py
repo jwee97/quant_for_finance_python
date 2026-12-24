@@ -217,7 +217,7 @@ def test_every_viz_card_carries_the_exact_origin_word_and_the_provenance(browser
     pg = _open(browser, live, tab, role, builder)
     reply = _spec_of(live, pg, root, builder)
     badge = pg.locator(f"{root} [data-role=origin-badge]")
-    assert badge.count() == 1 and badge.text_content() == "synthetic_simulation" and badge.get_attribute("data-origin") == "synthetic_simulation"
+    assert badge.count() == 1 and badge.text_content() == "synthetic" and badge.get_attribute("data-origin") == "synthetic_simulation" and badge.get_attribute("title").startswith("synthetic_simulation:")
     prov = pg.locator(f"{root} [data-role=viz-provenance]").text_content()
     p = reply["spec"]["provenance"]
     assert f"Seed {p['seed']}" in prov and p["request_hash"][:16] in prov and reply["spec_hash"][:16] in prov and "not market data" in prov and f"{p['code_identity']['builder']} v1" in prov
@@ -267,9 +267,9 @@ def test_blocks_carry_an_origin_badge_and_a_contradictory_origin_is_an_error_ban
         window.QL.drawBlock(out, b, 'probe'); const badge = out.querySelector('[data-role=origin-badge]'); return { badge: badge ? badge.textContent : null, flagged: badge ? badge.title : null, err: (out.querySelector('.banner.err') || {}).textContent || null, chart: !!out.querySelector('.chartcard') }; }"""
     for kind, b in blocks.items():
         legacy = pg.evaluate(probe, [b, None])
-        assert legacy["badge"] == "unlabelled" and "legacy" in legacy["flagged"].lower() and legacy["chart"] and legacy["err"] is None, (kind, legacy)
+        assert legacy["badge"] == "unlabelled" and "origin not declared" in legacy["flagged"].lower() and legacy["chart"] and legacy["err"] is None, (kind, legacy)
         ok = pg.evaluate(probe, [b, {"class": "synthetic_simulation", "data_source": "simulator", "seed": 5}])
-        assert ok["badge"] == "synthetic_simulation" and ok["chart"] and ok["err"] is None, (kind, ok)
+        assert ok["badge"] == "synthetic" and ok["chart"] and ok["err"] is None, (kind, ok)
         word = pg.evaluate(probe, [b, "analytical"])
         assert word["badge"] == "analytical", (kind, word)
         for bad in ({"class": "historical_descriptive", "data_source": "simulator"}, {"class": "synthetic_simulation", "data_source": "simulator"}, {"class": "empirical"}, {"class": "live", "data_source": "live_feed"}):

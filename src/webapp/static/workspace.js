@@ -57,8 +57,20 @@
 
   /* ---------- provenance: where the numbers come from ---------- */
   const KIND_TEXT = { observed_live: "Live observed", observed_delayed: "Delayed observed", historical_observed: "Historical observed", calibrated_model: "Calibrated model", synthetic: "Synthetic", mixed: "Mixed sources" };
+  /* P31.1.02: the origin class of the chart cards drawn under this root, derived from the SAME provenance the badge below prints (kind, else source). A payload that mixes sources, a calibrated model
+     and an unknown source declare nothing: their cards show the visible "unlabelled" badge instead of a guess. A figure never mixes two classes, so a mixed payload cannot be labelled with one. */
+  const KIND_CLASS = { historical_observed: "historical_descriptive", observed_delayed: "historical_descriptive", observed_live: "live", synthetic: "synthetic_simulation" };
+  const SOURCE_CLASS = { platform: "historical_descriptive", downloaded: "historical_descriptive", simulated: "synthetic_simulation", user_file: "user_supplied" };
+  function originClassOf(p, pv) {
+    const parts = new Set(Object.values(p.sources || {}));
+    if (parts.size > 1 || p.source === "mixed" || (pv && pv.kind === "mixed")) return null;
+    if (parts.size === 1 && p.source && !parts.has(p.source)) return null;
+    if (pv && pv.kind) return KIND_CLASS[pv.kind] || null;
+    return SOURCE_CLASS[p.source] || null;
+  }
   function provenance(root, p) {
     const box = h("div", "prov", root), pv = p.data_provenance || (p.provenance && p.provenance.kind ? p.provenance : null), kind = pv ? pv.kind : null;
+    const declared = originClassOf(p, pv); if (declared) root.dataset.originClass = declared; else delete root.dataset.originClass;
     const badge = h("span", "src " + p.source + (kind ? " kind-" + kind : ""), box, kind ? KIND_TEXT[kind] || kind : sourceText(p.source));
     badge.title = kind ? (pv.help || "") : (SOURCE_HELP[p.source] || ""); badge.dataset.role = "provenance-kind"; if (kind) badge.dataset.kind = kind;
     if (p.as_of) h("span", "", box, "as of " + p.as_of);

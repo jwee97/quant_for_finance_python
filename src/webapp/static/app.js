@@ -666,6 +666,7 @@
     b.addEventListener("click", () => pick("table"));
     mark(); card._draw = () => keepScroll(draw, body); card._extra = extra; card._body = body; draw();
     chartTools(card, tools, title, opts);
+    if (window.QL && window.QL.originBadge) { const inherited = parent && parent.closest ? parent.closest("[data-origin-class]") : null; window.QL.originBadge(card, (opts && opts.origin) || (inherited && inherited.dataset.originClass) || undefined); }                           // P31.1.02: every chart card shows its origin class, or the visible "unlabelled" (origin not declared) badge until a call site declares one
     return card;
   }
   /* What every chart card can do: be opened large (Esc closes it) and be saved as an image (SVG, PNG) or as the numbers behind it (CSV, the Table view). */
