@@ -286,6 +286,9 @@ class App:
 
         self.extra_get: dict = {"/api/jobs": lambda q=None: self.jobs_list()}   # path -> fn(query: dict) for GET /api/...?a=1&b=2
         self.extra_post: dict = {"/api/jobs/clear": self.jobs_clear, "/api/jobs/cancel": self.jobs_cancel, "/api/jobs/retry": self.jobs_retry}           # path -> fn(body: dict) for POST /api/...
+        from . import labauth as _labauth
+
+        self.extra_get["/api/lab/auth/status"] = lambda q=None: _labauth.status(self)         # read-only: the effective ledger policy and whether operators are configured (no names, no secrets)
         self.data = DataApi(self)                                  # the free-data downloads of the three asset tabs (their own worker, apart from the backtests)
         assets = AssetApi(self)
         self.fundamentals = FundamentalsApi(self)                    # the Fundamentals tab: its own database, apart from the backtests' price files

@@ -157,7 +157,7 @@
     });
     const res = h("div", "stack", card); res.dataset.role = "aml-results"; res.setAttribute("aria-live", "polite");
     if (st.errors[key]) h("div", "banner err", res, st.errors[key]).dataset.role = "aml-error";
-    else if (st.results[key]) { try { show(res, st.results[key]); if (cfg.id === "aml-alpha") portfolioHandoff(res, st.results[key], kind, v); } catch (e) { h("div", "banner err", res, "The result could not be drawn: " + e.message).dataset.role = "aml-error"; } }
+    else if (st.results[key]) { try { show(res, st.results[key]); if (window.LabAuth) window.LabAuth.annotate(res, st.results[key]); if (cfg.id === "aml-alpha") portfolioHandoff(res, st.results[key], kind, v); } catch (e) { h("div", "banner err", res, "The result could not be drawn: " + e.message).dataset.role = "aml-error"; } }
     else h("p", "hint", res, "Nothing run yet: set the inputs and press Run.");
     const det = h("details", "", card); det.dataset.role = "aml-limits"; h("summary", "", det, "Limitations and references");
     for (const l of st.cat.limitations || []) h("p", "hint", det, l);
