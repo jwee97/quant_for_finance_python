@@ -13,6 +13,7 @@ prefix gives (tested), so a prospective ledger can be evaluated as it grows with
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 from dataclasses import dataclass, field
 
@@ -36,6 +37,9 @@ class PipelineError(ValueError):
     """A stage record that cannot belong to the chain."""
 
 
+_BUILT_BY_RUN: contextvars.ContextVar = contextvars.ContextVar("stage_record_built_by_run", default=False)
+
+
 @dataclass(frozen=True)
 class StageRecord:
     stage: str
@@ -50,7 +54,7 @@ class StageRecord:
         object.__setattr__(self, "as_of", ts(self.as_of, "as_of"))                                   # a number, a flag or 'now' is refused here too, not only through PipelineRun.add
         if self.recorded_at is not None:
             object.__setattr__(self, "recorded_at", ts(self.recorded_at, "recorded_at"))
-            if self.recorded_at < self.as_of:
+            if self.recorded_at < self.as_of and not _BUILT_BY_RUN.get():                                 # a record built by PipelineRun.add may be made BEFORE the decision it is as of (a prospective record); a record built on its own may not
                 raise ValueError(f"StageRecord: recorded_at ({self.recorded_at}) is before as_of ({self.as_of}): a stage cannot be recorded before the moment its data is as of")
 
 
@@ -85,7 +89,11 @@ class PipelineRun:
             if STAGES.index(self.records[p].stage) >= STAGES.index(stage):
                 raise PipelineError(f"parent {p!r} is at stage {self.records[p].stage!r}, not before {stage!r}")
         a = ts(as_of, "as_of")
-        r = StageRecord(stage, str(artifact_id), a, parents, "" if content is None else hashlib.sha256(canon(content).encode()).hexdigest(), None if recorded_at is None else ts(recorded_at, "recorded_at"), note)
+        token = _BUILT_BY_RUN.set(True)
+        try:
+            r = StageRecord(stage, str(artifact_id), a, parents, "" if content is None else hashlib.sha256(canon(content).encode()).hexdigest(), None if recorded_at is None else ts(recorded_at, "recorded_at"), note)
+        finally:
+            _BUILT_BY_RUN.reset(token)
         self.records[r.artifact_id] = r
         return r
 

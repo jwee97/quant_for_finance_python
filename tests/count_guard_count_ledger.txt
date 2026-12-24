@@ -416,7 +416,6 @@ src/fundamentals/lab/graph.py:simulate_supply_chain:n_customers
 src/fundamentals/lab/graph.py:simulate_supply_chain:n_suppliers
 src/fundamentals/lab/surprise.py:aligned_sue:months
 src/fundamentals/lab/surprise.py:nowcast_backtest:season
-src/fundamentals/lab/surprise.py:seasonal_sue:season
 src/fundamentals/lab/textlab.py:compare:max_items
 src/fundamentals/lab/textlab.py:load_fomc:limit
 src/fundamentals/lab/valuation.py:dcf_value:n

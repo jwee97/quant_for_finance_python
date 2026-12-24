@@ -2,7 +2,7 @@
  "files": 961,
  "annotation": {
   "fully_annotated_public_functions": 5280,
-  "public_functions": 9084,
+  "public_functions": 9085,
   "fraction": 0.5812,
   "by_package": {
    "algo": {
@@ -162,8 +162,8 @@
    },
    "ml": {
     "annotated": 829,
-    "public": 1329,
-    "fraction": 0.624
+    "public": 1330,
+    "fraction": 0.623
    },
    "mllab": {
     "annotated": 72,
@@ -313,7 +313,7 @@
    "count": 14,
    "examples": [
     "src/__init__.py:7",
-    "src/alphalab/dashboard.py:99",
+    "src/alphalab/dashboard.py:101",
     "src/assets/experiments.py:38",
     "src/framework/dashboard.py:85",
     "src/framework/data.py:191",
@@ -360,7 +360,7 @@
    "src/execution_sim/settlement.py:44 _us_settlement_calendar",
    "src/instruments/calendars.py:236 get_calendar",
    "src/ml/param_schema.py:331 schema",
-   "src/ml/simplicity.py:100 _needs",
+   "src/ml/simplicity.py:101 _needs",
    "src/portfolio/engine/factors.py:27 french_factors",
    "src/research/observatory.py:140 _parse_registry_text",
    "src/research/observatory.py:334 _source_index",

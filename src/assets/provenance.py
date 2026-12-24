@@ -53,7 +53,7 @@ class Provenance:
             if getattr(self, key) is not None:
                 as_timestamp(getattr(self, key), name=key)
         if self.observed_at is not None and self.as_of is not None:                                 # the observation cannot be later than the moment the block is 'as of' (a bare date means the close of that day)
-            seen, stated = as_timestamp(self.observed_at, name="observed_at"), as_timestamp(self.as_of, name="as_of")
+            seen, stated = as_timestamp(self.observed_at, name="observed_at", naive=True, required=True), as_timestamp(self.as_of, name="as_of", naive=True, required=True)
             if stated == stated.normalize():
                 stated = stated + pd.Timedelta(days=1)
             if seen > stated:
