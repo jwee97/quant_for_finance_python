@@ -154,7 +154,7 @@ Counted statically at this commit: `Q.chartCard(` is called at **341 sites in 39
 cards are declared whenever that payload has a single source (simulated, platform, downloaded, your file) and show `unlabelled` when it mixes sources or is a calibrated model; **151** sites in 24 scripts
 (`alpha_ml.js`, `alphalab.js`, `alpharesearch.js`, the app's own backtest cards, `evidence_sequential.js`, `finml.js`, `forecast.js`, `fundamentals*.js`, `microstructure.js`, `regime*.js`, `rates.js`,
 `strategy.js`, `tune.js`, ...) never declare an origin and always show `unlabelled`; the options and crypto pages are in the first group. The census of cards drawn at rest on all 32 workspace pages
-(`reports/viz/origin_census.json`, written by `tests/test_viz_wave8_fixes.py`) finds every card badged; only the Options page draws unlabelled cards at rest. Cards drawn after a user action cannot be counted
+(`reports/viz/origin_census.json`, written by `tests/test_viz_wave8_fixes.py`) finds 4 cards at rest, all badged and all declared (2 viz figures, 2 options chain cards: the Options views read the chain's own source, `chainOrigin` in `options.js`). Cards drawn after a user action cannot be counted
 without driving every workflow and are not claimed. Classifying the remaining 151 sites truthfully needs a reading of each page's data sources and is not done.
 
 ## Limitations

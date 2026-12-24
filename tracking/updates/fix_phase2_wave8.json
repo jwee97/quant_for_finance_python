@@ -1,0 +1,167 @@
+[
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/mathematical_visualisation.md",
+   "src/webapp/viz/spec.py",
+   "src/webapp/viz/registry.py",
+   "src/webapp/viz/proof.py",
+   "src/webapp/viz/recompute.py",
+   "src/webapp/viz/lint.py",
+   "src/webapp/viz_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/viz.js",
+   "src/webapp/static/app.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/charts_ec.js",
+   "src/webapp/static/workspace.js",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_viz_wave8_fixes.py",
+   "tests/test_viz_spec.py",
+   "tests/test_viz_proof.py",
+   "tests/test_viz_lint.py",
+   "tests/test_viz_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker: tests/test_verify_phase2_wave8_browser.py + test_viz_browser.py + test_viz_wave8_fixes.py: 207 passed, 2 failed (the two superseded verifier controls that assert badge text 'synthetic_simulation'); python tests (spec, proof, lint, contracts, recompute, sweep): all pass except 2 snapshot assertions of the defective state; 37 of 39 pins flipped; regression 15 browser files incl. test_inference_browser: 152 passed, 3 skipped, 1 teardown pageerror that passes alone; engineering static/docs 51 passed; check_architecture 71 upward imports, no new cycle. Independent verification NOT redone.",
+  "limitations": "Fixes V2 (lab block origins stamped from Result.source), V4, V5, V6, V7, V8, V16. Eight classes replace the row's three kinds (owner directive). Blocks produced outside the Alpha/ML Labs (mathlib demos etc.) stay unlabelled (legacy rule of the row)."
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.02$",
+  "status": "In progress",
+  "files": [
+   "docs/mathematical_visualisation.md",
+   "src/webapp/viz/spec.py",
+   "src/webapp/viz/registry.py",
+   "src/webapp/viz/proof.py",
+   "src/webapp/viz/recompute.py",
+   "src/webapp/viz/lint.py",
+   "src/webapp/viz_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/viz.js",
+   "src/webapp/static/app.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/charts_ec.js",
+   "src/webapp/static/workspace.js",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_viz_wave8_fixes.py",
+   "tests/test_viz_spec.py",
+   "tests/test_viz_proof.py",
+   "tests/test_viz_lint.py",
+   "tests/test_viz_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker: tests/test_verify_phase2_wave8_browser.py + test_viz_browser.py + test_viz_wave8_fixes.py: 207 passed, 2 failed (the two superseded verifier controls that assert badge text 'synthetic_simulation'); python tests (spec, proof, lint, contracts, recompute, sweep): all pass except 2 snapshot assertions of the defective state; 37 of 39 pins flipped; regression 15 browser files incl. test_inference_browser: 152 passed, 3 skipped, 1 teardown pageerror that passes alone; engineering static/docs 51 passed; check_architecture 71 upward imports, no new cycle. Independent verification NOT redone.",
+  "limitations": "Met: every chart card at rest on all 32 pages has a badge (class word or visible 'unlabelled'; census 4/4 declared); badge shows owner-facing word (synthetic/analytical/empirical/...), class in tooltip; viz.js now applies series-vs-figure class rules (V13). NOT met: 151 of 341 chartCard sites (24 scripts) never declare an origin and always show 'unlabelled'; 190 sites inherit the origin from payload provenance only when the payload has a single source; badge words for numerical/retrospective/user-supplied/live go beyond the row's three words; the unlabelled badge text is 'unlabelled' (tooltip 'Origin not declared')."
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.03$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/mathematical_visualisation.md",
+   "src/webapp/viz/spec.py",
+   "src/webapp/viz/registry.py",
+   "src/webapp/viz/proof.py",
+   "src/webapp/viz/recompute.py",
+   "src/webapp/viz/lint.py",
+   "src/webapp/viz_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/viz.js",
+   "src/webapp/static/app.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/charts_ec.js",
+   "src/webapp/static/workspace.js",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_viz_wave8_fixes.py",
+   "tests/test_viz_spec.py",
+   "tests/test_viz_proof.py",
+   "tests/test_viz_lint.py",
+   "tests/test_viz_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker: tests/test_verify_phase2_wave8_browser.py + test_viz_browser.py + test_viz_wave8_fixes.py: 207 passed, 2 failed (the two superseded verifier controls that assert badge text 'synthetic_simulation'); python tests (spec, proof, lint, contracts, recompute, sweep): all pass except 2 snapshot assertions of the defective state; 37 of 39 pins flipped; regression 15 browser files incl. test_inference_browser: 152 passed, 3 skipped, 1 teardown pageerror that passes alone; engineering static/docs 51 passed; check_architecture 71 upward imports, no new cycle. Independent verification NOT redone.",
+  "limitations": "Fixes V1 (axis labels, units, series origin/role, band kind, annotation labels, statistic units, seed and parameters now proven), V9, V10, V11 (inference_foundations.js:25 allowlisted honestly; true counts 36 hits / 34 entries), V12. Lint is a tripwire; layers 1-2 unchanged."
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.04$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/mathematical_visualisation.md",
+   "src/webapp/viz/spec.py",
+   "src/webapp/viz/registry.py",
+   "src/webapp/viz/proof.py",
+   "src/webapp/viz/recompute.py",
+   "src/webapp/viz/lint.py",
+   "src/webapp/viz_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/viz.js",
+   "src/webapp/static/app.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/charts_ec.js",
+   "src/webapp/static/workspace.js",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_viz_wave8_fixes.py",
+   "tests/test_viz_spec.py",
+   "tests/test_viz_proof.py",
+   "tests/test_viz_lint.py",
+   "tests/test_viz_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker: tests/test_verify_phase2_wave8_browser.py + test_viz_browser.py + test_viz_wave8_fixes.py: 207 passed, 2 failed (the two superseded verifier controls that assert badge text 'synthetic_simulation'); python tests (spec, proof, lint, contracts, recompute, sweep): all pass except 2 snapshot assertions of the defective state; 37 of 39 pins flipped; regression 15 browser files incl. test_inference_browser: 152 passed, 3 skipped, 1 teardown pageerror that passes alone; engineering static/docs 51 passed; check_architecture 71 upward imports, no new cycle. Independent verification NOT redone.",
+  "limitations": "Fixes V5, V6, V16. POST /api/viz/reproduce re-makes a spec from its declared builder and parameters and refuses a tampered one (V3 functional fix); validate stays a labelling check by design, so pin W8-V3 (validate must flag an edit) is NOT flipped: it contradicts the verifier's own passing control."
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.05$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/mathematical_visualisation.md",
+   "src/webapp/viz/spec.py",
+   "src/webapp/viz/registry.py",
+   "src/webapp/viz/proof.py",
+   "src/webapp/viz/recompute.py",
+   "src/webapp/viz/lint.py",
+   "src/webapp/viz_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/viz.js",
+   "src/webapp/static/app.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/charts_ec.js",
+   "src/webapp/static/workspace.js",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_viz_wave8_fixes.py",
+   "tests/test_viz_spec.py",
+   "tests/test_viz_proof.py",
+   "tests/test_viz_lint.py",
+   "tests/test_viz_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker: tests/test_verify_phase2_wave8_browser.py + test_viz_browser.py + test_viz_wave8_fixes.py: 207 passed, 2 failed (the two superseded verifier controls that assert badge text 'synthetic_simulation'); python tests (spec, proof, lint, contracts, recompute, sweep): all pass except 2 snapshot assertions of the defective state; 37 of 39 pins flipped; regression 15 browser files incl. test_inference_browser: 152 passed, 3 skipped, 1 teardown pageerror that passes alone; engineering static/docs 51 passed; check_architecture 71 upward imports, no new cycle. Independent verification NOT redone.",
+  "limitations": "Fixes V17 (y axis title and unit drawn at 1400 and 390 px), V18 (no raw extreme tick labels; one 'simulated paths' legend entry; threshold in neutral ink)."
+ }
+]
