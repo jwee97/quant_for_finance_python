@@ -19,7 +19,7 @@ Loss differential `d_t = L_a,t - L_b,t`; a positive statistic means A has the la
 
 * `DM = dbar / sqrt(V / n)`, `V = gamma_0 + 2 sum_{k>=1} w_k gamma_k`, `gamma_k = (1/n) sum_{t>k} (d_t - dbar)(d_{t-k} - dbar)`.
 * h-step forecast errors are MA(h-1) under the null, so the default is the rectangular kernel with truncation lag `h - 1` (unbiased for an MA(h-1) process; tested). A non-positive rectangular estimate falls back to Bartlett at the same lag and says so. A lag below `h - 1` is refused.
-  Other kernels: Bartlett, Parzen, quadratic spectral (all positive semi-definite; checked against `arch.covariance.kernel` and `statsmodels` S_hac to 1e-10). Lag rules: `horizon`, Newey-West `floor(4 (n/100)^(2/9))`, Andrews (1991) AR(1) plug-in
+  At h = 1 the default lag is 0; the quadratic-spectral bandwidth is then 0 and keeps only the variance term (earlier versions divided 0 by 0 and reported ordinary data as a constant loss differential). Other kernels: Bartlett, Parzen, quadratic spectral (all positive semi-definite; checked against `arch.covariance.kernel` and `statsmodels` S_hac to 1e-10). Lag rules: `horizon`, Newey-West `floor(4 (n/100)^(2/9))`, Andrews (1991) AR(1) plug-in
   (constants cross-read with arch; arch's own data-driven bandwidths use a different plug-in, so the bandwidths themselves are not compared).
 * **HLN**: `DM_HLN = DM * sqrt((n + 1 - 2h + h(h-1)/n) / n)`, p-value from Student t(n-1). Applied once: the result carries `statistic` (the one `p_value` belongs to), `statistic_unadjusted` and `hln_factor`. It equals the single-correction nowcast DM
   (`fundamentals.lab.surprise.diebold_mariano`, defect S15.2.05 absent) and the benchmark policy's paired test (`benchmarks.policy.paired_loss_test`) to 1e-10 (tests). The factor is derived for the rectangular kernel at lag h-1 and the 1/n divisor; with other kernels it is an approximation.
@@ -41,13 +41,19 @@ Politis-White vs the closed-form AR(1) optimum `b = (2 G^2 / D)^(1/3) n^(1/3)` (
 
 `t_ij = dbar_ij / sqrt(vhat_ij)`, `T_R = max |t_ij|` with elimination `argmax_i max_j t_ij`; `T_max = max_i t_i.` with `t_i. = dbar_i. / sqrt(vhat_i.)` and elimination `argmax t_i.`; `vhat` and the null distribution from one stationary-bootstrap draw set
 (`bootstrap_means`; block = maximum Politis-White length of the demeaned losses); step p-value `mean(T* > T)`, MCS p-values monotonised by a running maximum; the MCS is the set with p >= alpha. Ties break to the lowest index, so the elimination order is a deterministic function of data and seed.
-Guarantee: asymptotic `P(M0 in MCS) >= 1 - alpha`; finite-sample size is measured below.
+Guarantee: asymptotic `P(M0 in MCS) >= 1 - alpha`; finite-sample size is measured below (table `mcs_size_power`: 2000 replications per cell, n = 250 and 1000, m = 5 iid chi-square(1) losses, alpha = 0.10, 299 bootstrap draws).
+Reading the table honestly: `T_R` is mildly liberal at n = 250 (the share of replications in which the MCS contains every model is at or just below the 0.90 target, within about 1.5 Monte Carlo standard errors of it; the independent verifier's own 2000-replication
+re-run gave 0.8905 with SE 0.007, and an earlier 500-replication run of this report gave 0.874 with SE 0.015, a draw that was too small to separate the two), and it does not improve visibly at n = 1000; `T_max` is conservative (above 0.90). The row criterion "contains all models in at
+least 1 - alpha of 500 replications" is therefore NOT reliably met by `T_R`: a point estimate within sampling error of 0.90 passes a 500-replication check roughly half the time. This is a finding, not a defect that was tuned away: the criterion is unchanged and the
+numbers are as measured. Ties (identical or constant-loss models) keep every model with p = 1 (no variation to separate them).
+Seeds: every seeded entry point (`model_confidence_set`, the resampling interface, `run_study`, `selection_leakage_test`) requires an explicit whole-number seed; `None` (operating-system entropy) and a bool are refused.
 
 ## Multiple-testing front door (`testing_frontdoor`, P28.3.08)
 
 `multiple_testing(method, p|e|returns|selection, alpha)` returns one `TestingResult` for bonferroni, holm, hochberg, bh, by, storey, romano_wolf, e_bh, e_bonferroni, e_lond, online_e_bh, lord_plus_plus, saffron and a labelled pass-through of a knockoff selection.
 It delegates every procedure (identical adjusted p-values and rejections tested; a test asserts the module contains no sorting/cumulative-extremum code of its own) and attaches the error rate, the dependence assumption (BH: independence or PRDS; BY and the e-procedures: arbitrary; Hochberg: independence/MTP2),
-valid and invalid regimes. **Not done:** there is no knockoff construction in the repository (P28.3.03 is a separate row), so `knockoff_selection` can only record a selection computed elsewhere.
+valid and invalid regimes. **Not done:** there is no knockoff construction in the repository (P28.3.03 is a separate row), so `knockoff_selection` can only record a selection computed elsewhere. `lam` (Storey, SAFFRON) must be a number in [0, 1): `lam = 1` divided by zero and gave all-NaN q-values, now refused. The HTTP reply carries the registry's evidence class (Storey is `simulation`, not `theorem`) and the card shows `unclassified` if a reply lacks one, never a default `theorem`.
+References in the registry carry their source: `requirements_table` (the string and its flag are in the requirements table), `crossref` (bibliographic fields looked up on Crossref, nothing read) or `unlisted_unverified` (not found: displayed UNVERIFIED REFERENCE: Holm 1979, Xu & Ramdas 2024 for e-LOND/online e-BH, SAFFRON 2018). BH is attributed to Benjamini & Hochberg (1995), not to Wang & Ramdas (2022), which is the e-BH paper.
 
 ## Assumption-and-guarantee registry (`assumption_registry`, P28.8.01)
 
@@ -56,8 +62,24 @@ and if a reference string differs from the requirements table; `/api/inference/r
 
 ## Selection-leakage test (`selection_leakage`, P28.8.04, P0)
 
-`selection_leakage_test(pipeline, X, y, n_train)`: the pipeline (any callable returning the selected features and tuned settings) must give an identical output when every row after `n_train` is permuted and rescaled (several seeds); determinism is checked first and a control confirms the test is not vacuous
-(scrambling the TRAINING rows must change the output, else `inconclusive`). Planted controls: whole-sample screening and tuning on the evaluation window are detected, training-window equivalents pass (table below). Scope: detects dependence on later rows only (not labels built from future prices, and not leakage inside the training window: see purging/embargo in `ml`).
+Two checks, neither a proof of absence.
+
+**1. Future-scramble invariance test** `selection_leakage_test(pipeline, X, y, n_train, n_scrambles=3, seed)`. `pipeline(X, y, n_train)` returns what it decided (selected features, tuned settings, fitted constants). Null hypothesis H0: the output is a
+function of rows `< n_train` only. For a deterministic pipeline the output under H0 is identical under every transformation of the later rows, so any change rejects H0 with type-I error 0 (exact test; `p_value` is 0.0 on a change and 1.0
+otherwise, and 1.0 is not evidence of absence). The evidence is therefore the POWER of the battery. Each round applies eight transformations to the rows after `n_train`: joint row permutation with positive scaling; label permutation (breaks the feature-label pairing);
+random label sign flips (defeats statistics invariant to permutation and positive scaling, such as sign agreement); label amplification x10 (favours less regularisation); feature amplification x10 (favours more); independent column permutation; fresh Gaussian
+labels; a location shift of the features. Rules: (a) determinism is checked with 12 calls on copies of the same input (an unseeded pipeline with K possible outputs slips through with probability K^-11), a pipeline that mutates its input is also
+`inconclusive`; (b) transforming the TRAINING rows must change the output, else `inconclusive` (it ignores its data); (c) any change after `n_train` is `leak_detected`, with the changes counted per transformation; (d) `passed` needs no change in at least
+3 rounds (24 transformations): fewer rounds give `inconclusive`, never `passed`. `passed` means no leak was visible to this battery.
+
+**2. Structural fit-ledger audit** `structural_leakage_audit(pipeline, X, y, n_train)`: the pipeline obtains rows only through `FitLedger.fit / tune / standardize / select_top_k`, which record the index set of every fit and every tuning-validation set; the audit requires
+all of them inside `[0, n_train)`. A whole-sample fit or a tuning-on-evaluation-window is detected with certainty, no scrambling involved. Transforms on later rows (`ledger.transform`) are not fits and are allowed.
+
+**What neither check can see** (attached to every result, shown in the card and recorded in the registry): leakage through statistics invariant to every transformation of the battery; look-ahead inside the training window (shuffled cross-validation folds, a scaler
+fitted on training rows later than the rows it predicts); overlapping labels built from future prices without purging and embargo; labels constructed from future prices; non-deterministic or data-ignoring pipelines (those are inconclusive); and, for the structural audit,
+any data read by a route other than the ledger or dishonest index sets. Power against other leak forms is unknown.
+
+Measured detection and false-alarm rates for the planted controls (1 and 3 rounds, 300 replications each, Wilson intervals in the report) are in the table below; they describe those controls on that synthetic design (n = 240, 8 features, n_train = 160), not any other pipeline.
 
 ## Simulation harness (`simulation_harness`, P28.8.03)
 
@@ -71,7 +93,7 @@ Per-replication streams `SeedSequence(seed).spawn(n_reps)[r]`: results do not de
 ## Simulation results (synthetic generators only)
 
 <!-- sim-tables:begin -->
-Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale 1.0, runtime 151.6 s on one core, Python 3.13.18, NumPy 2.5.3). simulation recovery under assumed generator (synthetic; not empirical evidence). Each entry is a rate with its Monte Carlo standard error.
+Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale 1.0, runtime 288.4 s on one core, Python 3.13.18, NumPy 2.5.3). simulation recovery under assumed generator (synthetic; not empirical evidence). Each entry is a rate with its Monte Carlo standard error.
 
 **bootstrap_coverage_ar1** (replications per cell: 400; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
 
@@ -119,14 +141,16 @@ Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale
 | `{"delta": 0.2, "n": 250}` | 0.046 (MC SE 0.007) | 0.815 (MC SE 0.012) |
 | `{"delta": 0.4, "n": 250}` | 0.046 (MC SE 0.007) | 1.000 (MC SE 0.000) |
 
-**mcs_size_power** (replications per cell: 500; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
+**mcs_size_power** (replications per cell: 2000; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
 
 | cell | all_best_inside | dominated_eliminated |
 |---|---|---|
-| `{"m": 5, "n": 250, "shift": 0.0, "statistic": "T_R"}` | 0.874 (MC SE 0.015) | 0.034 (MC SE 0.008) |
-| `{"m": 5, "n": 250, "shift": 0.0, "statistic": "T_max"}` | 0.958 (MC SE 0.009) | 0.010 (MC SE 0.004) |
-| `{"m": 5, "n": 250, "shift": 0.5, "statistic": "T_R"}` | 0.880 (MC SE 0.015) | 0.996 (MC SE 0.003) |
-| `{"m": 5, "n": 250, "shift": 0.5, "statistic": "T_max"}` | 0.950 (MC SE 0.010) | 1.000 (MC SE 0.000) |
+| `{"m": 5, "n": 1000, "shift": 0.0, "statistic": "T_R"}` | 0.896 (MC SE 0.007) | 0.034 (MC SE 0.004) |
+| `{"m": 5, "n": 1000, "shift": 0.0, "statistic": "T_max"}` | 0.915 (MC SE 0.006) | 0.015 (MC SE 0.003) |
+| `{"m": 5, "n": 250, "shift": 0.0, "statistic": "T_R"}` | 0.898 (MC SE 0.007) | 0.030 (MC SE 0.004) |
+| `{"m": 5, "n": 250, "shift": 0.0, "statistic": "T_max"}` | 0.941 (MC SE 0.005) | 0.013 (MC SE 0.003) |
+| `{"m": 5, "n": 250, "shift": 0.5, "statistic": "T_R"}` | 0.888 (MC SE 0.007) | 0.998 (MC SE 0.001) |
+| `{"m": 5, "n": 250, "shift": 0.5, "statistic": "T_max"}` | 0.927 (MC SE 0.006) | 1.000 (MC SE 0.000) |
 
 **mean_interval_ar1** (replications per cell: 500; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
 
@@ -143,14 +167,28 @@ Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale
 | 0.5 | 500 | 8.09 | 9.61 | 9.26 | 11.01 |
 | 0.9 | 500 | 26.18 | 35.54 | 29.96 | 40.68 |
 
-**selection_leakage_controls** (share of replications with each outcome)
+**selection_leakage_controls** (share of replications with each outcome, Wilson 95% interval in brackets; `leaky_*` rows should be detected, `clean_*` rows should pass and never be flagged; rounds = n_scrambles, 8 transformations each)
 
-| control | passed | leak_detected | inconclusive |
-|---|---|---|---|
-| clean_screen | 1.000 | 0.000 | 0.000 |
-| clean_tuning | 1.000 | 0.000 | 0.000 |
-| leaky_screen | 0.000 | 1.000 | 0.000 |
-| leaky_tuning | 0.000 | 1.000 | 0.000 |
+| control | rounds | replications | leak_detected | passed | inconclusive |
+|---|---|---|---|---|---|
+| clean_screen | 1 | 300 | 0.000 [0.000, 0.013] | 0.000 [0.000, 0.013] | 1.000 [0.987, 1.000] |
+| clean_screen | 3 | 300 | 0.000 [0.000, 0.013] | 1.000 [0.987, 1.000] | 0.000 [0.000, 0.013] |
+| clean_selection_only | 1 | 300 | 0.000 [0.000, 0.013] | 0.000 [0.000, 0.013] | 1.000 [0.987, 1.000] |
+| clean_selection_only | 3 | 300 | 0.000 [0.000, 0.013] | 1.000 [0.987, 1.000] | 0.000 [0.000, 0.013] |
+| clean_tuning | 1 | 300 | 0.000 [0.000, 0.013] | 0.000 [0.000, 0.013] | 1.000 [0.987, 1.000] |
+| clean_tuning | 3 | 300 | 0.000 [0.000, 0.013] | 1.000 [0.987, 1.000] | 0.000 [0.000, 0.013] |
+| leaky_row_normalised | 1 | 300 | 0.957 [0.927, 0.975] | 0.000 [0.000, 0.013] | 0.043 [0.025, 0.073] |
+| leaky_row_normalised | 3 | 300 | 1.000 [0.987, 1.000] | 0.000 [0.000, 0.013] | 0.000 [0.000, 0.013] |
+| leaky_screen | 1 | 300 | 1.000 [0.987, 1.000] | 0.000 [0.000, 0.013] | 0.000 [0.000, 0.013] |
+| leaky_screen | 3 | 300 | 1.000 [0.987, 1.000] | 0.000 [0.000, 0.013] | 0.000 [0.000, 0.013] |
+| leaky_selection_only | 1 | 300 | 0.997 [0.981, 0.999] | 0.000 [0.000, 0.013] | 0.003 [0.001, 0.019] |
+| leaky_selection_only | 3 | 300 | 1.000 [0.987, 1.000] | 0.000 [0.000, 0.013] | 0.000 [0.000, 0.013] |
+| leaky_sign_agreement | 1 | 300 | 0.950 [0.919, 0.969] | 0.000 [0.000, 0.013] | 0.050 [0.031, 0.081] |
+| leaky_sign_agreement | 3 | 300 | 0.990 [0.971, 0.997] | 0.010 [0.003, 0.029] | 0.000 [0.000, 0.013] |
+| leaky_tuning | 1 | 300 | 1.000 [0.987, 1.000] | 0.000 [0.000, 0.013] | 0.000 [0.000, 0.013] |
+| leaky_tuning | 3 | 300 | 1.000 [0.987, 1.000] | 0.000 [0.000, 0.013] | 0.000 [0.000, 0.013] |
+| leaky_tuning_discrete | 1 | 300 | 0.980 [0.957, 0.991] | 0.000 [0.000, 0.013] | 0.020 [0.009, 0.043] |
+| leaky_tuning_discrete | 3 | 300 | 0.997 [0.981, 0.999] | 0.003 [0.001, 0.019] | 0.000 [0.000, 0.013] |
 
 <!-- sim-tables:end -->
 

@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .selection_leakage import CANNOT_DETECT as SL_CANNOT_DETECT
 from .testing_frontdoor import SPECS as TESTING_SPECS
 
 LADDER = ("unverified", "bibliographic", "full_text", "sections_read", "assumptions_checked", "reproduced")
@@ -82,9 +83,15 @@ REGISTRY: dict[str, dict] = {
     "politis_white_block_length": _e("politis_white_block_length", "Automatic block-length selection (Politis-White with Patton-Politis-White correction)", "Asymptotic MSE-optimal block length; a rate result (b ~ n^(1/3)), not a coverage guarantee.", ["stationary, weakly dependent series"],
                                      "Compared with the closed-form AR(1) value in the tests (analytic).", ["noisy for short series", "flat-top lag selection can pick a short lag under strong persistence"], "n of a few hundred or more", "n < 30, non-stationary series", "theorem", [PW04], "probability.resampling.optimal_block_length", ()),
     "ljung_box_guard": _e("ljung_box_guard", "Serial-correlation guard refusing i.i.d. intervals", "None: a diagnostic. Q is asymptotically chi-square(m) under no serial correlation.", ["linear serial correlation only"], "Refuses i.i.d. intervals in the negative-control AR(1) tests.", ["no power against volatility clustering or nonlinear dependence: a pass is not evidence of independence"], "levels of returns", "volatility clustering alone", "theorem", [], "validation.dependent_resampling.require_dependence_aware", ()),
-    "selection_leakage_test": _e("selection_leakage_test", "Future-scramble test for selection and tuning leakage", "None: a property test. If selection/tuning/feature standardisation uses only rows up to the training end, scrambling later rows leaves its output identical.",
-                                 ["the pipeline is deterministic given its inputs", "the scramble changes the data after the training end (checked: otherwise the result is inconclusive)"], "Planted-leak positive controls are detected and clean pipelines pass (tests/test_inference_selection_leakage.py).",
-                                 ["cannot detect leakage through channels other than the rows it scrambles (labels leaking through features' definitions)", "a nondeterministic pipeline gives an inconclusive result"], "any callable that maps (X, y, n_train) to a selection and settings", "pipelines with unseeded randomness", "simulation", [], "validation.selection_leakage", ()),
+    "selection_leakage_test": _e("selection_leakage_test", "Future-scramble invariance test and structural fit-ledger audit for selection and tuning leakage",
+                                 "None: a property test with an exact null. If selection/tuning/standardisation uses only rows before n_train, its output cannot change when the later rows are transformed: any change of a deterministic pipeline rejects 'uses training rows only' with type-I error 0. "
+                                 "The evidential weight is in the POWER of the eight-transformation battery, which is measured only against the planted controls of this repository. 'passed' means no leak was visible to the battery, not that none exists.",
+                                 ["the pipeline is deterministic given its inputs (12 calls; otherwise inconclusive)", "the output changes when the TRAINING rows are transformed (otherwise inconclusive: it ignores its data)", "at least 3 rounds (24 transformations); fewer is inconclusive, never passed",
+                                  "structural audit: the pipeline routes every fit through the FitLedger"],
+                                 "Measured detection and false-alarm rates with Wilson intervals for each planted control, at 1 and 3 rounds: study selection_leakage_controls (reports/phase2_inference_simulations.json). Synthetic controls only.",
+                                 ["CANNOT SEE: " + "; ".join(SL_CANNOT_DETECT), "power against leaks of other forms is unknown", "a pipeline with only a discrete output that does not move with the training rows is inconclusive", "structural audit: invisible to data read by a route other than the ledger"],
+                                 "any callable that maps (X, y, n_train) to a selection and settings; or a pipeline written against the FitLedger", "unseeded pipelines; pipelines that mutate inputs; label construction from future prices; overlapping labels without purge/embargo; look-ahead cross-validation inside the training window",
+                                 "simulation", [], "validation.selection_leakage", ("selection_leakage_controls",)),
     "simulation_harness": _e("simulation_harness", "Deterministic Monte Carlo harness (seed per replication)", "None: infrastructure. Replication r uses SeedSequence(seed).spawn child r, so results do not depend on the number of workers.", ["generator and procedure are deterministic given their seed"],
                              "Determinism checked for 1 and 2 workers (tests).", ["Monte Carlo error: a rate over R replications has standard error sqrt(p(1-p)/R)"], "size/power/coverage studies", "none", "simulation", [], "validation.simulation_harness", ()),
 }

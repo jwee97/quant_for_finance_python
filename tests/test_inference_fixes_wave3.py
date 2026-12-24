@@ -227,3 +227,20 @@ def test_a_transform_on_later_rows_is_not_a_fit():
         led.transform("apply_scaler", lambda A: (A - sc["mu"]) / sc["sd"], np.arange(n, led.n))
         return {"s": sc}
     assert sl.structural_leakage_audit(pipe, X, y, 160)["status"] == "passed"
+
+
+def test_leakage_route_runs_the_structural_audit_and_discloses_blind_spots(app):  # noqa: F811
+    leaky = post(app, "leakage_demo", {"control": "structural_leaky", "seed": 1})
+    assert leaky["status"] == "leak_detected" and leaky["expected"] == "leak_detected" and any("standardize" in v for v in leaky["violations"]) and leaky["cannot_detect"]
+    assert post(app, "leakage_demo", {"control": "structural_clean", "seed": 1})["status"] == "passed"
+    scr = post(app, "leakage_demo", {"control": "leaky_tuning", "seed": 2})
+    assert scr["p_value"] == 0.0 and scr["changed_by"] and "look-ahead inside the training window" in " ".join(scr["cannot_detect"])
+    reg_entry = reg.REGISTRY["selection_leakage_test"]
+    assert "CANNOT SEE" in reg_entry["failure_modes"][0] and "overlapping labels" in reg_entry["failure_modes"][0]
+
+
+def test_hard_controls_are_detected_or_inconclusive_never_passed_for_leaks_and_clean_twin_passes():
+    X, y = _data(5)
+    for name in ("leaky_selection_only", "leaky_tuning_discrete", "leaky_sign_agreement", "leaky_row_normalised"):
+        assert sl.selection_leakage_test(sl.HARD_CONTROLS[name], X, y, 160)["status"] != "passed", name
+    assert sl.selection_leakage_test(sl.HARD_CONTROLS["clean_selection_only"], X, y, 160)["status"] == "passed"

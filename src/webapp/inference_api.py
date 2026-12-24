@@ -137,11 +137,15 @@ class InferenceApi:
 
     def leakage_demo(self, body: dict) -> dict:
         only(body, {"control", "seed"}, "/api/inference/leakage_demo")
-        control = choice(body, "control", tuple(sl.CONTROLS), "clean_screen")
+        control = choice(body, "control", tuple(sl.CONTROLS) + tuple(sl.STRUCTURAL_CONTROLS), "clean_screen")
         seed = num(body, "seed", 0, 0, 2 ** 31 - 1, integer=True)
         rng = np.random.default_rng(seed)
         X = rng.standard_normal((240, 8))
         y = 0.4 * X[:, 0] + rng.standard_normal(240)
-        r = _guard(sl.selection_leakage_test, sl.CONTROLS[control], X, y, 160, 3, seed)
-        return clean({**r, "control": control, "expected": "leak_detected" if control.startswith("leaky") else "passed", "source": "synthetic", "evidence_class": "simulation (planted control on a synthetic dataset)",
+        if control in sl.STRUCTURAL_CONTROLS:
+            r = _guard(sl.structural_leakage_audit, sl.STRUCTURAL_CONTROLS[control], X, y, 160)
+        else:
+            r = _guard(sl.selection_leakage_test, sl.CONTROLS[control], X, y, 160, 3, seed)
+        r = {k: v for k, v in r.items() if k not in ("calls", "base", "violations")} | {"violations": [f"{v['name']} ({v['kind']}): {v['n_rows_outside_training']} rows at or after n_train" for v in r.get("violations", [])]}
+        return clean({**r, "control": control, "expected": "leak_detected" if "leaky" in control else "passed", "source": "synthetic", "evidence_class": "simulation (planted control on a synthetic dataset)",
                       "registry_id": "selection_leakage_test"})

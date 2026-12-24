@@ -49,6 +49,10 @@
     if (res.members) h("p", "", out, "Models in the confidence set: " + res.members.join(", ") + ". Eliminated, in order: " + (res.eliminated_order.join(", ") || "none") + ".");
     if (res.rejected) h("p", "", out, "Rejected: " + res.rejected.map((r, i) => (r ? "#" + (i + 1) : null)).filter(Boolean).join(", ") + " (" + res.n_rejected + " of " + res.n_tests + "). Controls " + res.error_rate + "; needs: " + res.dependence_assumption + ".");
     if (res.status) h("p", "", out, "Selection-leakage test: " + res.status + ". " + res.reason + " (expected for this control: " + res.expected + ")");
+    if (res.status && res.changed_by && Object.keys(res.changed_by).length) h("p", "hint", out, "Changes by transformation of the later rows: " + Object.entries(res.changed_by).map(([k, v]) => k.replace(/_/g, " ") + " " + v).join("; ") + ". p-value " + fmt(res.p_value) + " (" + res.test + ").");
+    if (res.status && Array.isArray(res.violations) && res.violations.length) h("p", "", out, "Fits outside the training window: " + res.violations.join("; ") + ".");
+    if (res.status === "inconclusive") h("p", "hint", out, "Inconclusive is not a pass: the test could not establish that it would have seen a leak.");
+    if (res.status && Array.isArray(res.cannot_detect)) h("p", "hint", out, "This check cannot see: " + res.cannot_detect.join("; ") + ".");
     if (res.reason && res.degenerate) h("p", "hint", out, res.reason);
     assumptions(out, res.registry_id || id);
   }
@@ -74,7 +78,7 @@
       if (m === "mcs") { area("Losses: one row per time, one column per model", "losses"); inp("Level alpha", "alpha"); sel("Statistic", "stat", [["T_R", "T_R (range)"], ["T_max", "T_max"]]); inp("Seed", "seed"); }
       if (m === "interval") { area("Series (returns, IC, ...)", "series"); sel("Statistic", "statistic", [["mean", "Mean"], ["std", "Standard deviation"], ["sharpe", "Sharpe ratio (per period)"]]); sel("Method", "method", [["hac", "HAC (Newey-West), mean only"], ["stationary", "Stationary bootstrap"], ["moving", "Moving-block bootstrap"], ["circular", "Circular-block bootstrap"], ["subsampling", "Subsampling"], ["iid", "i.i.d. bootstrap (refused if the series is serially correlated)"]]); inp("Seed", "seed"); }
       if (m === "testing") { sel("Procedure", "tmethod", [["bonferroni", "Bonferroni (FWER, any dependence)"], ["holm", "Holm (FWER, any dependence)"], ["bh", "Benjamini-Hochberg (FDR, independence or PRDS)"], ["by", "Benjamini-Yekutieli (FDR, any dependence)"], ["storey", "Storey q-values (asymptotic)"]]); area("p-values", "pvals"); inp("Level alpha", "alpha"); }
-      if (m === "leakage") { sel("Pipeline (planted control)", "control", [["clean_screen", "Clean screen (negative control)"], ["leaky_screen", "Whole-sample screen (planted leak)"], ["clean_tuning", "Tuning inside the training window"], ["leaky_tuning", "Tuning on the evaluation window (planted leak)"]]); inp("Seed", "seed"); }
+      if (m === "leakage") { sel("Pipeline (planted control)", "control", [["clean_screen", "Clean screen (negative control)"], ["leaky_screen", "Whole-sample screen (planted leak)"], ["clean_tuning", "Tuning inside the training window"], ["leaky_tuning", "Tuning on the evaluation window (planted leak)"], ["structural_clean", "Fit ledger: every fit inside the training window"], ["structural_leaky", "Fit ledger: whole-sample fit (planted leak)"]]); inp("Seed", "seed"); }
       const ex = h("button", "btn", row, m === "leakage" ? "Seed data are always synthetic" : "Load a synthetic example"); ex.dataset.role = "inference-example"; ex.type = "button"; ex.disabled = m === "leakage";
       ex.addEventListener("click", () => { example(m); mk(); });
       const run = h("button", "btn primary", row, "Run"); run.dataset.role = "inference-run"; run.type = "button";

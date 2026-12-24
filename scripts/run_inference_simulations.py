@@ -111,10 +111,14 @@ def render_markdown(rep: dict) -> str:
         out.append("")
     lk = rep["studies"].get("selection_leakage_controls")
     if lk:
-        out += ["**selection_leakage_controls** (share of replications with each outcome)", "", "| control | passed | leak_detected | inconclusive |", "|---|---|---|---|"]
+        out += ["**selection_leakage_controls** (share of replications with each outcome, Wilson 95% interval in brackets; `leaky_*` rows should be detected, `clean_*` rows should pass and never be flagged; rounds = n_scrambles, 8 transformations each)", "",
+                "| control | rounds | replications | leak_detected | passed | inconclusive |", "|---|---|---|---|---|---|"]
         for c in lk["cells"].values():
             r = c["results"]
-            out.append(f"| {c['params']['control']} | {r['passed']['rate']:.3f} | {r['leak_detected']['rate']:.3f} | {r['inconclusive']['rate']:.3f} |")
+
+            def w(k):
+                return f"{r[k]['rate']:.3f} [{r[k]['wilson95'][0]:.3f}, {r[k]['wilson95'][1]:.3f}]"
+            out.append(f"| {c['params']['control']} | {c['params']['n_scrambles']} | {c['n_reps']} | {w('leak_detected')} | {w('passed')} | {w('inconclusive')} |")
         out.append("")
     return "\n".join(out)
 
