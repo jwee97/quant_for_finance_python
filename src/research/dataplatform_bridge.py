@@ -15,14 +15,19 @@ SOURCE_OF_ORIGIN = {"historical": "downloaded", "live_observation": "downloaded"
 KIND_OF_ORIGIN = {"historical": "historical_observed", "live_observation": "observed_live", "user_provided": "historical_observed", "synthetic": "synthetic"}
 
 
+def receipt_time(rec: FetchRecord):
+    """The receipt time of a stored response, or ``None`` when it was NOT RECORDED (``params['receipt_recorded'] is False``: ``retrieved_at`` then holds a placeholder, which is never a time)."""
+    return None if (rec.params or {}).get("receipt_recorded") is False else rec.retrieved_at
+
+
 def research_provenance(rec: FetchRecord) -> C.Provenance:
     """The research-contract provenance of one stored response: source class from the origin class, ``content_hash`` = the body's SHA-256, ``available_through`` = the receipt time, ``lineage`` = the fetch id."""
     t = rec.temporal or {}
     observed = t.get("valid_time") or t.get("event_time")
-    avail = rec.retrieved_at
-    if observed is not None and str(observed) > str(avail):
+    avail = receipt_time(rec)
+    if observed is not None and avail is not None and str(observed) > str(avail):
         observed = None                                   # a period labelled after receipt cannot be 'observed through' at receipt: the label says so, the contract is not made inconsistent
-    label = f"{rec.provider}/{rec.dataset} origin={rec.origin}; quarantined={rec.licence_ref.get('quarantined')}"
+    label = f"{rec.provider}/{rec.dataset} origin={rec.origin}; quarantined={rec.licence_ref.get('quarantined')}" + ("; receipt time not recorded" if avail is None else "")
     for k in ("publication_time", "known_time", "available_at", "revision", "ingestion_time"):
         if k in t:
             label += f"; {k}={t[k]}"
@@ -31,6 +36,10 @@ def research_provenance(rec: FetchRecord) -> C.Provenance:
 
 def asset_provenance(rec: FetchRecord) -> dict:
     """The asset-provenance block (``src.assets.provenance.Provenance``) of one stored response; a synthetic response is labelled synthetic, never historical."""
-    p = ap.Provenance(kind=KIND_OF_ORIGIN[rec.origin], source=SOURCE_OF_ORIGIN[rec.origin], observed_at=rec.retrieved_at, provider=rec.provider, instrument=rec.dataset, help=ap.HELP[KIND_OF_ORIGIN[rec.origin]],
+    p = ap.Provenance(kind=KIND_OF_ORIGIN[rec.origin], source=SOURCE_OF_ORIGIN[rec.origin], observed_at=receipt_time(rec), provider=rec.provider, instrument=rec.dataset, help=ap.HELP[KIND_OF_ORIGIN[rec.origin]],
                       warnings=(["Quarantined: redistribution is not confirmed; do not publish or export."] if rec.licence_ref.get("quarantined") else []))
-    return p.to_dict()
+    d = p.to_dict()
+    if receipt_time(rec) is None:
+        d["observed_at"] = "not_recorded"                  # the receipt time is missing, stated as such (never a time, never the placeholder)
+        d["warnings"] = [*d["warnings"], "Receipt time not recorded for this response."]
+    return d

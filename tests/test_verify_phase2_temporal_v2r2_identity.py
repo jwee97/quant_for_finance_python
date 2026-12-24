@@ -112,7 +112,6 @@ def test_values_that_are_equal_in_python_but_different_in_type_stay_different_id
     assert exec_id(effective_policy={"a": (1, 2)}) == exec_id(effective_policy={"a": [1, 2]})                       # JSON has no tuple: equal by design
 
 
-@pytest.mark.xfail(strict=True, reason="PIN I2: a tuple mapping key is encoded by repr(); a tuple holding an object without a stable repr is ACCEPTED and makes the identity depend on the object's memory address (not reproducible across processes), instead of being refused like every other non-data key")
 def test_pin_a_tuple_key_holding_an_object_is_refused_not_hashed_by_address():
     class Thing:
         pass
@@ -295,20 +294,17 @@ def test_control_m1_m2_m3_and_the_environment_check_refuse():
 
 
 @pytest.mark.parametrize("spelling", ["Formal", "FORMAL", " formal", "formal ", "promotion", "Promotion"])
-@pytest.mark.xfail(strict=True, reason="PIN M3b: research_tier is compared with the exact text 'formal'; any other spelling or the tier 'promotion' bypasses BOTH the weakest-claim-bearing-node bound and the latest-vintage refusal, so an exploratory run on revised-data is recorded as 'Formal'/'promotion'")
 def test_pin_a_tier_spelling_cannot_bypass_the_weakest_node_bound(spelling):
     with pytest.raises(iv.IdentityError):
         mf.build_manifest(canon(), verdicts(PERM), dataset_hashes=DS, code_revision="abc", dependency_versions=DEPS, seed=1, research_tier=spelling, env=PERM)
 
 
 @pytest.mark.parametrize("spelling", ["Formal", "FORMAL", "promotion"])
-@pytest.mark.xfail(strict=True, reason="PIN M3c: a latest-vintage ('revised-data') input is refused only when research_tier == 'formal' exactly: 'Formal' / 'promotion' record a formal-looking run on hindsight data")
 def test_pin_a_tier_spelling_cannot_launder_a_revised_data_input(spelling):
     with pytest.raises(iv.IdentityError):
         mf.build_manifest(canon(), verdicts(ENF, "formal"), dataset_hashes=DS, code_revision="abc", dependency_versions=DEPS, seed=1, research_tier=spelling, env=ENF, data_vintage={"prices": "latest_vintage"})
 
 
-@pytest.mark.xfail(strict=True, reason="PIN M3d: the manifest's research_tier is free text beyond non-empty ('x', 'library2', ... are recorded); the vocabulary is benchmarks.policy.TIERS")
 @pytest.mark.parametrize("tier", ["x", "gold", "Exploratory"])
 def test_pin_an_unknown_research_tier_is_refused(tier):
     with pytest.raises(iv.IdentityError):
@@ -577,7 +573,6 @@ def test_an_entry_stored_without_a_ledger_is_refused_when_a_ledger_is_supplied()
         c.get(k, env=PERM, holdout_ledger=LEDGER)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN C5: get() without a holdout_ledger serves an entry that was stored UNDER a ledger state (digest recorded): omitting the argument skips the consumed-holdout check, so the check fails open on omission")
 def test_pin_an_entry_stored_under_a_ledger_is_not_served_to_a_caller_that_supplies_none():
     c = cc.ArtifactCache()
     k = _key()
@@ -640,7 +635,6 @@ def test_two_instances_on_one_root_each_respect_the_bound_in_their_own_view_only
     assert len(a) == 3 and len(b) == 0
 
 
-@pytest.mark.xfail(strict=True, reason="PIN C7 (P25.03.01 'cache size bounded'): the bound is per instance, not per directory: two writers on one root, each within max_entries=3, leave 6 entries on disk; processes started together (the four-writer probe: 20 files for max_entries=5) exceed the bound by the number of writers")
 def test_pin_the_directory_stays_within_the_bound_when_two_instances_write(tmp_path):
     a, b = cc.ArtifactCache(tmp_path / "c", max_entries=3), cc.ArtifactCache(tmp_path / "c", max_entries=3)
     for i in range(3):

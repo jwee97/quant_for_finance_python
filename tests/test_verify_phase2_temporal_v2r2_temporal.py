@@ -156,7 +156,6 @@ def test_a_naive_received_at_is_refused_by_strict_append(tmp_path):
         strict_append(_store(tmp_path), "EURUSD", "2024-01-02T00:00:00Z", "2024-01-03T00:00:00Z", 1.1, received_at=0)             # a number is not an instant
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R1b: research_provenance/asset_provenance publish the NO_RECEIPT_PLACEHOLDER 1970-01-01 as available_through/observed_at of a record whose receipt_recorded is False")
 def test_pin_a_reader_of_retrieved_at_must_not_report_the_placeholder_as_a_receipt_time(tmp_path):
     """PIN R1b: research.dataplatform_bridge.research_provenance reads ``rec.retrieved_at`` as the instant the platform received the data (``available_through``) WITHOUT looking at ``receipt_recorded=False``, so the
     sentinel 1970-01-01 is published as a real receipt time (the data are then 'available since 1970': optimistic and false). asset_provenance does the same with ``observed_at``."""
@@ -181,7 +180,6 @@ def test_instants_one_nanosecond_outside_the_range_are_a_temporal_error(text):
         tv.to_utc_ns(text)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN D1: to_utc_ns leaks pandas OutOfBoundsDatetime (ValueError) for an aware instant far outside 1677..2262 instead of the documented TemporalError")
 @pytest.mark.parametrize("text", RANGE_CASES)
 def test_pin_an_aware_instant_far_outside_the_nanosecond_range_is_a_temporal_error(text):
     """PIN D1 (new in round 2): ``to_utc_ns`` documents 'an instant outside the nanosecond range ... is refused with ``error``' but the final ``.as_unit('ns')`` is outside its try block, so an AWARE instant in the
@@ -292,7 +290,6 @@ def test_the_run_manifest_carries_a_manifest_version_that_no_reader_checks():
     assert mf.MANIFEST_VERSION == 1
 
 
-@pytest.mark.xfail(strict=True, reason="PIN S1 (P24.11.01 'readers ... refuse unknown future versions' for every manifest): run_manifest.build_report / verify_manifest_seal / to_experiment_manifest_contract never read manifest_version; a manifest of version 99 is reported and sealed as if it were version 1")
 def test_pin_a_run_manifest_of_an_unknown_version_is_refused_by_its_readers():
     from src.experiment import run_manifest as mf
     from src.experiment.verdict import EnvironmentRestrictions, judge

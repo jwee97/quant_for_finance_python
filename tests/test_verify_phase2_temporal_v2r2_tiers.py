@@ -109,7 +109,6 @@ def test_the_floor_matrix_for_claim_bearing_nodes_matches_the_oracle(envname, li
         assert a.label.tier == {"run_formal": "formal", "run_exploratory": "exploratory", "run_unclaimed": "unclaimed"}[v.final_verdict]
 
 
-@pytest.mark.xfail(strict=True, reason="PIN V3: under QUANT_BENCHMARK_GATE=flag a CLAIM-BEARING node with requested_tier=None over a FORMAL-lineage input is 'run_formal' (formal output certified under a lowered gate), while the same node with requested_tier='formal' and a NEUTRAL node over the same input are refused: the V2 fix covered pass-through nodes and explicit requests only")
 def test_pin_a_claim_bearing_node_without_a_request_inherits_formal_under_a_lowered_gate():
     v, a = judge("n", "forecast.ml_neural", LIN["formal"], "hn", None, policy_id=POL, env=FLAG)
     assert v.final_verdict == "refused" and a is None
@@ -373,14 +372,12 @@ def test_documented_limitation_the_latest_record_of_an_identity_wins_so_a_later_
     assert v.final_verdict == "run_formal" and len(bp.read(tmp_path)) == 2
 
 
-@pytest.mark.xfail(strict=True, reason="PIN B1 (P25.06.01): the benchmark record is bound to the caller-supplied identity text, not to the node: a PASSED record of policy ml.forward_return.neural whose spec names the 'gru' model authorises a formal run of a node whose config names 'lstm' (identity.spec is never compared with the node's config)")
 def test_pin_a_record_for_one_model_does_not_authorise_a_formal_run_of_another(tmp_path):
     rec = bp.record(tmp_path, evidence(POL, spec={"model": "gru", "seed": 1}))
     v, _ = judge_benchmarked("n", "forecast.ml_neural", [], "h", "formal", benchmark_root=tmp_path, benchmark_identity=rec["identity"]["hash"], config={"model": "lstm"}, env=PERM)
     assert v.refused
 
 
-@pytest.mark.xfail(strict=True, reason="PIN B2 (P25.06.01 'formal without record refused'): judge() and build_manifest() accept a run_formal verdict for a policy-gated node with NO benchmark record (only judge_benchmarked looks one up); a manifest of gated nodes can therefore be built formal without any benchmark evidence")
 def test_pin_a_formal_manifest_requires_benchmark_evidence_for_every_gated_node():
     from tests.test_verify_phase2_temporal_v2r2_identity import DEPS, DS, canon
     _, raw = judge("snap", "data.snapshot", [], "p1", None, env=ENF)
@@ -421,7 +418,6 @@ def test_documented_limitation_the_covered_architecture_check_is_an_exact_text_m
     assert not v.refused
 
 
-@pytest.mark.xfail(strict=True, reason="PIN B3 (doc/code mismatch): covered_policy_without_gate documents that a node is of a covered kind when its component is of kind 'forecaster', but only the 'model' configuration is consulted: an ungated 'forecaster'-kind component with no model name is accepted")
 def test_pin_an_ungated_forecaster_kind_component_is_refused_by_judge_benchmarked(monkeypatch):
     cid = "forecast.ungated"
     reg = _reg_with(_sneaky("forecaster", cid))
@@ -436,7 +432,6 @@ def test_judge_benchmarked_refuses_an_unknown_component(tmp_path):
 
 
 @pytest.mark.parametrize("bad", ["Formal", "FORMAL", "formal ", "library", "promotion", "none", 5, True])
-@pytest.mark.xfail(strict=True, reason="PIN B4: judge() / judge_benchmarked() raise a raw KeyError for an unknown requested_tier on a claim-bearing node ('' is refused with a verdict; every other unknown text, number or bool crashes in inheritance._weakest) instead of a refused verdict: the refusal contract is not typed")
 def test_pin_an_unknown_requested_tier_is_a_refused_verdict_not_a_keyerror(bad):
     v, a = judge("n", "forecast.ml_neural", [], "h", bad, policy_id=POL, env=PERM)
     assert v.refused and a is None

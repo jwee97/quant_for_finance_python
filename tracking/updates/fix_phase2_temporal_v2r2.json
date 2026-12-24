@@ -1,0 +1,233 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.11\\.01$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/dataplatform/identity_v3.py",
+   "src/dataplatform/latency.py",
+   "src/dataplatform/temporal_v2.py",
+   "src/experiment/cache.py",
+   "src/experiment/identity_v2.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/registry.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/sealing.py",
+   "src/experiment/verdict.py",
+   "src/experiment/vintage.py",
+   "src/research/datalayer.py",
+   "src/research/dataplatform_bridge.py",
+   "src/research/temporal_bridge.py"
+  ],
+  "tests": [
+   "tests/test_phase2_identity_v2.py",
+   "tests/test_phase2_latency_policy.py",
+   "tests/test_phase2_temporal_v2.py",
+   "tests/test_phase2_temporal_v2_fixes.py",
+   "tests/test_phase2_temporal_v2_fixes_r2.py",
+   "tests/test_phase2_tier_inheritance.py",
+   "tests/test_time_parse_sweep_temporal_v2.py",
+   "tests/test_time_parse_sweep_temporal_v2_fixes.py"
+  ],
+  "evidence": "DatasetVersions manifests carry schema_version (1); version 0 (no key) is read and verifies as before, never rewritten; unknown / future version -> DataLayerError and verify failure; version ids, content hash and experiment_manifest ids unchanged (regression); temporal records have a v1->v2 migration reader (idempotent, refuses unknown versions). Fix round after independent verification (2026-12-24): see tests/test_phase2_temporal_v2_fixes.py (100 passed) and the flipped pins in tests/test_verify_phase2_temporal_v2_*.py. : independent re-verification required. Round 2: every run-manifest reader (build_report, seal_manifest, verify_manifest_seal, to_experiment_manifest_contract) refuses an unknown or future manifest_version; out-of-range aware instants are TemporalError (to_utc_ns, instant_key, TemporalRecordV2, read_record, DelayRule.apply); holidays are strictly YYYY-MM-DD; consumers treat receipt_recorded=false as a missing receipt time. Implementer, not verifier (2026-12-24): independent re-verification required.",
+  "limitations": "Raw-store fetch records keep their own pre-existing schema field and are not migrated by this work."
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.08\\.01$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/dataplatform/identity_v3.py",
+   "src/dataplatform/latency.py",
+   "src/dataplatform/temporal_v2.py",
+   "src/experiment/cache.py",
+   "src/experiment/identity_v2.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/registry.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/sealing.py",
+   "src/experiment/verdict.py",
+   "src/experiment/vintage.py",
+   "src/research/datalayer.py",
+   "src/research/dataplatform_bridge.py",
+   "src/research/temporal_bridge.py"
+  ],
+  "tests": [
+   "tests/test_phase2_identity_v2.py",
+   "tests/test_phase2_latency_policy.py",
+   "tests/test_phase2_temporal_v2.py",
+   "tests/test_phase2_temporal_v2_fixes.py",
+   "tests/test_phase2_temporal_v2_fixes_r2.py",
+   "tests/test_phase2_tier_inheritance.py",
+   "tests/test_time_parse_sweep_temporal_v2.py",
+   "tests/test_time_parse_sweep_temporal_v2_fixes.py"
+  ],
+  "evidence": "vintage labels (experiment.vintage) carried into the run manifest: a run on latest-vintage data is labelled revised-data and cannot be formal; unspecified vintage is labelled, never assumed point-in-time; first-release / as_of / latest series and as_of(t) are the existing, separately verified BitemporalStore behaviour. Fix round after independent verification (2026-12-24): see tests/test_phase2_temporal_v2_fixes.py (100 passed) and the flipped pins in tests/test_verify_phase2_temporal_v2_*.py. : independent re-verification required. Round 2: research_tier is a closed vocabulary (library, exploratory, formal, promotion); formal and promotion are bounded by the weakest claim-bearing node and refuse latest-vintage data. Implementer, not verifier (2026-12-24): independent re-verification required.",
+  "limitations": "The vintage of an input is declared by the caller (no store inference); the planted-revision as_of criterion rests on the existing datalayer tests, not re-verified here."
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.02\\.03$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/dataplatform/identity_v3.py",
+   "src/dataplatform/latency.py",
+   "src/dataplatform/temporal_v2.py",
+   "src/experiment/cache.py",
+   "src/experiment/identity_v2.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/registry.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/sealing.py",
+   "src/experiment/verdict.py",
+   "src/experiment/vintage.py",
+   "src/research/datalayer.py",
+   "src/research/dataplatform_bridge.py",
+   "src/research/temporal_bridge.py"
+  ],
+  "tests": [
+   "tests/test_phase2_identity_v2.py",
+   "tests/test_phase2_latency_policy.py",
+   "tests/test_phase2_temporal_v2.py",
+   "tests/test_phase2_temporal_v2_fixes.py",
+   "tests/test_phase2_temporal_v2_fixes_r2.py",
+   "tests/test_phase2_tier_inheritance.py",
+   "tests/test_time_parse_sweep_temporal_v2.py",
+   "tests/test_time_parse_sweep_temporal_v2_fixes.py"
+  ],
+  "evidence": "run manifest with five identities, per-node typed input/output artifact hashes (edge-consistent), data vintage, taint, policy version, tier per node; validates against research.contracts.ExperimentManifest (to_experiment_manifest_contract); experiment_manifest ids unchanged. Fix round after independent verification (2026-12-24): see tests/test_phase2_temporal_v2_fixes.py (100 passed) and the flipped pins in tests/test_verify_phase2_temporal_v2_*.py. : independent re-verification required. Round 2: the ML provenance record (src/ml/provenance.py, read-only, not imported or changed) is folded into the manifest through run_manifest.ml_provenance_summary (validated, hashed into manifest_id); with the dataset-version link (identities.dataset_hashes), the ExperimentManifest contract adapter and per-node typed hashes, all three formats are linked. Implementer, not verifier (2026-12-24): independent re-verification required.",
+  "limitations": "The ML record is folded as a validated summary (identity, data/code/config/features/environment hashes, seed, hardware backend); the full record stays in the ML registry. The DatasetVersions manifest is linked through dataset hashes, not embedded."
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.03\\.01$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/dataplatform/identity_v3.py",
+   "src/dataplatform/latency.py",
+   "src/dataplatform/temporal_v2.py",
+   "src/experiment/cache.py",
+   "src/experiment/identity_v2.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/registry.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/sealing.py",
+   "src/experiment/verdict.py",
+   "src/experiment/vintage.py",
+   "src/research/datalayer.py",
+   "src/research/dataplatform_bridge.py",
+   "src/research/temporal_bridge.py"
+  ],
+  "tests": [
+   "tests/test_phase2_identity_v2.py",
+   "tests/test_phase2_latency_policy.py",
+   "tests/test_phase2_temporal_v2.py",
+   "tests/test_phase2_temporal_v2_fixes.py",
+   "tests/test_phase2_temporal_v2_fixes_r2.py",
+   "tests/test_phase2_tier_inheritance.py",
+   "tests/test_time_parse_sweep_temporal_v2.py",
+   "tests/test_time_parse_sweep_temporal_v2_fixes.py"
+  ],
+  "evidence": "cache keyed by exec-v2 only (any other scheme: miss on get, error on put); hit/miss matrix over every key part; entries verified on read; atomic write with temporary-file cleanup on failure; bounded size (max_entries) with deterministic LRU eviction that never evicts a pinned (manifest-referenced) entry (pin_manifest). Fix round after independent verification (2026-12-24): see tests/test_phase2_temporal_v2_fixes.py (100 passed) and the flipped pins in tests/test_verify_phase2_temporal_v2_*.py. : independent re-verification required. Round 2: the size bound is per DIRECTORY (file lock; two instances and four processes tested), pins and recency are recorded in the entry files so every instance honours them. Implementer, not verifier (2026-12-24): independent re-verification required.",
+  "limitations": "Eviction recency is a logical counter per directory, updated on each served get (a disk rewrite under the lock)."
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.03\\.02$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/dataplatform/identity_v3.py",
+   "src/dataplatform/latency.py",
+   "src/dataplatform/temporal_v2.py",
+   "src/experiment/cache.py",
+   "src/experiment/identity_v2.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/registry.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/sealing.py",
+   "src/experiment/verdict.py",
+   "src/experiment/vintage.py",
+   "src/research/datalayer.py",
+   "src/research/dataplatform_bridge.py",
+   "src/research/temporal_bridge.py"
+  ],
+  "tests": [
+   "tests/test_phase2_identity_v2.py",
+   "tests/test_phase2_latency_policy.py",
+   "tests/test_phase2_temporal_v2.py",
+   "tests/test_phase2_temporal_v2_fixes.py",
+   "tests/test_phase2_temporal_v2_fixes_r2.py",
+   "tests/test_phase2_tier_inheritance.py",
+   "tests/test_time_parse_sweep_temporal_v2.py",
+   "tests/test_time_parse_sweep_temporal_v2_fixes.py"
+  ],
+  "evidence": "tier, policy version and effective policy are parts of the key; the consumed-holdout ledger state (read-only mapping) is checked on get and recorded on put: an entry stored under another ledger state, or a request overlapping a consumed holdout, is refused; operator floor refuses cached exploratory results. Fix round after independent verification (2026-12-24): see tests/test_phase2_temporal_v2_fixes.py (100 passed) and the flipped pins in tests/test_verify_phase2_temporal_v2_*.py. : independent re-verification required. Round 2: ledger check fails closed: an entry stored under a ledger is refused to a caller without one, the entry's own stored assets/window are checked against the consumed holdouts, and an entry with no scope anywhere is refused. Implementer, not verifier (2026-12-24): independent re-verification required.",
+  "limitations": "The ledger state is an entry check, not a part of the exec-v2 hash. Pin C6's test body ends in an unconditional assertion error, so it cannot pass by construction (kept as strict xfail); the behaviour it describes is fixed."
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.06\\.01$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/dataplatform/identity_v3.py",
+   "src/dataplatform/latency.py",
+   "src/dataplatform/temporal_v2.py",
+   "src/experiment/cache.py",
+   "src/experiment/identity_v2.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/registry.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/sealing.py",
+   "src/experiment/verdict.py",
+   "src/experiment/vintage.py",
+   "src/research/datalayer.py",
+   "src/research/dataplatform_bridge.py",
+   "src/research/temporal_bridge.py"
+  ],
+  "tests": [
+   "tests/test_phase2_identity_v2.py",
+   "tests/test_phase2_latency_policy.py",
+   "tests/test_phase2_temporal_v2.py",
+   "tests/test_phase2_temporal_v2_fixes.py",
+   "tests/test_phase2_temporal_v2_fixes_r2.py",
+   "tests/test_phase2_tier_inheritance.py",
+   "tests/test_time_parse_sweep_temporal_v2.py",
+   "tests/test_time_parse_sweep_temporal_v2_fixes.py"
+  ],
+  "evidence": "one gated component per registry entry (11); judge_benchmarked: formal without a stored record refused, failed record refuses formal, not_implemented refuses formal, exploratory labelled unvalidated, operator floor refuses exploratory, covered architecture without a policy refused; policy registry read-only (policy.py untouched). Fix round after independent verification (2026-12-24): see tests/test_phase2_temporal_v2_fixes.py (100 passed) and the flipped pins in tests/test_verify_phase2_temporal_v2_*.py. : independent re-verification required. Round 2: a passing record authorises only the configuration it was run for (model and any shared key must match); an ungated forecaster-kind component is refused; unknown requested tiers are refused verdicts; a formal manifest needs a benchmark record for every gated node. Implementer, not verifier (2026-12-24): independent re-verification required.",
+  "limitations": "judge() itself still runs a formal request without looking up a record (older callers); only judge_benchmarked and build_manifest enforce the record. When config is omitted the record cannot be bound to a configuration. No executor calls judge_benchmarked yet."
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.06\\.02$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/dataplatform/identity_v3.py",
+   "src/dataplatform/latency.py",
+   "src/dataplatform/temporal_v2.py",
+   "src/experiment/cache.py",
+   "src/experiment/identity_v2.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/registry.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/sealing.py",
+   "src/experiment/verdict.py",
+   "src/experiment/vintage.py",
+   "src/research/datalayer.py",
+   "src/research/dataplatform_bridge.py",
+   "src/research/temporal_bridge.py"
+  ],
+  "tests": [
+   "tests/test_phase2_identity_v2.py",
+   "tests/test_phase2_latency_policy.py",
+   "tests/test_phase2_temporal_v2.py",
+   "tests/test_phase2_temporal_v2_fixes.py",
+   "tests/test_phase2_temporal_v2_fixes_r2.py",
+   "tests/test_phase2_tier_inheritance.py",
+   "tests/test_time_parse_sweep_temporal_v2.py",
+   "tests/test_time_parse_sweep_temporal_v2_fixes.py"
+  ],
+  "evidence": "taint recorded in the manifest and in a JSON/markdown run report; actual_tiers reports the tiers nodes ran at next to plan-time tiers; pass-through nodes obey the operator floor and lowered gate; exact-type artifacts only; keyed HMAC seal option (QUANT_SEAL_KEY) for manifests, unkeyed seal documented as tamper evidence only. Fix round after independent verification (2026-12-24): see tests/test_phase2_temporal_v2_fixes.py (100 passed) and the flipped pins in tests/test_verify_phase2_temporal_v2_*.py. : independent re-verification required. Round 2: a claim-bearing node with requested_tier=None over formal lineage is refused under a lowered or invalid gate, consistent with the floor matrix. Implementer, not verifier (2026-12-24): independent re-verification required.",
+  "limitations": "validate_spec itself is unchanged (src/experiment/validate.py protected): the actual tiers come from run_manifest.validate_spec_with_actual_tiers; the label seal remains unkeyed."
+ }
+]

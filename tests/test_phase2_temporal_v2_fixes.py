@@ -180,7 +180,7 @@ def test_failed_put_leaves_no_tmp_file_and_no_entry(tmp_path, monkeypatch):
     monkeypatch.setattr(cc.os, "replace", lambda *a, **k: (_ for _ in ()).throw(OSError("disk")))
     with pytest.raises(OSError):
         c.put(KEY, {"w": 1}, _art({"w": 1}))
-    assert list((tmp_path / "c").glob("*")) == [] and c.get(KEY) is None and len(c) == 0
+    assert [f.name for f in (tmp_path / "c").glob("*") if f.name != ".cache.lock"] == [] and c.get(KEY) is None and len(c) == 0
 
 
 def test_cache_is_bounded_with_deterministic_lru_eviction_and_pins(tmp_path):
@@ -237,7 +237,7 @@ def test_the_cache_never_writes_to_a_ledger(tmp_path):
     ledger_file.write_text(json.dumps(LEDGER))
     before = ledger_file.read_bytes()
     c = cc.ArtifactCache(tmp_path / "c")
-    c.put(KEY, {"w": 1}, _art({"w": 1}), holdout_ledger=json.loads(ledger_file.read_text()))
+    c.put(KEY, {"w": 1}, _art({"w": 1}), holdout_ledger=json.loads(ledger_file.read_text()), assets=["Y"], window=("2020-01-01T00:00:00Z", "2020-12-31T00:00:00Z"))
     c.get(KEY, holdout_ledger=json.loads(ledger_file.read_text()))
     assert ledger_file.read_bytes() == before
 
@@ -338,6 +338,21 @@ def _verdicts(env=PERM, tier="exploratory"):
     return out
 
 
+def _formal_verdicts(monkeypatch, env=PERM):
+    """Verdicts of a formal run: the gated node goes through judge_benchmarked with a (stubbed, read-only) stored passing record, as the formal path requires."""
+    monkeypatch.setattr(bp, "find_record", lambda root, pid, h: {"policy": pid, "verdict": "passed", "identity": {"hash": h, "spec": {"model": "lstm"}}})
+    out = {}
+    v, snap = judge("snap", "data.snapshot", [], "p1", None, env=env)
+    out["snap"] = v
+    v, feat = judge("feat", "features.build", [snap], "p2", None, env=env)
+    out["feat"] = v
+    v, fc = judge_benchmarked("fc", "forecast.ml_neural", [feat], "p3", "formal", benchmark_root=".", benchmark_identity="i" * 16, config={"model": "lstm"}, env=env)
+    out["fc"] = v
+    v, _ = judge("pf", "portfolio.construct", [fc], "p4", None, env=env)
+    out["pf"] = v
+    return out
+
+
 def _build(**kw):
     a = dict(dataset_hashes=DS, code_revision="abc", dependency_versions=DEPS, seed=1, research_tier="exploratory", env=PERM)
     a.update(kw)
@@ -355,11 +370,12 @@ def test_manifest_cross_checks_environment_component_and_tier():
         _build(research_tier="formal")
 
 
-def test_formal_manifest_is_accepted_when_every_claim_bearing_node_ran_formal_corrected_control():
-    m = mf.build_manifest(_canon(), _verdicts(tier="formal"), dataset_hashes=DS, code_revision="abc", dependency_versions=DEPS, seed=1, research_tier="formal", env=PERM,
+def test_formal_manifest_is_accepted_when_every_claim_bearing_node_ran_formal_corrected_control(monkeypatch):
+    fv = _formal_verdicts(monkeypatch)
+    m = mf.build_manifest(_canon(), fv, dataset_hashes=DS, code_revision="abc", dependency_versions=DEPS, seed=1, research_tier="formal", env=PERM,
                           data_vintage={"prices": "point_in_time"})
     assert m["inputs"]["research_tier"] == "formal" and m["data_vintage"]["labels"] == []
-    other = mf.build_manifest(_canon(), _verdicts(tier="formal"), dataset_hashes=DS, code_revision="abd", dependency_versions=DEPS, seed=1, research_tier="formal", env=PERM,
+    other = mf.build_manifest(_canon(), fv, dataset_hashes=DS, code_revision="abd", dependency_versions=DEPS, seed=1, research_tier="formal", env=PERM,
                               data_vintage={"prices": "point_in_time"})
     assert other["manifest_id"] != m["manifest_id"] and other["identities"]["execution_identity"] != m["identities"]["execution_identity"]
 
@@ -412,7 +428,7 @@ def test_manifest_validates_against_the_experiment_manifest_contract():
         mf.to_experiment_manifest_contract(m, created="2024-01-01T00:00:00Z", evidence_kind="simulated", source="bogus")
 
 
-def test_taint_is_in_the_manifest_the_report_and_the_actual_tiers():
+def test_taint_is_in_the_manifest_the_report_and_the_actual_tiers(monkeypatch):
     v = _verdicts()
     m = mf.build_manifest(_canon(), v, dataset_hashes=DS, code_revision="a", dependency_versions=DEPS, seed=1, research_tier="exploratory", env=PERM)
     assert m["taint"] == {"fc": ["fc"], "pf": ["fc"]}
@@ -425,7 +441,7 @@ def test_taint_is_in_the_manifest_the_report_and_the_actual_tiers():
     sv = validate_spec(_spec())
     d = mf.validate_spec_with_actual_tiers(sv, v)
     assert d["actual_tiers"]["fc"]["tier"] == "exploratory" and "tiers" in d
-    clean = mf.build_manifest(_canon(), _verdicts(tier="formal"), dataset_hashes=DS, code_revision="a", dependency_versions=DEPS, seed=1, research_tier="formal", env=PERM, data_vintage={"prices": "as_of"})
+    clean = mf.build_manifest(_canon(), _formal_verdicts(monkeypatch), dataset_hashes=DS, code_revision="a", dependency_versions=DEPS, seed=1, research_tier="formal", env=PERM, data_vintage={"prices": "as_of"})
     assert clean["taint"] == {} and "No exploratory taint" in mf.render_report_markdown(mf.build_report(clean))
 
 
