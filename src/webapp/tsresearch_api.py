@@ -20,13 +20,14 @@ from ..forecast import causality as cz
 from ..forecast import evaluate as ev
 from ..forecast import protocol as pr
 from ..forecast.base import ForecastError, History
-from ..research import ts_deep                      # noqa: F401  (registers the deep-net adapter with the causality harness)
+from ..research import ts_deep, ts_foundation       # noqa: F401  (register the deep-net and foundation-model adapters with the causality harness)
 from ..research.ts_forecast import comparison_report, evaluate_fair
 from ..forecast.registry import METHODS
 from ..stats import timeseries as ts
 from ..validation.dm_tests import InferenceError
 from .api import ApiError
 from .payload import clean
+from .tsresearch_multi import MultivariateRoutes
 from .typed import choice, items, num, only
 
 DGPS = ("random_walk", "ar1_returns", "garch", "regimes")
@@ -68,7 +69,7 @@ def simulate(dgp: str, n: int, seed: int, phi: float = 0.0) -> History:
     return History(100 * np.exp(np.r_[0.0, np.cumsum(r)]), idx)
 
 
-class TsResearchApi:
+class TsResearchApi(MultivariateRoutes):
     def __init__(self, app=None, ml=None):
         self.app = app
 
@@ -76,7 +77,7 @@ class TsResearchApi:
         return {"/api/tsresearch/plan": self.plan}
 
     def post_routes(self) -> dict:
-        return {"/api/tsresearch/compare": self.compare, "/api/tsresearch/causality": self.causality, "/api/tsresearch/diagnostics": self.diagnostics}
+        return {"/api/tsresearch/compare": self.compare, "/api/tsresearch/causality": self.causality, "/api/tsresearch/diagnostics": self.diagnostics, **self.multi_post_routes()}
 
     def plan(self, q: dict | None = None) -> dict:
         only(q or {}, set(), "/api/tsresearch/plan")

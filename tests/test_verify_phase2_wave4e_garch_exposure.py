@@ -125,6 +125,8 @@ def test_garch_dgp_diagnostics_detect_arch_and_match_a_fresh_recomputation(live)
     assert st == 200 and row["statistic"] == pytest.approx(stat, rel=1e-9) and row["reject_5pct"] is True
 
 
+# RETIRED in Wave 4d: the last assertion fixed the route set at three routes; the VAR, Johansen, VECM and BVAR routes were added (replacement: tests/test_ts_wave4d_exposure.py::test_route_inventory_after_wave4d).
+@pytest.mark.skip(reason="RETIRED (Wave 4d): premise changed, the route set grew by four routes; see tests/test_ts_wave4d_exposure.py")
 def test_inventory_of_what_the_api_and_card_expose_of_the_garch_family():
     """Honest inventory (a documentation test): through /api/tsresearch/* only the forecaster named 'garch' (GJR-GARCH, Student-t, zero mean, fixed window; its parameters are not user-settable) is reachable,
     scored by CRPS/QLIKE/pinball/squared-error on SIMULATED histories; the econometrics.garch API (EGARCH, TGARCH, Normal innovations, parameter table, news-impact curve, walk-forward volatility,

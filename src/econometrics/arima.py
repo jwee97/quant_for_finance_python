@@ -273,6 +273,7 @@ def rolling_forecasts(y: pd.Series, order=(1, 0, 0), min_train: int = 500, refit
     The forecast stored at date ``t`` is for ``y_{t+1}`` and is indexed by ``t + 1`` (the day it applies to). Returns ``forecast``, ``actual`` and ``se``.
     """
     check_time_index(y, "series")
+    refuse_interior_gaps(y, "series")
     yy = y.dropna()
     n = len(yy)
     rows = {}

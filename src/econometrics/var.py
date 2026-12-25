@@ -20,7 +20,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 import pandas as pd
 from scipy import stats as sps
-from .validate import check_time_index
+from .validate import check_time_index, refuse_interior_gaps_frame
 
 
 def _lag_design(Y: np.ndarray, p: int, trend: str = "c"):
@@ -131,6 +131,7 @@ class VARResult:
 def fit_var(data: pd.DataFrame, p: int = 1) -> VARResult:
     """Unrestricted VAR(p) with a constant, estimated by OLS on every equation."""
     check_time_index(data, "data")
+    refuse_interior_gaps_frame(data, "data")
     d = data.dropna()
     Y = d.to_numpy(float)
     k = Y.shape[1]
@@ -154,6 +155,7 @@ def fit_var(data: pd.DataFrame, p: int = 1) -> VARResult:
 @checked_counts(non_negative=('max_lag',), whole=('max_lag',))
 def select_var_order(data: pd.DataFrame, max_lag: int = 8) -> pd.DataFrame:
     """AIC / BIC / HQ for lag orders 1..max_lag, all computed on the SAME sample (the last ``n - max_lag`` rows) so they are comparable."""
+    refuse_interior_gaps_frame(data, "data")
     d = data.dropna()
     Y = d.to_numpy(float)
     k = Y.shape[1]
@@ -246,6 +248,7 @@ def johansen(data: pd.DataFrame, k_ar_diff: int = 1, det_order: int = 0, drift: 
     """
     from statsmodels.tsa.coint_tables import c_sja, c_sjt
 
+    refuse_interior_gaps_frame(data, "data")
     Y = data.dropna().to_numpy(float)
     n, k = Y.shape
     if det_order not in (-1, 0):
@@ -333,6 +336,7 @@ def fit_vecm(data: pd.DataFrame, rank: int = 1, k_ar_diff: int = 1, deterministi
     """Johansen maximum-likelihood VECM. ``beta`` (normalised so its top ``rank x rank`` block is the identity) and ``alpha`` (adjustment speeds) are returned
     with the short-run matrices ``Gamma_i`` and the residual covariance. ``deterministic``: ``n`` none, ``co`` unrestricted constant, ``ci`` constant inside the
     cointegrating relation (the natural choice for price levels with no trend)."""
+    refuse_interior_gaps_frame(data, "data")
     d = data.dropna()
     Y = d.to_numpy(float)
     n, k = Y.shape

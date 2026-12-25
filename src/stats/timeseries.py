@@ -131,6 +131,8 @@ def phillips_perron(x, regression: str = "c", lags: int | None = None, test_type
     lags = int(np.ceil(12.0 * (n_total / 100.0) ** 0.25)) if lags is None else lags
     if n_total < max(10, lags + 3):
         raise ValueError(f"Phillips-Perron needs at least max(10, lags + 3) = {max(10, lags + 3)} finite observations for a Newey-West window of {lags} lags, got {n_total}")
+    if float(np.ptp(y)) <= 1e-12 * max(1.0, float(np.abs(y).max())):
+        raise ValueError("Phillips-Perron needs a non-constant series: the regression residual is identically zero and the statistic would be meaningless")
     dep = y[1:]
     cols = [y[:-1]]
     n = len(dep)

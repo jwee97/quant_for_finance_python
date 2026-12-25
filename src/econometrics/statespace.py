@@ -114,17 +114,44 @@ class StateSpace:
         return FilterResult(float(ll), pa, pP, fa, fP, vs, Fs, used)
 
     def smooth(self, y, n_diffuse: int = 0) -> dict:
-        """Rauch-Tung-Striebel smoother: state estimates using ALL the data (not causal)."""
+        """State smoother using ALL the data (not causal), by the Durbin-Koopman backward recursion for ``r_t`` and ``N_t`` (Durbin & Koopman 2012, section 4.4).
+
+        ``r_{t-1} = Z' F^-1 v_t + L_t' r_t`` and ``N_{t-1} = Z' F^-1 Z + L_t' N_t L_t`` with ``L_t = T (I - K_t Z_t)``; a missing observation sets ``L_t = T`` and drops the update term.
+        The smoothed state is ``a_t + P_t r_{t-1}`` and its covariance ``P_t - P_t N_{t-1} P_t`` (``a_t``, ``P_t`` the one-step PREDICTED moments).  Only the innovation
+        covariance ``F_t`` is inverted: the Rauch-Tung-Striebel form needs the inverse of the one-step predicted state covariance, which is singular for ARMA models of state
+        dimension >= 2 and was inexact with interior gaps, so it is not used.
+        """
         f = self.filter(y, n_diffuse)
-        n = len(f.filtered_state)
-        sa, sP = f.filtered_state.copy(), f.filtered_cov.copy()
-        for t in range(n - 2, -1, -1):
-            Pp = f.predicted_cov[t + 1]
-            # Moore-Penrose inverse: for ARMA with state dimension >= 2 the one-step predicted covariance is singular (the state is a deterministic function of past states and fewer shocks);
-            # null(Pp) is contained in null(T P_f T') because Pp = T P_f T' + R Q R' >= T P_f T', so the pseudo-inverse gives the exact RTS gain
-            J = f.filtered_cov[t] @ self.T.T @ np.linalg.pinv(Pp, hermitian=True, rcond=1e-12)
-            sa[t] = f.filtered_state[t] + J @ (sa[t + 1] - f.predicted_state[t + 1])
-            sP[t] = f.filtered_cov[t] + J @ (sP[t + 1] - Pp) @ J.T
+        y = np.asarray(y, dtype=float)
+        if y.ndim == 1:
+            y = y[:, None]
+        n, p = y.shape
+        k = self.k
+        r, N = np.zeros(k), np.zeros((k, k))
+        sa, sP = np.empty((n, k)), np.empty((n, k, k))
+        for t in range(n - 1, -1, -1):
+            a, P = f.predicted_state[t], f.predicted_cov[t]
+            obs = np.isfinite(y[t])
+            if obs.any():
+                Zt = np.atleast_2d(self.Z[t] if self.Z.ndim == 3 else self.Z)
+                Ht = self.H[t] if self.H.ndim == 3 else np.atleast_2d(self.H)
+                dt = np.zeros(p) if self.d is None else np.asarray(self.d if np.ndim(self.d) == 1 else np.asarray(self.d)[t], dtype=float)
+                idx = np.flatnonzero(obs)
+                Zo, Ho = Zt[idx], Ht[np.ix_(idx, idx)]
+                v = y[t][idx] - Zo @ a - dt[idx]
+                F = Zo @ P @ Zo.T + Ho
+                Fi_Z = np.linalg.solve(F, Zo)                                                   # F^-1 Z
+                Fi_v = np.linalg.solve(F, v)
+                L = self.T - self.T @ P @ Zo.T @ Fi_Z
+                r_prev = Zo.T @ Fi_v + L.T @ r
+                N_prev = Zo.T @ Fi_Z + L.T @ N @ L
+            else:
+                r_prev = self.T.T @ r
+                N_prev = self.T.T @ N @ self.T
+            sa[t] = a + P @ r_prev
+            V = P - P @ N_prev @ P
+            sP[t] = 0.5 * (V + V.T)
+            r, N = r_prev, 0.5 * (N_prev + N_prev.T)
         return {"smoothed_state": sa, "smoothed_cov": sP, "filter": f}
 
     @checked_counts(positive=('steps',), whole=('steps',))

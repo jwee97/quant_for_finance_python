@@ -41,8 +41,6 @@ def test_degenerate_inputs_raise_an_exception_never_return_a_number(name, f):
         f()                                                                                                   # (the exception TYPE is not clean for these: LinAlgError/ZeroDivisionError/TypeError-like; recorded as a finding)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.05: phillips_perron on a CONSTANT series returns statistic -3.7e7 with p-value 0.0 ('reject the unit root') instead of refusing; kpss_test and the ADF test were guarded "
-                   "against the same degenerate input in Wave 4c. Fails under --runxfail: no exception raised.")
 def test_pin_phillips_perron_refuses_a_constant_series():
     with pytest.raises(ValueError):
         ts.phillips_perron(np.ones(50))

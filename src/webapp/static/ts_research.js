@@ -7,8 +7,10 @@
 (() => {
   "use strict";
   const Q = window.QL, { h, api } = Q;
-  const MODES = [["compare", "Fair comparison of forecasters"], ["causality", "Causality harness (scramble the future)"], ["diagnostics", "Time-series tests"], ["protocol", "Protocol cards"]];
-  const S = { plan: null }, f = { mode: "compare", dgp: "random_walk", phi: "0.0", horizon: "5", tier: "formal", metric: "crps", methods: ["riskmetrics", "hull_white"], model: "var", seed: "0" };
+  const MODES = [["compare", "Fair comparison of forecasters"], ["causality", "Causality harness (scramble the future)"], ["diagnostics", "Time-series tests"], ["var", "VAR: impulse responses and variance decomposition"], ["johansen", "Johansen cointegration test"], ["vecm", "Vector error-correction model"], ["bvar", "Bayesian VAR (Minnesota prior)"], ["protocol", "Protocol cards"]];
+  const S = { plan: null }, f = { mode: "compare", dgp: "random_walk", phi: "0.0", horizon: "5", tier: "formal", metric: "crps", methods: ["riskmetrics", "hull_white"], model: "var", seed: "0",
+    mdgp: "var1", n: "400", k: "2", p: "1", steps: "12", level: "0.9", n_boot: "99", bias_correct: "true", orthogonal: "true", k_ar_diff: "1", det_order: "0", drift: "auto", rank: "1", deterministic: "ci",
+    lam: "0.2", theta: "1", decay: "1", sum_coef_mu: "0", co_persistence: "0", random_walk_mean: "1", scale: "legacy", irf_resp: "0", irf_shock: "0" };
   const fmt = (v, d = 4) => (v === null || v === undefined || (typeof v === "number" && !isFinite(v)) ? "n/a" : typeof v === "number" ? Q.num(v, d) : String(v));
   const pv = (v) => (v === null || v === undefined ? "n/a" : v < 0.001 ? "<0.001" : v.toFixed(3));
   function badge(parent, text, role) { const b = h("span", "badge", parent, text); b.dataset.role = role; b.style.cssText = "display:inline-block;padding:2px 8px;border-radius:10px;border:1px solid currentColor;margin-right:6px;font-size:12px"; return b; }
@@ -49,6 +51,66 @@
     Q.simpleTable(out, [{ label: "Test", get: (x) => x.test }, { label: "Statistic", num: true, get: (x) => fmt(x.statistic, 3) }, { label: "p-value", num: true, get: (x) => pv(x.p_value) }, { label: "Rejects at 5%", get: (x) => (x.reject_5pct ? "yes" : "no") }], res.tests);
     h("p", "hint", out, res.note);
   }
+
+  // ---- multivariate analyses (VAR / Johansen / VECM / BVAR): every figure shown below is read from the payload of the route that computed it; nothing is recomputed in the page ----
+  const matRows = (A) => A.map((row, i) => ({ i, row }));
+  function matTable(out, title, names, M, d = 4) {
+    h("h4", "", out, title);
+    Q.simpleTable(out, [{ label: "", get: (x) => names[x.i] }, ...names.map((nm, j) => ({ label: nm, num: true, get: (x) => fmt(x.row[j], d) }))], matRows(M));
+  }
+  function warnings(out, res) { for (const w of res.warnings || []) { const p = h("p", "hint", out, "Warning: " + w); p.dataset.role = "ts-warning"; } }
+  function truthLine(out, res) { h("p", "hint", out, "Generating process: " + res.truth.dgp + (res.truth.rank === null || res.truth.rank === undefined ? "." : "; true cointegration rank " + res.truth.rank + ".") + " Seed " + res.seed + ", " + res.n_obs_panel + " observations."); }
+  function renderVar(out, res) {
+    head(out, res); truthLine(out, res); warnings(out, res);
+    h("p", "", out, `VAR(${res.p}) on ${res.names.join(", ")}: ${res.nobs} usable observations, AIC ${fmt(res.aic, 3)}, BIC ${fmt(res.bic, 3)}, HQ ${fmt(res.hqic, 3)}; ${res.stable ? "stable" : "NOT stable"}.`);
+    res.coefs.forEach((A, l) => matTable(out, "Coefficient matrix A" + (l + 1) + " (rows = equation)", res.names, A));
+    if (res.truth.A1 && res.p === 1) matTable(out, "True A1 of the generating process", res.names, res.truth.A1);
+    const bandNote = `${Math.round(res.level * 100)}% ${res.irf_method}; ${res.n_boot} draws, seed ${res.seed}; ${res.unstable_draws} unstable draws; bias shrink delta ${fmt(res.bias_shrink_delta, 3)}. ${res.note}`;
+    h("h4", "", out, "Impulse response (" + (res.orthogonal ? "orthogonalised, Cholesky in the order shown" : "reduced form") + ")"); h("p", "hint", out, bandNote);
+    const sel = h("div", "params", out);
+    const mkSel = (label, key) => { const l = h("label", "f", sel, label), s = h("select", "", l); s.dataset.key = key; res.names.forEach((nm, i) => { const o = h("option", "", s, nm); o.value = String(i); if (String(f[key]) === String(i)) o.selected = true; }); s.addEventListener("change", () => { f[key] = s.value; draw(); }); };
+    mkSel("Response", "irf_resp"); mkSel("Shock", "irf_shock");
+    const box = h("div", "", out); box.dataset.role = "ts-irf-table";
+    const draw = () => {
+      box.replaceChildren(); const r = Number(f.irf_resp), c = Number(f.irf_shock);
+      Q.simpleTable(box, [{ label: "Horizon", get: (x) => String(x) }, { label: `Response of ${res.names[r]} to ${res.names[c]}`, num: true, get: (x) => fmt(res.irf[x][r][c], 5) }, { label: "Lower", num: true, get: (x) => fmt(res.irf_lower[x][r][c], 5) }, { label: "Upper", num: true, get: (x) => fmt(res.irf_upper[x][r][c], 5) }], res.irf.map((_, x) => x));
+    };
+    draw();
+    const last = res.fevd[res.fevd.length - 1];
+    h("h4", "", out, "Forecast-error variance decomposition at horizon " + res.fevd.length + " (share of each variable's variance due to each shock)");
+    Q.simpleTable(out, [{ label: "Variable", get: (x) => res.names[x.i] }, ...res.names.map((nm, j) => ({ label: "Shock " + nm, num: true, get: (x) => fmt(x.row[j], 4) }))], matRows(last));
+    h("h4", "", out, "Granger causality (Wald F test)");
+    Q.simpleTable(out, [{ label: "Caused", get: (x) => x.caused }, { label: "Causing", get: (x) => x.causing }, { label: "F", num: true, get: (x) => fmt(x.F, 3) }, { label: "F p-value", num: true, get: (x) => pv(x.F_pvalue) }], res.granger);
+    h("h4", "", out, "Lag-order criteria (same sample)");
+    const cols = Object.keys(res.order_criteria[0]).filter((c) => c !== "lag");
+    Q.simpleTable(out, [{ label: "Lags", get: (x) => String(x.lag) }, ...cols.map((c) => ({ label: c, num: true, get: (x) => fmt(x[c], 3) }))], res.order_criteria);
+  }
+  function renderJohansen(out, res) {
+    head(out, res); truthLine(out, res); warnings(out, res);
+    h("p", "", out, `Selected rank at 5% (sequential trace test): ${res.rank}; ${res.n_obs} observations, ${res.k_ar_diff} lagged differences. Drift option ${res.drift_option}; critical values assume ${res.drift_assumed === null || res.drift_assumed === undefined ? "no constant" : "drift " + res.drift_assumed}${res.drift_test_p === null || res.drift_test_p === undefined ? "" : " (zero-drift test p " + pv(res.drift_test_p) + ")"}.`);
+    h("p", "hint", out, "Critical values: " + res.critical_value_source + ". " + res.rank_rule + ".");
+    Q.simpleTable(out, [{ label: "Null: rank <=", get: (x) => String(x.null_rank_le) }, { label: "Eigenvalue", num: true, get: (x) => fmt(x.eigenvalue, 4) }, { label: "Trace", num: true, get: (x) => fmt(x.trace, 3) }, { label: "Trace 90%", num: true, get: (x) => fmt(x.trace_cv_90, 3) },
+      { label: "Trace 95%", num: true, get: (x) => fmt(x.trace_cv_95, 3) }, { label: "Trace 99%", num: true, get: (x) => fmt(x.trace_cv_99, 3) }, { label: "Max-eigenvalue", num: true, get: (x) => fmt(x.max_eig, 3) }, { label: "Max-eig 95%", num: true, get: (x) => fmt(x.max_eig_cv_95, 3) }, { label: "Reject (trace, 5%)", get: (x) => (x.reject_trace_5pct ? "yes" : "no") }], res.rows);
+    if (res.trace_cv_95_nodrift_table && res.trace_cv_95_drift_table) h("p", "hint", out, "Trace 95% value of the first row: drift table " + fmt(res.trace_cv_95_drift_table[0], 3) + ", driftless table " + fmt(res.trace_cv_95_nodrift_table[0], 3) + ".");
+  }
+  function renderVecm(out, res) {
+    head(out, res); truthLine(out, res); warnings(out, res);
+    h("p", "", out, `VECM with rank ${res.rank}, ${res.k_ar_diff} lagged differences, deterministic term "${res.deterministic}"; log-likelihood ${fmt(res.loglik, 3)}.`);
+    const bn = Object.keys(res.beta[0]).filter((c) => c !== "name"), an = Object.keys(res.alpha[0]).filter((c) => c !== "name");
+    h("h4", "", out, "Adjustment speeds alpha"); Q.simpleTable(out, [{ label: "", get: (x) => x.name }, ...an.map((c) => ({ label: c, num: true, get: (x) => fmt(x[c], 4) }))], res.alpha);
+    h("h4", "", out, "Cointegrating vectors beta"); Q.simpleTable(out, [{ label: "", get: (x) => x.name }, ...bn.map((c) => ({ label: c, num: true, get: (x) => fmt(x[c], 4) }))], res.beta);
+    h("p", "", out, `Error-correction term: mean ${fmt(res.ect_mean, 5)}, standard deviation ${fmt(res.ect_std, 5)}, first autocorrelation ${fmt(res.ect_first_autocorr, 3)}, ADF statistic ${fmt(res.ect_adf_statistic, 3)} (p ${pv(res.ect_adf_p)}).`);
+    h("p", "hint", out, res.ect_note);
+  }
+  function renderBvar(out, res) {
+    head(out, res); truthLine(out, res); warnings(out, res);
+    h("p", "", out, `BVAR(${res.p}) on ${res.names.join(", ")}: lambda ${fmt(res.hyper.lam, 3)}, theta ${fmt(res.hyper.theta, 3)}, decay ${fmt(res.hyper.decay, 3)}, sum-of-coefficients ${fmt(res.hyper.sum_coef_mu, 3)}, co-persistence ${fmt(res.hyper.co_persistence, 3)}, prior scale ${res.hyper.scale}; ${res.stable ? "stable" : "NOT stable"}; relative distance of the coefficients from OLS ${fmt(res.shrinkage_relative_norm, 4)}.`);
+    res.coefs.forEach((A, l) => matTable(out, "Posterior-mean coefficients A" + (l + 1), res.names, A));
+    res.ols_coefs.forEach((A, l) => matTable(out, "OLS coefficients A" + (l + 1) + " (for comparison)", res.names, A));
+    h("h4", "", out, "Forecast of the levels");
+    Q.simpleTable(out, [{ label: "Step", get: (x) => String(x.step) }, ...res.names.map((nm) => ({ label: nm, num: true, get: (x) => fmt(x[nm], 5) }))], res.forecast);
+    h("p", "hint", out, res.posterior_note);
+  }
   function renderPlan(out) {
     const p = S.plan; if (!p) { h("p", "hint", out, "The plan could not be loaded."); return; }
     h("p", "hint", out, p.policy.note);
@@ -73,6 +135,15 @@
         const l = h("div", "f", row); h("span", "", l, "Candidates"); for (const m of (S.plan && S.plan.candidates) || []) { const c = h("label", "", l); const i = h("input", "", c); i.type = "checkbox"; i.dataset.method = m; i.checked = f.methods.includes(m); h("span", "", c, " " + m); i.addEventListener("change", () => { f.methods = f.methods.filter((x) => x !== m); if (i.checked) f.methods.push(m); }); } }
       if (f.mode === "causality") { sel("Model", "model", ((S.plan && S.plan.causality_models) || ["var"]).map((m) => [m, m === "leaky_centred_smoother" ? "leaky_centred_smoother (negative control)" : m])); inp("Seed", "seed"); }
       if (f.mode === "diagnostics") { sel("Simulated process", "dgp", dgps); inp("AR(1) coefficient of returns (ar1 returns only)", "phi"); inp("Seed", "seed"); }
+      const MULTI = ["var", "johansen", "vecm", "bvar"];
+      if (MULTI.includes(f.mode)) {
+        sel("Simulated process", "mdgp", [["var1", "stationary VAR(1)"], ["cointegrated", "cointegrated (one common trend)"], ["independent_walks", "independent random walks"]]);
+        inp("Observations", "n"); inp("Series (2-4)", "k"); inp("Seed", "seed");
+        if (f.mode === "var") { inp("Lags p (1-4)", "p"); inp("IRF horizon", "steps"); inp("Band level", "level"); inp("Bootstrap draws (50-300)", "n_boot"); sel("Bias-corrected bands", "bias_correct", [["true", "yes (default)"], ["false", "no (plain percentile)"]]); sel("Shocks", "orthogonal", [["true", "orthogonalised (Cholesky)"], ["false", "reduced form"]]); }
+        if (f.mode === "johansen") { inp("Lagged differences", "k_ar_diff"); sel("Deterministic term", "det_order", [["0", "unrestricted constant"], ["-1", "none"]]); sel("Critical values", "drift", [["auto", "auto (pre-test for drift)"], ["present", "drift table (statsmodels)"], ["absent", "driftless table (own simulation)"]]); }
+        if (f.mode === "vecm") { inp("Cointegration rank", "rank"); inp("Lagged differences", "k_ar_diff"); sel("Deterministic term", "deterministic", [["ci", "constant in the relation"], ["co", "unrestricted constant"], ["n", "none"]]); }
+        if (f.mode === "bvar") { inp("Lags p (1-4)", "p"); inp("Overall tightness lambda", "lam"); inp("Cross-variable tightness theta", "theta"); inp("Lag decay", "decay"); inp("Sum-of-coefficients weight", "sum_coef_mu"); inp("Co-persistence weight", "co_persistence"); inp("Prior mean of own lag 1", "random_walk_mean"); sel("Prior scale", "scale", [["legacy", "legacy (not BGR)"], ["ar_residual", "AR residual (BGR)"]]); inp("Forecast steps", "steps"); }
+      }
       if (f.mode === "protocol") { out.replaceChildren(); renderPlan(out); return; }
       const run = h("button", "primary", row, "Run"); run.type = "button"; run.dataset.role = "ts-run";
       run.addEventListener("click", async () => {
@@ -82,7 +153,16 @@
           if (f.mode === "compare") res = await api("/api/tsresearch/compare", { dgp: f.dgp, phi: Number(f.phi), horizon: Number(f.horizon), tier: f.tier, metric: f.metric, methods: f.methods, seed: Number(f.seed) });
           if (f.mode === "causality") res = await api("/api/tsresearch/causality", { model: f.model, seed: Number(f.seed) });
           if (f.mode === "diagnostics") res = await api("/api/tsresearch/diagnostics", { dgp: f.dgp, phi: Number(f.phi), seed: Number(f.seed) });
+          if (MULTI.includes(f.mode)) {
+            const b = { dgp: f.mdgp, n: Number(f.n), k: Number(f.k), seed: Number(f.seed) };
+            if (f.mode === "var") Object.assign(b, { p: Number(f.p), steps: Number(f.steps), level: Number(f.level), n_boot: Number(f.n_boot), bias_correct: f.bias_correct === "true", orthogonal: f.orthogonal === "true" });
+            if (f.mode === "johansen") Object.assign(b, { k_ar_diff: Number(f.k_ar_diff), det_order: Number(f.det_order), drift: f.drift });
+            if (f.mode === "vecm") Object.assign(b, { rank: Number(f.rank), k_ar_diff: Number(f.k_ar_diff), deterministic: f.deterministic });
+            if (f.mode === "bvar") Object.assign(b, { p: Number(f.p), lam: Number(f.lam), theta: Number(f.theta), decay: Number(f.decay), sum_coef_mu: Number(f.sum_coef_mu), co_persistence: Number(f.co_persistence), random_walk_mean: Number(f.random_walk_mean), scale: f.scale, steps: Number(f.steps) });
+            res = await api("/api/tsresearch/" + f.mode, b);
+          }
           out.replaceChildren();
+          if (f.mode === "var") renderVar(out, res); if (f.mode === "johansen") renderJohansen(out, res); if (f.mode === "vecm") renderVecm(out, res); if (f.mode === "bvar") renderBvar(out, res);
           if (f.mode === "compare") renderCompare(out, res); if (f.mode === "causality") renderCausality(out, res); if (f.mode === "diagnostics") renderDiag(out, res);
         } catch (e) { out.replaceChildren(); const p = h("p", "error", out, "Could not run: " + (e && e.message ? e.message : e)); p.setAttribute("role", "alert"); }
         run.disabled = false;

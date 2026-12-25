@@ -78,10 +78,6 @@ def test_smoother_equals_exact_gaussian_conditional_mean_and_covariance(name, ga
     assert np.allclose(sm["smoothed_state"][ok, 0], y[ok], atol=1e-6 * scale)                           # noise-free observation: smoothed y equals y where observed
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02 (smoother numerical accuracy with gaps): with interior missing observations and a state dimension of 3-4 the RTS gain uses pinv(P_pred, rcond=1e-12) on a predicted covariance "
-                   "whose smallest eigenvalues are 1e-12..1e-8 of the largest, so rounding is amplified: the smoothed state differs from the exact Gaussian conditional mean (checked against a 40-digit mpmath "
-                   "evaluation of the same conditioning) by up to 0.06 for ARMA(1,3), 2e-5 for ARMA(2,2), 5e-6 for MA(2), over 12 seeds, 6 gaps in 36 observations; the filter likelihood and the last filtered state are exact. "
-                   "Fails under --runxfail on the 1e-6 tolerance.")
 def test_pin_smoother_with_interior_gaps_is_exact_for_state_dimension_3_and_4():
     worst = 0.0
     for name in ("ARMA(1,3) r=4", "ARMA(2,2) r=3", "MA(2) r=3"):
@@ -163,8 +159,6 @@ def test_all_four_entry_points_refuse_a_descending_or_duplicated_datetime_index(
         run(sh)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02 (ordering hardening): the strictly-increasing validator checks only a DatetimeIndex. A DESCENDING PeriodIndex (or an object index of date strings) is a calendar index too "
-                   "but is accepted by fit_arima (checked), so position-as-time lets later periods inform earlier ones. Fails under --runxfail: no exception raised.")
 def test_pin_period_index_descending_is_refused():
     rng = np.random.default_rng(3)
     ix = pd.period_range("2018-01", periods=300, freq="D")
@@ -173,8 +167,6 @@ def test_pin_period_index_descending_is_refused():
         fit_arima(s, (1, 0, 0))
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02 (gap hardening): rolling_forecasts compresses interior NaN with dropna() and treats the survivors as consecutive days; the forecast stamped for date t+1 is then a forecast "
-                   "for the NEXT OBSERVED row, not for the next calendar day, and no error or warning is raised (fit_arima refuses the same input). Fails under --runxfail: no exception raised.")
 def test_pin_rolling_forecasts_refuses_interior_gaps_like_fit_arima():
     rng = np.random.default_rng(4)
     ix = pd.date_range("2019-01-01", periods=700, freq="D")
@@ -184,8 +176,6 @@ def test_pin_rolling_forecasts_refuses_interior_gaps_like_fit_arima():
         rolling_forecasts(s, (1, 0, 0), min_train=300, refit_every=50)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.03 (gap hardening): fit_var drops any row with a NaN (data.dropna()) and then builds lags across the hole, so y_{t-1} for the row after a missing day is the value from two "
-                   "days earlier, silently. fit_arima refuses interior gaps; fit_var does not. Fails under --runxfail: no exception raised.")
 def test_pin_fit_var_refuses_interior_missing_rows():
     rng = np.random.default_rng(6)
     ix = pd.date_range("2019-01-01", periods=300, freq="D")
