@@ -50,3 +50,7 @@ Status: P29.4.01 stays In progress. The acceptance criterion says the Bai-Ng cri
 Proposed minimal amendment (for the owner to approve or refuse): "Bai-Ng IC1 and IC2 select the true r in at least 95 percent of 200 replications for adequate N, T; IC3 is reported with its measured rate".
 
 Independent verifier's view, recorded as given: this is a post-hoc narrowing of an acceptance criterion after the criterion failed on one of three variants, and is defensible only with explicit owner approval. Without that approval the row stays In progress. The default of `select_n_factors` is IC2 in either case, and the dossier reports every IC3 rate it measured, including the failures. IC1 is below 0.99 in two designs (N = 50, T = 100: 0.985; r = 5: 0.995), still above 0.95.
+
+## Known limitation: overlapping targets (step < horizon)
+
+A run whose origins are spaced closer than the horizon has overlapping targets. It is accepted, labelled `overlapping_targets`, and the comparison report uses a HAC lag derived from the run's step. This is not a purge or an embargo. An independent verifier measured the end-to-end null rejection rate of the whole pipeline at horizon 21 and step 10 as 0.074, which is above the nominal level: p-values from such runs are somewhat too small, and the Forecast Lab card and the run's `overlap_note` say so. Confirmatory comparisons should use a step at least as large as the horizon. Strict purge or embargo enforcement is not implemented, which is why P29.1.02 stays In progress.

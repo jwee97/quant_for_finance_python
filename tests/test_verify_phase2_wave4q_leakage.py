@@ -79,8 +79,6 @@ def test_d1_ties_cannot_leak_the_masking_is_by_date_and_integer_origins_only_hid
         assert a.fit_seen == b.fit_seen
 
 
-@pytest.mark.xfail(strict=True, reason="RESIDUAL R3: a panel model (VAR family) given a TIED target index dies with a raw pandas InvalidIndexError from the concat join instead of a ForecastError/LookaheadError. "
-                                       "Fail-closed (no leak, no forecast) but the error type is not the protocol's.")
 def test_r3_ties_with_a_panel_model_raise_a_protocol_error_not_a_pandas_error():
     h, panel, _ = make(900, 4)
     ix = h.index.tolist()

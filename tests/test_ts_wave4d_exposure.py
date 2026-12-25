@@ -129,3 +129,12 @@ def test_page_shows_only_payload_values_static():
         for call in re.findall(r"fmt\(([^)]*)\)", body) + re.findall(r"pv\(([^)]*)\)", body):
             first = call.split(",")[0].strip()
             assert re.match(r"^(res|x|x\.row)\b|^res\.|^x\[", first) or first.startswith(("res", "x")), (name, call)
+
+
+def test_route_inventory_after_wave4d():
+    """Replacement of the retired three-route inventory: the GARCH-family statements still hold and the route set is exactly the old three plus the four multivariate routes."""
+    from src.forecast.registry import METHODS
+    from src.webapp import tsresearch_api as T
+    assert "garch" in T.CANDIDATES and "egarch" not in T.CANDIDATES and METHODS["garch"].model == "gjr" and METHODS["garch"].dist == "t"
+    old = {"/api/tsresearch/compare", "/api/tsresearch/causality", "/api/tsresearch/diagnostics"}
+    assert set(T.TsResearchApi().post_routes()) == old | {"/api/tsresearch/" + r for r in ROUTES}

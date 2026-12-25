@@ -202,8 +202,12 @@ class PanelForecaster(Forecaster):
             raise ForecastError("a panel model needs dated history")
         check_index(h)
         hix = _utc_naive(h.index)
+        if not hix.is_unique:
+            raise ForecastError("a panel model needs a target history with unique dates: duplicated dates make the join with the panel ambiguous (deduplicate explicitly)")
         last = hix[-1]
-        pix = _utc_naive(self.panel.index)                                          # one convention (naive UTC) for the target and the panel, whatever tz either carries
+        pix = _utc_naive(self.panel.index)
+        if not pix.is_unique:
+            raise ForecastError("the panel has duplicated dates: deduplicate it explicitly")                                          # one convention (naive UTC) for the target and the panel, whatever tz either carries
         pan = self.panel.set_axis(pix).loc[pix <= last]
         if self.kind == "returns":
             tgt = pd.Series(h.r, index=hix[1:], name="target")

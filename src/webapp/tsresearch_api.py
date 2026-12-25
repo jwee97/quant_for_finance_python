@@ -20,7 +20,7 @@ from ..forecast import causality as cz
 from ..forecast import evaluate as ev
 from ..forecast import protocol as pr
 from ..forecast.base import ForecastError, History
-from ..research import ts_deep                      # noqa: F401  (registers the deep-net adapter with the causality harness)
+from ..research import ts_deep, ts_foundation       # noqa: F401  (register the deep-net and foundation-model adapters with the causality harness)
 from ..research.ts_forecast import comparison_report, evaluate_fair
 from ..forecast.registry import METHODS
 from ..stats import timeseries as ts
