@@ -42,3 +42,11 @@ Status: PROPOSAL for owner decision (OD-16 requires the exact policy id, ladder,
 
 ## Owner decision requested
 Approve (or amend) the id, ladder and gating above so a follow-up can register it and reuse `evaluate_fair` as the runner (`runner_status: implemented`).
+
+## Owner decision requested: P29.4.01 criterion wording (Bai-Ng IC3)
+
+Status: P29.4.01 stays In progress. The acceptance criterion says the Bai-Ng criterion selects the true number of factors in at least 95 percent of 200 replications at adequate N, T. IC1 and IC2 meet this (1.00 at N = 100, T = 200, r = 3 and in the other designs measured except IC1 at 0.985 and 0.995 for two of them). IC3 does not meet it in any measured design (rates 0.17 to 0.92, full table in `docs/phase_ii/ts_econometrics_dossier.md`). IC3's penalty is fixed by its definition, so it cannot be tuned, and no restriction of "adequate" N, T rescues it because its rate is not monotone in N and T. The criterion text in the tracker was not edited.
+
+Proposed minimal amendment (for the owner to approve or refuse): "Bai-Ng IC1 and IC2 select the true r in at least 95 percent of 200 replications for adequate N, T; IC3 is reported with its measured rate".
+
+Independent verifier's view, recorded as given: this is a post-hoc narrowing of an acceptance criterion after the criterion failed on one of three variants, and is defensible only with explicit owner approval. Without that approval the row stays In progress. The default of `select_n_factors` is IC2 in either case, and the dossier reports every IC3 rate it measured, including the failures. IC1 is below 0.99 in two designs (N = 50, T = 100: 0.985; r = 5: 0.995), still above 0.95.
