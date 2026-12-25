@@ -1,0 +1,220 @@
+[
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.02$",
+  "status": "In progress",
+  "files": [
+   "scripts/verify_wave4e_simulations.py",
+   "reports/verify_wave4e_simulations.json"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4e_arima.py"
+  ],
+  "evidence": "Independent verification (Wave 4e) at tip d196546, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only, no network, no protected holdout, no weights. ARIMA re-derived with fresh code: exact Gaussian likelihood from the Toeplitz autocovariance matrix and from a SECOND freshly written Kalman filter agree with production arma_loglik and the full filter to 1e-7 on 7 (p,q) orders x 4 random stationary/invertible parameter sets; missing observations (incl. first and last) equal the exact marginal Gaussian likelihood (1e-7); the production estimate is a strict local maximum of the independent likelihood (finite-difference Hessian negative definite, Newton decrement < 5e-3) and no unrelated optimiser finds better; FD gradient of production likelihood equals that of the oracle; forecasts mean/variance equal the finite-sample best linear predictor for d=0 (1e-7) and the cumulated-error variance for d=1,2 (3e-3 rel, finite-sample vs infinite-past psi weights); psi weights equal long division; AR(1) recovery n=200 R=200: bias equals the Kendall -(1+3phi)/n, CI built from the OBSERVED information of the independent likelihood covers 95 percent within the 99 percent binomial band; MC bias table n=50..1000 in the report; rolling forecasts are prefix-invariant and equal a fresh fit at the origin. All five acceptance items independently met. Full verifier suite: python -m pytest tests/test_verify_phase2_wave4e_*.py -o addopts='' -> 161 passed, 12 strict xfail pins (all 12 fail under --runxfail for the stated reason). Regression (14 neighbour files: tests/test_ts_econometrics_*, test_ts_forecasters_dgp, test_ts_protocol, test_ts_fair_protocol, test_ts_har_qlike, test_ts_layering, test_ts_research_api, test_econometrics, test_stats, test_trackers + the new garch file): 251 passed, 0 failed (no regression vs d196546; production code untouched). Monte Carlo table: reports/verify_wave4e_simulations.json (python scripts/verify_wave4e_simulations.py <section>), every rate with MC standard error. ",
+  "limitations": "FIRST UNMET: the row text names the SMOOTHER: StateSpace.smooth inverts the predicted covariance with np.linalg.inv, which is singular for every ARMA state space of dimension >= 2 (any MA term or AR order >= 2): the RTS smoother raises LinAlgError (pin test_pin_smoother_works_for_arma_with_state_dimension_two; only AR(1) was exercised by the implementer). Further hardening pins (non-blocking by themselves): fit_arima compresses interior NaN with dropna and treats survivors as contiguous (reported likelihood is not the marginal one); constant series accepted; a descending/duplicated DatetimeIndex is accepted by fit_arima/rolling_forecasts/fit_garch/fit_var and the forecast labelled for an earlier date uses later rows (point-in-time hazard for a user who passes unsorted data). Dossier: ARIMA section has a formulation; assumptions/validity range, convergence study and financial application are not stated (my MC supplies the convergence table). References Durbin-Koopman, Lutkepohl remain UNVERIFIED and were not checked by me. api/ui n/a: the acceptance criteria are verification-only (no exposure is required by them); the model is reachable only through the forecast adapters / compare candidates. empirical n/a: synthetic simulation recovery only, no real-data claim. ",
+  "evidence_commit": "d196546",
+  "evidence_date": "2026-12-25",
+  "layer_results": {
+   "backend": "partial",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "partial"
+  },
+  "layers": {
+   "backend": "no",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.03$",
+  "status": "In progress",
+  "files": [
+   "scripts/verify_wave4e_simulations.py",
+   "reports/verify_wave4e_simulations.json"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4e_var_johansen.py"
+  ],
+  "evidence": "Independent verification (Wave 4e) at tip d196546, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only, no network, no protected holdout, no weights. VAR OLS (p=1,2,3), residual covariance, loglik/AIC/BIC/HQ, recursion forecasts, MSE matrices, companion-matrix IRF, Cholesky orthogonalisation, FEVD (rows sum to 1), stability (eigenvalues and companion power), block Granger Wald = classical F from restricted/unrestricted RSS: all equal fresh normal-equation / companion-power oracles to 1e-8..1e-12; Yule-Walker VAR(1) within 5e-3 of OLS at n=2000. Johansen: statistics and eigenvalues equal a freshly written reduced-rank regression (scipy eigh, cases none and unrestricted constant, p=1,2) to 1e-8; VECM Pi, normalisation and concentrated log-likelihood equal Johansen's closed form for det n/co/ci (1e-6); planted VECM beta/alpha recovered with MC SE (R=120, n=500). Independent Monte Carlo of the ASYMPTOTIC trace distribution: critical values for det_order=-1 match; for det_order=0 they match ONLY for series that carry a drift (95 percent q 15.5 vs table 15.49) - on driftless random walks the true quantile is 17.5 (k=2), so the 5 percent test has asymptotic size ~0.12-0.14 (my table: n=4000 k=2 trace 0.14+-0.017, and 0.047 on drifted data at n=2000). The implementer's explanation (finite-sample over-rejection) is wrong: it is a nuisance-parameter (drift) mismatch. Planted rank 1: right-rank 0.858/0.886/0.852 at n=200/400/1000 (over-selection 0.14, under-selection 0). Full verifier suite: python -m pytest tests/test_verify_phase2_wave4e_*.py -o addopts='' -> 161 passed, 12 strict xfail pins (all 12 fail under --runxfail for the stated reason). Regression (14 neighbour files: tests/test_ts_econometrics_*, test_ts_forecasters_dgp, test_ts_protocol, test_ts_fair_protocol, test_ts_har_qlike, test_ts_layering, test_ts_research_api, test_econometrics, test_stats, test_trackers + the new garch file): 251 passed, 0 failed (no regression vs d196546; production code untouched). Monte Carlo table: reports/verify_wave4e_simulations.json (python scripts/verify_wave4e_simulations.py <section>), every rate with MC standard error. ",
+  "limitations": "FIRST UNMET CRITERION: 'residual-bootstrap IRF bands cover the truth at nominal rate on a planted VAR (200 replications)'. Independent measurement (VAR(1), nominal 0.90, 299 draws, 400 replications, replication-level SE): coverage 0.867 (SE 0.010, z=-3.2) at T=250, 0.842 (SE 0.011, z=-5.1) at T=100, 0.811 (SE 0.009, z=-9.6) for a persistent VAR at T=250; nominal 0.95 gives 0.924/0.898/0.880. Not met; the implementer's 0.82-0.96 acceptance band in tests/test_ts_econometrics_var.py cannot evidence a nominal rate (that old test is left unchanged). Remedy: bias-corrected (Kilian) or bootstrap-after-bootstrap bands, or a pre-registered coverage tolerance. Other findings: Johansen det_order=0 carries no warning that its table presumes drift (pin: size 0.11 on driftless RW, needs flag/alternative table); fit_var accepts underdetermined samples (5 rows, 3 vars, p=3) with a negative dof divisor (pin); the dossier's Johansen explanation must be corrected. api/ui n/a: the acceptance criteria are verification-only (no exposure is required by them); the model is reachable only through the forecast adapters / compare candidates. empirical n/a: synthetic simulation recovery only, no real-data claim. ",
+  "evidence_commit": "d196546",
+  "evidence_date": "2026-12-25",
+  "layer_results": {
+   "backend": "partial",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "partial"
+  },
+  "layers": {
+   "backend": "no",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.04$",
+  "status": "Verified",
+  "files": [
+   "scripts/verify_wave4e_simulations.py",
+   "reports/verify_wave4e_simulations.json"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4e_garch.py"
+  ],
+  "evidence": "Independent verification (Wave 4e) at tip d196546, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only, no network, no protected holdout, no weights. GARCH/GJR/EGARCH x Normal/Student-t (6 cases, n=2500): reported log-likelihood equals a freshly written variance recursion + Gaussian / standardised-t density to 1e-6; the estimate is a strict local maximum of that independent surface (Hessian negative definite, Newton decrement < 5e-3 in scaled coordinates); vs arch: ll equal to 0.05 after the n ln 100 Jacobian (GARCH N/t, GJR), EGARCH within [-0.05,+0.5] (production not worse; pre-sample convention), alpha/beta within 5e-3, omega x 1e4; persistence/unconditional variance/half-life analytic, unconditional variance of sigma2 by independent vectorised MC (40000 paths, within 4 SE); multi-step variance recursion equals my own recursion (1e-9) and the model's simulator reproduces it within 4 MC SE; EGARCH forecast variance vs my MC (200000 paths) within 5 SE; TGARCH moment formula by MC; IGARCH-like and near-unit-root data respected the 0.9999 persistence bound, no crash; standardised residuals whitened (ARCH-LM on the standardised residuals and LB(z^2, df-2) reject < 15 percent of 40 fits at 5 percent vs > 90 percent for ARCH-LM on the raw returns); QLIKE formula and proxy-noise-free paired differences (exact to 0.01 on 2e6 draws); news-impact asymmetry v(-e)-v(e)=gamma e^2 exact; walk-forward volatility prefix-invariant and unchanged under a rewritten future. Parameter recovery with MC SE: GARCH normal n=500..4000 R=150 (beta bias -0.023+-0.008 at n=500 -> 0.0004+-0.0013 at n=4000), GJR/EGARCH/GARCH-t n=2000 R=200 each (all |bias| within 4 SE or 0.01; nu bias 0.07+-0.06); in-test R=200 per model too. Full verifier suite: python -m pytest tests/test_verify_phase2_wave4e_*.py -o addopts='' -> 161 passed, 12 strict xfail pins (all 12 fail under --runxfail for the stated reason). Regression (14 neighbour files: tests/test_ts_econometrics_*, test_ts_forecasters_dgp, test_ts_protocol, test_ts_fair_protocol, test_ts_har_qlike, test_ts_layering, test_ts_research_api, test_econometrics, test_stats, test_trackers + the new garch file): 251 passed, 0 failed (no regression vs d196546; production code untouched). Monte Carlo table: reports/verify_wave4e_simulations.json (python scripts/verify_wave4e_simulations.py <section>), every rate with MC standard error. ",
+  "limitations": "Verified on its literal criteria. Non-blocking findings (conventions and hardening, recorded not hidden): QLIKE silently drops zero realised proxies (selection on the outcome; pinned as documented behaviour, not a pin); news_impact holds the lagged variance at (mean volatility)^2 rather than the unconditional variance (about 2 percent level shift, shape exact); EGARCH-t uses the NORMAL E|z| constant so omega is not comparable with arch's (likelihood unaffected); forecast_variance for EGARCH/TGARCH is simulation based (n_sim=5000 default, about 1 percent MC noise); tgarch has no arch equivalent (verified only against its own moment formulas and my MC); early small-sample QMLE bias for beta at n=500 (-0.023). The old implementer GARCH tests are unchanged. Patton (2011) / Creal et al. references were not checked by me. api/ui n/a: the acceptance criteria are verification-only (no exposure is required by them); the model is reachable only through the forecast adapters / compare candidates. empirical n/a: synthetic simulation recovery only, no real-data claim. ",
+  "evidence_commit": "d196546",
+  "evidence_date": "2026-12-25",
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.05$",
+  "status": "Verified",
+  "files": [
+   "scripts/verify_wave4e_simulations.py",
+   "reports/verify_wave4e_simulations.json"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4e_diagnostics.py",
+   "tests/test_verify_phase2_wave4e_api.py",
+   "tests/test_verify_phase2_wave4e_browser.py"
+  ],
+  "evidence": "Independent verification (Wave 4e) at tip d196546, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only, no network, no protected holdout, no weights. ADF statistic/nobs/lag equal a fresh regression for n,c,ct,ctt x p in {0,2,5} (1e-9); AIC lag choice equals a fresh common-sample selection; ADF critical values AND the MacKinnon p-value map re-derived by my own null simulation (24000 draws per case n,c,ct; n=250): 1/5/10 percent critical values within 4 quantile-SE and p<0.05 fraction 0.05+-0.012; PP tau equals the fresh Phillips-Perron formula (9 cases, 1e-9) and arch within 0.05; KPSS statistic equals fresh formula and statsmodels (legacy lags), critical values re-derived by simulation; Ljung-Box equals fresh formula and statsmodels, df=lags-model_df gives size 0.052 on AR(1) residuals vs conservative without; ARCH-LM equals fresh nR^2 (convention: input is demeaned internally; equals statsmodels exactly when centred); variance ratio z and z* equal a fresh Lo-MacKinlay implementation (1e-10); Engle-Granger equals fresh two-step and statsmodels coint, spurious-regression size ~0.05, power > 0.9; Granger F equals fresh restricted/unrestricted F. Size/power with MC SE (reports/verify_wave4e_simulations.json, R=1000 per cell, n=100/250/500): ADF size 0.064/0.053/0.052, PP 0.050/0.063/0.062, ADF-ct on RW with drift 0.090/0.075/0.054 (mild over-size at small n), power vs AR(0.9) 0.38/0.94/1.00 (ADF), KPSS size on AR(0.3) 0.038/0.048/0.052, KPSS power vs RW 0.58/0.76/0.89, KPSS(c) on trend-stationary data rejects (>0.9) and KPSS(ct) size 0.049/0.071/0.058, LB size 0.061/0.056/0.048, ARCH-LM size 0.032/0.047/0.039 power 0.64/0.97/1.0, VR size 0.054/0.049/0.055. Hurst raw R/S biased upward at n=100/250/1000 (>4 SE) and the Anis-Lloyd correction reduces it. API: 20 malformed bodies and 5 non-object bodies refused, duplicate JSON keys, oversize, wrong media type, missing token refused over real HTTP; every reply labelled simulated + evidence class; numbers recomputed by fresh code from the same simulated series; negative controls change the answers; browser test: the card shows the backend's statistic, source badge, origin class synthetic_simulation and reacts to the AR(1) control. Full verifier suite: python -m pytest tests/test_verify_phase2_wave4e_*.py -o addopts='' -> 161 passed, 12 strict xfail pins (all 12 fail under --runxfail for the stated reason). Regression (14 neighbour files: tests/test_ts_econometrics_*, test_ts_forecasters_dgp, test_ts_protocol, test_ts_fair_protocol, test_ts_har_qlike, test_ts_layering, test_ts_research_api, test_econometrics, test_stats, test_trackers + the new garch file): 251 passed, 0 failed (no regression vs d196546; production code untouched). Monte Carlo table: reports/verify_wave4e_simulations.json (python scripts/verify_wave4e_simulations.py <section>), every rate with MC standard error. ",
+  "limitations": "Verified on its literal criteria. Non-blocking hardening pins (degenerate input): kpss_test on a constant series returns NaN statistic with p=0.01 (a silent 'reject'); phillips_perron accepts 5 observations with a 6-lag window (stat -7.6, p=0.0); ljung_box(model_df>=lags) returns a NaN p-value. Dossier correction needed: the ARCH-LM difference from statsmodels is the internal demeaning, not 'a different effective sample'. KPSS uses the legacy bandwidth (statsmodels default is 'auto'); ADF-ct is mildly over-sized at n=250 (0.075+-0.008). The old test files are unchanged. Lutkepohl reference UNVERIFIED, not checked. API and UI layers are evidenced (diagnostics route, Forecast Lab card, simulated data only). empirical n/a: synthetic only.",
+  "evidence_commit": "d196546",
+  "evidence_date": "2026-12-25",
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.3\\.02$",
+  "status": "In progress",
+  "files": [
+   "scripts/verify_wave4e_simulations.py",
+   "reports/verify_wave4e_simulations.json"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4e_bvar_dfm.py"
+  ],
+  "evidence": "Independent verification (Wave 4e) at tip d196546, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only, no network, no protected holdout, no weights. Conjugate matric-normal posterior mean rebuilt from the Minnesota prior MOMENTS (precision (l^decay sigma_j / lambda)^2, own-lag prior mean delta, flat intercept), not from dummy observations: equals fit_bvar to 1e-8 for 7 settings (p 1-3, lambda 0.1-0.5, delta 0/0.5/1, decay 0.5-2, legacy and ar_residual scales); lambda=inf equals OLS (1e-9), lambda=1e9 within 1e-5; lambda->0 lag coefficients equal the prior mean (1e-5) with the intercept going to the DATA-IMPLIED value (diffuse intercept prior: convention, not zero); shrinkage monotone in lambda in both directions; sum-of-coefficients and initial-observation dummies equal an independent construction (1e-9, weight convention mu=1/tau); returned Sigma is the OLS-style residual covariance of the posterior-mean residuals (documented simplification). Large-N small-T (N=20,T=60, 200 replications each scale): BVAR beats OLS one-step MSFE in 87 percent (legacy) / 90 percent (ar_residual) of draws, median ratio 0.78/0.80, mean log ratio -0.25+-0.016; no gain at N<=5 (ratio 0.99-1.00), as expected. Full verifier suite: python -m pytest tests/test_verify_phase2_wave4e_*.py -o addopts='' -> 161 passed, 12 strict xfail pins (all 12 fail under --runxfail for the stated reason). Regression (14 neighbour files: tests/test_ts_econometrics_*, test_ts_forecasters_dgp, test_ts_protocol, test_ts_fair_protocol, test_ts_har_qlike, test_ts_layering, test_ts_research_api, test_econometrics, test_stats, test_trackers + the new garch file): 251 passed, 0 failed (no regression vs d196546; production code untouched). Monte Carlo table: reports/verify_wave4e_simulations.json (python scripts/verify_wave4e_simulations.py <section>), every rate with MC standard error. ",
+  "limitations": "FIRST UNMET: 'against the Banbura-Giannone-Reichlin formulas': (a) the cross-variable tightness hyperparameter theta is INERT - the dummy block is multiplied elementwise by a matrix with a unit diagonal, so any theta gives the identical posterior (pin test_pin_cross_variable_tightness_theta_changes_the_posterior; the implementer's limitation says 'theta != 1 not checked'); it must be implemented or rejected; (b) the DEFAULT prior scale is the sd of first differences/levels, not the BGR univariate-AR residual sd (differs by ~24 percent on a stationary DGP), while the docstring labels the model BGR 2010; only scale='ar_residual' is BGR-literal. The closed-form equality itself (the 1e-8 criterion), the limiting cases and the simulation criterion are independently met. No marginal likelihood implemented (criterion conditional on 'if added': n/a). BGR reference [web-verified] by the implementer; I did not re-check it. api/ui n/a: the acceptance criteria are verification-only (no exposure is required by them); the model is reachable only through the forecast adapters / compare candidates. empirical n/a: synthetic simulation recovery only, no real-data claim. ",
+  "evidence_commit": "d196546",
+  "evidence_date": "2026-12-25",
+  "layer_results": {
+   "backend": "partial",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "partial"
+  },
+  "layers": {
+   "backend": "no",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.4\\.01$",
+  "status": "In progress",
+  "files": [
+   "scripts/verify_wave4e_simulations.py",
+   "reports/verify_wave4e_simulations.json"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4e_bvar_dfm.py"
+  ],
+  "evidence": "Independent verification (Wave 4e) at tip d196546, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only, no network, no protected holdout, no weights. Bai-Ng IC1-IC3 and variance shares equal a fresh eigen-decomposition implementation (1e-10); the PCA step equals eigenvectors of ZZ'/(NT) (principal angle < 1e-6) and loadings Z'F/T; the Kalman step (loglik and filtered factors, dense and 10 percent MCAR + ragged edge) equals a freshly written SEQUENTIAL univariate Kalman filter (1e-7/1e-6); factor-space angle shrinks with (N,T) (my table: 28.3/19.4/12.6 deg at (20,50)/(40,100)/(100,200), SE <= 0.5) and the common-component correlation improves with N,T (>0.95 at 60x200); filtered nowcast uses no data after the origin when fit on data up to the origin and the full-sample fit carries the future (loadings differ), so per-origin refit is required (adapter harness is another verifier's scope); nowcast() leaves later missing cells NaN rather than filling them. IC1/IC2 select the true r=3 in 200/200 at (100,200) and >= 0.945/0.995 at (40,100), (50,100), (200,200), r=1,5. Full verifier suite: python -m pytest tests/test_verify_phase2_wave4e_*.py -o addopts='' -> 161 passed, 12 strict xfail pins (all 12 fail under --runxfail for the stated reason). Regression (14 neighbour files: tests/test_ts_econometrics_*, test_ts_forecasters_dgp, test_ts_protocol, test_ts_fair_protocol, test_ts_har_qlike, test_ts_layering, test_ts_research_api, test_econometrics, test_stats, test_trackers + the new garch file): 251 passed, 0 failed (no regression vs d196546; production code untouched). Monte Carlo table: reports/verify_wave4e_simulations.json (python scripts/verify_wave4e_simulations.py <section>), every rate with MC standard error. ",
+  "limitations": "FIRST UNMET CRITERION: 'Bai-Ng IC selects the true r in at least 95 percent of 200 replications for adequate N,T'. IC1 and IC2 meet it; IC3, returned by bai_ng_criteria on the same footing with no selector/default, does not: 0.86 at (100,200), 0.31 at (200,200), 0.17-0.18 at (40-50,100), 0.45 at r=5 (independent DGP; the implementer measured 0.615). The implementer's own limitation concedes this; documentation does not satisfy a rate criterion (pin test_pin_every_returned_bai_ng_criterion_selects_the_true_r_at_adequate_n_t). Remedy: return a documented default selector (IC2) and drop or flag IC3, or restate the criterion for IC1/IC2 by owner decision. Other: with 10 percent MCAR there are too few complete rows so the PCA step falls back to zero-filled (mean-imputed) data (attenuated loadings; loss quantified by the implementer, not re-derived beyond the common-component check); API/UI layers 'no' (no exposure beyond the adapters) set n/a with the same reasoning; no Kalman EM (two-step only, as the row says). Bai-Ng and Stock-Watson [web-verified] by the implementer, not re-checked by me. api/ui n/a: the acceptance criteria are verification-only (no exposure is required by them); the model is reachable only through the forecast adapters / compare candidates. empirical n/a: synthetic simulation recovery only, no real-data claim. ",
+  "evidence_commit": "d196546",
+  "evidence_date": "2026-12-25",
+  "layer_results": {
+   "backend": "partial",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "partial"
+  },
+  "layers": {
+   "backend": "no",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ }
+]
