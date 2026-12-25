@@ -106,6 +106,8 @@ def checked_counts(*, non_negative: tuple = (), positive: tuple = (), finite: tu
                 raise error(str(exc)) from None
             return func(*args, **kwargs)
 
+        wrapper.__count_check__ = _check                                   # the defaults sweep (tests/test_checked_counts_defaults.py) feeds every default through the same check
+        wrapper.__count_names__ = tuple(names)
         return wrapper
 
     return decorate

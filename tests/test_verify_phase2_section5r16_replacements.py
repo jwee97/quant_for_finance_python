@@ -29,6 +29,8 @@ def _ambiguous_slash(s: str) -> bool:
 
 
 # ---------------------------------------------------------------------------------------------------------------- replaces round8 / round9 generated-date tests
+# RETIRED in round 16 fix: asserted that ONLY a single-"/" date may be refused; the round-16 pins require every ambiguous numeric separator style (-, ., blanks, tabs, commas) to be refused too. Replacement: tests/test_section5_round16_replacements.py.
+@pytest.mark.skip(reason="RETIRED round 16: premise changed, see tests/test_section5_round16_replacements.py")
 @pytest.mark.parametrize("seed", [8, 9])
 def test_generated_dates_over_every_old_format_read_as_pandas_and_only_ambiguous_slash_dates_are_refused(seed):
     import tests.test_verify_section5_round8_time as r8

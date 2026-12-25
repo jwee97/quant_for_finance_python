@@ -102,3 +102,10 @@ src/validation/selection_leakage.py:leaky_selection_only:n_train
 src/validation/selection_leakage.py:leaky_sign_agreement:n_train
 src/webapp/integration_inputs.py:align_regime_path:window_index
 src/webapp/jobs.py:JobLog.__init__:keep
+# TIER 2026-12-25 round-16 audit widening (assert is no guard, refusal conditional on another flag, closures) and code merged from the tip COUNT 6
+src/execution_sim/book.py:ExecutionSimulator.submit:price
+src/forecast/causality.py:check_causality:pos
+src/forecast/causality.py:scramble_history:pos
+src/fundamentals/lab/factorlab.py:orthogonalise:order
+src/mathlib/calculus.py:euler_level:l
+src/microstructure/hawkes.py:EventData.from_stream:D

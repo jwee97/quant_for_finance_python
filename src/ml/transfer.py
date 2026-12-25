@@ -69,6 +69,7 @@ def _wide(s: pd.Series) -> pd.DataFrame:
 
 
 @checked_counts(non_negative=('min_assets',), whole=('min_assets',))
+@checked_counts(non_negative=('horizon','lag'), whole=('horizon','lag'))
 def run(X: pd.DataFrame, y: pd.Series, trading_dates: pd.DatetimeIndex, source_assets: list[str], target_assets: list[str], *, source_end, eval_start, target_history_end=None, lag: int = 1, horizon: int = 5,
         representation: str = "model", n_components: int = 3, alpha: float = 10.0, embargo: int = 0, horizon_check: pd.Series | None = None, level: float = 0.95, min_assets: int = 4) -> dict:
     """Fit on the source, apply to the target, and compare with a model trained on the target's own earlier rows. ``X`` and ``y`` have a (date, asset) index; ``y`` is the same label in both domains.

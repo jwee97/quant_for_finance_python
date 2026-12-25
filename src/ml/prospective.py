@@ -27,7 +27,7 @@ from typing import Mapping
 import numpy as np
 import pandas as pd
 
-from ..utils.timeparse import NUMERIC_TIME_MESSAGE, parse_time
+from ..utils.timeparse import NUMERIC_TIME_MESSAGE, parse_time, refuse_naive_clock_time
 from . import execution as xe
 from . import provenance as pv
 
@@ -94,13 +94,17 @@ def classify(created: pd.Timestamp, decision_ts: pd.Timestamp, horizon_label_sta
 
 @checked_counts(positive=('horizon',), whole=('horizon',))
 def commit(registry, *, strategy_version: str, decision_ts, universe_version: str, horizon: int, forecasts: Mapping[str, float], weights: Mapping[str, float] | None = None, data_cutoff=None,
-           fit_cutoff=None, artifact_hashes: Mapping[str, str] | None = None, model_created=None, label_start=None, actor: str, now: float | None = None) -> dict:
+           fit_cutoff=None, artifact_hashes: Mapping[str, str] | None = None, model_created=None, label_start=None, actor: str, now: float | None = None, naive_clock: str = "refuse") -> dict:
     """Write a commitment. ``label_start`` is the first day whose return the label contains (the session after the fill); it defaults to the day after ``decision_ts``. ``now`` exists for tests only: the
     API never takes it."""
     if not forecasts:
         raise LedgerError("a commitment needs forecasts")
     if not actor:
         raise LedgerError("a commitment records who made it")
+    if naive_clock not in ("refuse", "utc"):
+        raise LedgerError("naive_clock must be 'refuse' or 'utc'")
+    for _n, _v in (() if naive_clock == "utc" else (("decision_ts", decision_ts), ("data_cutoff", data_cutoff), ("fit_cutoff", fit_cutoff), ("label_start", label_start))):
+        refuse_naive_clock_time(_v, _n, LedgerError)                      # the strict scalar-time gate: a zone-less clock time (any representation) is not an instant
     dts = _ts(decision_ts)
     key = commit_key(strategy_version, dts, universe_version, horizon)
     arts = dict(artifact_hashes or {})

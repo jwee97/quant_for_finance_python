@@ -16,6 +16,8 @@ index and a scalar from this module always compare). ``as_timestamp`` / ``as_dat
 existing code relies on pandas semantics (NaT stays NaT, a timezone is kept): they refuse only what is never a timestamp (numbers, booleans, 'now'-like words) and otherwise delegate to pandas unchanged."""
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import re
 import warnings
 from datetime import datetime as _datetime
@@ -55,7 +57,23 @@ _NUMBER_GAP_NUMBER = re.compile(r"\d\s+[\d.]")                                  
 PLAUSIBLE_YEARS = (1700, 2250)                                              # a year outside this range written as text or computed from an epoch is almost certainly a misread number
 
 
-_AMBIGUOUS_SLASH = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{2,4})(?!\d)")
+# A numeric date whose FIRST field is not a four-digit year, in ANY separator style ('/', '-', '.', ',', blanks, tabs, doubled or padded separators): the day/month order is then a guess that depends on the VALUE
+# (pandas reads '03-04-2020' month-first but '13-02-2020' day-first, and '03,04,2020' as 2020-03-01). The strict boundary accepts ISO 8601 (year first) or a date whose order cannot be mistaken.
+_SEP = r"(?:\s*[/.,\-]+\s*|\s+)"
+_AMBIGUOUS_SLASH = re.compile(rf"^\s*(\d{{1,2}}){_SEP}(\d{{1,2}}){_SEP}(\d{{2,4}})(?=$|[T\s]\d{{1,2}}:|\s*[ap]m\b|\s*$)", re.I)
+_EXPLICIT_ORDER: contextvars.ContextVar[bool] = contextvars.ContextVar("timeparse_explicit_order", default=False)
+
+
+@contextlib.contextmanager
+def explicit_order(kw: dict):
+    """Inside a call that states the order itself (``format=`` that is a real format, ``dayfirst=True`` or ``yearfirst=True``) an ambiguous numeric date is unambiguous."""
+    fmt = kw.get("format")
+    stated = (isinstance(fmt, str) and fmt.strip().lower() not in ("mixed", "iso8601", "")) or bool(kw.get("dayfirst")) or bool(kw.get("yearfirst"))
+    tok = _EXPLICIT_ORDER.set(stated or _EXPLICIT_ORDER.get())
+    try:
+        yield
+    finally:
+        _EXPLICIT_ORDER.reset(tok)
 
 
 def bad_time_text_reason(x: object) -> str | None:
@@ -75,7 +93,7 @@ def bad_time_text_reason(x: object) -> str | None:
         rest = _DATE_TOKEN.sub(" ", t)
         if len(tokens) >= 2 or _RANGE_MARKS.search(rest) or re.search(r"(^\s*[-,;|])|([-,;|]\s*$)", rest):
             return f"{t!r} is an interval or a list of dates (a/b, a--b, a..b, a - b, a to b, a,b), not one instant: give the start or the end"
-    m = _AMBIGUOUS_SLASH.match(t)
+    m = None if _EXPLICIT_ORDER.get() else _AMBIGUOUS_SLASH.match(t)
     if m and int(m.group(1)) <= 12 and int(m.group(2)) <= 12 and m.group(1) != m.group(2):
         return (f"{t!r} is an ambiguous slash date (day-first or month-first: pandas would read it month-first only while no field exceeds 12, so the order depends on the VALUE): write it as ISO 8601 "
                 "(YYYY-MM-DD) or give an explicit format")
@@ -103,7 +121,11 @@ def refuse_naive_clock_time(x: object, name: str, error: type[Exception]) -> obj
         if (":" in s or "T" in s.upper().replace("UTC", "")) and not _ZONE_TAIL.search(s):
             raise error(f"{name}: a clock time needs an explicit zone (got {x!r})")
         return s
-    if isinstance(x, _datetime) and x.tzinfo is None and (x.hour or x.minute or x.second or x.microsecond):
+    if isinstance(x, np.datetime64) and not np.isnat(x):
+        t = pd.Timestamp(x)
+        if t.hour or t.minute or t.second or t.microsecond or t.nanosecond:
+            raise error(f"{name}: a naive numpy datetime64 with a clock time has no zone (got {x!r})")
+    if isinstance(x, _datetime) and x.tzinfo is None and (x.hour or x.minute or x.second or x.microsecond or getattr(x, "nanosecond", 0)):
         raise error(f"{name}: a naive datetime with a clock time has no zone (got {x!r})")
     return x
 
@@ -319,9 +341,11 @@ def as_timestamp(*args, name: str = "timestamp", error: type[Exception] = TimeIn
             raise error(f"{name} is missing")
     component_form = "year" in kw or (len(args) >= 3 and all(isinstance(a, (int, np.integer)) and not isinstance(a, (bool, np.bool_)) for a in args[:3]))        # Timestamp(2030, 2, 28) / Timestamp(year=2030, ...)
     if args and not component_form:
-        args = (_guard_scalar(args[0], name, error, numbers_ok=kw.get("unit") is not None), *args[1:])       # the first argument is guarded whatever else is passed; a stated unit reads a number; the text checks (wall-clock words, no year, digit-only, intervals) always apply
+        with explicit_order(kw):
+            args = (_guard_scalar(args[0], name, error, numbers_ok=kw.get("unit") is not None), *args[1:])       # the first argument is guarded whatever else is passed; a stated unit reads a number; the text checks (wall-clock words, no year, digit-only, intervals) always apply
     try:
-        out = pd.Timestamp(*args, **kw)
+        stated = {k: kw.pop(k) for k in ("format", "dayfirst", "yearfirst") if k in kw}       # pd.Timestamp has no such keywords: the stated order is read through pd.to_datetime (one scalar)
+        out = pd.Timestamp(pd.to_datetime(args[0], **stated)) if stated and args else pd.Timestamp(*args, **kw)
     except TimeInputError:
         raise
     except Exception as exc:                                         # noqa: BLE001
@@ -394,7 +418,8 @@ def as_datetime(arg, *args, name: str = "timestamp", error: type[Exception] = Ti
     ``unit=None`` / ``format=None`` are NOT such a statement. Otherwise pandas unchanged; ``naive=True`` converts a timezone-aware result to naive UTC."""
     fmt = kw.get("format")
     if fmt is None or (isinstance(fmt, str) and fmt.strip().lower() in ("mixed", "iso8601")):          # 'mixed' / 'ISO8601' are no stated reading of the text: a REAL format is
-        arg = _guard_values(arg, name, error, numbers_ok=kw.get("unit") is not None)
+        with explicit_order(kw):
+            arg = _guard_values(arg, name, error, numbers_ok=kw.get("unit") is not None)
     elif not hasattr(arg, "__next__"):
         _refuse_wall_clock_words(arg, name, error)                                                   # a real format still reads 'now' as the wall clock
     if isinstance(arg, np.datetime64) and np.isnat(arg):                                              # a unit-less NaT: pandas raises a raw TypeError ('must have a unit specified')
@@ -408,8 +433,10 @@ def as_datetime_index(data=None, *args, what: str = "index", error: type[Excepti
     if data is not None and (isinstance(data, (str, bytes)) or not hasattr(data, "__iter__")):
         _guard_scalar(data, what, error)                                  # a number / 'now' is refused as such; any other scalar is simply not a collection (pandas would raise a raw TypeError)
         raise error(f"{what} must be a collection of times, got {data!r}")
-    data = _guard_values(data, what, error, numbers_ok=kw.get("unit") is not None)
-    out = pd.DatetimeIndex(data, *args, **kw)
+    with explicit_order(kw):
+        data = _guard_values(data, what, error, numbers_ok=kw.get("unit") is not None)
+    stated = {k: kw.pop(k) for k in ("format", "dayfirst", "yearfirst") if k in kw}
+    out = pd.DatetimeIndex(pd.to_datetime(list(data) if not isinstance(data, (pd.Index, pd.Series, np.ndarray)) else data, **stated), *args, **kw) if stated else pd.DatetimeIndex(data, *args, **kw)
     if required and out.hasnans:
         raise error(f"{what} holds a missing time (NaT)")
     return _to_naive_utc(out) if naive else out

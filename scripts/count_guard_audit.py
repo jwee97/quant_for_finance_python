@@ -9,8 +9,8 @@ Reach: directly, through a local name assigned from it (to a fixed point), throu
 (``from itertools import islice as take_n``), a bound method object (``s = x.shift; s(lag)``), one level of pass-through to a private function of the SAME module (a callee whose own parameter reaches a
 sink unguarded), through ``self.attr = param`` read in another method of the class, and through a direction-named key of ``**kwargs`` (``kw['lag']``, ``kw.get('lag')``).
 
-Guard: ``decorator`` (``checked_counts(...)`` / ``time_fields(...)`` naming it); ``raise`` (a LIVE ``if`` / ``assert`` before the first use whose test COMPARES the parameter with any comparison except an identity
-test and raises, or a validator call such as ``positive_int`` / ``finite_number`` / ``parse_duration``). Not a guard: a type check, a ``None`` check, a branch under ``if False`` / ``while False``, a guard in a nested
+Guard: ``decorator`` (``checked_counts(...)`` / ``time_fields(...)`` naming it); ``raise`` (a LIVE ``if`` before the first use whose test COMPARES the parameter with any comparison except an identity
+test and raises, or a validator call such as ``positive_int`` / ``finite_number`` / ``parse_duration``). Not a guard: an ``assert`` (removed under ``python -O``), a refusal conditional on another flag (``if strict and lag < 0``), a type check, a ``None`` check, a branch under ``if False`` / ``while False``, a guard in a nested
 ``def``, a raise inside a ``try`` whose handler swallows ``ValueError`` / ``Exception``, and a validator or decorator that is DEFINED in the same module without ever raising (a local no-op ``positive_int``).
 ``clamp`` (only used through ``max/min/abs``: the sign is dropped, not refused); ``none``.
 
@@ -187,6 +187,26 @@ def _reaches_sink(func, param: str) -> tuple[bool, int]:
         if _names(e) & taint:
             hit = True
             first = min(first, getattr(e, "lineno", first))
+    # a local lambda / nested def whose own parameter reaches a sink, called with the tainted value (``g = lambda k: x.shift(k); g(lag)``)
+    closures: dict[str, list[str]] = {}
+    for n in ast.walk(func):
+        c = None
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n is not func:
+            c, nm = n, n.name
+        elif isinstance(n, ast.Assign) and isinstance(n.value, ast.Lambda) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
+            c, nm = n.value, n.targets[0].id
+        if c is not None:
+            hot = [a.arg for a in c.args.posonlyargs + c.args.args + c.args.kwonlyargs if any(_names(e) & _tainted(c, a.arg) for e in _sink_exprs(c))]
+            if hot:
+                closures[nm] = [a.arg for a in c.args.posonlyargs + c.args.args] if False else hot
+                closures[nm + "\0pos"] = [a.arg for a in c.args.posonlyargs + c.args.args]
+    for n in ast.walk(func):
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in closures:
+            pos = closures[n.func.id + "\0pos"]
+            bound = [(pos[i], a) for i, a in enumerate(n.args) if i < len(pos)] + [(k.arg, k.value) for k in n.keywords]
+            if any(pn in closures[n.func.id] and (_names(a) & taint) for pn, a in bound):
+                hit = True
+                first = min(first, getattr(n, "lineno", first))
     return hit, first
 
 
@@ -220,15 +240,20 @@ def _tests_the_value(test: ast.AST, names: set[str]) -> bool:
     return False
 
 
+def _unconditional(test: ast.AST, taint: set[str]) -> bool:
+    """A refusal that fires only when ANOTHER flag is also set (``if strict and lag < 0: raise``) refuses nothing by default: every conjunct of a top-level ``and`` must itself concern the value."""
+    if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And):
+        return all(_names(v) & taint for v in test.values)
+    return True
+
+
 def _guard(func, param: str, first_sink: int) -> str:
     if param in _decorator_names(func):
         return "decorator"
     taint = _tainted(func, param)
     for n in _own_nodes(func):
         line = getattr(n, "lineno", 0)
-        if isinstance(n, ast.If) and _tests_the_value(n.test, {param}) and any(isinstance(b, ast.Raise) for b in ast.walk(ast.Module(body=n.body, type_ignores=[]))) and line <= first_sink:
-            return "raise"
-        if isinstance(n, ast.Assert) and _tests_the_value(n.test, {param}) and line <= first_sink:
+        if isinstance(n, ast.If) and _tests_the_value(n.test, {param}) and _unconditional(n.test, taint) and any(isinstance(b, ast.Raise) for b in ast.walk(ast.Module(body=n.body, type_ignores=[]))) and line <= first_sink:
             return "raise"
         if isinstance(n, ast.Call):
             name = _call_name(n)

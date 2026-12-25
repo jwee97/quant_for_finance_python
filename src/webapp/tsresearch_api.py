@@ -11,6 +11,8 @@ real data, no trial counter, nothing stored. No task-family benchmark policy is 
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -39,6 +41,7 @@ REFERENCES = [
 ]
 
 
+@checked_counts(positive=('n',), whole=('n',))
 def simulate(dgp: str, n: int, seed: int, phi: float = 0.0) -> History:
     rng = np.random.default_rng(seed)
     e = rng.standard_normal(n)

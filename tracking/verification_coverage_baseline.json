@@ -2501,7 +2501,7 @@
     "convergence": 0,
     "dimensional_consistency": 4,
     "extreme_values": 28,
-    "invalid_inputs": 326,
+    "invalid_inputs": 327,
     "known_solutions": 0,
     "limiting_cases": 12,
     "parameter_recovery": 6,
@@ -2537,7 +2537,7 @@
     "solver_feasibility": 1,
     "timestamp_integrity": 15
    },
-   "tests_direct": 1123
+   "tests_direct": 1125
   },
   "validation": {
    "categories": {
@@ -2700,9 +2700,9 @@
   "model_cells_with_a_tagged_test": 391,
   "model_families": 41,
   "property_based_tests": 680,
-  "test_files": 1115,
-  "tests_scanned": 15599,
-  "tests_with_any_family": 13872,
-  "tests_with_no_category_tag": 8861
+  "test_files": 1117,
+  "tests_scanned": 15604,
+  "tests_with_any_family": 13874,
+  "tests_with_no_category_tag": 8865
  }
 }

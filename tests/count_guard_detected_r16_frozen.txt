@@ -1,0 +1,7 @@
+# FROZEN anchor of a dated detected tier of tests/count_guard_count_ledger_detected.txt: the full entry set the tier was created with. NEVER edit or extend; the editable ledger may only hold a SUBSET of the union of the frozen tiers, and a tier header must be listed in tests/test_count_guard_audit.py (FROZEN_TIERS).
+src/execution_sim/book.py:ExecutionSimulator.submit:price
+src/forecast/causality.py:check_causality:pos
+src/forecast/causality.py:scramble_history:pos
+src/fundamentals/lab/factorlab.py:orthogonalise:order
+src/mathlib/calculus.py:euler_level:l
+src/microstructure/hawkes.py:EventData.from_stream:D

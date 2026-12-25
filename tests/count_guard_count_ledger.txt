@@ -2,7 +2,6 @@
 src/algo/algos.py:TWAP.build:order
 src/algo/algos.py:VWAP.build:order
 src/algo/basket.py:Basket.market:k
-src/algo/basket.py:random_basket:size
 src/algo/basket.py:simulate_basket:paths
 src/algo/factory.py:efficient_frontier:intervals
 src/algo/factory.py:run_order:days
@@ -902,7 +901,6 @@ src/strategies/ml.py:MLRidge.explain:recent_years
 src/strategies/rebalance_styles.py:stress_gauge:corr_window
 src/strategies/rebalance_styles.py:stress_gauge:high_window
 src/strategies/rebalance_styles.py:stress_gauge:vol_window
-src/strategies/statarb.py:simulate_nav_arbitrage:n_days
 src/strategies/systematic.py:ewmac_raw:fast
 src/strategies/systematic.py:ewmac_raw:slow
 src/strategies/systematic.py:rolling_variance_ratio:q

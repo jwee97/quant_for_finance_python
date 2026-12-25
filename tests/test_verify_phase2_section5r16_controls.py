@@ -79,6 +79,8 @@ def test_the_checked_counts_guard_accepts_numpy_integers_and_whole_floats_and_re
             f(lag=bad)
 
 
+# RETIRED in round 16 fix: asserted that bayesian_covariance(n_draws=0) is still refused (the pinned defect); the defect is fixed. Replacement: tests/test_checked_counts_defaults.py.
+@pytest.mark.skip(reason="RETIRED round 16: the pinned n_draws default defect is fixed; see tests/test_checked_counts_defaults.py")
 def test_every_checked_counts_default_and_a_set_of_legitimate_values_pass_its_own_guard_except_the_pinned_defect():
     """Differential run: for every function in src decorated with checked_counts (all 1,225 parameters found by ast) the DEFAULT value and the legitimate values 1, 2, 5, 10, 252, np.int64(5), 5.0 (0.05..0.99 for a
     probability) pass the guard. The one exception is the pre-round-15 defect pinned in tests/test_verify_phase2_section5r16_pins.py (bayesian_covariance n_draws=0)."""

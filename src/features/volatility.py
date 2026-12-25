@@ -245,7 +245,7 @@ def _horizon_variance(sigma2_next: float, omega: float, persistence: float, hori
 
 
 @checked_counts(positive=('horizon',), whole=('horizon',))
-@checked_counts(positive=('min_train',))
+@checked_counts(positive=('min_train',), whole=('min_train',))
 def garch_rolling_forecast(returns: pd.Series, horizon: int = 21, refit_every: int = 63,
                            min_train: int = 750, annualise: bool = True,
                            max_vol_multiple: float = 10.0) -> pd.Series:

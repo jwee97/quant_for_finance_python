@@ -60,7 +60,7 @@ def _tk(x, policy: str = "refuse") -> pd.Timestamp:
     k = _t(x)
     if k > _t(FOREVER):
         raise UniverseHistoryError(f"known {k} is later than the end-of-time sentinel {FOREVER}: a record known that late would be invisible to the final view")
-    return k
+    return k.tz_localize("UTC")          # an AWARE instant: the store's own gate then sees a zone
 
 
 def _index(dates) -> pd.DatetimeIndex:
@@ -116,7 +116,7 @@ class PitUniverse:
         want = {str(m).strip().upper() for m in members}
         if not want:
             raise UniverseHistoryError("a snapshot lists at least one member")
-        have = {s for s, v in self._state_at(eff, k).items() if v == "add"}
+        have = {s for s, v in self._state_at(eff, k.tz_convert(None) if k.tzinfo is not None else k).items() if v == "add"}
         added, removed = sorted(want - have), sorted(have - want)
         for s in added:
             self.record(s, "add", eff, k, note="snapshot")

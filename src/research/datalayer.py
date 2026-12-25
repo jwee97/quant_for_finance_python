@@ -50,12 +50,12 @@ NAIVE_CLOCK_POLICIES = ("refuse", "utc")
 
 
 def refuse_zoneless_known(t, name: str = "known_time", policy: str = "refuse"):
-    """The strict boundary of the knowledge-time arguments of the stores (``append``, ``put``, ``commit``, ``PitUniverse.record``): a TEXT with a clock time and no zone is refused, because reading it as UTC can make a
+    """The strict boundary of the knowledge-time arguments of the stores (``append``, ``put``, ``commit``, ``PitUniverse.record``): a zone-less clock time in ANY representation (text, pd.Timestamp, datetime, numpy datetime64) is refused, because reading it as UTC can make a
     datum look known hours earlier than it was (the owner directive on ambiguous naive timestamps). A date-only text, a text with an explicit zone and a pandas/datetime object are unchanged (an object follows the repository's
     documented naive-UTC convention; it cannot be told apart from an internally produced stamp). One shared helper for every store. ``policy='utc'`` is the explicit, documented legacy policy: a zone-less text is read as UTC (a store opts in with ``naive_clock='utc'``)."""
     if policy not in NAIVE_CLOCK_POLICIES:
         raise DataLayerError(f"naive_clock must be one of {NAIVE_CLOCK_POLICIES}, got {policy!r}")
-    return _tp.refuse_naive_clock_time(t, name, DataLayerError) if isinstance(t, str) and policy == "refuse" else t
+    return _tp.refuse_naive_clock_time(t, name, DataLayerError) if policy == "refuse" else t
 
 
 def _utc(t) -> pd.Timestamp:

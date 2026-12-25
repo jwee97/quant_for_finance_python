@@ -85,6 +85,7 @@ def _g(truth: str, Z: np.ndarray, n_true: int, sign: np.ndarray | None = None) -
     raise ValueError("truth must be linear, nonlinear, mixed or null")
 
 
+@checked_counts(positive=('n_features',), whole=('n_features',))
 def simulate_panel(n_assets: int = 40, n_days: int = 800, n_features: int = 6, n_true: int = 3, truth: str = "linear", strength: float = 0.15, phi_x: float = 0.9, horizon: int = 1, covariate_shift: float = 0.0,
                    concept_shift: bool = False, shift_at: float = 0.6, seed: int = 0, start: str = "2014-01-02") -> Panel:
     """A seeded panel with a known truth (see the module docstring). ``strength`` is ``s``: population correlation of signal and label ``s / sqrt(1 + s^2)``. The label of date ``t`` is the SUM of the next

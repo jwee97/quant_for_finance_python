@@ -344,7 +344,7 @@ class Latency:
     def __post_init__(self):
         for k in ("data", "submit", "cancel", "jitter"):
             v = getattr(self, k)
-            if not (isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0):
+            if not (isinstance(v, (int, float, np.integer, np.floating)) and not isinstance(v, (bool, np.bool_)) and math.isfinite(v) and v >= 0):
                 raise ValueError(f"latency {k} must be a finite number >= 0")
 
 

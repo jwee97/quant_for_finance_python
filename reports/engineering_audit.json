@@ -2,7 +2,7 @@
  "files": 1003,
  "annotation": {
   "fully_annotated_public_functions": 5483,
-  "public_functions": 9414,
+  "public_functions": 9415,
   "fraction": 0.5824,
   "by_package": {
    "algo": {
@@ -277,8 +277,8 @@
    },
    "utils": {
     "annotated": 71,
-    "public": 114,
-    "fraction": 0.623
+    "public": 115,
+    "fraction": 0.617
    },
    "validation": {
     "annotated": 117,
