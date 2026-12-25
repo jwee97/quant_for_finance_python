@@ -1,0 +1,24 @@
+[
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.06$",
+  "status": "Implemented \u2014 unverified",
+  "tests": [
+   "tests/test_verify_phase2_wave4p_forecasters.py",
+   "tests/test_ts_forecasters_dgp.py"
+  ],
+  "files": [
+   "tests/test_verify_phase2_wave4p_forecasters.py"
+  ],
+  "evidence": "Independent verification at tip d196546 (tests commit 238d5fb), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker per command, synthetic data only (bundled ETF csv only for the labelled retrospective re-run), no network, no protected holdout, src/benchmarks/policy.py untouched. python -m pytest tests/test_verify_phase2_wave4p_forecasters.py tests/test_ts_forecasters_dgp.py -q -o addopts='' -> 16 + 9 passed. Independently evidenced per criterion. HAR: my own Corsi-style log-HAR OLS (written from the definition, not copied) recovers three planted coefficient sets (atol 0.06) and equals the production fit (1e-2); returns-only proxy: production betas at horizons 1 and 5 equal my OLS on squared returns with the documented 5% floor; PIT KS over 12 seeds (0 below 0.01, <=4 below 0.05, measured 3 below 0.07); failure DGP AR(0.5) flagged by conditional calibration on 3 seeds (p<1e-3). Theta: SES alpha recovery median within 0.1 over 12 seeds, PIT 12 seeds. Kalman trend: variance recovery within factor 3 / 2 (median, 6 seeds), PIT 6 seeds, failure DGPs in the implementer's suite pass. HMM: regime volatilities recovered (median within 25-30%, 8 seeds), PIT 8 seeds. Markov chains (markov_returns, markov_volatility; NOT covered by the implementer's suite): state levels track planted regime vols (calm within 30%, stormy biased 17-30% low by the 21-day window), PIT mostly calibrated (5 of 6 seeds, one KS 0.004 on a crude 3-state fit of a 2-regime DGP), failure DGPs (AR(0.8), vol clustering) flagged with p<1e-6. Analogues: PIT 5 seeds on GARCH, forecast spread tracks true GARCH sd (Spearman>0.5), failure DGP in implementer's suite. Causality: all these are registered and pass the harness (leakage file). No performance claim on real data.",
+  "limitations": "Analogues have no estimable parameters: 'parameter recovery' is the spread-tracking check; Kalman/Theta/HMM recovery is coarse and PIT is a KS/Ljung-Box screen (seed-level chance failures expected, hence multi-seed); causality of these forecasters rests on forecast_at masking (harness is necessary not sufficient; D1/D3 do not affect them: sorted index, all registered); CSV references still carry 'UNVERIFIED REFERENCE' (Corsi 2009, Durbin-Koopman 2012): not re-verified from the web here (no network); log-HAR (not Corsi's level HAR) is the implementation, as its docstring states; row depends_on P29.1.01 which is Failed verification (D1) so a parent may hold this row until D1 is fixed; api/ui n/a (row criteria are forecaster-level; existing Forecast Lab exposure is unchanged). LEAD HOLD: verifier marked Verified with api/ui n/a, but HAR is a registered candidate in /api/tsresearch/compare and the Forecast Lab card, so API/UI evidence is needed; the row also depends on P29.1.01 which failed verification (D1 unsorted-index leak in forecast_at). All numerical/oracle criteria independently met; re-verify after the D1 fix with API/UI evidence.",
+  "evidence_commit": "238d5fb",
+  "layer_results": {
+   "backend": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "docs": "yes"
+  }
+ }
+]
