@@ -15,6 +15,8 @@ Everything is exact arithmetic on the given points: nothing is estimated except 
 """
 
 from __future__ import annotations
+
+from src.utils.torch_threads import restoring_threads
 from src.utils.numeric import checked_counts
 
 import numpy as np
@@ -347,6 +349,7 @@ except Exception:                                                               
     torch, HAS_TORCH = None, False
 
 
+@restoring_threads(1)
 def train_neural_cde(target: str = "max", n_train: int = 96, n_test: int = 128, length: int = 10, hidden: int = 8, epochs: int = 50, substeps: int = 1, seed: int = 0, lr: float = 0.03) -> dict:
     """Train a small neural controlled differential equation dz = f_theta(z) dX on synthetic paths (time-augmented, linearly interpolated), z_0 = g(X_0), prediction = linear read-out of z_T (Kidger et al. 2020).
 
@@ -358,8 +361,6 @@ def train_neural_cde(target: str = "max", n_train: int = 96, n_test: int = 128, 
     X = np.concatenate([np.broadcast_to(tgrid[None, :, None], (len(paths), length + 1, 1)), paths], axis=2)
     Xt, yt = torch.tensor(X, dtype=torch.float64), torch.tensor(y, dtype=torch.float64)
     torch.manual_seed(seed)
-    threads = torch.get_num_threads()
-    torch.set_num_threads(1)                                                       # tiny matrices: threading only adds overhead (and contention with the web server)
     C = Xt.shape[2]
 
     class Net(torch.nn.Module):
@@ -389,7 +390,6 @@ def train_neural_cde(target: str = "max", n_train: int = 96, n_test: int = 128, 
         curve.append(float(loss.detach()))
     with torch.no_grad():
         pred = net(Xt[n_train:]).numpy() * float(yt[:n_train].std()) + float(yt[:n_train].mean())
-    torch.set_num_threads(threads)
     Fe = np.column_stack([paths[:, -1, :], paths[:, -1, :] ** 2])
     base = ridge_fit(Fe[:n_train], y[:n_train], 1e-6)
     return {"r2_neural_cde": r_squared(y[n_train:], pred), "r2_end_point": r_squared(y[n_train:], ridge_predict(base, Fe[n_train:])), "r2_mean_forecast": r_squared(y[n_train:], np.full(n_test, y[:n_train].mean())),

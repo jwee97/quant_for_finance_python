@@ -1168,16 +1168,21 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             kids = [{"id": r["id"], "name": r["name"], "created": r["created"]} for r in reg.list_experiments(1000) if r.get("parent_id") == exp_id]
             models = [m for m in reg.list_models() if m["experiment_id"] == exp_id]
         record.pop("artifact_dir", None)
-        return clean({"id": exp_id, "report": report, "record": {k: record[k] for k in ("stage", "parent_id", "created", "seconds", "source", "notes") if k in record},
+        status = self._status_of(exp_id)
+        return clean({"id": exp_id, "validation_status": status, "report": report, "record": {k: record[k] for k in ("stage", "parent_id", "created", "seconds", "source", "notes") if k in record},
                       "artifacts": [{k: a[k] for k in ("name", "kind", "bytes")} for a in record.get("artifacts", [])], "children": kids,
                       "models": [{"id": m["id"], "stage": m["stage"], "kind": m["kind"], "created": m["created"]} for m in models]})
+
+    def _status_of(self, exp_id: str) -> str:
+        """The benchmark / validation status of a saved experiment (``Registry.benchmark_status_of``)."""
+        return self.registry.benchmark_status_of(self.registry.get_experiment(exp_id))
 
     def report_html(self, q: dict) -> dict:
         """``GET /api/ml/report-html?id=``: the experiment's self-contained HTML report (the page opens it in a new tab)."""
         exp_id = _id(q)
         with _user_errors():
             report = self.registry.report(exp_id)
-        return {"id": exp_id, "html": render_html(report)}
+        return {"id": exp_id, "validation_status": self._status_of(exp_id), "html": render_html(report, self._status_of(exp_id))}
 
     def compare(self, q: dict) -> dict:
         """``GET /api/ml/compare?ids=a,b,c``: settings and segment results side by side, equity curves over the shared days, correlations and a similarity map."""
@@ -1191,7 +1196,8 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         stage = (q or {}).get("stage") or None
         if stage and stage not in STAGES:
             raise ApiError(f"stage must be one of {list(STAGES)}")
-        return clean({"models": [{k: v for k, v in m.items() if k not in ("path", "features")} | {"n_features": len(m["features"])} for m in self.registry.list_models(stage)], "stages": list(STAGES)})
+        return clean({"models": [{k: v for k, v in m.items() if k not in ("path", "features")} | {"n_features": len(m["features"]), "validation_status": self._status_of(m["experiment_id"]) if m.get("experiment_id") else "unknown/legacy"}
+                                 for m in self.registry.list_models(stage)], "stages": list(STAGES)})
 
     def promote(self, body: dict) -> dict:
         """``POST /api/ml/promote {"model_id", "stage", "approval": {"actor", "note"}}``: move a registered model to a stage (at most one production model per universe; the previous one is archived).
@@ -1831,7 +1837,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             except (ValueError, TypeError):
                 raise ApiError("development_end is a date, for example 2021-12-31") from None
         with _user_errors(), self._heavy:
-            out = en.combine_experiments(self.registry, ids, tuple(methods), **kw)
+            out = en.combine_experiments(self.registry, ids, tuple(methods), acknowledge_unvalidated=body.get("acknowledge_unvalidated") is True, **kw)
         return clean(common.envelope("ml_combine", out, {"experiments": "platform"}, [], out["start"], [out["note"]]))
 
     # ------------------------------------------------------------------------------------------------------------ forward testing

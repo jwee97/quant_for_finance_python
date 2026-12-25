@@ -967,10 +967,10 @@
     if (models && models.models.length) {
       const rc = W.card(root, "Model registry", "A saved model moves through stages; at most one production model is kept per universe, and promoting another archives the previous one.");
       const t2 = h("table", "data", h("div", "scroll", rc)), hd = h("tr", "", h("thead", "", t2)), tb = h("tbody", "", t2);
-      for (const label of ["Model", "Experiment", "Created", "Features", "Stage"]) h("th", "", hd, label);
+      for (const label of ["Model", "Experiment", "Created", "Features", "Benchmark", "Stage"]) h("th", "", hd, label);
       for (const mo of models.models) {
         const tr = h("tr", "", tb); h("td", "", tr, mo.kind); const ex = h("td", "", tr), link = h("button", "link", ex, shortId(mo.experiment_id)); link.addEventListener("click", () => openExperiment(mo.experiment_id));
-        h("td", "", tr, mo.created); h("td", "num", tr, String(mo.n_features));
+        h("td", "", tr, mo.created); h("td", "num", tr, String(mo.n_features)); { const bc = h("td", "", tr); if (Q.badges && Q.badges.validation) Q.badges.validation(bc, mo.validation_status); }
         const sel = h("select", "", h("td", "", tr)); for (const s of models.stages) { const o = h("option", "", sel, s); o.value = s; o.selected = s === mo.stage; }
         sel.setAttribute("aria-label", "Stage of " + mo.id);
         sel.addEventListener("change", async () => { try { await api("/api/ml/promote", { model_id: mo.id, stage: sel.value }); Q.toast(`${mo.kind} is now ${sel.value}`); invalidate(); M.run(true); } catch (e) { Q.toast(e.message); M.run(true); } });
@@ -1111,6 +1111,7 @@
   function reportView(root, d, opts) {
     const r = d.report, cfg = r.config, ds = r.dataset, st = r.segments.stats, ov = r.overfit, oos = r.metrics.oos, ic = r.ic, prov = r.provenance, parent = (d.record || {}).parent_id;
     header(root, r.name, `${cfg.model.kind} · ${ds.universe} · ${ds.target} · ${ds.start} to ${ds.end} · ${ds.n_assets} assets, ${ds.n_features} features · ran in ${r.seconds} s${parent ? " · child of " + shortId(parent) : ""}`);
+    if (d.validation_status && Q.badges && Q.badges.validation) { const vb = Q.badges.validation(root, d.validation_status); if (vb) { vb.dataset.role = "validation-status"; if (d.validation_status === "unvalidated") { const bn = h("div", "banner err", root); bn.dataset.role = "validation-banner"; h("strong", "", bn, "Unvalidated. "); bn.appendChild(document.createTextNode("A neural network in this experiment was trained opted down, without a benchmark ladder: not validated, not promotion eligible, not strategy evidence.")); } } }
     const hasModel = !d.artifacts || d.artifacts.some((a) => a.name === "model");
     actions(root, [["Overfitting checks", () => useFor(d.id, "overfit")], ["Explain a prediction", () => useFor(d.id, "explain"), "", hasModel ? "" : NO_MODEL, !hasModel], ["Forward test it", () => useFor(d.id, "forward"), "", hasModel ? "" : NO_MODEL, !hasModel],
       ["Download the report", async () => { try { const x = await api("/api/ml/report-html?id=" + encodeURIComponent(d.id)); Q.download(`${d.id}.html`, x.html); } catch (e) { Q.toast(e.message); } }, "", "A self-contained HTML page"]]);
@@ -1259,7 +1260,7 @@
     const col = (label, get, title) => ({ label, num: true, title, get });
     table(card, [{ label: "Experiment", get: (r) => names[r.id] }, { label: "Settings", get: (r) => [r.model, r.target, String(r.signal).replace(/_/g, " "), r.rebalance].join(" · ") },
       col("Train", (r) => sig(r.segments.train && r.segments.train.sharpe), "Sharpe, in-sample"), col("Validation", (r) => sig(r.segments.validation.sharpe)), col("Test", (r) => sig(r.segments.test.sharpe)), col("Forward", (r) => sig(r.segments.forward.sharpe)),
-      col("Rank IC", (r) => sig(r.ic, 3)), col("Generalization", (r) => sig(r.generalization)), col("Turnover", (r) => sig(r.turnover, 1) + "×"), col("Looks", (r) => String(r.trials))], d.rows);
+      col("Rank IC", (r) => sig(r.ic, 3)), col("Generalization", (r) => sig(r.generalization)), col("Turnover", (r) => sig(r.turnover, 1) + "×"), col("Looks", (r) => String(r.trials)), { label: "Benchmark", get: (r) => (window.QL.badges && window.QL.badges.validationText ? window.QL.badges.validationText(r.validation_status) : "") }], d.rows);
     const warned = d.rows.filter((r) => (r.warnings || []).length);
     if (warned.length) { const w = W.card(root, "What each experiment's checks said"); for (const r of warned) { W.sub(w, names[r.id]); const ul = h("ul", "plain", w); for (const t of r.warnings) h("li", "", ul, t); } }
     const ch2 = h("div", "charts", root);

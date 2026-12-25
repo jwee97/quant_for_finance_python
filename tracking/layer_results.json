@@ -74,10 +74,10 @@
    "evidence_tree_dirty": true
   },
   "S14.0.27": {
-   "evidence_commit": "1ce9d7d8137c4b5f7b001926242edbbffed4d518",
+   "evidence_commit": "fa6e2719b0ec5388c55124b88573806531e4c5b5",
    "evidence_commit_source": "apply_head",
    "evidence_date": "2026-12-25",
-   "evidence_tree_dirty": false
+   "evidence_tree_dirty": true
   },
   "S15.2.28": {
    "evidence_commit": "62d327ead6694d5cb57567d083325f5077f8659a",

@@ -123,6 +123,8 @@ def test_an_old_database_is_migrated_additively_and_old_rows_are_unknown_legacy_
         assert c.execute("SELECT validation_label FROM runs WHERE run_id='old1'").fetchone()[0] is None   # the old row is not rewritten
 
 
+# RETIRED (S14.0.27 round-3 fixer, Dec 25): premise superseded: owner reading Dec 24-25: ONE leaderboard order passed/not applicable > recorded > unknown/legacy > unvalidated. Re-baselined in tests/test_s14027_fixer_round3.py; the assertions are kept unedited as the record of the old premise.
+@pytest.mark.skip(reason="RETIRED: owner reading Dec 24-25: ONE leaderboard order passed/not applicable > recorded > unknown/legacy > unvalidated; see tests/test_s14027_fixer_round3.py")
 def test_an_unvalidated_run_never_ranks_above_a_run_that_is_not(tmp_path):
     em = ExperimentManager(_Cfg(), db_path=tmp_path / "e.db", runs_dir=tmp_path / "runs")
     with sqlite3.connect(tmp_path / "e.db") as con:

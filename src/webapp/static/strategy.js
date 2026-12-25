@@ -88,7 +88,7 @@
     if (!S.runs.length) return;
     const bar = h("div", "card"), l = h("label", "f", bar, "Strategy run"); root.appendChild(bar); bar.dataset.role = "strategy-picker";
     const sel = h("select", "", l); sel.dataset.key = "run";
-    for (const r of S.runs) { const o = h("option", "", sel, `${r.name || r.id}  ·  ${r.model || ""}  ·  Sharpe ${num(r.sharpe, 2)}  ·  ${r.n_round_trips ?? "?"} trades`); o.value = r.id; if (r.id === S.id) o.selected = true; }
+    for (const r of S.runs) { const o = h("option", "", sel, `${r.name || r.id}  ·  ${r.model || ""}  ·  Sharpe ${num(r.sharpe, 2)}  ·  ${r.n_round_trips ?? "?"} trades${r.validation_status && r.validation_status !== "not_applicable" ? "  ·  " + (window.QL.badges.validationText(r.validation_status) || r.validation_status) : ""}`); o.value = r.id; if (r.id === S.id) o.selected = true; }
     sel.addEventListener("change", () => { S.id = sel.value; S.data = null; S.asset = null; S.decisions = null; S.trades = null; S.replay = null; S.log.offset = 0; S.tradeOffset = 0; draw(); });
   }
 

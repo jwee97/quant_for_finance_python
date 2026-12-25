@@ -1194,7 +1194,8 @@
       const r = run.result, row = h("div", "run", list), cb = h("input", "", row); cb.type = "checkbox"; cb.checked = S.selected.has(run.id); cb.setAttribute("aria-label", "show " + r.name);
       cb.addEventListener("change", () => { if (cb.checked) { if (S.selected.size >= 6) { cb.checked = false; toast("Six runs at most on one chart"); return; } S.selected.add(run.id); } else S.selected.delete(run.id); redrawCompare(); });
       const sw = h("span", "sw", row); sw.style.setProperty("--c", css(SLOTS[run.slot]));
-      const nm = h("div", "nm", row); nm.appendChild(document.createTextNode(`#${run.id} ${r.name}`)); h("small", "", nm, `${r.universe.tickers.length} tickers: ${r.universe.tickers.slice(0, 6).join(", ")}${r.universe.tickers.length > 6 ? "…" : ""} · ${r.metrics.start.slice(0, 4)}–${r.metrics.end.slice(0, 4)}`);
+      const nm = h("div", "nm", row); nm.appendChild(document.createTextNode(`#${run.id} ${r.name} `));
+      if (r.validation_status && (window.QL || {}).badges && window.QL.badges.validation) window.QL.badges.validation(nm, r.validation_status);                     // S14.0.27 (amended): the shared status chip, as on the result page h("small", "", nm, `${r.universe.tickers.length} tickers: ${r.universe.tickers.slice(0, 6).join(", ")}${r.universe.tickers.length > 6 ? "…" : ""} · ${r.metrics.start.slice(0, 4)}–${r.metrics.end.slice(0, 4)}`);
       h("span", "n", row, num(r.metrics.sharpe)); h("span", "n", row, pct(r.metrics.cagr)); h("span", "n hide-s", row, pct(r.metrics.ann_vol)); h("span", "n hide-s", row, pct(r.metrics.max_drawdown));
       h("span", "n hide-s", row, r.validation.deflated_sharpe_probability === null ? "n/a" : num(r.validation.deflated_sharpe_probability));
       const rm = h("button", "iconbtn", row, "×"); rm.setAttribute("aria-label", "remove run"); rm.addEventListener("click", () => { S.runs = S.runs.filter((x) => x !== run); S.selected.delete(run.id); if (S.current === run) S.current = S.runs[S.runs.length - 1] || null; $("#runcount").textContent = String(S.runs.length); renderCompare(); if (S.current) renderResult(); else renderEmpty(); });
@@ -1215,7 +1216,7 @@
     const sel = () => S.runs.filter((x) => S.selected.has(x.id));
     const prep = () => { const runs = sel(); if (!runs.length) return null;
       const start = runs.map((x) => x.result.dates[0]).sort().pop(), ref = runs.find((x) => x.result.dates[0] === start) || runs[0], dates = ref.result.dates.filter((d) => d >= start);
-      const series = runs.map((x) => { const m = new Map(x.result.dates.map((d, i) => [d, x.result.equity[i]])), base = m.get(start) || x.result.equity[x.result.dates.findIndex((d) => d >= start)]; return { name: `#${x.id} ${x.result.name}`.slice(0, 40), color: css(SLOTS[x.slot]), values: dates.map((d) => (m.has(d) && base ? (m.get(d) / base) * 100 : null)) }; });
+      const series = runs.map((x) => { const m = new Map(x.result.dates.map((d, i) => [d, x.result.equity[i]])), base = m.get(start) || x.result.equity[x.result.dates.findIndex((d) => d >= start)]; return { name: `#${x.id} ${x.result.name}`.slice(0, 40) + (x.result.validation_status === "unvalidated" ? " (unvalidated)" : ""), color: css(SLOTS[x.slot]), values: dates.map((d) => (m.has(d) && base ? (m.get(d) / base) * 100 : null)) }; });
       return { dates, series }; };
     let log = false;
     const card = chartCard(root, "Growth of 100 from the latest common start", null, {

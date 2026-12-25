@@ -15,6 +15,8 @@ The environment's time limit is not a terminal state, so every bootstrap continu
 
 from __future__ import annotations
 
+from src.utils.torch_threads import restoring_threads
+
 from src.utils.numeric import checked_counts
 
 import copy
@@ -54,7 +56,6 @@ class Replay:
 
 def _seed(seed: int):
     torch.manual_seed(seed)
-    torch.set_num_threads(1)
     return np.random.default_rng(seed)
 
 
@@ -128,6 +129,7 @@ class DQN(Agent):
         self.grid = None
 
     @checked_counts(positive=('steps',), whole=('steps',))
+    @restoring_threads(1)
     def train(self, env, steps: int = 6000, seed: int = 0):
         rng = _seed(seed)
         self.hi = env.max_fraction
@@ -208,6 +210,7 @@ class DDPG(Agent):
         return [net(x) for net in nets]
 
     @checked_counts(positive=('steps',), whole=('steps',))
+    @restoring_threads(1)
     def train(self, env, steps: int = 5000, seed: int = 0):
         rng = _seed(seed)
         self.hi = env.max_fraction
@@ -309,6 +312,7 @@ class SAC(Agent):
         return self.hi * 0.5 * (a + 1.0), logp - np.log(self.hi * 0.5)
 
     @checked_counts(positive=('steps',), whole=('steps',))
+    @restoring_threads(1)
     def train(self, env, steps: int = 5000, seed: int = 0):
         rng = _seed(seed)
         self.hi = env.max_fraction
@@ -413,6 +417,7 @@ class PPO(Agent):
         return torch.distributions.Normal(mean, self.log_std.exp())
 
     @checked_counts(positive=('steps',), whole=('steps',))
+    @restoring_threads(1)
     def train(self, env, steps: int = 20000, seed: int = 0):
         rng = _seed(seed)
         self.hi = env.max_fraction

@@ -195,7 +195,7 @@ class AdvancedRoutes:
         """``POST /api/ml/champion/register {"champion", "challenger", "universe_version", "horizon", "looks": [..], "alpha"?, "rule"?, "assumptions"?, "data_cutoff"?, "actor"}``: freeze a pair before the
         observations it will be judged on. The pair id is a hash of everything declared; declaring the same pair again returns it unchanged."""
         h = _h()
-        h._only(body, {"champion", "challenger", "universe_version", "horizon", "looks", "alpha", "rule", "assumptions", "data_cutoff", "actor"}, "/api/ml/champion/register")
+        h._only(body, {"champion", "challenger", "universe_version", "horizon", "looks", "alpha", "rule", "assumptions", "data_cutoff", "actor", "acknowledge_unvalidated"}, "/api/ml/champion/register")
         from ..ml import champion as ch
 
         looks = body.get("looks")
@@ -208,7 +208,8 @@ class AdvancedRoutes:
             try:
                 out = ch.register(self.registry, champion=h._id(body, "champion"), challenger=h._id(body, "challenger"), universe_version=_text(body, "universe_version", 100), horizon=h._num("horizon", body.get("horizon"), 1, 252, True),
                                   looks=looks, alpha=h._float(body, "alpha", 0.05, 0.001, 0.4999), rule=str(body.get("rule") or "obrien_fleming"), assumptions=assumptions,
-                                  data_cutoff=h._date("data_cutoff", body["data_cutoff"]) if body.get("data_cutoff") else None, actor=_actor(body))
+                                  data_cutoff=h._date("data_cutoff", body["data_cutoff"]) if body.get("data_cutoff") else None, actor=_actor(body),
+                                  acknowledge_unvalidated=body.get("acknowledge_unvalidated") is True)
             except ch.ChampionError as exc:
                 raise ApiError(str(exc)) from None
         return clean(common.envelope("ml_champion_registered", out, {"registry": "platform"}, [], None, []))

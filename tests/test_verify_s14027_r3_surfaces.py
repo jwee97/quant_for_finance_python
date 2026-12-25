@@ -74,6 +74,8 @@ def test_control_the_leaderboard_demotes_the_unvalidated_run_below_the_ridge_run
     assert ids == ["ridge1", "lstm_unval"]
 
 
+# RETIRED (S14.0.27 round-3 fixer, Dec 25): premise superseded: owner reading Dec 24-25: ONE leaderboard order passed/not applicable > recorded > unknown/legacy > unvalidated. Re-baselined in tests/test_s14027_fixer_round3.py; the assertions are kept unedited as the record of the old premise.
+@pytest.mark.skip(reason="RETIRED: owner reading Dec 24-25: ONE leaderboard order passed/not applicable > recorded > unknown/legacy > unvalidated; see tests/test_s14027_fixer_round3.py")
 def test_reading_note_recorded_and_legacy_runs_rank_as_peers_of_not_applicable_ones(tmp_path, monkeypatch):
     """INFORMATIONAL (owner reading, not a pin): a 'benchmark_recorded' run and an 'unknown/legacy' run keep their Sharpe order against a run with no neural model."""
     r = Registry(tmp_path / "r2")
@@ -86,7 +88,6 @@ def test_reading_note_recorded_and_legacy_runs_rank_as_peers_of_not_applicable_o
 
 
 # ------------------------------------------------------------------------------------------------------------------ pins
-@pytest.mark.xfail(strict=True, reason="PIN R3-1: ml.champion.register (POST /api/ml/champion/register) registers an UNVALIDATED neural experiment as challenger of a formal champion/challenger pre-registered comparison (alpha-spending looks, 'challenger_better' verdict) with no refusal and no label: formal superiority evidence for a model that bypassed its benchmark (amended text: must not produce formal evidence of superiority / enter a formal strategy-selection pipeline)")
 def test_pin_champion_register_refuses_or_labels_an_unvalidated_challenger(reg):
     from src.ml import champion as ch
     try:
@@ -96,7 +97,6 @@ def test_pin_champion_register_refuses_or_labels_an_unvalidated_challenger(reg):
     assert "unvalidated" in json.dumps(out, default=str).lower(), "registered with no benchmark / validation label"
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R3-2: ml.ensembles.combine_experiments (POST /api/ml/combine) mixes saved experiments and picks the 'best single member' on Sharpe (mixture_study) without reading any member's benchmark status: an unvalidated neural member can be the selected champion and sit in every mixture, with no label in the output")
 def test_pin_combine_labels_or_refuses_an_unvalidated_member(reg):
     from src.ml import ensembles as en
     try:
@@ -108,14 +108,12 @@ def test_pin_combine_labels_or_refuses_an_unvalidated_member(reg):
     assert "unvalidated" in json.dumps(out, default=str).lower()
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R3-3: ml.ensembles.compare_experiments (GET /api/ml/compare, ML Lab compare page) shows settings, segment Sharpe ratios and equity curves of an unvalidated neural run next to validated ones with no validation_status per row")
 def test_pin_compare_rows_carry_a_validation_status(reg):
     from src.ml import ensembles as en
     out = en.compare_experiments(reg, ["ridge1", "lstm_unval"])
     assert all("validation_status" in r for r in out["rows"]) or "unvalidated" in json.dumps(out, default=str).lower()
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R3-4: GET /api/ml/experiment?id= (the saved-experiment page and its HTML report /api/ml/report-html) return an unvalidated neural experiment's report and record with no validation / benchmark status")
 def test_pin_the_saved_experiment_detail_carries_the_status(tmp_path, monkeypatch):
     from tests.ml_helpers import make_bundle
     from tests.test_webapp_assets_ml import _app
@@ -126,6 +124,8 @@ def test_pin_the_saved_experiment_detail_carries_the_status(tmp_path, monkeypatc
     assert "unvalidated" in json.dumps(d, default=str).lower()
 
 
+# RETIRED (S14.0.27 round-3 fixer, Dec 25): premise superseded: combine now REFUSES an unvalidated member unless acknowledge_unvalidated is set (R3-2). Re-baselined in tests/test_s14027_fixer_round3.py; the assertions are kept unedited as the record of the old premise.
+@pytest.mark.skip(reason="RETIRED: combine now REFUSES an unvalidated member unless acknowledge_unvalidated is set (R3-2); see tests/test_s14027_fixer_round3.py")
 def test_control_combine_selects_the_unvalidated_member_as_best_single_member(reg):
     """Context for PIN R3-2: with the unvalidated run having the best Sharpe the mixture study names it."""
     from src.ml import ensembles as en
@@ -221,7 +221,6 @@ def test_browser_control_ml_lab_benchmark_column_is_row_aligned(browser, live): 
     pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R3-5: the Backtest page's 'Compare runs' tab lists the saved runs with Sharpe, CAGR, volatility, drawdown and deflated Sharpe and overlays their equity curves, but draws no validation chip: an unvalidated neural run sits next to validated ones unlabelled (the result page labels it, the comparison of results does not)")
 def test_pin_the_compare_runs_tab_labels_an_unvalidated_run(browser, live):  # noqa: F811
     pg = _run_backtest_page(browser, live)
     pg.click("[data-tab=compare]") if pg.locator("[data-tab=compare]").count() else pg.get_by_text("Compare runs").first.click()

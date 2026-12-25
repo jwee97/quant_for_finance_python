@@ -17,6 +17,8 @@ classes trained through the ML lab) use a static graph from training-window corr
 
 from __future__ import annotations
 
+from src.utils.torch_threads import restoring_threads
+
 import numpy as np
 import torch
 from torch import nn
@@ -138,9 +140,9 @@ def reinitialise(model: nn.Module) -> None:
             m.reset_parameters()
 
 
+@restoring_threads(1)
 def fit_node_regressor(model: nn.Module, X: np.ndarray, A: np.ndarray, y: np.ndarray, epochs: int = 150, lr: float = 0.01, weight_decay: float = 1e-4, seed: int = 0, batch: int = 64) -> list:
     """Train ``model`` (``NodeGNN``) by Adam on mean squared error. ``X``: ``(T, N, F)``, ``y``: ``(T, N)``, ``A``: ``(N, N)``. Deterministic given the seed (the parameters are RE-INITIALISED from the seed first, so a model built under any global torch state trains identically); CPU, one thread. Returns the loss per epoch."""
-    torch.set_num_threads(1)
     torch.manual_seed(seed)
     reinitialise(model)                                                                   # the construction's own random weights came from whatever the global generator held: discard them
     Xt, yt, At = torch.tensor(X, dtype=torch.float32), torch.tensor(y, dtype=torch.float32), torch.tensor(A, dtype=torch.float32)

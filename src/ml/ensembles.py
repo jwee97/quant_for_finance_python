@@ -360,19 +360,25 @@ def load_streams(registry, ids: list[str]) -> tuple[pd.DataFrame, dict[str, pd.S
 
 
 def combine_experiments(registry, ids: list[str], methods: tuple = METHODS, lookback: int = 252, rebalance: int = 21, min_history: int = 126, risk_aversion: float = 5.0, eta: float = 5.0, seed: int = 0,
-                        development_end: str | None = None) -> dict:
-    """The strategy combination engine on saved experiments: every method in ``methods`` allocates across their out-of-sample net returns. Segment Sharpe ratios use the first experiment's segments.
+                        development_end: str | None = None, acknowledge_unvalidated: bool = False) -> dict:
+    """S14.0.27 (amended): an UNVALIDATED member (opted-down neural network) is refused unless ``acknowledge_unvalidated``; then the output is labelled exploratory with the weakest member status (``validation``).
+
+    The strategy combination engine on saved experiments: every method in ``methods`` allocates across their out-of-sample net returns. Segment Sharpe ratios use the first experiment's segments.
     The regime-based methods use the volatility regime of the first experiment's universe (they are listed under ``errors`` when its saved panel is unavailable). With ``development_end`` the result also
     carries ``mixture_study``: the best single member chosen on the days up to it against each mixture on the days after it. If the days after it reach the parents' test or forward segments the study is a
     re-analysis of them, and the combination's lineage (below) records the exposure it inherits."""
     if len(ids) < 2:
         raise ValueError("choose at least two experiments to combine")
+    from ..benchmarks import validation_status as vs
     from . import research_controls as rc
+
+    vlabel = vs.refuse_unvalidated(vs.statuses_of(registry, ids), acknowledged=bool(acknowledge_unvalidated), what="combination")
 
     study = rc.study_of_experiment(registry, ids[0]) or rc.study_of(registry.report(ids[0])["config"])
     with rc.begin(registry, "ensemble", study, parent_key=rc.op_key_of_experiment(registry, ids[0]), counts=True, seed=int(seed),
                   detail={"experiments": list(ids), "methods": list(methods), "lookback": lookback, "rebalance": rebalance}) as op:
         out = _combine(registry, ids, methods, lookback, rebalance, min_history, risk_aversion, eta, seed, development_end)
+        out["validation"], out["validation_status"] = vlabel, vlabel["validation_status"]
         inherited = rc.inherit_holdout(registry, ids, op.op_key, "combine")
         out["lineage"] = {"study": study, "operation": op.op_key, "parents": inherited["parents"], "holdout": inherited["status"], "untouched": inherited.get("untouched"),
                           "note": "a combination is another look at its parents' streams: it counts in the study and inherits what they read (a combination of runs whose test and forward outcomes were read is a re-analysis of them)"}
@@ -452,12 +458,15 @@ def compare_experiments(registry, ids: list[str], max_points: int = 700) -> dict
     two-dimensional map of how alike they are."""
     if not 2 <= len(ids) <= 8:
         raise ValueError("choose between two and eight experiments")
+    from ..benchmarks import validation_status as vs
+
     R, labels, names = load_streams(registry, ids)
+    member_status = vs.statuses_of(registry, ids)
     rows = []
     for i in ids:
         rep = registry.report(i)
         cfg, st = rep["config"], rep["segments"]["stats"]
-        rows.append({"id": i, "name": names[i], "model": cfg["model"]["kind"], "target": cfg["dataset"]["target"], "universe": cfg["dataset"]["universe"] if isinstance(cfg["dataset"]["universe"], str) else "tickers",
+        rows.append({"id": i, "name": names[i], "validation_status": member_status[i], "model": cfg["model"]["kind"], "target": cfg["dataset"]["target"], "universe": cfg["dataset"]["universe"] if isinstance(cfg["dataset"]["universe"], str) else "tickers",
                      "signal": cfg["signal"]["method"], "rebalance": cfg["backtest"]["rebalance"], "ic": rep["ic"]["all"].get("mean"), "ic_ir": rep["ic"]["all"].get("ir"),
                      "generalization": rep["overfit"].get("generalization_score"), "trials": rep["trials"]["dataset_trials"], "turnover": rep["metrics"]["oos"].get("ann_turnover"),
                      "segments": {seg: {k: v.get(k) for k in ("sharpe", "ann_return", "ann_vol", "max_drawdown", "n_days")} for seg, v in st.items()}, "warnings": list(rep.get("warnings", []))[:3],
@@ -473,6 +482,6 @@ def compare_experiments(registry, ids: list[str], max_points: int = 700) -> dict
     keep = np.unique(np.append(np.linspace(0, len(curves) - 1, min(len(curves), max_points)).round().astype(int), len(curves) - 1))
     lab = labels[ids[0]].reindex(curves.index).ffill()
     corr = common.corr().fillna(0.0)
-    return {"rows": rows, "dates": [str(d.date()) for d in curves.index[keep]], "curves": {i: [round(float(v), 5) for v in curves[i].to_numpy()[keep]] for i in ids},
+    return {"rows": rows, "validation_status": vs.weakest(member_status.values()), "dates": [str(d.date()) for d in curves.index[keep]], "curves": {i: [round(float(v), 5) for v in curves[i].to_numpy()[keep]] for i in ids},
             "segment": [str(x) for x in lab.to_numpy()[keep]], "correlation": {"ids": list(ids), "matrix": [[round(float(v), 3) for v in row] for row in corr.to_numpy()]},
             "similarity": similarity_map(common, min_overlap=20), "common_days": int(len(common)), "start": str(common.index[0].date()), "end": str(common.index[-1].date()), "note": note}

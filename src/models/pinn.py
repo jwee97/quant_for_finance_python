@@ -15,6 +15,8 @@ PDE without a grid (attractive as the dimension grows), not a replacement for a 
 
 from __future__ import annotations
 
+from src.utils.torch_threads import restoring_threads
+
 import math
 
 import numpy as np
@@ -209,10 +211,10 @@ class BSMPINN(_PINN):
         x = torch.cat([tau / self.T, y / self.ymax], dim=1)
         return _payoff(y, self.sharpness) + tau * self.net(x)                                                  # smoothed payoff + tau * network: exact at tau = 0 up to the smoothing
 
+    @restoring_threads(1)
     def fit(self) -> "BSMPINN":
         import torch
 
-        torch.set_num_threads(1)
         torch.manual_seed(self.seed)
         self.net = _net(2, self.hidden, self.layers)
         r, q, s = self.r, self.q, self.sigma
@@ -256,10 +258,10 @@ class VasicekPINN(_PINN):
         x = torch.cat([tau / self.T, (r - 0.5 * (lo + hi)) / (0.5 * (hi - lo))], dim=1)
         return 1.0 + tau * self.net(x)
 
+    @restoring_threads(1)
     def fit(self) -> "VasicekPINN":
         import torch
 
-        torch.set_num_threads(1)
         torch.manual_seed(self.seed)
         self.net = _net(2, self.hidden, self.layers)
         k, th, s = self.kappa, self.theta, self.sigma
@@ -301,10 +303,10 @@ class HestonPINN(_PINN):
         x = torch.cat([tau / self.T, y / self.ymax, v / self.vmax], dim=1)
         return _payoff(y, self.sharpness) + tau * self.net(x)
 
+    @restoring_threads(1)
     def fit(self) -> "HestonPINN":
         import torch
 
-        torch.set_num_threads(1)
         torch.manual_seed(self.seed)
         self.net = _net(3, self.hidden, self.layers)
         r, q, kap, th, xi, rho = self.r, self.q, self.kappa, self.theta, self.xi, self.rho

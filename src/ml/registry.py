@@ -33,6 +33,8 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from ..benchmarks import validation_status as vs
+
 import pandas as pd
 import yaml
 
@@ -304,7 +306,7 @@ class Registry:
             by.setdefault(m["experiment_id"], {})[f"{m['segment']}.{m['name']}"] = m["value"]
         out = [{**r, "metrics": by.get(r["id"], {}), "validation_status": self.benchmark_status_of(r)} for r in rows]
         out = [r for r in out if sort_by in r["metrics"]] + [r for r in out if sort_by not in r["metrics"]]
-        out.sort(key=lambda r: (r["validation_status"] == "unvalidated", sort_by not in r["metrics"], -(r["metrics"].get(sort_by, 0.0)) if descending else r["metrics"].get(sort_by, 0.0)))     # S14.0.27 amended: an UNVALIDATED run never ranks above a run that is not (as in ExperimentManager.leaderboard); recorded / legacy rows are labelled, not demoted
+        out.sort(key=lambda r: (vs.rank(r["validation_status"]), sort_by not in r["metrics"], -(r["metrics"].get(sort_by, 0.0)) if descending else r["metrics"].get(sort_by, 0.0)))     # S14.0.27 amended: ONE order (ml.validation_status.RANK): passed / not applicable > recorded > unknown/legacy > unvalidated, then the metric
         return out[: int(limit)]
 
     @staticmethod

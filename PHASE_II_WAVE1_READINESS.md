@@ -571,7 +571,7 @@ The records are in `docs/adr/` (index `docs/adr/README.md`). Each states the own
 **Layering result.** `experiment: 6` and `dataplatform: 2` are already in `LAYERS`. The block below re-derives, from the import graph, whether each package joins the existing module-level cycle, and prints the exact diff still needed (`rates`). `dataplatform` imports `marketdata` and `instruments` lazily inside functions; that keeps the module-level cycle unchanged, as the simulation shows, and the negative control shows what a module-level `marketdata` import would do.
 
 <!-- BEGIN GENERATED:layers -->
-Baseline (current tree, `python scripts/check_architecture.py`): 2081 cross-package imports; module-level import cycle(s): `[['alphalab', 'derivatives', 'distributional', 'equity', 'forecast', 'fundamentals', 'ml', 'models', 'portfolio', 'signals']]`.
+Baseline (current tree, `python scripts/check_architecture.py`): 2097 cross-package imports; module-level import cycle(s): `[['alphalab', 'derivatives', 'distributional', 'equity', 'forecast', 'fundamentals', 'ml', 'models', 'portfolio', 'signals']]`.
 
 Packages that can reach that cycle by module-level imports (30): __main__, algo, alphalab, assets, cli, derivatives, distributional, engine, equity, execution_sim, experiment, finml, forecast, framework, fundamentals, marketdata, mathlib, microstructure, ml, mllab, models, portfolio, research, risk, signals, strategies, swaps, systemic, universelab, webapp. A new package P joins the cycle only if it can reach the cycle AND the cycle can reach it; every package at a higher layer may legally import P, so the cycle reaches P as soon as one cycle member does. The safe rule is therefore: **a new package may import at module level only packages outside this set.**
 
@@ -588,8 +588,8 @@ Negative controls (the simulation must detect a package that WOULD join the cycl
 
 | Variant | Result | Upward imports of its own |
 |---|---|---|
-| dataplatform that also imported `marketdata` at module level (it imports it lazily) | joins the cycle: backtest, books, dataplatform, features, instruments, ledger, marketdata, ops, riskengine, validation | 0 |
-| rates that also imports `derivatives` (a cycle member) | joins the cycle: backtest, books, ops, rates, riskengine, validation | 0 |
+| dataplatform that also imported `marketdata` at module level (it imports it lazily) | joins the cycle: backtest, benchmarks, books, dataplatform, features, instruments, ledger, marketdata, ops, riskengine, validation | 0 |
+| rates that also imports `derivatives` (a cycle member) | joins the cycle: backtest, benchmarks, books, ops, rates, riskengine, validation | 0 |
 
 Exact proposed `LAYERS` diff (not applied). `experiment: 6` and `dataplatform: 2` are already merged into `LAYERS`, so only `rates` remains to be added; the `dataplatform` row above is an after-the-fact check of the merged package against the same rule:
 

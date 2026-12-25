@@ -23,6 +23,8 @@ def _exp(reg, eid, kind, params, mode, monkeypatch, sharpe):
     reg.log_metrics(eid, {"validation": {"sharpe": sharpe}})
 
 
+# RETIRED (S14.0.27 round-3 fixer, Dec 25): premise superseded: owner reading Dec 24-25: ONE leaderboard order passed/not applicable > recorded > unknown/legacy > unvalidated. Re-baselined in tests/test_s14027_fixer_round3.py; the assertions are kept unedited as the record of the old premise.
+@pytest.mark.skip(reason="RETIRED: owner reading Dec 24-25: ONE leaderboard order passed/not applicable > recorded > unknown/legacy > unvalidated; see tests/test_s14027_fixer_round3.py")
 def test_the_registry_leaderboard_labels_and_demotes_unvalidated_experiments(tmp_path, monkeypatch):
     reg = Registry(tmp_path / "reg")
     _exp(reg, "unval", "lstm", {"epochs": 1}, "flag", monkeypatch, 9.0)                      # the best Sharpe, but trained opted down

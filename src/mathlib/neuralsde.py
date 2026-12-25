@@ -9,6 +9,8 @@ parametric (neural) family, not the GAN training of Kidger et al. (2021); there 
 
 from __future__ import annotations
 
+from src.utils.torch_threads import restoring_threads
+
 import numpy as np
 
 try:
@@ -32,6 +34,7 @@ def simulate_sde(drift, diffusion, x0: float, T: float, n_steps: int, n_paths: i
     return X
 
 
+@restoring_threads(1)
 def fit_neural_sde(paths, dt: float, hidden: int = 24, epochs: int = 500, lr: float = 0.01, seed: int = 0) -> dict:
     """Fit mu_theta and sigma_theta by Euler maximum likelihood on the transitions of ``paths`` ((n_paths, n_steps + 1) observations at spacing ``dt``). Returns callables ``drift(x)`` and ``diffusion(x)`` (numpy in, numpy out), the loss trace and the number of transitions."""
     if not HAS_TORCH:
@@ -42,8 +45,6 @@ def fit_neural_sde(paths, dt: float, hidden: int = 24, epochs: int = 500, lr: fl
     x0, x1 = P[:, :-1].ravel(), P[:, 1:].ravel()
     m, s = float(x0.mean()), float(x0.std() or 1.0)
     torch.manual_seed(seed)
-    threads = torch.get_num_threads()
-    torch.set_num_threads(1)
     drift_net = torch.nn.Sequential(torch.nn.Linear(1, hidden), torch.nn.Tanh(), torch.nn.Linear(hidden, hidden), torch.nn.Tanh(), torch.nn.Linear(hidden, 1)).double()
     diff_net = torch.nn.Sequential(torch.nn.Linear(1, hidden), torch.nn.Tanh(), torch.nn.Linear(hidden, 1)).double()
     sd_scale = float(np.std(x1 - x0) / np.sqrt(dt)) or 1.0                       # starting scale of the diffusion
@@ -67,7 +68,6 @@ def fit_neural_sde(paths, dt: float, hidden: int = 24, epochs: int = 500, lr: fl
         nll.backward()
         opt.step()
         trace.append(float(nll.detach()))
-    torch.set_num_threads(threads)
 
     W = {k: v.detach().numpy().copy() for k, v in [("d0w", drift_net[0].weight), ("d0b", drift_net[0].bias), ("d1w", drift_net[2].weight), ("d1b", drift_net[2].bias), ("d2w", drift_net[4].weight), ("d2b", drift_net[4].bias),
                                                    ("s0w", diff_net[0].weight), ("s0b", diff_net[0].bias), ("s1w", diff_net[2].weight), ("s1b", diff_net[2].bias)]}

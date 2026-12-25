@@ -10,6 +10,8 @@ Also here: the Kupiec (1995) proportion-of-failures test and the pinball loss, t
 """
 
 from __future__ import annotations
+
+from src.utils.torch_threads import restoring_threads
 from src.utils.numeric import checked_counts
 
 import math
@@ -63,10 +65,10 @@ class Diffusion:
         self.alphas = 1.0 - self.betas
         self.abar = np.cumprod(self.alphas)
 
+    @restoring_threads(1)
     def fit(self, X: np.ndarray) -> "Diffusion":
         import torch
 
-        torch.set_num_threads(1)
         torch.use_deterministic_algorithms(True)
         torch.manual_seed(self.seed)
         gen = torch.Generator().manual_seed(self.seed)
