@@ -755,20 +755,20 @@
   },
   "econometrics": {
    "categories": {
-    "analytical_benchmarks": 6,
-    "boundary_conditions": 2,
+    "analytical_benchmarks": 7,
+    "boundary_conditions": 3,
     "computational_performance": 0,
     "constraint_satisfaction": 3,
     "convergence": 2,
-    "dimensional_consistency": 4,
-    "extreme_values": 9,
-    "invalid_inputs": 30,
-    "known_solutions": 0,
+    "dimensional_consistency": 5,
+    "extreme_values": 11,
+    "invalid_inputs": 42,
+    "known_solutions": 1,
     "limiting_cases": 1,
     "parameter_recovery": 14,
     "reproducibility": 3,
     "stability": 1,
-    "statistical_calibration": 7,
+    "statistical_calibration": 8,
     "synthetic_recovery": 4
    },
    "empirical": {
@@ -781,7 +781,7 @@
     "out_of_sample": 1,
     "prospective": 0,
     "purged_cv": 0,
-    "robustness": 8,
+    "robustness": 9,
     "walk_forward": 3
    },
    "modules_without_direct_test": 0,
@@ -793,12 +793,12 @@
     "monte_carlo_ci": 1,
     "no_arbitrage": 0,
     "property_based": 2,
-    "psd_checks": 1,
+    "psd_checks": 2,
     "simulation_based_calibration": 0,
     "solver_feasibility": 3,
     "timestamp_integrity": 4
    },
-   "tests_direct": 158
+   "tests_direct": 179
   },
   "engine": {
    "categories": {
@@ -2218,8 +2218,8 @@
     "constraint_satisfaction": 1,
     "convergence": 0,
     "dimensional_consistency": 0,
-    "extreme_values": 4,
-    "invalid_inputs": 17,
+    "extreme_values": 7,
+    "invalid_inputs": 20,
     "known_solutions": 1,
     "limiting_cases": 1,
     "parameter_recovery": 3,
@@ -2255,7 +2255,7 @@
     "solver_feasibility": 3,
     "timestamp_integrity": 0
    },
-   "tests_direct": 99
+   "tests_direct": 103
   },
   "store": {
    "categories": {
@@ -2694,15 +2694,15 @@
  },
  "totals": {
   "families": 56,
-  "model_cells_supported": 266,
+  "model_cells_supported": 267,
   "model_cells_thin": 125,
   "model_cells_total": 615,
-  "model_cells_with_a_tagged_test": 391,
+  "model_cells_with_a_tagged_test": 392,
   "model_families": 41,
   "property_based_tests": 680,
-  "test_files": 1131,
-  "tests_scanned": 15760,
-  "tests_with_any_family": 14002,
-  "tests_with_no_category_tag": 8947
+  "test_files": 1136,
+  "tests_scanned": 15787,
+  "tests_with_any_family": 14027,
+  "tests_with_no_category_tag": 8956
  }
 }
