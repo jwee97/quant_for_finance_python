@@ -46,6 +46,8 @@ def test_store_is_append_only_and_refuses_knowledge_before_validity_and_nonfinit
         s._db.execute("DELETE FROM obs")
 
 
+# RETIRED in round 15: the premise changed (a zone-less clock-time known time is refused by default; a prospective run no longer records outcome stages ahead of their as-of; a child of a stamped version needs its own known_at). Replacement in tests/test_section5_round15_replacements.py.
+@pytest.mark.skip(reason="RETIRED round 15: premise changed, see tests/test_section5_round15_replacements.py")
 def test_feature_store_never_returns_a_value_known_after_the_decision():
     f = dl.FeatureStore()
     f.put("mom", "v1", "A", "2020-01-02", "2020-01-02 18:00", 1.0)
@@ -240,6 +242,8 @@ def test_append_only_and_parent_order():
         r.add("features", "x", "2020-06-01", ("f",))                                   # parent after the stage
 
 
+# RETIRED in round 15: the premise changed (a zone-less clock-time known time is refused by default; a prospective run no longer records outcome stages ahead of their as-of; a child of a stamped version needs its own known_at). Replacement in tests/test_section5_round15_replacements.py.
+@pytest.mark.skip(reason="RETIRED round 15: premise changed, see tests/test_section5_round15_replacements.py")
 def test_prospective_run_must_be_recorded_before_the_first_outcome():
     r = full_run("prospective", recorded="2020-05-31")
     assert r.complete

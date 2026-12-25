@@ -142,6 +142,8 @@ def test_negative_price_needs_the_declaration_and_notional_overflow_refuses():
         b.convert(un.Money(1e10, "JPY"), "EUR", "2024-03-01", un.StalePolicy("refuse"))
 
 
+# RETIRED in round 15: the premise changed (a zone-less clock-time known time is refused by default; a prospective run no longer records outcome stages ahead of their as-of; a child of a stamped version needs its own known_at). Replacement in tests/test_section5_round15_replacements.py.
+@pytest.mark.skip(reason="RETIRED round 15: premise changed, see tests/test_section5_round15_replacements.py")
 def test_prospective_run_lag_boundary_is_one_business_day():
     def run(recorded, decision="2020-06-01"):                                               # Monday
         r = pl.PipelineRun("r", decision, "prospective")

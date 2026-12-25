@@ -146,6 +146,8 @@ def test_all_revisions_equals_a_python_model_and_as_of_is_unchanged(seed):
     assert st.all_revisions("s", "ZZ", cap).empty and list(st.all_revisions("s", "ZZ", cap).columns) == ["id", "entity", "valid_time", "known_time", "value", "revision"]
 
 
+# RETIRED in round 15: the premise changed (a zone-less clock-time known time is refused by default; a prospective run no longer records outcome stages ahead of their as-of; a child of a stamped version needs its own known_at). Replacement in tests/test_section5_round15_replacements.py.
+@pytest.mark.skip(reason="RETIRED round 15: premise changed, see tests/test_section5_round15_replacements.py")
 def test_all_revisions_respects_the_known_cap_to_the_second_and_is_read_only():
     st = BitemporalStore()
     st.append("s", "A", "2020-01-01", "2020-01-01 00:00:00", 1.0)

@@ -417,6 +417,8 @@ def test_ledger_split_refuses_a_non_positive_ratio(ratio):
 from src.research import datalayer as dl                                                      # noqa: E402
 
 
+# RETIRED in round 15: the premise changed (a zone-less clock-time known time is refused by default; a prospective run no longer records outcome stages ahead of their as-of; a child of a stamped version needs its own known_at). Replacement in tests/test_section5_round15_replacements.py.
+@pytest.mark.skip(reason="RETIRED round 15: premise changed, see tests/test_section5_round15_replacements.py")
 def test_bitemporal_as_of_boundaries_revisions_and_append_only():
     s = dl.BitemporalStore()
     s.append("px", "A", "2030-01-02", "2030-01-02 16:00:00", 10.0)
@@ -501,6 +503,8 @@ def test_align_asof_uses_only_what_was_public_and_ages_out():
     assert out["x_age_hours"].iloc[0] == 0.0 and np.isnan(out["x_age_hours"].iloc[3])
 
 
+# RETIRED in round 15: the premise changed (a zone-less clock-time known time is refused by default; a prospective run no longer records outcome stages ahead of their as-of; a child of a stamped version needs its own known_at). Replacement in tests/test_section5_round15_replacements.py.
+@pytest.mark.skip(reason="RETIRED round 15: premise changed, see tests/test_section5_round15_replacements.py")
 def test_feature_store_never_leaks_a_late_value_or_a_recomputed_version():
     fs = dl.FeatureStore()
     fs.put("mom", "v1", "A", "2030-01-02", "2030-01-02 18:00", 1.0)

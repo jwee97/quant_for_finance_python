@@ -82,6 +82,8 @@ def _store():
     return s
 
 
+# RETIRED in round 15: the premise changed (a zone-less clock-time known time is refused by default; a prospective run no longer records outcome stages ahead of their as-of; a child of a stamped version needs its own known_at). Replacement in tests/test_section5_round15_replacements.py.
+@pytest.mark.skip(reason="RETIRED round 15: premise changed, see tests/test_section5_round15_replacements.py")
 def test_contract_view_over_the_store_equals_store_as_of_at_every_grid_time():
     s = _store()
     grid = pd.date_range("2026-10-01", "2026-12-31", freq="12h", tz="UTC")
@@ -96,6 +98,8 @@ def test_contract_view_over_the_store_equals_store_as_of_at_every_grid_time():
             assert r.known_time == row["known_time"] and r.revision_id == row["revision"] and values[(r.valid_time, r.revision_id)] == row["value"]
 
 
+# RETIRED in round 15: the premise changed (a zone-less clock-time known time is refused by default; a prospective run no longer records outcome stages ahead of their as-of; a child of a stamped version needs its own known_at). Replacement in tests/test_section5_round15_replacements.py.
+@pytest.mark.skip(reason="RETIRED round 15: premise changed, see tests/test_section5_round15_replacements.py")
 def test_store_revision_is_visible_only_from_its_known_time():
     recs = tb.bitemporal_records(_store(), "cpi", "US", "2027-01-01")
     key = pd.Timestamp("2026-09-30", tz="UTC")
@@ -119,6 +123,8 @@ def test_bitemporal_adapter_states_its_assumption_and_refuses_what_the_store_has
         tb.from_bitemporal_row({"valid_time": "2026-09-30"})
 
 
+# RETIRED in round 15: the premise changed (a zone-less clock-time known time is refused by default; a prospective run no longer records outcome stages ahead of their as-of; a child of a stamped version needs its own known_at). Replacement in tests/test_section5_round15_replacements.py.
+@pytest.mark.skip(reason="RETIRED round 15: premise changed, see tests/test_section5_round15_replacements.py")
 def test_bridge_is_read_only_and_replay_of_store_rows_matches_batch_views():
     s = _store()
     before = s.all_revisions("cpi", "US", "2027-01-01")

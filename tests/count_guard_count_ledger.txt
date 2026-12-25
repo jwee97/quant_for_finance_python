@@ -335,7 +335,6 @@ src/features/pca.py:reconstruct_covariance:n_components
 src/features/pca.py:rolling_explained_variance:n_components
 src/features/returns.py:describe_returns:periods_per_year
 src/features/returns.py:drawdown_table:top
-src/features/volatility.py:garch_rolling_forecast:min_train
 src/features/volatility.py:garch_rolling_forecast:refit_every
 src/finml/bars.py:simulate_trades:n
 src/finml/events.py:daily_vol:span
@@ -894,7 +893,6 @@ src/stats/timeseries.py:adf_test:maxlag
 src/stats/timeseries.py:granger_causality:maxlag
 src/stats/timeseries.py:variance_ratio:q
 src/strategies/_common.py:atr_pct:n
-src/strategies/_common.py:wilder:n
 src/strategies/factor_models.py:pca_residual_scores:k
 src/strategies/factor_timing.py:announcement_events:spacing
 src/strategies/factor_timing.py:macro_state:market_months
@@ -907,7 +905,6 @@ src/strategies/rebalance_styles.py:stress_gauge:vol_window
 src/strategies/statarb.py:simulate_nav_arbitrage:n_days
 src/strategies/systematic.py:ewmac_raw:fast
 src/strategies/systematic.py:ewmac_raw:slow
-src/strategies/systematic.py:ewmac_raw:vol_span
 src/strategies/systematic.py:rolling_variance_ratio:q
 src/strategies/systematic.py:variance_ratio_stats:window_returns
 src/swaps/curves.py:bootstrap_par_curve:freq
