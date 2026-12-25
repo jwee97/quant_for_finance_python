@@ -1,0 +1,53 @@
+[
+ {
+  "section": "S14.0.27",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "KNOWN_LIMITATIONS.md",
+   "docs/spec_amendments.md",
+   "src/assets/strategy_runs.py",
+   "src/benchmarks/policy.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/verdict.py",
+   "src/framework/experiments.py",
+   "src/ml/champion.py",
+   "src/ml/ensembles.py",
+   "src/ml/registry.py",
+   "src/mllab/gate.py",
+   "src/ops/store.py",
+   "src/webapp/ml_advanced_api.py",
+   "src/webapp/ml_api.py",
+   "src/webapp/static/app.js"
+  ],
+  "tests": [
+   "tests/test_benchmark_policy.py",
+   "tests/test_benchmark_policy_routes.py",
+   "tests/test_benchmark_targets_gate.py",
+   "tests/test_s14027_fixer_rebaseline.py",
+   "tests/test_s14027_fixer_surfaces.py",
+   "tests/test_verify_benchmark_policy_policy.py",
+   "tests/test_verify_benchmark_policy_targets.py",
+   "tests/test_verify_mllab_gate_round9_api.py",
+   "tests/test_verify_phase2_temporal_v2r2_tiers.py",
+   "tests/test_verify_s14027_amended_downstream.py",
+   "tests/test_verify_s14027_amended_floor_and_policies.py",
+   "tests/test_verify_s14027_amended_stats_and_coverage.py",
+   "tests/test_verify_s14027_r2_attacks.py",
+   "tests/test_verify_s14027_r2_surfaces.py",
+   "tests/test_verify_s14027_r3_surfaces.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest <13 tracker test files + test_verify_s14027_r2_attacks + test_verify_s14027_r3_surfaces> -q -o addopts='' -n 0: 569 passed, 5 skipped (RETIRED old tests), 5 xfailed (strict pins R3-1..R3-5; each fails under --runxfail for the stated reason). ROUND-2 PINS CONFIRMED: at 869765a (pre-fix, post-pin test file) --runxfail: 2 failed (R2-1 no 'unvalidated' in backtest result, R2-2 leaderboard reads no status), 3 passed; at the tip the diff of tests/test_verify_s14027_r2_surfaces.py is the two xfail decorator lines only and both pass. ROUND-2 FIXES RE-CHECKED: POST /api/backtest result carries validation_status/benchmark_validation/validation_warning; browser: chip + red banner visible on the Backtest page, ML Lab Benchmark column row-aligned (Unvalidated on exp_unval, Benchmark recorded on exp_rec, empty for ridge), unvalidated row last. REMAINING DEFECTS (surfaces that show or consume an unvalidated neural experiment's results without reading its status): R3-1 ml.champion.register (POST /api/ml/champion/register) registers an unvalidated challenger in a pre-registered alpha-spending champion/challenger comparison (formal superiority evidence), no refusal, no label; R3-2 ml.ensembles.combine_experiments (POST /api/ml/combine) mixes unvalidated members and selects the best single member (mixture_study) unlabelled; R3-3 /api/ml/compare rows carry no status; R3-4 /api/ml/experiment detail (and report-html) carry no status; R3-5 Backtest 'Compare runs' tab draws no chip for an unvalidated run. Not examined in depth (same pattern by source reading, no label): selection-tests, improvement/combination cards, /api/ml/models. Teardown errors: reproduced with `pytest tests/test_s14027_fixer_surfaces.py tests/test_verify_s14027_amended_downstream.py -n 0`: 18 passed, 4 errors (conftest isolation guard: torch libgomp threads 4 -> 1); the downstream file alone: 12 passed; after r2_surfaces: 17 passed; the 15-file run above in a different order: 0 errors. Root cause: library code (src/models/deep_forecast, representation, distributional.neural, network.gnn, mathlib) calls torch.set_num_threads(1) process-wide without restoring, and the guard exempts only libraries first imported by the test itself, so the first torch-training test after a module that left torch at 4 threads trips it. Order-dependent, not a defect in S14.0.27 logic; fix belongs in conftest or in src (restore thread count), left to the lead (not changed here).",
+  "limitations": "Round 3 verdict: not Verified. Gaps against A-001 'must not produce formal evidence of superiority / enter a formal strategy-selection pipeline': R3-1 champion/challenger register, R3-2 combine (best-single-member selection), plus unlabelled read surfaces R3-3, R3-4, R3-5. Fixer's reading judged: demoting only 'unvalidated' is acceptable for the leaderboard ('benchmark_recorded' ran under enforce with a ladder, which the amended text permits as a formal run, and it is labelled; never promotion eligible). 'unknown/legacy' ranking as a peer is a judgement for the owner: it may in fact be a flagged run, every other path fails closed on unknown, so demotion or an explicit label of 'unverifiable' would be the fail-closed reading. Dashboard HTML table without the validation column and the Overview ML block / strategy-runs pages not drawing the status: label present in JSON, not drawn: lesser gap. Exploratory GNN/MDN/scenarios/hedging pages draw the status via the shared badge (existing tests). Statuses are policy/UI controls, not security boundaries. Owner decisions needed: (a) whether champion/challenger and combine must refuse or only label unvalidated members; (b) legacy ranking.",
+  "layers": {
+   "backend": "no",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ }
+]
