@@ -1,9 +1,9 @@
 {
- "files": 1005,
+ "files": 1006,
  "annotation": {
-  "fully_annotated_public_functions": 5486,
-  "public_functions": 9433,
-  "fraction": 0.5816,
+  "fully_annotated_public_functions": 5490,
+  "public_functions": 9442,
+  "fraction": 0.5814,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -66,9 +66,9 @@
     "fraction": 0.777
    },
    "dataplatform": {
-    "annotated": 117,
-    "public": 167,
-    "fraction": 0.701
+    "annotated": 121,
+    "public": 176,
+    "fraction": 0.688
    },
    "derivatives": {
     "annotated": 121,
@@ -353,12 +353,13 @@
   "utils": 1
  },
  "cached_functions": {
-  "count": 18,
+  "count": 19,
   "examples": [
    "src/assets/free_data/finzdata_catalog.py:57 bundled",
    "src/assets/free_data/yahoo_futures.py:106 bundled",
-   "src/dataplatform/gate.py:422 _route_index",
-   "src/dataplatform/gate.py:602 ast_writes",
+   "src/dataplatform/gate.py:457 _route_index",
+   "src/dataplatform/gate.py:505 _all_route_index",
+   "src/dataplatform/gate.py:716 ast_writes",
    "src/execution_sim/settlement.py:44 _us_settlement_calendar",
    "src/instruments/calendars.py:255 get_calendar",
    "src/ml/param_schema.py:331 schema",
@@ -369,8 +370,7 @@
    "src/research/observatory.py:343 _read",
    "src/research/observatory.py:382 _definitions",
    "src/research/observatory.py:443 _tracker_rows_cached",
-   "src/research/observatory.py:610 _records_cached",
-   "src/research/verification_coverage.py:263 _scan"
+   "src/research/observatory.py:610 _records_cached"
   ]
  }
 }
