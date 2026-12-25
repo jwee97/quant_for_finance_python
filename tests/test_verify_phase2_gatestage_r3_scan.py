@@ -140,6 +140,8 @@ def test_no_dataset_with_an_unknown_or_no_redistribution_right_is_permitted_for_
                 registry.owner_gate(op, r.provider, r.dataset)
 
 
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. round 5 classifies route.lab_dynamic, route.storage_backup and route.training_archive as internal workflows (V5-F1..F3, amendment A2-001): 23 of 39 paths refuse; corrected in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_declared_scope_cannot_be_narrowed_and_unknown_scope_is_denied_for_every_export_path():
     for p in gate.PATHS:
         if S.GATE_CLASS[p.id] == "export":

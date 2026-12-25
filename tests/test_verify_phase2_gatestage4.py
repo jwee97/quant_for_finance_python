@@ -65,6 +65,8 @@ def test_no_activation_record_means_shadow(tmp_path):
     assert not (ROOT / S.ACTIVATION_FILE).exists()                                                    # nothing is activated in this repository
 
 
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. These tests passed a caller-chosen root=, which round 5 ignores (V5-W1/W5), and expected a present-but-invalid record to mean shadow (V5-W2: it now fails closed); corrected tests use gate_testing.use_root in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_a_valid_record_makes_the_mode_enforce_and_the_environment_cannot_lower_it(tmp_path, monkeypatch):
     _activated_tree(tmp_path)
     m = gate.current_mode({}, root=tmp_path)
@@ -75,6 +77,8 @@ def test_a_valid_record_makes_the_mode_enforce_and_the_environment_cannot_lower_
 
 
 @pytest.mark.parametrize("break_it", ["digest", "garbage", "report_untracked", "verifier"])
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. These tests passed a caller-chosen root=, which round 5 ignores (V5-W1/W5), and expected a present-but-invalid record to mean shadow (V5-W2: it now fails closed); corrected tests use gate_testing.use_root in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_an_invalid_record_leaves_the_gate_in_shadow(tmp_path, break_it):
     rec = _activated_tree(tmp_path, digest="0" * 64 if break_it == "digest" else None)
     f = tmp_path / "config" / "gate_activation.json"
@@ -88,6 +92,8 @@ def test_an_invalid_record_leaves_the_gate_in_shadow(tmp_path, break_it):
 
 
 # ----------------------------------------------------------------------------------------------------------------------- enforce mode refuses, fail closed, no override
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. These tests passed a caller-chosen root=, which round 5 ignores (V5-W1/W5), and expected a present-but-invalid record to mean shadow (V5-W2: it now fails closed); corrected tests use gate_testing.use_root in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_enforce_refuses_every_export_with_unknown_rights_and_raises(tmp_path):
     _activated_tree(tmp_path)
     exporting = [p.id for p in gate.PATHS if S.staged_decision(p.id).gate_class == "export" and S.staged_decision(p.id).would_refuse]
@@ -97,6 +103,8 @@ def test_enforce_refuses_every_export_with_unknown_rights_and_raises(tmp_path):
             gate.guard(pid, None, None, gate.ShadowLog(), root=tmp_path)
 
 
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. These tests passed a caller-chosen root=, which round 5 ignores (V5-W1/W5), and expected a present-but-invalid record to mean shadow (V5-W2: it now fails closed); corrected tests use gate_testing.use_root in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_enforce_refuses_an_added_unknown_rights_dataset_on_an_otherwise_allowed_internal_path(tmp_path):
     _activated_tree(tmp_path)
     internal = [p.id for p in gate.PATHS if S.staged_decision(p.id).gate_class == "internal" and not S.staged_decision(p.id).would_refuse]
@@ -107,6 +115,8 @@ def test_enforce_refuses_an_added_unknown_rights_dataset_on_an_otherwise_allowed
         gate.guard("writer.state", ("binance/open_interest",), None, gate.ShadowLog(), root=tmp_path)
 
 
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. These tests passed a caller-chosen root=, which round 5 ignores (V5-W1/W5), and expected a present-but-invalid record to mean shadow (V5-W2: it now fails closed); corrected tests use gate_testing.use_root in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_there_is_no_override_parameter_and_no_environment_override(tmp_path, monkeypatch):
     names = set(inspect.signature(gate.guard).parameters) | set(inspect.signature(gate.route_guard).parameters) | set(inspect.signature(S.staged_decision).parameters)
     assert not names & {"override", "force", "operator", "allow", "bypass", "operator_override"}
@@ -119,6 +129,8 @@ def test_there_is_no_override_parameter_and_no_environment_override(tmp_path, mo
         gate.guard("route.fund_pit_export", None, None, gate.ShadowLog(), override=True)               # type: ignore[call-arg]
 
 
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. These tests passed a caller-chosen root=, which round 5 ignores (V5-W1/W5), and expected a present-but-invalid record to mean shadow (V5-W2: it now fails closed); corrected tests use gate_testing.use_root in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_enforce_fails_closed_when_the_stage_5_decision_cannot_be_computed(tmp_path, monkeypatch):
     _activated_tree(tmp_path)
     monkeypatch.setattr(S, "staged_decision", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
@@ -126,6 +138,8 @@ def test_enforce_fails_closed_when_the_stage_5_decision_cannot_be_computed(tmp_p
         gate.guard("writer.reports", None, None, gate.ShadowLog(), root=tmp_path)
 
 
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. These tests passed a caller-chosen root=, which round 5 ignores (V5-W1/W5), and expected a present-but-invalid record to mean shadow (V5-W2: it now fails closed); corrected tests use gate_testing.use_root in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_route_guard_and_precheck_enforce_only_under_an_activation_record(tmp_path, monkeypatch):
     route = "/api/viz/export"
     gate.route_precheck(route, root=tmp_path)                                                         # shadow: nothing happens
@@ -167,6 +181,8 @@ def _get(running, path):
         return e.code, e.read()
 
 
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. These tests passed a caller-chosen root=, which round 5 ignores (V5-W1/W5), and expected a present-but-invalid record to mean shadow (V5-W2: it now fails closed); corrected tests use gate_testing.use_root in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_server_answers_403_licence_refused_for_an_export_route_only_when_activated(app, monkeypatch):  # noqa: F811
     running = server.start(app, "127.0.0.1", 0)
     try:

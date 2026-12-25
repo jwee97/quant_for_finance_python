@@ -1,0 +1,53 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "files": [
+   "KNOWN_LIMITATIONS.md",
+   "docs/data_platform.md",
+   "docs/data_raw_inventory.md",
+   "reports/data_raw_inventory.json",
+   "src/data/acquisition.py",
+   "src/dataplatform/gate.py",
+   "src/dataplatform/gate_scripts.py",
+   "src/dataplatform/gate_stages.py",
+   "src/dataplatform/gate_testing.py",
+   "src/webapp/server.py",
+   "tracking/updates/fix_phase2_gatestage5.json"
+  ],
+  "tests": [
+   "tests/conftest.py",
+   "tests/test_data_raw_inventory.py",
+   "tests/test_dataplatform_gate.py",
+   "tests/test_verify_phase2_gatestage.py",
+   "tests/test_verify_phase2_gatestage2.py",
+   "tests/test_verify_phase2_gatestage3.py",
+   "tests/test_verify_phase2_gatestage4.py",
+   "tests/test_verify_phase2_gatestage5.py",
+   "tests/test_verify_phase2_gatestage5_identity.py",
+   "tests/test_verify_phase2_gatestage_r2_inventory.py",
+   "tests/test_verify_phase2_gatestage_r2_scan.py",
+   "tests/test_verify_phase2_gatestage_r2_viz.py",
+   "tests/test_verify_phase2_gatestage_r3_browser.py",
+   "tests/test_verify_phase2_gatestage_r3_labauth.py",
+   "tests/test_verify_phase2_gatestage_r3_scan.py",
+   "tests/test_verify_phase2_gatestage_r4_acquisition.py",
+   "tests/test_verify_phase2_gatestage_r4_activation.py",
+   "tests/test_verify_phase2_gatestage_r4_labauth.py",
+   "tests/test_verify_phase2_gatestage_r4_scan.py",
+   "tests/test_verify_phase2_gatestage_r4_scripts.py",
+   "tests/test_verify_phase2_gatestage_r5_browser.py",
+   "tests/test_verify_phase2_gatestage_r5_enforce.py",
+   "tests/test_verify_phase2_gatestage_r5_scan.py",
+   "tests/test_verify_phase2_gatestage_r5_validator.py",
+   "tests/test_verify_phase2_labauth.py",
+   "tests/test_verify_phase2_labauth_r2_adversarial.py",
+   "tests/test_verify_phase2_wave1b_identity.py",
+   "tests/test_verify_phase2_wave1e_misc.py",
+   "tests/test_verify_signedtoken_http.py"
+  ],
+  "evidence": "Gate-stage round 5 fix (implementer Dec 25, NOT independent). Before (captured with --runxfail at merge 6abe81e, /tmp/claude-0/r5_before.txt): 61 failed cases of the 60 strict pins in tests/test_verify_phase2_gatestage_r5_{enforce,validator,scan,browser}.py (browser file had none). After: all four r5 files pass with the 15 xfail decorators removed (decorators only, no assertion edited); tests/test_verify_phase2_gatestage5.py (new, ~50 cases) and ..._gatestage5_identity.py pass. Broad run (single worker): gate, dataplatform, phase2, signedtoken, labauth, ledger, macro, altdata, crypto, architecture, notebooks and webapp-server suites 4358 passed, 132 skipped, 4 xfailed; browser tests alone 17 passed. Fixed: V5-W2 a present but invalid activation record now fails CLOSED (enforce, every export refused, internal continues, activation_record_invalid audit row), absent file is shadow; no .git (Docker) validates by recorded commit, report digest and Verifier line; mapping edits after activation fail closed; V5-W3 transient git failure keeps the last validated decision for an unchanged record; V5-W1/W5 guard mode= and root= are ignored under any record and the tree is fixed (test-only gate_testing.use_root); V5-R1 uninventoried export-like URLs refused at run time and at start; V5-R2 dynamic lab prefixes inventoried and an enforcement-coverage table (runtime / commit_time / none) in docs and the stage report; V5-F4 route_precheck/route_guard take datasets, resolved server-side only; V5-F1..F3 listing, archive, backup and lab routes classified internal (23 of 39 paths now refuse); V5-A1 non-ASCII verifier names refused and raw casefold compared; V5-Q1 atomic writers re-validate and write through a no-follow directory descriptor (swap-race test); V5-S3 29 writer idioms detected; V5-S1 verify_exchanges and stage34_foundation records corrected; 21 older test functions retired with RETIRED comments and replacements in new files; autouse fixture isolates gate.LOG; two wave1b_identity reds replaced in a new file. Architecture ratchet unchanged (71).",
+  "limitations": "stage 4 (independent gate verification) must be repeated on this code and stage 5 (activation) is NOT done: no config/gate_activation.json exists and shadow stays the default when it is absent; without .git the commit ancestry is not checked (documented); 14 would-refuse paths are commit_time or none (reports, scripts, committed data, packaged CSV, browser downloads, bundle.any) and must be named in the stage-5 report; no route has a server-side dataset resolver, so every export route refuses under activation; the runtime route denial relies on a verb pattern; per-script records are the implementer's review; the scan is static with a documented residual list."
+ }
+]

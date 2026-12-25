@@ -439,7 +439,7 @@
   "experiments/stage34_foundation.py": {
    "kind": "experiment",
    "downloads": true,
-   "acquisition": "MODEL WEIGHTS only: a Hugging Face hub download at run time when the optional chronos package is installed (cached outside the repository); stage34_model.json records the model name and hub revision",
+   "acquisition": "MUST NOT BE RUN without owner approval and a recorded model identity, weight checksum and training cutoff (nothing is downloaded by the gate or by any test). MODEL WEIGHTS only: a Hugging Face hub download at run time when the optional chronos package is installed (cached outside the repository); stage34_model.json records the model name and hub revision",
    "data_read": [
     "yahoo/equity_etf_daily"
    ],
@@ -767,6 +767,20 @@
     "report JSON"
    ],
    "note": "runs browser probes against synthetic-data apps",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/gen_johansen_tables.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "src/econometrics/johansen_nodrift.json"
+   ],
+   "note": "Monte Carlo critical values of the Johansen tests on simulated random walks; synthetic, no provider data",
    "implementer_reviewed": true,
    "independently_verified": false,
    "reviewed_on": "2026-12-25"
@@ -1297,7 +1311,9 @@
    "kind": "script",
    "downloads": true,
    "acquisition": "live public GETs; the trimmed responses are written into the tracked tests/fixtures/exchanges (not data/acquired): a documented gap",
-   "data_read": [],
+   "data_read": [
+    "exchange_public_feeds/unregistered"
+   ],
    "synthetic": false,
    "writes": [
     "tests/fixtures/exchanges/*.json (trimmed live responses, COMMITTED)",

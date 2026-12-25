@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import subprocess
 import unicodedata
@@ -51,7 +52,8 @@ _EXPORT_ROUTE = dict(gate.ROUTE_OWNER_OPERATIONS)
 PATH_OWNER_OPERATIONS = {
     **{pid: ops for pid, ops in _EXPORT_ROUTE.items()},
     "route.storage_backups_list": ("internal_display",), "route.health_verify_backup": ("retention",),
-    "route.lab_dynamic": ("derived_result_export",),
+    "route.lab_dynamic": ("internal_display",),                 # result routes of the execution, fundamentals, options and systemic labs: JSON rendered to the operator's page (round 5: internal display, not an export)
+    "route.storage_backup": ("retention",), "route.training_archive": ("retention",),   # round 5 (V5-F2/F3): local housekeeping into the gitignored data/user; a destination that is tracked or served would be an export
     "client.download": ("derived_result_export",), "client.vendor_echarts": (),
     "bundle.rawstore_export": ("raw_data_export", "redistribution"), "bundle.any": ("repository_bundling", "redistribution"),
     "writer.reports": ("derived_data_generation", "derived_result_export"), "writer.markdown_renderers": ("derived_result_export",),
@@ -63,7 +65,7 @@ PATH_OWNER_OPERATIONS = {
     "data.committed_crypto": ("repository_bundling",), "data.committed_factors": ("repository_bundling",), "data.committed_fomc_text": ("repository_bundling",), "data.committed_manifests": ("repository_bundling",),
     "package.free_data_csv": ("repository_bundling",), "package.webapp_static": (),
 }
-_INTERNAL = {"route.health_report", "route.health_snapshots", "route.storage_backups_list", "route.health_verify_backup", "writer.route_modules", "writer.state", "writer.append_logs", "writer.model_serialisation",
+_INTERNAL = {"route.lab_dynamic", "route.storage_backup", "route.training_archive", "route.health_report", "route.health_snapshots", "route.storage_backups_list", "route.health_verify_backup", "writer.route_modules", "writer.state", "writer.append_logs", "writer.model_serialisation",
              "writer.signalroute_user_records", "writer.experiment_cache"}
 _INGEST = {"writer.ingest"}                    # downloaders: they write provider data into the working tree, and historically into the git-TRACKED data/raw (V3-G-C1)
 _NOT_PROVIDER = {"client.vendor_echarts", "package.webapp_static"}
@@ -177,6 +179,8 @@ _CONFUSABLE = {                       # an explicit table of lookalikes (Cyrilli
 def _norm_identity(v: str) -> str:
     """The skeleton of an identity: NFKC-fold (fullwidth, ligature, mathematical-bold forms), drop format characters and combining marks, case-fold, fold the Cyrillic and Greek lookalikes in :data:`_CONFUSABLE` onto
     Latin, keep letters and digits only. A name that mixes Latin letters with Cyrillic or Greek letters is refused outright (a confusable-script spoof), not merely compared."""
+    if not str(v).isascii():                                       # V5-A1: a verifier name is plain ASCII. Any other character (a Latin-script lookalike such as U+0261 or U+0142, a small capital, a hooked letter, a ligature, fullwidth, zero-width) is refused: no skeleton table can be complete
+        raise GateStageError(f"the identity {v!r} contains non-ASCII characters: a verifier name must be plain ASCII (possible lookalike of an implementer name)")
     t = unicodedata.normalize("NFKC", str(v))
     t = "".join(c for c in unicodedata.normalize("NFKD", t) if unicodedata.category(c) not in ("Cf", "Mn", "Me", "Cc"))
     t = unicodedata.normalize("NFKC", t).casefold()
@@ -187,11 +191,20 @@ def _norm_identity(v: str) -> str:
     return re.sub(r"[^a-z0-9]", "", t)
 
 
+class GitFailure(GateStageError):
+    """git itself could not run (not installed, fork failure, timeout): a TRANSIENT condition, not a verdict on the record. The gate keeps the last validated decision for an unchanged record (V5-W3)."""
+
+
 def _git(root: Path, *args: str) -> int:
     try:
         return subprocess.run(["git", *args], cwd=root, capture_output=True, timeout=30).returncode
-    except (OSError, subprocess.SubprocessError):
-        return 1
+    except (OSError, subprocess.SubprocessError) as error:
+        raise GitFailure(f"git could not be run ({type(error).__name__})") from None
+
+
+def has_git(root: Path) -> bool:
+    """A checkout has ``.git`` (a directory, or a file in a worktree). The shipped Docker image excludes it (``.dockerignore``): there the commit-ancestry checks cannot run (V5-W2, documented)."""
+    return (Path(root) / ".git").exists()
 
 
 def _commit_exists(commit: str, root: Path) -> bool:
@@ -241,12 +254,14 @@ def validate_activation_record(rec: dict, implementers=("gate-stage-implementer"
     if not isinstance(rec["owner_approval_ref"], str) or not re.search(r"[A-Za-z0-9]", rec["owner_approval_ref"]):
         raise GateStageError("owner_approval_ref must be a non-blank reference to the owner's approval")
     ver = rec["independent_verifier"]
-    if not isinstance(ver, str) or not _norm_identity(ver) or _norm_identity(ver) in {_norm_identity(i) for i in implementers}:
+    if not isinstance(ver, str) or not _norm_identity(ver) or _norm_identity(ver) in {_norm_identity(i) for i in implementers} or ver.strip().casefold() in {i.strip().casefold() for i in implementers}:
         raise GateStageError("the verifier must be a non-empty identity independent of the implementer")
-    if not _commit_exists(rec["commit"], root):
-        raise GateStageError("commit is not a commit of this repository")
-    if not _commit_is_ancestor_of_head(rec["commit"], root):
-        raise GateStageError("commit is not an ancestor of HEAD: it must be part of the checked-out history")
+    git = has_git(root)
+    if git:
+        if not _commit_exists(rec["commit"], root):
+            raise GateStageError("commit is not a commit of this repository")
+        if not _commit_is_ancestor_of_head(rec["commit"], root):
+            raise GateStageError("commit is not an ancestor of HEAD: it must be part of the checked-out history")
     rp = rec["verification_report"]
     if not isinstance(rp, str) or Path(rp).is_absolute() or ".." in Path(rp).parts or "\\" in rp:
         raise GateStageError("verification_report must be a relative path inside the repository")
@@ -263,16 +278,21 @@ def validate_activation_record(rec: dict, implementers=("gate-stage-implementer"
         raise GateStageError("verification_report cannot be read") from None
     if rec["mapping_digest"] not in working:
         raise GateStageError("verification_report does not cite the mapping digest it verified")
-    if _git(root, "ls-files", "--error-unmatch", "--", rp) != 0:
+    if git and _git(root, "ls-files", "--error-unmatch", "--", rp) != 0:
         raise GateStageError("verification_report is not tracked by git: an untracked file is part of no recorded history")                  # V4-A6
-    if _git(root, "cat-file", "-e", f"{rec['commit']}:{rp}") != 0:
+    if git and _git(root, "cat-file", "-e", f"{rec['commit']}:{rp}") != 0:
         raise GateStageError("the activation commit does not contain the verification report: the report must be committed at or before the activation commit")   # V4-A5
     if rp.replace("\\", "/") in _generated_by_scripts(root):
         raise GateStageError("verification_report is generated by a script of the repository (the implementer's own tooling), so it is not an independent verification")   # V4-A3
-    try:
-        text = subprocess.run(["git", "show", f"{rec['commit']}:{rp}"], cwd=root, capture_output=True, timeout=30, check=True).stdout.decode("utf-8", errors="ignore")
-    except (OSError, subprocess.SubprocessError):
-        raise GateStageError("verification_report cannot be read at the activation commit") from None
+    if not git:
+        text = working                      # no .git (the Docker image): the recorded commit hash and the report's digest and Verifier line are all that can be checked; the ancestry is NOT (documented limitation)
+    else:
+        try:
+            text = subprocess.run(["git", "show", f"{rec['commit']}:{rp}"], cwd=root, capture_output=True, timeout=30, check=True).stdout.decode("utf-8", errors="ignore")
+        except subprocess.CalledProcessError:
+            raise GateStageError("verification_report cannot be read at the activation commit") from None
+        except (OSError, subprocess.SubprocessError) as error:
+            raise GitFailure(f"git could not be run ({type(error).__name__})") from None
     if rec["mapping_digest"] not in text:
         raise GateStageError("verification_report does not cite the mapping digest it verified")
     named = [m.group(1) for m in re.finditer(r"(?im)^\s*verifier\s*:\s*(.+?)\s*$", text)]                                                       # V4-A4: the report names its verifier
@@ -282,21 +302,45 @@ def validate_activation_record(rec: dict, implementers=("gate-stage-implementer"
 
 
 def activation_state(root=None) -> dict:
-    """``active`` is True only when a VALID record exists. This function is a report: the gate mode is still decided by :func:`gate.current_mode` alone."""
+    """The state of ``config/gate_activation.json``. ``present`` is whether the file exists AT ALL; ``active`` is True only when a valid record validates. A present record that does not validate is ``present: True, active: False``:
+    :func:`gate.current_mode` then fails CLOSED (V5-W2), it never returns to shadow. ``transient`` marks a failure of git itself (V5-W3), where the gate keeps its last validated decision for an unchanged record."""
     path = Path(root or ROOT) / ACTIVATION_FILE
-    if not path.is_file():
-        return {"active": False, "reason": "no activation record: stage 4 (independent verification) and stage 5 have not happened", "record": None, "schema": ACTIVATION_SCHEMA}
+    if not os.path.lexists(path):
+        return {"active": False, "present": False, "transient": False, "reason": "no activation record: stage 4 (independent verification) and stage 5 have not happened", "record": None, "schema": ACTIVATION_SCHEMA}
     try:
+        if path.is_symlink() or not path.is_file():
+            raise GateStageError("the activation record must be a regular file")
         rec = validate_activation_record(json.loads(path.read_text(encoding="utf-8")), root=root or ROOT)
-    except (ValueError, OSError) as error:
-        return {"active": False, "reason": f"activation record invalid: {error}", "record": None, "schema": ACTIVATION_SCHEMA}
-    return {"active": True, "reason": "valid record", "record": rec, "schema": ACTIVATION_SCHEMA}
+    except GitFailure as error:
+        return {"active": False, "present": True, "transient": True, "reason": f"activation record could not be validated now: {error}", "record": None, "schema": ACTIVATION_SCHEMA}
+    except (ValueError, OSError, RecursionError) as error:
+        return {"active": False, "present": True, "transient": False, "reason": f"activation record invalid: {error}", "record": None, "schema": ACTIVATION_SCHEMA}
+    return {"active": True, "present": True, "transient": False, "reason": "valid record", "record": rec, "schema": ACTIVATION_SCHEMA}
+
+
+def enforcement_coverage() -> dict:
+    """Where each inventoried path is enforced (V5-R2): ``runtime`` (the server refuses before the handler, or the library function calls the registry gate), ``commit_time`` (no code path to hook: a tracked file, a packaged file or a
+    generated report; the stage-5 verification report must name the path and the owner accepts or remediates it, see ``tests/test_verify_phase2_gatestage5.py``) or ``none`` (not an export: internal workflows and acquisition)."""
+    out = {}
+    for p in gate.PATHS:
+        cls = GATE_CLASS[p.id]
+        if p.kind == "route":
+            out[p.id] = {"layer": "runtime", "why": "the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix)"}
+        elif p.id == "bundle.rawstore_export":
+            out[p.id] = {"layer": "runtime", "why": "RawStore.export_bundle calls registry.licence_gate('redistribution') for every selected record"}
+        elif cls != "export":
+            out[p.id] = {"layer": "none", "why": f"class {cls}: not an export, so the gate has nothing to refuse (internal use must work, amendment A2-001)"}
+        elif p.kind in ("report", "script", "committed_data", "package_data"):
+            out[p.id] = {"layer": "commit_time", "why": "a file written by a script or tracked in the repository: there is no request to refuse; the check is the stage-5 report naming it and the data_raw_inventory guard"}
+        else:
+            out[p.id] = {"layer": "none", "why": "a browser-side download of data already shown to the operator, or an API (check_bundle) that no code calls: no server hook exists"}
+    return out
 
 
 def report() -> dict:
     mv = mapping_verification()
     decisions = {p.id: staged_decision(p.id).as_dict() for p in gate.PATHS}
-    return {"stages": [dict(s) for s in STAGES], "activation": activation_state(), "mapping": mv, "decisions": decisions,
+    return {"stages": [dict(s) for s in STAGES], "activation": activation_state(), "mapping": mv, "decisions": decisions, "enforcement_coverage": enforcement_coverage(),
             "summary": {"paths": len(decisions), "would_refuse": sum(d["would_refuse"] for d in decisions.values()), "internal_unscoped_allowed": sum(d["internal_unscoped"] for d in decisions.values()),
                         "not_provider_data": sum(d["gate_class"] == "not_provider_data" for d in decisions.values())}}
 

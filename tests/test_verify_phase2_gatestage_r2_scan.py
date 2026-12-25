@@ -108,6 +108,8 @@ INTERNAL = {"route.health_report", "route.health_snapshots", "route.storage_back
 NOT_PROVIDER = {"client.vendor_echarts", "package.webapp_static"}
 
 
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. round 5 classifies route.lab_dynamic, route.storage_backup and route.training_archive as internal workflows (V5-F1..F3, amendment A2-001): 23 of 39 paths refuse; corrected in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_thirty_nine_paths_thirteen_allowed_twenty_six_refused_and_the_split_is_re_derived():
     ids = {p.id for p in gate.PATHS}
     assert len(ids) == 39

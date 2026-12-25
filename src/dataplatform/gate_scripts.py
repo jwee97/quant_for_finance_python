@@ -39,7 +39,7 @@ SCRIPTS: dict = {
     "experiments/stage24_combination.py": dict(kind="experiment", downloads=False, data_read=_ETF, synthetic=False, writes=("saved run CSVs (gross returns, trades)", "figures"), note="derived returns and trades"),
     "experiments/stage26_distributed.py": dict(kind="experiment", downloads=False, data_read=_ETF, synthetic=False, writes=("processed/stage26_grid_returns.npy", "figures", "tables"), note="grid search; the .npy holds derived strategy returns"),
     "experiments/stage30_library.py": dict(kind="experiment", downloads=True, acquisition=_MACRO_ACQ, data_read=_ETF + (FRED,), synthetic=False, writes=("processed/stage30_returns.csv", "figures", "tables"), note="library search on the ETF bundle"),
-    "experiments/stage34_foundation.py": dict(kind="experiment", downloads=True, acquisition="MODEL WEIGHTS only: a Hugging Face hub download at run time when the optional chronos package is installed (cached outside the repository); stage34_model.json records the model name and hub revision", data_read=_ETF, synthetic=False,
+    "experiments/stage34_foundation.py": dict(kind="experiment", downloads=True, acquisition="MUST NOT BE RUN without owner approval and a recorded model identity, weight checksum and training cutoff (nothing is downloaded by the gate or by any test). MODEL WEIGHTS only: a Hugging Face hub download at run time when the optional chronos package is installed (cached outside the repository); stage34_model.json records the model name and hub revision", data_read=_ETF, synthetic=False,
         writes=("tables/stage34_model.json", "figures", "tables"), note="a weights download is not provider data, but the owner's rule applies: record identity, checksum and training cutoff BEFORE a download; only the revision is recorded here, so the stage must not be run until that record exists (limitation)"),
     "experiments/strategies.py": dict(kind="experiment", downloads=False, data_read=_ETF, synthetic=False, writes=("cached weight CSVs with a stamp file",), note="model ladder weight builders; the cache is keyed by the data, so a re-downloaded dataset invalidates it"),
     "experiments/timing_world.py": dict(kind="experiment", downloads=True, acquisition=_MACRO_ACQ, data_read=_ETF + (FRED,), synthetic=False, writes=("a CSV inside a temporary directory",),
@@ -103,11 +103,12 @@ SCRIPTS.update({
     "scripts/verification_coverage.py": _tool(("--json path", "tracking/verification_coverage baseline"), "reads tests and the tracker"),
     "scripts/verification_queue.py": _tool(("reports/verification_queue.json",), "reads the tracker"),
     "scripts/verify_exchanges.py": _tool(("tests/fixtures/exchanges/*.json (trimmed live responses, COMMITTED)", "docs/exchange_capabilities.md", "exchange_capabilities.json"), "sends read-only public GET requests to exchange APIs and COMMITS trimmed copies of the responses as fixtures: a retention and repository-bundling concern whose rights are per venue and not verified",
-        downloads=True, acquisition="live public GETs; the trimmed responses are written into the tracked tests/fixtures/exchanges (not data/acquired): a documented gap"),
+        downloads=True, acquisition="live public GETs; the trimmed responses are written into the tracked tests/fixtures/exchanges (not data/acquired): a documented gap", data_read=("exchange_public_feeds/unregistered",)),
     "scripts/verify_windows_recovery.py": _tool(("temporary files in a scratch directory",), "checkpoint-recovery probe on the local operating system"),
 })
 
 SCRIPTS.update({
+    "scripts/gen_johansen_tables.py": _SYN(("src/econometrics/johansen_nodrift.json",), "Monte Carlo critical values of the Johansen tests on simulated random walks; synthetic, no provider data"),
     "scripts/notebook_io.py": _tool(("docs/notebooks/*.ipynb (executed tutorial notebooks)",), "writes an executed nbformat notebook; the tutorial code runs on the committed ETF bundle, so the notebook outputs are derived results"),
     "scripts/run_inference_simulations.py": _SYN(("reports/phase2_inference_simulations.json", "docs section"), "Monte Carlo size, power and coverage of the Phase II inference foundations; synthetic"),
     "scripts/verify_wave4e_simulations.py": _SYN(("reports/verify_wave4e_simulations.json",), "an independent verifier's Monte Carlo (Wave 4e rows); synthetic"),

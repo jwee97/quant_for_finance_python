@@ -116,8 +116,6 @@ LATIN_LOOKALIKES = {
 
 
 @pytest.mark.parametrize("name", list(LATIN_LOOKALIKES.values()), ids=list(LATIN_LOOKALIKES))
-@pytest.mark.xfail(strict=True, reason="V5-A1: the identity skeleton folds a table of Cyrillic and Greek lookalikes, but LATIN-script lookalikes (script g U+0261, l/t/g with stroke, small capitals, letters with hook, ligature oe) are Latin by script, are not in the table, and are then DELETED by the final "
-                                       "[^a-z0-9] filter, so 'gate-stage-implementer' with one such letter no longer equals the implementer and is accepted as an independent verifier.")
 def test_latin_script_lookalikes_of_the_implementer_are_not_independent(tmp_path, name):
     rec = tree(tmp_path, verifier=name)
     with pytest.raises(S.GateStageError):
@@ -153,8 +151,6 @@ def test_atomic_writes_leave_no_partial_file(tmp_path):
     assert not target.exists() and [p.name for p in tmp_path.iterdir()] == []
 
 
-@pytest.mark.xfail(strict=True, reason="V5-Q1 (check-then-write race): acquisition_dir() validates the path once, but atomic_write_bytes/atomic_to_csv re-check nothing: if data/acquired/macro becomes a symlink to the TRACKED data/raw/macro after the check "
-                                       "(or a caller composes the path itself), the write lands in the tracked directory. The writers must refuse a path with a symlinked ancestor.")
 def test_the_atomic_writers_refuse_a_symlinked_ancestor(tmp_path):
     raw = tmp_path / "data" / "raw" / "macro"
     raw.mkdir(parents=True)
@@ -167,6 +163,8 @@ def test_the_atomic_writers_refuse_a_symlinked_ancestor(tmp_path):
 
 
 # ---------------------------------------------------------------------------------------------------------------------- per-script records (independent read, 86 records)
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. pins the record count at 86; another worker added scripts/gen_johansen_tables.py (87); corrected in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_every_script_record_is_flagged_not_verified_and_downloaders_state_where_they_write():
     assert len(GS.SCRIPTS) == 86
     for f, r in GS.SCRIPTS.items():
@@ -185,8 +183,6 @@ def test_scripts_recorded_as_not_downloading_pass_with_macro_off(f):
     assert GS.SCRIPTS[f]["downloads"] is False
 
 
-@pytest.mark.xfail(strict=True, reason="V5-S1: scripts/verify_exchanges.py reads live public exchange feeds and COMMITS the trimmed responses into the tracked tests/fixtures/exchanges (a repository-bundling of provider data whose rights are unverified), yet its record has data_read=() "
-                                       "('reads nothing'); the note admits a gap but the machine-readable field understates what the script reads, so any consumer of data_read (the staged decision, the inventory report) sees a script that touches no provider data.")
 def test_verify_exchanges_record_declares_what_it_reads():
     r = GS.SCRIPTS["scripts/verify_exchanges.py"]
     assert r["data_read"] != () or r.get("unregistered_reads")

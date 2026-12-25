@@ -120,7 +120,6 @@ def test_idioms_the_scan_detects_are_still_detected(name):
 
 
 @pytest.mark.parametrize("name", [k for k in PINS])
-@pytest.mark.xfail(strict=True, reason="V5-S3: a writer idiom that is neither detected by the scan nor named in RESIDUAL_BLIND_SPOTS (a module-level function, a constructor with a write mode or an object method with no listed name): a module whose only write is this idiom is not inventoried")
 def test_pinned_idioms_are_detected_or_named(name):
     assert _detected(I[name])
 
