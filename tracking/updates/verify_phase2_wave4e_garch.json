@@ -1,0 +1,39 @@
+[
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.04$",
+  "status": "Verified",
+  "files": [
+   "scripts/verify_wave4e_simulations.py",
+   "reports/verify_wave4e_simulations.json"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4e_garch.py",
+   "tests/test_verify_phase2_wave4e_garch_exposure.py"
+  ],
+  "evidence": "Exposure follow-up (independent, Wave 4e, tip 1eef490, one worker, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, synthetic data only). Through the real HTTP server, POST /api/tsresearch/compare with candidate garch (dgp garch, n=1000, horizon 5, 25 origins, 100 paths, seed 3) returns mean_loss for crps and for qlike equal to 1e-9 relative to a fresh pipeline written in the test (simulate, walk the origins, refit every 63 days, GarchMC fit/predict with the same per-origin rng, my own fair-CRPS and QLIKE = log v + y^2/v); reproducible on repeat; source simulated, evidence_class synthetic/not empirical, exploratory status UNVALIDATED, promotion_eligible false; formal tier adds the required baselines, search_size 1, negative results kept. 14 strict-body refusals (unknown fields garch/model/dist, duplicate/empty/non-list/non-string methods, n_paths 1e6, bad metric/tier/horizon/n/seed) return 400; duplicate JSON keys and a non-object body return 400. /api/tsresearch/diagnostics on the garch DGP: ARCH-LM statistic equals my own auxiliary-regression recomputation to 1e-9 and rejects at 5 percent. One browser test (run alone, 56 s): Forecast Lab card with garch selected, exploratory, shows the payload mean loss (to 6e-6, display rounding), candidate role, simulated and UNVALIDATED labels, dataset originClass synthetic_simulation; unchecking all candidates shows the error state 'Could not run' with the API message. Result: 21 passed in the new file (20 non-browser in 9.7 s plus 1 browser). Reachability, stated honestly: the web route and card expose only the registered forecaster 'garch' = GJR-GARCH(1,1) with Student-t shocks, zero mean, fixed window, parameters NOT user-settable, scored by crps/qlike/pinball/squared_error on simulated histories. EGARCH (a registered forecaster 'egarch', not in the compare candidate list), Normal innovations, the parameter table, the news-impact curve, walk-forward volatility and econometrics.garch.qlike are NOT reachable by any API route or UI control (test_inventory documents this by source scan). The six acceptance criteria of the row (likelihood vs arch, analytic unconditional variance and multi-step recursion, recovery over 200 replications, QLIKE robust-loss property, walk-forward leakage) do not require exposure and are met by the earlier backend evidence (tests/test_verify_phase2_wave4e_garch.py); the row title text mentions a news-impact curve, which has library-level evidence only.",
+  "limitations": "Verified on its literal criteria. Non-blocking findings (conventions and hardening, recorded not hidden): QLIKE silently drops zero realised proxies (selection on the outcome; pinned as documented behaviour, not a pin); news_impact holds the lagged variance at (mean volatility)^2 rather than the unconditional variance (about 2 percent level shift, shape exact); EGARCH-t uses the NORMAL E|z| constant so omega is not comparable with arch's (likelihood unaffected); forecast_variance for EGARCH/TGARCH is simulation based (n_sim=5000 default, about 1 percent MC noise); tgarch has no arch equivalent (verified only against its own moment formulas and my MC); early small-sample QMLE bias for beta at n=500 (-0.023). The old implementer GARCH tests are unchanged. Patton (2011) / Creal et al. references were not checked by me. api/ui now evidenced (see evidence): reachable through /api/tsresearch/compare and the Forecast Lab card as candidate 'garch' (GJR-t only). empirical n/a: synthetic simulation recovery only, no real-data claim. API/UI expose only the GJR-GARCH-t forecaster 'garch' via compare/diagnostics; EGARCH, Normal innovations, parameter table, news-impact curve and QLIKE-of-econometrics are library-only (no route, no control). Forecast Lab numbers are simulated-data machinery checks, not empirical.",
+  "evidence_commit": "1eef490",
+  "evidence_date": "2026-12-25",
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
