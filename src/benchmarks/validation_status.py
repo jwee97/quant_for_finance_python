@@ -35,7 +35,8 @@ def weakest(statuses: Iterable) -> str:
 
 def inherit(own, parent_statuses: Iterable):
     """Weakest-status inheritance for a DERIVED experiment (re-backtest, meta-label, any child): the weaker of its own status and its parents'. A derivation can only weaken a status, never strengthen it."""
-    return weakest([own, *parent_statuses])
+    w = weakest([own, *parent_statuses])
+    return w if rank(w) < UNKNOWN_RANK or w == UNVALIDATED else UNVALIDATED          # an unrecognised (corrupt / forged) status reads as unvalidated, never as the junk string
 
 
 def is_literal_true(flag) -> bool:
@@ -70,3 +71,10 @@ def refuse_unvalidated(statuses: dict, *, acknowledged: bool, what: str) -> dict
     w = weakest(statuses.values())
     return {"member_status": dict(statuses), "validation_status": w, "exploratory": bool(bad), "formal_evidence": not bad and rank(w) == 0,
             "label": ("EXPLORATORY: contains an unvalidated member (acknowledged): not formal evidence, not promotion eligible" if bad else f"weakest member status: {w}")}
+
+
+def gate(registry, ids: Iterable[str], acknowledged, what: str) -> dict:
+    """THE one entry point for a route or library function that turns a saved experiment into evidence, a selection or a promotion step: the statuses of ``ids`` read from the registry (inherited statuses
+    included), refused when any is unvalidated unless ``acknowledged is True``; returns the label to attach to the output. Raises ``ValueError``."""
+    ids = list(dict.fromkeys(str(i) for i in ids))
+    return refuse_unvalidated(statuses_of(registry, ids), acknowledged=acknowledged is True, what=what)

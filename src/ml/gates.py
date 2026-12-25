@@ -423,6 +423,11 @@ def benchmark_promotion_block(registry, experiment_id: str) -> str | None:
         exp = registry.get_experiment(experiment_id)
     except Exception:                                                                                 # noqa: BLE001 - an unreadable experiment is not made promotable by this clause; the gates below refuse it
         return None
+    from ..benchmarks import validation_status as vs
+
+    if registry.benchmark_status_of(exp) == vs.UNVALIDATED:                                           # defence in depth: a derived experiment inherits the weakest status of its parents, whatever its own model kinds
+        return (f"benchmark policy ml.forward_return.neural: experiment {experiment_id} is UNVALIDATED (its own gate mode or an inherited status, see benchmark_status.json): promotion and downstream "
+                "strategy eligibility are refused (fail closed)")
     kinds = set(bench_gate.model_kinds({"kind": exp.get("model_kind")}))
     members_known = True
     status = Path(str(exp.get("artifact_dir") or "")) / "benchmark_status.json"
@@ -468,7 +473,9 @@ def downstream_benchmark_status(registry, experiment_id: str, allow_unvalidated:
         else:
             return {"validation_status": "not_applicable", "promotion_eligible": False, "reason": "no complex neural architecture"}
     inherited = rec.get("inherited_status")
-    if rec.get("validation_status") == "unvalidated":
+    from ..benchmarks import validation_status as vs
+
+    if rec.get("validation_status") == "unvalidated" or (inherited is not None and vs.rank(inherited) == vs.UNKNOWN_RANK):                  # an unrecognised inherited value fails closed like unvalidated
         if inherited == "unvalidated" and not rec.get("neural_kinds"):
             rec = {**rec, "neural_kinds": [f"nothing of its own (derived from unvalidated {', '.join(rec.get('derived_from') or ['a parent'])})"]}
         why = (f"experiment {experiment_id} trained {'+'.join(rec.get('neural_kinds') or [])} without the benchmark gate (unvalidated, QUANT_BENCHMARK_GATE flag/off or unrecorded members): "
@@ -476,8 +483,6 @@ def downstream_benchmark_status(registry, experiment_id: str, allow_unvalidated:
         if not allow_unvalidated:
             raise ValueError(why)
         return {"validation_status": "unvalidated", "promotion_eligible": False, "reason": why}
-    from ..benchmarks import validation_status as vs
-
     own = "benchmark_recorded" if rec.get("neural_kinds") else "not_applicable"
     return {"validation_status": vs.inherit(own, [inherited] if inherited is not None else []), "promotion_eligible": False,
             "reason": "trained under the enforce gate; the ladder exists, acceptance evidence for the network is not implied" if rec.get("neural_kinds") else "no complex neural architecture"}

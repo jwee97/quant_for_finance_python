@@ -580,7 +580,7 @@ def cmd_governance(args, config) -> int:
 
             gates.downstream_benchmark_status(registry, args.experiment, allow_unvalidated=getattr(args, "acknowledge_unvalidated", False) is True)       # the same refusal as POST /api/ml/governance/version
             limits = gv.RiskLimits(json.loads(args.limits), "cli") if args.limits else None
-            made = gv.register_version(registry, args.experiment, actor=actor, risk_limits=limits)
+            made = gv.register_version(registry, args.experiment, actor=actor, risk_limits=limits, acknowledge_unvalidated=getattr(args, "acknowledge_unvalidated", False) is True)
             print(f"version {made['version_id']} {'registered' if made['created'] else 'already registered'}")
         versions = gv.versions_of(registry, args.experiment)
         vid = args.version or (versions[-1]["version_id"] if versions else None)
@@ -621,7 +621,7 @@ def cmd_forward(args, config) -> int:
     try:
         label = gates.downstream_benchmark_status(registry, args.experiment, allow_unvalidated=getattr(args, "acknowledge_unvalidated", False) is True)   # the same refusal as POST /api/ml/forward/step
         bundle = _bundle_and_info(args, config)[0] if args.prices else None
-        tracker = mon.ForwardTracker(registry, args.experiment, config)
+        tracker = mon.ForwardTracker(registry, args.experiment, config, acknowledge_unvalidated=getattr(args, "acknowledge_unvalidated", False) is True)
         signal = None if args.no_record else tracker.step(bundle, args.as_of, args.capital)
         settled = tracker.settle(bundle, args.as_of)
         summary = tracker.summary(bundle, args.as_of, monitor=True)

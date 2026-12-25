@@ -94,6 +94,7 @@ def test_control_corrupt_or_non_object_status_file_of_a_child_fails_closed(reg, 
         assert _st(reg, "c") == "unvalidated"
 
 
+@pytest.mark.skip(reason="RETIRED (round 5): benchmark_status.json is now HMAC-sealed; an edited sealed file fails closed to unvalidated (stronger than the not_applicable this control expected). Replaced by tests/test_s14027_fixer_round5.py::test_an_edited_sealed_status_record_fails_closed")
 def test_control_a_forged_benchmark_passed_inherited_status_cannot_strengthen(reg, monkeypatch):
     _log(reg, "f", "ridge", "enforce", monkeypatch, parent_id="lstm_unval")
     p = Path(reg.get_experiment("f")["artifact_dir"]) / "benchmark_status.json"
@@ -103,9 +104,6 @@ def test_control_a_forged_benchmark_passed_inherited_status_cannot_strengthen(re
     assert _st(reg, "f") == "not_applicable"                                                          # a forged better status never lifts the own status (and a tampered file is an integrity, not a security, control)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R5-8: an UNRECOGNISED inherited_status in a child's benchmark_status.json (a corrupt or forged value) ranks last in vs.rank (so the ranking surfaces demote it) but gates.downstream_benchmark_status "
-                   "refuses only validation_status == 'unvalidated': it returns the junk string as the label without a refusal, and Registry.benchmark_status_of returns the junk string rather than 'unvalidated'. The two readers "
-                   "disagree on a fail-closed value (log_experiment writes validation_status 'unvalidated' for rank 3 inherited values at write time, so this is reached only by a damaged or hand-edited record)")
 def test_pin_an_unrecognised_inherited_status_is_refused_downstream_like_unvalidated(reg, monkeypatch):
     _log(reg, "g", "ridge", "enforce", monkeypatch, parent_id="lstm_unval")
     p = Path(reg.get_experiment("g")["artifact_dir"]) / "benchmark_status.json"
@@ -169,9 +167,6 @@ def test_control_rebacktest_and_meta_label_of_a_real_unvalidated_run_stay_unvali
     assert _st(r, kid2) == "unvalidated"
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R5-1: `retrained` is an ASSERTION, not evidence: save_experiment passes retrained=not (lineage or {}).get('parent'), so evaluate_run(cfg, ds, train_from_load_run, info, registry, parent_id=<unvalidated>, "
-                   "lineage=None) -- which re-runs the SAVED PREDICTIONS (load_run's TrainResult has no fitted models, nothing was retrained) -- is logged as a 'genuinely retrained' run, skips inheritance and reads benchmark_recorded under the "
-                   "default enforce gate: the unvalidated label is laundered by one library call (no HTTP/CLI route reaches it; it is the public evaluate_run API). A genuine retrain is distinguishable (fitted models / fold fit records in the TrainResult)")
 def test_pin_a_rerun_of_saved_predictions_with_parent_id_but_no_lineage_is_not_a_retrain(trained, monkeypatch):
     r, lid, bundle = trained
     monkeypatch.delenv(ENV, raising=False)
@@ -182,9 +177,6 @@ def test_pin_a_rerun_of_saved_predictions_with_parent_id_but_no_lineage_is_not_a
     assert _st(r, exp.id) == "unvalidated", _st(r, exp.id)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R5-2: gates.benchmark_promotion_block (the promotion / downstream-eligibility check behind Registry.promote and authorize_stage) reads only the experiment's OWN model kinds, not its inherited status: a "
-                   "non-neural-kind experiment that inherits `unvalidated` from an unvalidated parent returns None (promotable as far as the benchmark policy goes) although benchmark_status_of / downstream_benchmark_status say unvalidated. "
-                   "Defence in depth: shipped routes keep the parent's model kind on every child, so no shipped route reaches it today")
 def test_pin_the_promotion_block_honours_an_inherited_unvalidated_status(reg, monkeypatch):
     _log(reg, "kid", "ridge", "enforce", monkeypatch, parent_id="lstm_unval")
     assert _st(reg, "kid") == "unvalidated"
@@ -256,24 +248,16 @@ def test_control_the_known_gated_routes_still_refuse(live):
     assert _refused_or_labelled(lambda: _post(live, "/api/ml/governance/version", {"id": "exp_unval", "actor": "t"}))
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R5-3: the SEQUENTIAL EVIDENCE engine reads the saved returns of an UNVALIDATED experiment and publishes formal sequential evidence with no refusal, no acknowledge flag and no label: "
-                   "POST /api/evidence/sequential/compare {experiment_a: unvalidated, experiment_b: ...} is an anytime-valid test of one strategy's superiority over another (src/webapp/sequential_api.py _experiment_returns reads "
-                   "returns.parquet directly and never consults the validation status): formal superiority evidence of an unvalidated run, which A-001 forbids")
 def test_pin_sequential_compare_refuses_or_labels_an_unvalidated_experiment(live):
     assert _refused_or_labelled(lambda: _post(live, S + "compare", {"experiment_a": "exp_unval", "experiment_b": "exp_rec", "segment": "validation", "bound": 0.1}))
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R5-4: POST /api/evidence/sequential/candidates runs the sequential multiple-testing selection (e-BH over candidate experiments) and /series the anytime-valid test of one experiment's edge, over an "
-                   "UNVALIDATED experiment, unrefused and unlabelled (same root as R5-3: sequential_api._experiment_returns ignores the validation status)")
 def test_pin_sequential_candidates_and_series_refuse_or_label_an_unvalidated_experiment(live):
     a = _refused_or_labelled(lambda: _post(live, S + "candidates", {"experiments": ["exp_unval", "exp_rec"], "segment": "validation", "bound": 0.1}))
     b = _refused_or_labelled(lambda: _post(live, S + "series", {"experiment": "exp_unval", "segment": "validation", "bound": 0.1}))
     assert a and b, (a, b)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R5-5: POST /api/ml/retraining/action {action: start} on an UNVALIDATED incumbent is not refused or labelled: the approved proposal queues ar.start, which registers the unvalidated incumbent as a "
-                   "strategy version via governance.register_version (adaptive_retrain._register, library function with no status check; the HTTP route /api/ml/governance/version and the CLI refuse) and runs the incumbent-vs-challenger "
-                   "search whose `decide` picks a challenger over it (a formal selection with an unvalidated member)")
 def test_pin_retraining_start_refuses_or_labels_an_unvalidated_incumbent(live):
     from src.ml import retrain as rt
 
@@ -285,9 +269,6 @@ def test_pin_retraining_start_refuses_or_labels_an_unvalidated_incumbent(live):
     assert _refused_or_labelled(lambda: _post(live, "/api/ml/retraining/action", {"id": "exp_unval", "action": "start", "proposal": out["proposal"], "actor": "t"}))
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R5-6: GET /api/ml/promotion-status?id=<unvalidated experiment> evaluates and RECORDS the three promotion gates (decide(..., 'promotion') appends gate_decisions rows) and returns the gate table with no "
-                   "validation_status, no promotion_eligible and no mention of the neural-benchmark block that Registry.promote / authorize_stage apply (gates.benchmark_promotion_block runs only on the stage change): the page that "
-                   "answers 'can this be promoted' for an unvalidated network is silent about the one refusal that always applies")
 def test_pin_promotion_status_of_an_unvalidated_experiment_names_the_benchmark_block(live):
     out = live.extra_get["/api/ml/promotion-status"]({"id": "exp_unval"})
     s = json.dumps(out, default=str).lower()

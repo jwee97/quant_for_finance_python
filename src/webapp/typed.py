@@ -23,7 +23,9 @@ def only(body, allowed, path: str) -> None:
     """The body is a JSON object and holds no key outside ``allowed``."""
     if not isinstance(body, dict):
         raise ApiError(f"{path} takes a JSON object")
-    extra = set(body) - set(allowed)
+    if "acknowledge_unvalidated" in body and not isinstance(body["acknowledge_unvalidated"], bool):
+        raise ApiError(f"{path}: acknowledge_unvalidated must be true or false (an UNVALIDATED experiment is acknowledged only by the JSON boolean true)")
+    extra = set(body) - set(allowed) - {"acknowledge_unvalidated"}                            # tolerated by every route; the status policy (webapp/status_policy.py) decides which act on it
     if extra:
         raise ApiError(f"{path} has no setting {sorted(extra)[0]!r}; it takes {sorted(allowed)}")
 

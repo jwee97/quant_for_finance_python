@@ -313,22 +313,28 @@ def _digest(index) -> str:
     return hashlib.sha256(np.ascontiguousarray(as_datetime64(index).astype("int64")).tobytes()).hexdigest()[:16]
 
 
-def _register(registry, exp_id: str, actor: str) -> dict | None:
+def _register(registry, exp_id: str, actor: str, acknowledge_unvalidated: bool = False) -> dict | None:
     """A strategy version (content digest of the experiment's settings, data and model artifact) in governance, so the incumbent and every challenger can be returned to by name."""
     from . import governance as gv
 
     try:
-        v = gv.register_version(registry, exp_id, actor=actor)
+        v = gv.register_version(registry, exp_id, actor=actor, acknowledge_unvalidated=acknowledge_unvalidated is True)
         return {"version_id": v["version_id"], "created": v["created"]}
     except Exception as exc:                                                                         # noqa: BLE001  (a version that cannot be registered is reported, not fatal to the evidence)
         return {"version_id": None, "error": f"{type(exc).__name__}: {exc}"}
 
 
-def search(registry, exp_id: str, policy: AdaptivePolicy | None = None, *, proposal: int | None = None, bundle=None, config=None, builder=None, progress=None, actor: str = "system") -> dict:
-    """Run the constrained challenger search for a saved experiment and judge the result. Development data only; nothing is promoted. Returns the decision and the evidence (also stored,
+def search(registry, exp_id: str, policy: AdaptivePolicy | None = None, *, proposal: int | None = None, bundle=None, config=None, builder=None, progress=None, actor: str = "system", acknowledge_unvalidated: bool = False) -> dict:
+    """S14.0.27 (A-001): an UNVALIDATED incumbent is refused unless ``acknowledge_unvalidated is True``; then the evidence and its decision are labelled EXPLORATORY (the search is a formal selection of a challenger over the incumbent, and a status is never stronger than the weakest member). Run the constrained challenger search for a saved experiment and judge the result. Development data only; nothing is promoted. Returns the decision and the evidence (also stored,
     append-only, as kind ``retrain_evidence``)."""
     policy = policy or AdaptivePolicy()
     progress = progress or (lambda msg: None)
+    from ..benchmarks import validation_status as vs
+
+    try:
+        vlabel = vs.gate(registry, [exp_id], acknowledge_unvalidated, "retraining search")
+    except ValueError as exc:
+        raise AdaptiveError(str(exc)) from None
     rep = registry.report(exp_id)
     cfg = rep["config"]
     from . import research_controls as rc
@@ -381,18 +387,20 @@ def search(registry, exp_id: str, policy: AdaptivePolicy | None = None, *, propo
                      "adjusted_p_value": a.get("adjusted_p_value"), "net_sharpe": {"incumbent": sharpe.get("baseline"), "challenger": sharpe.get("candidate"), "difference": diff, "aligned": sharpe.get("aligned"),
                                                                                   "dropped": dropped}, "ic": ((a.get("metrics") or {}).get("ic") or {}).get("difference"),
                      "identical_oos": {"identical": identical, "oos_days_hash": days, "incumbent_oos_days_hash": base_days, "dropped": dropped},
-                     "version": _register(registry, eid, actor) if eid else None})
+                     "version": _register(registry, eid, actor, acknowledge_unvalidated) if eid else None})
     decision = decide(rows, sel)
+    if vlabel["exploratory"]:                                                                          # weakest-status inheritance: a challenger chosen over an unvalidated incumbent is an exploratory pick
+        decision = {**decision, "exploratory": True, "validation_status": vlabel["validation_status"], "reason": "EXPLORATORY (unvalidated incumbent): " + str(decision.get("reason", ""))}
     reproduced = _reproduced(registry, exp_id, base_cand)
     evidence = {"version": VERSION, "subject": exp_id, "proposal": proposal, "policy": asdict(policy), "policy_hash": policy.hash(), "study_id": study, "card_id": card["card_id"],
                 "scope": {"mode": "development", "segments": ["validation"], "protected_segments_read": False, "note": "the incumbent and every challenger were run with stop_after=validation on the same data"},
-                "incumbent": {"experiment_id": exp_id, "rerun_experiment_id": base_id, "version": _register(registry, exp_id, actor), "rerun_version": _register(registry, base_id, actor), "reproduced": reproduced},
+                "incumbent": {"experiment_id": exp_id, "rerun_experiment_id": base_id, "version": _register(registry, exp_id, actor, acknowledge_unvalidated), "rerun_version": _register(registry, base_id, actor, acknowledge_unvalidated), "reproduced": reproduced},
                 "window": {"incumbent": {"mode": _window_of(cfg)[0], "rolling_days": _window_of(cfg)[1], "refit_every": _window_of(cfg)[2]}, "tried": [list(w) for w in policy.windows], "refit_every": list(policy.refit_every)},
                 "search_space": {"challengers": [c["name"] for c in card["candidates"]], **left, "multiplicity": f"Holm over {len(card['candidates'])} challenger(s)"},
                 "challengers": rows, "selection": {"selection_id": sel.get("selection_id"), "selected": sel.get("selected"), "highest_ranked": sel.get("highest_ranked"), "counts": sel.get("counts"),
                                                    "ranking": sel.get("ranking"), "pareto_front": (sel.get("pareto") or {}).get("front"), "labels": by_exp, "simplicity_claim": ((sel.get("simplicity") or {}).get("claim") or {}).get("kind"),
                                                    "changed_by_simplicity": sel.get("changed_by_simplicity")},
-                "decision": decision, "promoted": False,
+                "decision": decision, "validation": vlabel, "validation_status": vlabel["validation_status"], "promoted": False,
                 "promotion": "nothing was promoted: a challenger becomes the model in force only through the gates (staging needs gate B; production needs A, B and C and a recorded human approval). "
                              "Drift, performance and calibration alerts say why the search ran; they are not evidence for the challenger.",
                 "rollback": "the incumbent's strategy version stays registered: rt.rollback / POST /api/ml/retraining/action {action: rollback} returns to it by name",
@@ -436,10 +444,10 @@ def _reproduced(registry, exp_id: str, rerun: dict | None) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ through the retraining procedure
-def make_trainer(registry, policy: AdaptivePolicy, holder: dict, *, proposal: int | None = None, bundle=None, config=None, builder=None, progress=None, actor: str = "system"):
+def make_trainer(registry, policy: AdaptivePolicy, holder: dict, *, proposal: int | None = None, bundle=None, config=None, builder=None, progress=None, actor: str = "system", acknowledge_unvalidated: bool = False):
     """The trainer ``retrain.start`` wants: it runs the constrained search, keeps the evidence in ``holder`` and reports the recommended challenger (or that there is none) as a development result."""
     def trainer(subject: str) -> dict:
-        ev = search(registry, subject, policy, proposal=proposal, bundle=bundle, config=config, builder=builder, progress=progress, actor=actor)
+        ev = search(registry, subject, policy, proposal=proposal, bundle=bundle, config=config, builder=builder, progress=progress, actor=actor, acknowledge_unvalidated=acknowledge_unvalidated)
         holder["evidence"] = ev
         ref = {"record_seq": ev["record_seq"], "card_id": ev["card_id"], "kind": EVIDENCE_KIND}
         d = ev["decision"]
@@ -463,13 +471,13 @@ def make_validator(holder: dict):
     return validator
 
 
-def start(registry, subject: str, proposal: int, policy: AdaptivePolicy | None = None, *, bundle=None, config=None, builder=None, progress=None, actor: str, now: float | None = None) -> dict:
+def start(registry, subject: str, proposal: int, policy: AdaptivePolicy | None = None, *, bundle=None, config=None, builder=None, progress=None, actor: str, now: float | None = None, acknowledge_unvalidated: bool = False) -> dict:
     """Run the retraining of an open, approved proposal: the constrained search, then the procedure's own checks (development mode, a nested validation, failure counting). Returns the procedure's outcome
     with the evidence; the outcome is never a promotion."""
     policy = policy or AdaptivePolicy()
     holder: dict = {}
     out = rt.start(registry, subject, proposal, policy.retrain_policy(), incumbent_id=subject, trainer=make_trainer(registry, policy, holder, proposal=proposal, bundle=bundle, config=config, builder=builder,
-                                                                                                                     progress=progress, actor=actor), validator=make_validator(holder), actor=actor, now=now)
+                                                                                                                     progress=progress, actor=actor, acknowledge_unvalidated=acknowledge_unvalidated is True), validator=make_validator(holder), actor=actor, now=now)
     return {**out, "evidence": holder.get("evidence")}
 
 

@@ -122,6 +122,40 @@ STAGES = ("none", "candidate", "staging", "production", "archived")
 SUBDIRS = ("experiments", "models", "features", "predictions", "reports")
 
 
+SEAL_FIELDS = ("model_kinds", "neural_kinds", "gate_mode", "validation_status", "derived_from", "inherited_status", "fit_evidence")
+
+
+def status_seal(exp_id: str, rec: dict) -> str:
+    """A tamper-evident HMAC-SHA256 over (experiment id, status fields, lineage, fit-evidence digest) under the installation's integrity key (``ml.deep.integrity``: ``QUANT_LAB_INTEGRITY_KEY`` or a host-local
+    key file; never in a client, never in a response). It makes an edit of ``benchmark_status.json`` after the fact DETECTABLE by this installation; it does not stop a person who can read the key and write the file."""
+    from .deep import integrity
+
+    body = {"experiment": exp_id, **{k: rec.get(k) for k in SEAL_FIELDS}}
+    return integrity.sign(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode())
+
+
+def seal_ok(exp_id: str, rec: dict) -> bool | None:
+    """``None`` for a record written before seals existed (unsealed: read as before, flagged), ``True`` / ``False`` for a sealed one."""
+    if "seal" not in rec:
+        return None
+    from .deep import integrity
+
+    return bool(rec["seal"]) and isinstance(rec["seal"], str) and integrity.hmac.compare_digest(status_seal(exp_id, rec), rec["seal"])
+
+
+def fit_evidence_valid(ev) -> bool:
+    """Evidence that models were really FITTED in this run: at least one fitted model and one fold fit, with a digest of the fold fit records."""
+    return isinstance(ev, dict) and int(ev.get("n_models") or 0) >= 1 and int(ev.get("folds_fitted") or 0) >= 1 and bool(ev.get("digest"))
+
+
+def fit_evidence_of(train) -> dict:
+    """The fit evidence of a ``TrainResult``: the fitted models and fold fits it holds (a run rebuilt from saved predictions by ``load_run`` holds none)."""
+    fitted = [f for f in (getattr(train, "folds", None) or []) if not f.get("skipped")]
+    n_models = sum(1 for m in (getattr(train, "models", None) or []) if m is not None)
+    digest = hashlib.sha256(json.dumps([str(f.get("train_rows_hash") or f.get("fit_cutoff") or i) for i, f in enumerate(fitted)] + [n_models], sort_keys=True).encode()).hexdigest()[:16]
+    return {"n_models": n_models, "folds_fitted": len(fitted) if n_models else 0, "digest": digest if n_models else ""}
+
+
 class RegistryError(ValueError):
     """A request the user can fix (an unknown experiment, a bad stage)."""
 
@@ -220,24 +254,29 @@ class Registry:
         return d
 
     def log_experiment(self, exp_id: str, cfg: dict, config_hash: str, dataset_key: str, trials_at_run: int, status: str = "done", seconds: float = 0.0, source: str = "platform",
-                       parent_id: str | None = None, retrained: bool = False) -> None:
+                       parent_id: str | None = None, retrained: bool = False, fit_evidence: dict | None = None) -> None:
         """``parent_id`` makes this experiment a CHILD: unless it is ``retrained`` (a genuinely new training run), it inherits the WEAKEST validation status of its parents (S14.0.27 A-001: a derivation, such as a
-        re-backtest or a meta-label, never launders an unvalidated status); the lineage and the inherited status are written beside the own gate mode."""
+        re-backtest or a meta-label, never launders an unvalidated status); the lineage and the inherited status are written beside the own gate mode. ``retrained`` is a CLAIM, not evidence: it is honoured only
+        with ``fit_evidence`` (fitted models and fold fits of THIS run, see ``fit_evidence_of``); without it the experiment is treated as derived from its parent."""
         d = self.experiment_dir(exp_id)
         (d / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False, default_flow_style=False))
         from ..mllab import gate as bench_gate                       # benchmark policy (owner decision 1): the experiment records the kinds of ALL its models (an ensemble stores model_kind 'model_ensemble'), which are neural, and the gate mode it ran under
 
         kinds = sorted(bench_gate.model_kinds(cfg["model"]))
         inherited = None
-        if parent_id and not retrained:
+        genuinely_retrained = bool(retrained) and fit_evidence_valid(fit_evidence)
+        if parent_id and not genuinely_retrained:
             try:
                 inherited = self.benchmark_status_of(self.get_experiment(parent_id))
             except Exception:                                                              # a parent that cannot be read gives nothing to rely on: legacy (never silently clean)
                 inherited = "unknown/legacy"
         own_unval = bool(bench_gate.neural_in(kinds)) and bench_gate.scope_mode() != "enforce"
-        (d / "benchmark_status.json").write_text(json.dumps({"model_kinds": kinds, "neural_kinds": bench_gate.neural_in(kinds), "gate_mode": bench_gate.scope_mode(),
+        rec_status = {"model_kinds": kinds, "neural_kinds": bench_gate.neural_in(kinds), "gate_mode": bench_gate.scope_mode(),
                                                              "validation_status": "unvalidated" if own_unval or (inherited is not None and vs.rank(inherited) == vs.UNKNOWN_RANK) else None,
-                                                             "derived_from": [parent_id] if inherited is not None else [], "inherited_status": inherited}, indent=1))
+                                                             "derived_from": [parent_id] if inherited is not None else [], "inherited_status": inherited,
+                                                             "fit_evidence": fit_evidence if genuinely_retrained else None}
+        rec_status["seal"] = status_seal(exp_id, rec_status)
+        (d / "benchmark_status.json").write_text(json.dumps(rec_status, indent=1))
         uni = cfg["dataset"]["universe"]
         with self._lock, self._conn() as c:
             c.execute("INSERT OR REPLACE INTO experiments (id, name, created, status, config_hash, dataset_key, universe, model_kind, target, horizon, signal_method, trials_at_run, notes, artifact_dir, parent_id, "
@@ -331,6 +370,8 @@ class Registry:
             except (ValueError, OSError):
                 return "unvalidated"
             if not isinstance(rec, dict):
+                return "unvalidated"
+            if seal_ok(str(row.get("id") or path.parent.name), rec) is False:                      # a sealed record that no longer verifies was edited: fail closed
                 return "unvalidated"
             if rec.get("validation_status") == "unvalidated":
                 return "unvalidated"

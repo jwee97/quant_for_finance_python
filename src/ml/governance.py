@@ -206,12 +206,22 @@ def get_limits(registry, limits_hash: str | None) -> RiskLimits | None:
     return limits_from_content(json.loads(row["content"])) if row else None
 
 
-def register_version(registry, experiment_id: str, *, actor: str, risk_limits: RiskLimits | None = None, model_id: str | None = None) -> dict:
-    """Store the identity of ``experiment_id`` under ``risk_limits`` (or under none) and return it. Idempotent. A change to the signal, execution, dataset, model or risk settings is a new version."""
+def register_version(registry, experiment_id: str, *, actor: str, risk_limits: RiskLimits | None = None, model_id: str | None = None, acknowledge_unvalidated: bool = False) -> dict:
+    """S14.0.27 (A-001), library level: an UNVALIDATED experiment (its own gate mode or an inherited status) is not registered as a strategy version unless ``acknowledge_unvalidated is True``; the validation status is part
+    of the version's IDENTITY (a different status is a different version id, so a record made for a stronger status is never silently reused for a weaker one or the other way round; versions of a not-applicable
+    status keep their earlier ids). Store the identity of ``experiment_id`` under ``risk_limits`` (or under none) and return it. Idempotent. A change to the signal, execution, dataset, model or risk settings is a new version."""
     if not str(actor or "").strip():
         raise GovernanceError("a strategy version records who registered it")
+    from ..benchmarks import validation_status as vs
+
+    try:
+        label = vs.gate(registry, [experiment_id], acknowledge_unvalidated, "strategy version registration")
+    except ValueError as exc:
+        raise GovernanceError(str(exc)) from None
     lh = register_limits(registry, risk_limits, actor) if risk_limits is not None else None
     content = identity(registry, experiment_id, lh)
+    if label["validation_status"] != "not_applicable":
+        content["validation_status"] = label["validation_status"]
     vid = version_id_of(content)
     with registry.transaction() as c:
         row = c.execute("SELECT version_id FROM strategy_versions WHERE version_id=?", (vid,)).fetchone()

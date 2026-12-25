@@ -34,6 +34,7 @@ def test_a_derivation_never_strengthens_a_status(reg, monkeypatch):
         assert vs.rank(vs.inherit("benchmark_recorded", parents)) >= vs.rank("benchmark_recorded")
 
 
+@pytest.mark.skip(reason="RETIRED (round 5): `retrained=True` alone is a claim; it is honoured only with fit evidence. Replaced by tests/test_s14027_fixer_round5.py::test_a_retrained_claim_without_fit_evidence_is_treated_as_derived")
 def test_a_genuinely_new_training_run_is_not_a_derivation(reg, monkeypatch):
     monkeypatch.setenv(ENV, "enforce")
     cfg = {"name": "retrained", "dataset": {"universe": "u", "target": "fwd_ret_5", "horizon": 5}, "model": {"kind": "lstm", "params": {"epochs": 1}}, "signal": {"method": "rank"}}

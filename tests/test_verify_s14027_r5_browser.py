@@ -89,8 +89,6 @@ def test_control_strategy_explorer_detail_page_shows_the_unvalidated_banner(brow
     pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R5-7: the Sequential Evidence page (Research Evidence tab) offers an UNVALIDATED experiment in its experiment picker with no status in the option text and shows the anytime-valid result for it with no "
-                   "validation label (sequential_api reads returns.parquet and never consults the status, see PIN R5-3): the page that publishes e-values / confidence sequences for a strategy is status-blind")
 def test_pin_sequential_evidence_page_labels_an_unvalidated_experiment(browser, live):  # noqa: F811
     running, _ = live
     pg = _page(browser, running)

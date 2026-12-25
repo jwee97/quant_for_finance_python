@@ -126,8 +126,9 @@ def ledger_view(registry: Registry, experiment_id: str) -> dict:
 class ForwardTracker:
     """Follow one saved experiment forward in time."""
 
-    def __init__(self, registry: Registry, experiment_id: str, config=None, builder=None):
+    def __init__(self, registry: Registry, experiment_id: str, config=None, builder=None, acknowledge_unvalidated: bool = False):
         self.registry, self.id, self.config, self.builder = registry, experiment_id, config, builder
+        self.acknowledge_unvalidated = acknowledge_unvalidated is True
         self.record = registry.get_experiment(experiment_id)
         d = Path(registry.root) / "experiments" / experiment_id
         saved = yaml.safe_load((d / "config.yaml").read_text())
@@ -210,7 +211,7 @@ class ForwardTracker:
     def _ledger_version(self) -> str:
         """The strategy version whose commitments this tracker writes: the latest registered for the experiment, or a new one (no risk limits) when none exists."""
         if self._version is None:
-            self._version = gv.current_version(self.registry, self.id) or gv.register_version(self.registry, self.id, actor="forward-test")
+            self._version = gv.current_version(self.registry, self.id) or gv.register_version(self.registry, self.id, actor="forward-test", acknowledge_unvalidated=self.acknowledge_unvalidated)
         return self._version["version_id"]
 
     def _commit(self, ds, date, score_row: pd.Series, book: pd.Series, previous: pd.Series, replay: bool, clock: float | None) -> dict:
