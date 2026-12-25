@@ -108,9 +108,9 @@ Counts and tables are generated from `tracking/phase_ii_requirements.csv` (the P
 <!-- BEGIN GENERATED:counts -->
 | Priority | Rows | Not started | Existing — unverified | Existing — verified | In progress | Implemented — unverified | Verified | Blocked | Failed verification |
 |---|---|---|---|---|---|---|---|---|---|
-| P0 | 15 | 8 | 0 | 0 | 2 | 3 | 2 | 0 | 0 |
-| P1 | 79 | 48 | 0 | 0 | 11 | 11 | 9 | 0 | 0 |
-| **P0+P1** | 94 | 56 | 0 | 0 | 13 | 14 | 11 | 0 | 0 |
+| P0 | 15 | 8 | 0 | 0 | 2 | 1 | 2 | 0 | 2 |
+| P1 | 79 | 48 | 0 | 0 | 11 | 10 | 9 | 0 | 1 |
+| **P0+P1** | 94 | 56 | 0 | 0 | 13 | 11 | 11 | 0 | 3 |
 
 All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). The CSV has 287 rows; 17 are consolidation work items or pointers to original rows and are not counted.
 <!-- END GENERATED:counts -->
@@ -208,9 +208,9 @@ All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). 
 
 | Id | Pri | Status | Workstream | depends_on | Requirement (abridged) |
 |---|---|---|---|---|---|
-| P29.1.01 | P0 | Implemented — unverified | WS-TS-A interface | none | Common time-series forecasting protocol layered on the existing forecast.base… |
+| P29.1.01 | P0 | Failed verification | WS-TS-A interface | none | Common time-series forecasting protocol layered on the existing forecast.base… |
 | P29.1.02 | P0 | In progress | WS-TS-A interface | P29.1.01, P28.4.01 | Fair benchmark protocol for time-series forecasting: identical rolling origin… |
-| P29.1.03 | P1 | Implemented — unverified | WS-TS-A interface | P29.1.02 | Forecast-comparison report across model classes using pre-declared inference:… |
+| P29.1.03 | P1 | Failed verification | WS-TS-A interface | P29.1.02 | Forecast-comparison report across model classes using pre-declared inference:… |
 | P29.2.01 | P1 | Not started | WS-TS-B classical | P29.1.01 | Expose the existing econometrics library (ARIMA, state-space/Kalman, VAR/VECM… |
 | P29.2.02 | P1 | In progress | WS-TS-B classical | none | Independent verification of ARIMA / state-space / Kalman: exact likelihood vs… |
 | P29.2.03 | P1 | In progress | WS-TS-B classical | none | Independent verification of VAR / VECM / Johansen / impulse responses / FEVD… |
@@ -219,7 +219,7 @@ All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). 
 | P29.4.01 | P1 | In progress | WS-TS-D factor-mixed | none | Independent verification of the two-step dynamic factor model (PCA + Kalman,… |
 | P29.7.04 | P1 | Not started | WS-TS-G spectral-wavelet | P29.7.03, P29.1.02 | Causal multiscale features and forecasting: only one-sided (a trous / causal… |
 | P29.10.01 | P1 | Not started | WS-TS-J integration | P29.1.02, P29.2.01 | Extend the Forecast workspace (forecast.js, forecast_api.py) to select Phase… |
-| P29.10.02 | P0 | Implemented — unverified | WS-TS-J integration | P29.1.01 | Causality (scramble-future) test applied uniformly to every time-series model… |
+| P29.10.02 | P0 | Failed verification | WS-TS-J integration | P29.1.01 | Causality (scramble-future) test applied uniformly to every time-series model… |
 
 **Section 30. Additional Mathematical Models** (6 rows: P0 1, P1 5)
 
