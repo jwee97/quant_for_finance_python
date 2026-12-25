@@ -14,7 +14,7 @@ Production / oracle map (the oracle is never the production code):
 | Test battery | `stats/timeseries.py` | statsmodels, `arch.unitroot`; Monte Carlo under stated DGPs |
 | BVAR | `econometrics/factor.py::fit_bvar` (dummy observations) | closed-form conjugate posterior written independently in the test; OLS |
 | DFM, Bai-Ng | `econometrics/factor.py` | planted factor model; `scipy.linalg.subspace_angles` |
-| Protocol, fair benchmark, report | `forecast/protocol.py`, `forecast/evaluate.py::evaluate_fair`, `forecast/compare_report.py` | Wave 3 inference modules (`validation/dm_tests`, `model_confidence_set`, verified) as components; Monte Carlo of the report's own size |
+| Protocol, fair benchmark, report | `forecast/protocol.py`, `forecast/evaluate.py::evaluate_fair`, `research/ts_forecast.py` | Wave 3 inference modules (`validation/dm_tests`, `model_confidence_set`, verified) as components; Monte Carlo of the report's own size |
 
 ## P29.1.01 Common forecasting protocol (`src/forecast/protocol.py`)
 Layered on `forecast.base.Forecaster` (no second hierarchy). `ProtocolSpec` documents input history, unit (cumulative log return from the origin), output kind (samples | quantiles | mean_variance), minimum history,
@@ -32,7 +32,7 @@ exploratory tier runs and is stamped UNVALIDATED; a failed fit is kept as NaN an
 was not edited (instructions). `docs/phase_ii/ts_forecast_policy_proposal.md` states the exact proposal and OWNER DECISION; until then results say `protocol_complete_no_policy_verdict` and `promotion_eligible: false`.
 Tests: `tests/test_ts_fair_protocol.py` (baseline correctness incl. AR(1) recovery and analytic multi-step mean, fail-closed, identity hash, future rewrite).
 
-## P29.1.03 Forecast-comparison report (`forecast/compare_report.py`)
+## P29.1.03 Forecast-comparison report (`research/ts_forecast.py`)
 DM with HLN correction (lag from the target overlap), Giacomini-White, model confidence set and Holm across model-versus-benchmark comparisons, all from the verified Wave 3 modules; states models compared, candidates and the declared
 search size (an under-declared search is refused); carries the evidence hash. Null experiment (all models equal in expectation, 3 candidates, 300 replications): familywise Holm rejection rate 0.063 at nominal 0.05
 (Wilson 99.7 percent band includes 0.05); power against a 10 percent lower loss exceeds 0.8.
@@ -92,3 +92,8 @@ model must opt in. Limit: a pass is necessary, not sufficient (a model cannot be
 ## Not done / not claimed
 No empirical study; no foundation or deep-net adapters beyond the generic wrapper; no task-family policy registered (owner decision); RESEARCH_REGISTRY rows not added; transfer-entropy / Granger "universal" tests named in the
 assignment text are not part of the CSV row P29.10.02 (scramble harness) and were not built; bundled-ETF retrospective runs not executed (all evidence synthetic).
+
+## Finite-sample findings recorded, not fixed (Wave 4b)
+* **IRF residual-bootstrap band coverage 0.855 versus 0.90 nominal** (`reports/ts_wave4_simulations.json`, VAR(1), simulated). The percentile band of `econometrics.var.irf_bootstrap` uses a recentred residual bootstrap without small-sample bias correction of the autoregressive coefficients; OLS coefficients of persistent VARs are biased toward zero, so the bootstrap distribution is centred away from the truth and percentile bands under-cover. This is the textbook cause; no correction is implemented. `bias_correct=True` is refused rather than silently ignored. Consumers must read the bands as approximate lower-coverage intervals (about 85% actual for a 90% label in that DGP). A bootstrap-after-bootstrap correction (Kilian 1998) would be the standard remedy: UNVERIFIED REFERENCE (not bibliographically checked), not implemented.
+* **Johansen trace test null false-positive rate 0.10 versus 0.05 nominal** (3 independent random walks, n=400, 150 replications, Monte Carlo standard error about 0.025, so 0.10 is about two standard errors above 0.05). Known tendency of the asymptotic trace test to over-reject in finite samples with several variables; reported rank (0.913 correct on a planted rank-1 DGP) is a descriptive aid, and a rank decision should not be treated as a size-5% test at n=400, k=3. No small-sample correction implemented.
+* **Retrospective result**: see `ts_retrospective_results.md`; HAR in the registry underperforms the random-walk ladder at the 5-day horizon on these ETFs.

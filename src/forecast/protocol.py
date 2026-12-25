@@ -16,6 +16,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, asdict
 
+import math
+
 import numpy as np
 import pandas as pd
 
@@ -77,6 +79,57 @@ def _position(data: History, origin) -> tuple[int, object]:
     if pos < 0:
         raise LookaheadError("no observation on or before as_of")
     return pos, t
+
+
+def summarise(fc: Forecast, kind: str, horizons: tuple[int, ...], levels=None) -> dict:
+    """The forecast in one of the declared output kinds, per horizon: ``samples`` (the draws), ``quantiles`` (``{level: value}`` at ``levels``, default ``scoring.LEVELS``) or ``mean_variance`` (mean and unbiased
+    variance of the cumulative log return). Units: cumulative log return from the origin (the variance is of that return, not annualised)."""
+    from . import scoring as S                                                     # noqa: PLC0415  (module-level import cycles within the package are avoided)
+
+    if kind not in OUTPUT_KINDS:
+        raise ValueError(f"output kind must be one of {OUTPUT_KINDS}")
+    lv = tuple(S.LEVELS if levels is None else levels)
+    if kind == "quantiles" and not all(0.0 < q < 1.0 for q in lv):
+        raise ValueError("quantile levels must lie strictly in (0, 1)")
+    out = {}
+    for h in horizons:
+        x = fc.at(int(h))
+        if kind == "samples":
+            out[int(h)] = x.copy()
+        elif kind == "quantiles":
+            out[int(h)] = {float(q): float(v) for q, v in zip(lv, np.quantile(x, lv))}
+        else:
+            out[int(h)] = {"mean": float(x.mean()), "variance": float(np.var(x, ddof=1))}
+    return {"kind": kind, "unit": "cumulative log return from the origin", "horizons": out}
+
+
+def samples_from_quantiles(levels, values, n: int = 500, seed: int = 0) -> np.ndarray:
+    """Draws consistent with a quantile forecast (piecewise-linear inverse CDF through the given levels/values, flat tails beyond the outer levels are NOT invented: the outer slopes are extrapolated linearly and
+    this is stated). Levels must be strictly increasing in (0, 1) and values non-decreasing (no quantile crossing: refused)."""
+    q, v = np.asarray(levels, dtype=float), np.asarray(values, dtype=float)
+    if q.ndim != 1 or len(q) < 3 or np.any(np.diff(q) <= 0) or q[0] <= 0 or q[-1] >= 1:
+        raise ValueError("need at least three strictly increasing levels in (0, 1)")
+    if v.shape != q.shape or not np.all(np.isfinite(v)) or np.any(np.diff(v) < 0):
+        raise ValueError("quantile values must be finite and non-decreasing (no crossing)")
+    u = (np.arange(int(n)) + 0.5) / int(n)
+    if int(n) < 2:
+        raise ValueError("n must be at least 2")
+    out = np.interp(u, q, v)
+    lo, hi = u < q[0], u > q[-1]
+    sl = (v[1] - v[0]) / (q[1] - q[0])
+    sh = (v[-1] - v[-2]) / (q[-1] - q[-2])
+    out[lo] = v[0] + sl * (u[lo] - q[0])
+    out[hi] = v[-1] + sh * (u[hi] - q[-1])
+    np.random.default_rng(int(seed)).shuffle(out)
+    return out
+
+
+def samples_from_mean_variance(mean: float, variance: float, n: int = 500, seed: int = 0) -> np.ndarray:
+    """Gaussian draws for a (mean, variance) forecast: the Gaussian assumption is the adapter's, not the model's, and is stated wherever the draws are scored (the CRPS then equals the Gaussian CRPS up to Monte Carlo error)."""
+    if not (math.isfinite(mean) and math.isfinite(variance) and variance > 0):
+        raise ValueError("mean must be finite and variance positive")
+    z = np.random.default_rng(int(seed)).standard_normal(int(n))
+    return float(mean) + math.sqrt(variance) * (z - z.mean()) / z.std(ddof=1)
 
 
 def forecast_at(model: Forecaster, data: History, origin, horizons: tuple[int, ...], n: int = 500, seed: int = 0) -> Forecast:

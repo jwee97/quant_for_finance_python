@@ -24,7 +24,7 @@ from src.econometrics.arima import fit_arima                                # no
 from src.econometrics.factor import bai_ng_criteria, fit_bvar, fit_dynamic_factor   # noqa: E402
 from src.econometrics.garch import fit_garch                                # noqa: E402
 from src.econometrics.var import fit_var, irf_bootstrap, johansen           # noqa: E402
-from src.forecast.compare_report import comparison_report                   # noqa: E402
+from src.research.ts_forecast import comparison_report, evaluate_fair                   # noqa: E402
 from src.stats import timeseries as ts                                      # noqa: E402
 from tests import test_ts_econometrics_arima as ta                          # noqa: E402
 from tests import test_ts_econometrics_bvar_dfm as tb                       # noqa: E402

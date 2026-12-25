@@ -18,7 +18,7 @@ import numpy as np
 
 from ..validation import dm_tests as dm
 from ..validation import model_confidence_set as mcs
-from . import scoring as S
+from ..forecast import scoring as S
 
 
 def comparison_report(fair: dict, benchmark: str = "random_walk", step: int = 10, alpha: float = 0.10, n_boot: int = 499, seed: int = 7, search_size: int | None = None) -> dict:
@@ -62,3 +62,12 @@ def comparison_report(fair: dict, benchmark: str = "random_walk", step: int = 10
             "dm_effective_horizon": h_eff, "comparisons": rows, "model_confidence_set": {"members": mc["members"], "alpha": alpha, "p_values": mc["mcs_pvalues"], "n_boot": mc["n_boot"], "mean_block": mc["mean_block"]},
             "evidence_hash": fair["identity"]["hash"], "status": fair["status"], "evidence_class": fair["evidence_class"],
             "negative_results": "every model is listed whether or not it beats the benchmark; no model was removed", "assumptions": "stationary weakly dependent loss differentials; origins overlap handled by the HAC lag"}
+
+
+def evaluate_fair(history, candidates: dict, **kw) -> dict:
+    """:func:`forecast.evaluate.evaluate_fair` with the layer-5 benchmark registry injected as the evidence-identity provider (``benchmarks.policy``): the one entry point the interface layer and the
+    scripts use. The forecast package itself holds no import of ``validation`` or ``benchmarks`` (layer rule); the hashes are identical to the package default (pinned by a test)."""
+    from ..benchmarks import policy as bp          # noqa: PLC0415  (layer 6 -> 5 is a downward edge, deferral is only for import cost)
+    from ..forecast import evaluate as ev
+
+    return ev.evaluate_fair(history, candidates, evidence=bp, **kw)

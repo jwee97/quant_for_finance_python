@@ -18,7 +18,7 @@ from ..forecast import causality as cz
 from ..forecast import evaluate as ev
 from ..forecast import protocol as pr
 from ..forecast.base import ForecastError, History
-from ..forecast.compare_report import comparison_report
+from ..research.ts_forecast import comparison_report, evaluate_fair
 from ..forecast.registry import METHODS
 from ..stats import timeseries as ts
 from ..validation.dm_tests import InferenceError
@@ -87,7 +87,7 @@ class TsResearchApi:
                       "references": REFERENCES, "source": "platform", "evidence_class": EVIDENCE})
 
     def compare(self, body: dict) -> dict:
-        only(body, {"dgp", "n", "phi", "horizon", "n_origins", "methods", "tier", "seed", "n_paths"}, "/api/tsresearch/compare")
+        only(body, {"dgp", "n", "phi", "horizon", "n_origins", "methods", "tier", "metric", "seed", "n_paths"}, "/api/tsresearch/compare")
         dgp = choice(body, "dgp", DGPS, "random_walk")
         n = num(body, "n", 1600, 900, MAX_N, integer=True)
         phi = num(body, "phi", 0.0, -0.9, 0.9)
@@ -95,18 +95,19 @@ class TsResearchApi:
         n_origins = num(body, "n_origins", 40, 25, MAX_ORIGINS, integer=True)
         n_paths = num(body, "n_paths", 200, 100, MAX_PATHS, integer=True)
         tier = choice(body, "tier", ev.TIERS, "formal")
+        metric = choice(body, "metric", ev.FAIR_METRICS, "crps")
         seed = num(body, "seed", 0, 0, 2 ** 31 - 1, integer=True)
         ms = body.get("methods", ["riskmetrics", "hull_white"])
         if not isinstance(ms, list) or not 1 <= len(ms) <= len(CANDIDATES) or any(m not in CANDIDATES for m in ms) or len(set(ms)) != len(ms):
             raise ApiError(f"methods must be 1 to {len(CANDIDATES)} distinct names from {list(CANDIDATES)}")
         h = simulate(dgp, n, seed, phi)
         try:
-            fair = ev.evaluate_fair(h, {m: METHODS[m] for m in ms}, horizon=horizon, n_origins=n_origins, step=10, n_paths=n_paths, seed=seed, tier=tier,
+            fair = evaluate_fair(h, {m: METHODS[m] for m in ms}, horizon=horizon, n_origins=n_origins, step=10, n_paths=n_paths, seed=seed, tier=tier, primary_metric=metric,
                                     baselines=ev.default_baselines() if tier == "formal" else None)
             rep = comparison_report(fair, step=10, n_boot=199, seed=seed) if tier == "formal" else None
         except (ForecastError, InferenceError) as exc:
             raise ApiError(str(exc)) from None
-        out = {k: fair[k] for k in ("models", "baselines", "candidates", "horizon", "origin_dates", "mean_crps", "failures", "tuning_budget", "identity", "status", "primary_metric", "seasonal_naive", "negative_results")}
+        out = {k: fair[k] for k in ("models", "baselines", "candidates", "horizon", "origin_dates", "mean_loss", "mean_crps", "failures", "tuning_budget", "identity", "status", "primary_metric", "seasonal_naive", "negative_results")}
         return clean({**out, "n_origins": len(fair["origins"]), "report": rep, "dgp": dgp, "source": "simulated", "evidence_class": EVIDENCE, "references": REFERENCES})
 
     def causality(self, body: dict) -> dict:
