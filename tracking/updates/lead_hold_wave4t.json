@@ -1,0 +1,4 @@
+[
+ {"match":"^P29\\.2\\.03$","status":"Implemented — unverified","limitations":"Lead hold after independent verification wave4t: the verifier met every literal criterion (api/ui yes) but pinned library-level defects in the row's own functions: johansen, fit_vecm and select_var_order do not call check_time_index, and /api/tsresearch/johansen accepts a JSON float det_order. Held until those pins are fixed and re-verified."},
+ {"match":"^P29\\.3\\.02$","status":"Implemented — unverified","limitations":"Lead hold after independent verification wave4t: the verifier met every literal criterion (api/ui yes) but pinned that fit_bvar does not call check_time_index and accepts interior NaN rows (lags built across a hole), unlike the other VAR-family fitters. Held until fixed and re-verified."}
+]
