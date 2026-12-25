@@ -80,6 +80,7 @@ def mvn_logpdf(Y: np.ndarray, mean: np.ndarray, cov: np.ndarray) -> np.ndarray:
     return -0.5 * d * math.log(2 * math.pi) - np.log(np.diag(L)).sum() - 0.5 * (z ** 2).sum(axis=0)
 
 
+@checked_counts(positive=('n_iter',), whole=('n_iter',))
 def fit_mvt(R: np.ndarray, n_iter: int = 200, tol: float = 1e-8) -> dict:
     """EM for the multivariate t: for fixed ``nu`` the weights are ``w_i = (nu + d) / (nu + m_i^2)``, the location the weighted mean, the scatter the weighted outer products (divided by ``n``);
     ``nu`` maximises the profile log likelihood on ``[2.1, 100]``. Returns ``mean``, ``scatter``, ``nu`` and the log likelihood."""

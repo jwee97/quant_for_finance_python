@@ -18,6 +18,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import norm
 
+from ..utils.timeparse import parse_time
+
 
 def confidence_from(mean, std):
     """``|2 * P(r > 0) - 1|`` with ``P(r > 0) = Phi(mean / std)``: 0 for a coin flip, 1 for certainty.
@@ -120,6 +122,7 @@ class RegimeSeries:
         return list(self.probabilities.columns)
 
     def at(self, date) -> Regime:
+        date = parse_time(date, "date", ValueError)
         row = self.probabilities.loc[date].dropna()
         if row.empty:
             return Regime("Unknown", 0.0, {})

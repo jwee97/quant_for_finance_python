@@ -8,6 +8,8 @@ Seasonal naive is NOT applicable to daily returns (no seasonal period the platfo
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 
 from .base import Forecast, ForecastError, Forecaster, History
@@ -42,6 +44,7 @@ class DriftMean(Forecaster):
     min_history = 260
     mean_signal = True
 
+    @checked_counts(positive=('days',), whole=('days',))
     def __init__(self, days: int = 252):
         self.days = int(days)
 
@@ -67,6 +70,7 @@ class ARBic(Forecaster):
     min_history = 400
     mean_signal = True
 
+    @checked_counts(positive=('max_p',), whole=('max_p',))
     def __init__(self, max_p: int = 5):
         self.max_p = int(max_p)
 
@@ -83,6 +87,7 @@ class ARBic(Forecaster):
                 best = (bic, p, beta, np.sqrt(rss / (len(y) - p - 1)))
         return {"p": best[1], "const": float(best[2][0]), "phi": best[2][1:], "sigma": float(best[3])}
 
+    @checked_counts(positive=('n',), whole=('n',))
     def predict(self, state, h, horizons, n, rng):
         return Forecast(_simulate_ar(state["const"], state["phi"], state["sigma"], h.r, max(horizons), n, rng), {"p": state["p"]})
 
@@ -113,6 +118,7 @@ class RidgeAR(Forecaster):
         res = y - A @ beta
         return {"const": float(beta[0]), "phi": beta[1:] / s, "sigma": float(res.std(ddof=1))}
 
+    @checked_counts(positive=('n',), whole=('n',))
     def predict(self, state, h, horizons, n, rng):
         return Forecast(_simulate_ar(state["const"], state["phi"], state["sigma"], h.r, max(horizons), n, rng))
 

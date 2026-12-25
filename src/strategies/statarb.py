@@ -255,7 +255,7 @@ class SparseBasket(ForecastModel):
         return (-z.clip(-4, 4)).where(data.investable)
 
 
-@checked_counts(positive=('half_life_days',))
+@checked_counts(positive=('half_life_days', 'n_days'), whole=('n_days',), maximum={'n_days': 1_000_000})
 def simulate_nav_arbitrage(n_days: int = 2520, premium_sd: float = 0.0008, half_life_days: float = 1.5, cost_bps: float = 1.0, entry_sd: float = 1.5,
                            seed: int = 7) -> dict:
     """A SIMULATION (there is no NAV data in this repository): an ETF whose price premium to NAV is an Ornstein-Uhlenbeck process.

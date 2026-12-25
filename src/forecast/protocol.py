@@ -14,6 +14,10 @@ Evidence class: mechanism code; nothing here is an empirical claim. The adapters
 
 from __future__ import annotations
 
+from ..utils.timeparse import as_timestamp
+
+from src.utils.numeric import checked_counts
+
 from dataclasses import dataclass, asdict
 
 import numpy as np
@@ -89,7 +93,7 @@ def forecast_at(model: Forecaster, data: History, origin, horizons: tuple[int, .
     cutoff = past.index[-1] if past.index is not None else pos
     if past.n - 1 > pos:
         raise LookaheadError("fit cut-off after as_of")
-    if isinstance(as_of, pd.Timestamp) and pd.Timestamp(cutoff) > as_of:
+    if isinstance(as_of, pd.Timestamp) and as_timestamp(cutoff, name="cutoff") > as_of:
         raise LookaheadError("fit cut-off after as_of")
     hs = tuple(int(h) for h in horizons)
     rng = np.random.default_rng(int(seed))
@@ -173,6 +177,7 @@ class VARForecaster(PanelForecaster):
             raise ForecastError("the fitted VAR is not stable")
         return {"res": res}
 
+    @checked_counts(positive=('horizons','n'), whole=('horizons','n'))
     def predict(self, state, h, horizons, n, rng):
         df = self._frame(h)
         res = state["res"]
@@ -215,6 +220,7 @@ class VECMForecaster(PanelForecaster):
         res = fit_vecm(df, rank=int(self.options.get("rank", 1)), k_ar_diff=int(self.options.get("k_ar_diff", 1)), deterministic="ci")
         return {"res": res, "names": list(df.columns)}
 
+    @checked_counts(positive=('horizons','n'), whole=('horizons','n'))
     def predict(self, state, h, horizons, n, rng):
         df = self._frame(h)
         res = state["res"]
@@ -288,6 +294,7 @@ class NetForecaster(Forecaster):
     min_history = 400
     window = 1000
 
+    @checked_counts(positive=('lags',), whole=('lags',))
     def __init__(self, factory=None, lags: int = 5):
         self.factory = factory
         self.lags = int(lags)
@@ -312,6 +319,7 @@ class NetForecaster(Forecaster):
         res = y - np.asarray(model.predict(X), float).ravel()
         return {"model": model, "resid": res - res.mean()}
 
+    @checked_counts(positive=('horizons','n'), whole=('horizons','n'))
     def predict(self, state, h, horizons, n, rng):
         steps = max(horizons)
         r = h.r

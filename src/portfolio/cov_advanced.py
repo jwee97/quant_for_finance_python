@@ -1013,7 +1013,7 @@ def _niw_posterior(a: np.ndarray, prior_obs: float, target: np.ndarray, kappa0: 
     return nut, kt, psit, mut, nu0
 
 
-@checked_counts(positive=('n_draws',), whole=('n_draws',))
+@checked_counts(non_negative=('n_draws',), whole=('n_draws',))
 def bayesian_covariance(x, prior_obs: float | str = 10.0, prior_target: str = "identity", kappa0: float = 0.0, n_draws: int = 0, seed: int = 0, credible: float = 0.9,
                         weights: np.ndarray | None = None) -> Estimate:
     """Conjugate normal-inverse-Wishart posterior for ``x_t ~ N(mu, Sigma)``: prior ``Sigma ~ IW(Psi0, nu0)`` with ``Psi0 = (nu0 - N - 1) Sigma0`` and ``mu | Sigma ~ N(mu0, Sigma / kappa0)``.

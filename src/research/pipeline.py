@@ -23,6 +23,7 @@ import pandas as pd
 from ..ml.prospective import MAX_FILL_LAG_BDAYS, record_deadline
 from ..ml.provenance import canon
 from ..validation import sequential as sq
+from ..utils.timeparse import refuse_naive_clock_time
 from .contracts import ts
 
 STAGES = ("data", "features", "market_state", "forecasts", "evidence", "alpha_combination", "portfolio", "risk", "execution", "outcomes", "attribution", "monitoring", "retraining")
@@ -88,6 +89,8 @@ class PipelineRun:
                 raise PipelineError(f"parent {p!r} of {artifact_id!r} is not recorded")
             if STAGES.index(self.records[p].stage) >= STAGES.index(stage):
                 raise PipelineError(f"parent {p!r} is at stage {self.records[p].stage!r}, not before {stage!r}")
+        refuse_naive_clock_time(as_of, "as_of", PipelineError)           # the strict scalar-time gate (one rule for every store)
+        refuse_naive_clock_time(recorded_at, "recorded_at", PipelineError)
         a = ts(as_of, "as_of")
         token = _BUILT_BY_RUN.set(True)
         try:

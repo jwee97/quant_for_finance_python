@@ -14,6 +14,10 @@ A pass means no forecast change under the scramble for the tested origins and se
 
 from __future__ import annotations
 
+from ..utils.timeparse import as_timestamp
+
+from src.utils.numeric import checked_counts
+
 from typing import Callable
 
 import numpy as np
@@ -57,6 +61,7 @@ def scramble_panel(panel: pd.DataFrame | None, last_date, seed: int = 321) -> pd
         return None
     rng = np.random.default_rng(seed)
     out = panel.copy()
+    last_date = as_timestamp(last_date, name="last_date", required=True)
     mask = out.index > last_date
     out.loc[mask, :] = rng.standard_normal((int(mask.sum()), out.shape[1])) * (10.0 * float(out.std().mean()) + 1.0)
     return out
@@ -106,6 +111,7 @@ class LeakyCentredSmoother(PanelForecaster):
     def fit(self, h, horizons):
         return {}
 
+    @checked_counts(positive=('horizons',), whole=('horizons',))
     def predict(self, state, h, horizons, n, rng):
         col = self.panel.iloc[:, 0]
         smooth = col.rolling(21, center=True, min_periods=1).mean()                       # looks both ways over the whole sample

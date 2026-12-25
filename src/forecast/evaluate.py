@@ -483,6 +483,7 @@ def default_baselines() -> dict:
     return {"random_walk": METHODS["random_walk"], **{k: c() for k, c in TS_BASELINES.items()}}
 
 
+@checked_counts(positive=('horizon','n_origins','n_paths','step'), whole=('horizon','n_origins','n_paths','step'))
 def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origins: int = 60, step: int = 10, refit_days: int = 63, n_paths: int = 500, seed: int = 0, tier: str = "formal",
                   baselines: dict | None = None, primary_metric: str = "crps", progress: Callable[[str], None] | None = None) -> dict:
     """The fair benchmark protocol for time-series forecasters: EVERY model (candidates and baselines) is run on the identical rolling origins, the identical horizons, the identical information set (the history up

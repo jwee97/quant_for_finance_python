@@ -471,6 +471,8 @@ def P():
         return strict_append(store, "EURUSD", **{"valid_time": "2030-01-02T00:00:00Z", "known_time": "2030-01-03T00:00:00Z", "value": 1.1, "received_at": None, p: v})
 
     t["src.research.temporal_bridge:strict_append"] = _strict_append
+    # --- forecast.causality (round 16)
+    t["src.forecast.causality:scramble_panel"] = lambda p, v: __import__("src.forecast.causality", fromlist=["x"]).scramble_panel(pd.DataFrame({"a": [1.0, 2.0, 3.0]}, index=pd.DatetimeIndex(["2030-01-01", "2030-01-02", "2030-01-03"])), **{"last_date": "2030-01-02", p: v})
     return t
 
 

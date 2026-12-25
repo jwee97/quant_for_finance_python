@@ -28,6 +28,7 @@ import itertools
 from dataclasses import dataclass
 
 import numpy as np
+from ..utils.numeric import positive_int
 from scipy.optimize import minimize
 
 from .market import Market, u_shape
@@ -115,6 +116,7 @@ class Basket:
 
 def random_basket(size: int = 8, seed: int = 0, long_short: bool = True, market_corr: float = 0.5, notional: float = 20e6) -> Basket:
     """A plausible basket for demonstrations and tests: random sizes, volumes, volatilities and a one-factor correlation. With ``long_short`` roughly half are sells, so the list is nearly market neutral."""
+    size = positive_int(size, "size")
     rng = np.random.default_rng(seed)
     adv = rng.uniform(0.6e6, 6e6, size)
     prices = rng.uniform(20.0, 150.0, size)

@@ -27,7 +27,7 @@ from typing import Mapping
 import numpy as np
 import pandas as pd
 
-from ..utils.timeparse import NUMERIC_TIME_MESSAGE, parse_time
+from ..utils.timeparse import NUMERIC_TIME_MESSAGE, parse_time, refuse_naive_clock_time
 from . import execution as xe
 from . import provenance as pv
 
@@ -101,6 +101,8 @@ def commit(registry, *, strategy_version: str, decision_ts, universe_version: st
         raise LedgerError("a commitment needs forecasts")
     if not actor:
         raise LedgerError("a commitment records who made it")
+    for _n, _v in (("decision_ts", decision_ts), ("data_cutoff", data_cutoff), ("fit_cutoff", fit_cutoff), ("label_start", label_start)):
+        refuse_naive_clock_time(_v, _n, LedgerError)                      # the strict scalar-time gate: a zone-less clock time (any representation) is not an instant
     dts = _ts(decision_ts)
     key = commit_key(strategy_version, dts, universe_version, horizon)
     arts = dict(artifact_hashes or {})

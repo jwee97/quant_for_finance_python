@@ -185,6 +185,7 @@ def evaluate_family(panels: dict[str, pd.DataFrame], forward: pd.DataFrame, retu
     return out
 
 
+@checked_counts(positive=('min_assets',), whole=('min_assets',))
 def orthogonalise(panels: dict[str, pd.DataFrame], method: str = "sequential", order=None, min_assets: int = 8) -> dict:
     """Date-by-date orthogonalisation (Gram-Schmidt in ``order``, or symmetric Lowdin) and the realised mean absolute cross-sectional correlation before and after."""
     from ...alphalab import orthogonal as ao

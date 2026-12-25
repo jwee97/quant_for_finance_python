@@ -43,6 +43,10 @@ def test_every_direction_parameter_that_reaches_a_sink_is_guarded_or_allowlisted
     assert not set(allowed) - unguarded, f"allowlisted but guarded (or gone) now, remove from tests/count_guard_allowlist.txt: {sorted(set(allowed) - unguarded)[:20]}"
 
 
+# The frozen anchor of the dated tiers lives in THIS file (a literal) and in the frozen entry files; the editable ledger cannot create a tier, raise a count or add an entry.
+FROZEN_TIERS = {"2026-12-24": ("tests/count_guard_detected_r15_frozen.txt", 102), "2026-12-25": ("tests/count_guard_detected_r16_frozen.txt", 6)}
+
+
 def _tiers():
     """(strict entries, detected entries with their tier headers)."""
     strict = _lines("count_guard_count_ledger.txt")
@@ -81,6 +85,21 @@ def test_the_strict_tier_is_literally_shrink_only_and_every_detected_tier_is_dat
         seen |= set(t["entries"])
     assert not (set(strict) & seen)
 
+
+
+def test_the_dated_tiers_are_bound_to_a_frozen_anchor_outside_the_editable_ledger():
+    import re
+    strict, tiers = _tiers()
+    frozen = {}
+    for date, (fname, n) in FROZEN_TIERS.items():
+        entries = set(_lines(Path(fname).name))
+        assert len(entries) == n, f"the frozen tier {date} must hold exactly {n} entries (never edited)"
+        frozen[date] = entries
+    assert [re.search(r"\d{4}-\d{2}-\d{2}", t["header"]).group(0) for t in tiers] == sorted(FROZEN_TIERS), "an unknown or missing tier header (a new tier needs a reviewed FROZEN_TIERS entry and a frozen file)"
+    for t in tiers:
+        date = re.search(r"\d{4}-\d{2}-\d{2}", t["header"]).group(0)
+        assert t["count"] == FROZEN_TIERS[date][1], "a tier header COUNT may not be edited"
+        assert set(t["entries"]) <= frozen[date], f"an entry that is not in the frozen {date} set: {sorted(set(t['entries']) - frozen[date])[:5]}"
 
 
 def test_the_audit_is_deterministic_and_covers_the_package(rows):

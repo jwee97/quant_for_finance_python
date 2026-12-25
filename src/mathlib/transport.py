@@ -252,6 +252,7 @@ def martingale_ot_bounds(x, mu, y, nu, payoff, tol: float = 1e-9) -> dict:
     return out
 
 
+@checked_counts(positive=('steps1','steps2'), whole=('steps1','steps2'))
 def binomial_marginals(sigma: float, t1: float, t2: float, steps1: int, steps2: int | None = None, s0: float = 1.0) -> dict:
     """Marginals of the Cox-Ross-Rubinstein martingale tree (zero rate) at two dates on one lattice: S_n = s0 u^(2k-n), up probability (1-d)/(u-d), d = 1/u, u = exp(sigma sqrt(dt)); the first date is ``steps1`` steps
     in and the second ``steps2`` (the tree's own coupling is a martingale coupling, so the marginals are in convex order by construction). Returns atoms, weights and the tree coupling's weights."""
