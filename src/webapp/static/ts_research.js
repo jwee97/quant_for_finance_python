@@ -8,7 +8,7 @@
   "use strict";
   const Q = window.QL, { h, api } = Q;
   const MODES = [["compare", "Fair comparison of forecasters"], ["causality", "Causality harness (scramble the future)"], ["diagnostics", "Time-series tests"], ["protocol", "Protocol cards"]];
-  const S = { plan: null }, f = { mode: "compare", dgp: "random_walk", phi: "0.0", horizon: "5", tier: "formal", methods: ["riskmetrics", "hull_white"], model: "var", seed: "0" };
+  const S = { plan: null }, f = { mode: "compare", dgp: "random_walk", phi: "0.0", horizon: "5", tier: "formal", metric: "crps", methods: ["riskmetrics", "hull_white"], model: "var", seed: "0" };
   const fmt = (v, d = 4) => (v === null || v === undefined || (typeof v === "number" && !isFinite(v)) ? "n/a" : typeof v === "number" ? Q.num(v, d) : String(v));
   const pv = (v) => (v === null || v === undefined ? "n/a" : v < 0.001 ? "<0.001" : v.toFixed(3));
   function badge(parent, text, role) { const b = h("span", "badge", parent, text); b.dataset.role = role; b.style.cssText = "display:inline-block;padding:2px 8px;border-radius:10px;border:1px solid currentColor;margin-right:6px;font-size:12px"; return b; }
@@ -23,8 +23,8 @@
     head(out, res);
     h("p", "", out, `${res.models.length} models on ${res.n_origins} identical rolling origins at horizon ${res.horizon} days; primary metric ${res.primary_metric} (pre-declared); tuning budget equal for all (${JSON.stringify(res.tuning_budget[res.models[0]])}).`);
     if (res.status) h("p", "hint", out, res.status.label + (res.status.promotion_blockers.length ? " Promotion blockers: " + res.status.promotion_blockers.join("; ") : ""));
-    const rows = res.models.map((m) => ({ m, role: res.baselines.includes(m) ? "baseline" : "candidate", crps: res.mean_crps[m], fail: res.failures[m] }));
-    Q.simpleTable(out, [{ label: "Model", get: (x) => x.m }, { label: "Role", get: (x) => x.role }, { label: "Mean CRPS", num: true, get: (x) => fmt(x.crps, 5) }, { label: "Failed fits", num: true, get: (x) => String(x.fail) }], rows);
+    const rows = res.models.map((m) => ({ m, role: res.baselines.includes(m) ? "baseline" : "candidate", crps: res.mean_loss[m], fail: res.failures[m] }));
+    Q.simpleTable(out, [{ label: "Model", get: (x) => x.m }, { label: "Role", get: (x) => x.role }, { label: "Mean " + res.primary_metric, num: true, get: (x) => fmt(x.crps, 5) }, { label: "Failed fits", num: true, get: (x) => String(x.fail) }], rows);
     const rep = res.report;
     if (rep) {
       h("h4", "", out, "Comparison against " + rep.benchmark);
@@ -68,7 +68,7 @@
       const inp = (label, key) => { const l = h("label", "f", row, label), i = h("input", "", l); i.dataset.key = key; i.value = f[key]; i.addEventListener("input", () => { f[key] = i.value; }); };
       sel("Analysis", "mode", MODES, true);
       const dgps = ((S.plan && S.plan.dgps) || ["random_walk"]).map((d) => [d, d.replace(/_/g, " ")]);
-      if (f.mode === "compare") { sel("Simulated process", "dgp", dgps); inp("AR(1) coefficient of returns (ar1 returns only)", "phi"); inp("Horizon (days)", "horizon"); sel("Tier", "tier", [["formal", "Formal (baselines required)"], ["exploratory", "Exploratory (unvalidated)"]]); inp("Seed", "seed");
+      if (f.mode === "compare") { sel("Simulated process", "dgp", dgps); inp("AR(1) coefficient of returns (ar1 returns only)", "phi"); inp("Horizon (days)", "horizon"); sel("Tier", "tier", [["formal", "Formal (baselines required)"], ["exploratory", "Exploratory (unvalidated)"]]); sel("Pre-declared primary loss", "metric", [["crps", "CRPS (distribution)"], ["qlike", "QLIKE (variance)"], ["pinball", "Pinball (quantiles)"], ["squared_error", "Squared error (mean)"]]); inp("Seed", "seed");
         const l = h("div", "f", row); h("span", "", l, "Candidates"); for (const m of (S.plan && S.plan.candidates) || []) { const c = h("label", "", l); const i = h("input", "", c); i.type = "checkbox"; i.dataset.method = m; i.checked = f.methods.includes(m); h("span", "", c, " " + m); i.addEventListener("change", () => { f.methods = f.methods.filter((x) => x !== m); if (i.checked) f.methods.push(m); }); } }
       if (f.mode === "causality") { sel("Model", "model", ((S.plan && S.plan.causality_models) || ["var"]).map((m) => [m, m === "leaky_centred_smoother" ? "leaky_centred_smoother (negative control)" : m])); inp("Seed", "seed"); }
       if (f.mode === "diagnostics") { sel("Simulated process", "dgp", dgps); inp("AR(1) coefficient of returns (ar1 returns only)", "phi"); inp("Seed", "seed"); }
@@ -78,7 +78,7 @@
         run.disabled = true; out.replaceChildren(); h("p", "hint", out, "Running...");
         try {
           let res;
-          if (f.mode === "compare") res = await api("/api/tsresearch/compare", { dgp: f.dgp, phi: Number(f.phi), horizon: Number(f.horizon), tier: f.tier, methods: f.methods, seed: Number(f.seed) });
+          if (f.mode === "compare") res = await api("/api/tsresearch/compare", { dgp: f.dgp, phi: Number(f.phi), horizon: Number(f.horizon), tier: f.tier, metric: f.metric, methods: f.methods, seed: Number(f.seed) });
           if (f.mode === "causality") res = await api("/api/tsresearch/causality", { model: f.model, seed: Number(f.seed) });
           if (f.mode === "diagnostics") res = await api("/api/tsresearch/diagnostics", { dgp: f.dgp, phi: Number(f.phi), seed: Number(f.seed) });
           out.replaceChildren();

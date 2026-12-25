@@ -478,6 +478,25 @@ class ProtocolError(ForecastError):
 
 REQUIRED_BASELINES = ("random_walk", "drift", "ar_bic")         # seasonal naive is not applicable to daily returns (stated in the result); ridge_ar is a recommended extra rung
 TIERS = ("formal", "exploratory")
+FAIR_METRICS = ("crps", "qlike", "pinball", "squared_error")
+
+
+def horizon_loss(metric: str, draws, y: float) -> float:
+    """One forecast's loss at the scored horizon. ``crps``: fair ensemble CRPS of the cumulative log-return draws. ``pinball``: mean pinball loss over ``scoring.LEVELS`` (quantile output).
+    ``squared_error``: squared error of the draw mean (point/mean output). ``qlike``: variance output: the horizon variance forecast is the draws' sample variance ``v`` and the proxy is the realised
+    squared cumulative return ``y**2`` (conditionally unbiased only if the conditional mean is ~0, an imperfect proxy: Patton 2011 shows QLIKE and MSE rank forecasts consistently under such a proxy);
+    ``QLIKE = log v + y**2 / v`` (the additive constant of the normalised form is dropped, which changes no loss difference)."""
+    x = np.asarray(draws, dtype=float).ravel()
+    if metric == "crps":
+        return float(S.crps(x, np.array([y]))[0])
+    if metric == "pinball":
+        return float(S.pinball(x, np.array([y])).mean())
+    if metric == "squared_error":
+        return float((x.mean() - y) ** 2)
+    v = float(np.var(x, ddof=1))
+    if not (v > 0.0 and math.isfinite(v)):
+        raise ForecastError("non-positive variance forecast: QLIKE undefined")
+    return math.log(v) + y * y / v
 
 
 class EvidenceIdentity(Protocol):
@@ -515,7 +534,7 @@ def default_baselines() -> dict:
 def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origins: int = 60, step: int = 10, refit_days: int = 63, n_paths: int = 500, seed: int = 0, tier: str = "formal",
                   baselines: dict | None = None, primary_metric: str = "crps", progress: Callable[[str], None] | None = None, evidence: "EvidenceIdentity | None" = None) -> dict:
     """The fair benchmark protocol for time-series forecasters: EVERY model (candidates and baselines) is run on the identical rolling origins, the identical horizons, the identical information set (the history up
-    to the origin), the same refit schedule (``refit_days``), the same loss (CRPS of the draws at ``horizon``, pre-declared as ``primary_metric``) and a declared equal tuning budget. Helpers (``_rng``,
+    to the origin), the same refit schedule (``refit_days``), the same loss (one of ``FAIR_METRICS`` at ``horizon``, pre-declared as ``primary_metric``; see :func:`horizon_loss`; HAR is a registry candidate and QLIKE the variance loss) and a declared equal tuning budget. Helpers (``_rng``,
     ``scored_horizons``, ``forecast.scoring``) are those of :func:`evaluate`; only the model set is generalised from the registry to any ``Forecaster``.
 
     ``tier='formal'``: every name in ``REQUIRED_BASELINES`` must be present in ``baselines`` (default: ``default_baselines()`` is NOT silently added: pass it, or the run is refused: fail closed). ``tier='exploratory'``
@@ -526,8 +545,8 @@ def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origi
 
     if tier not in TIERS:
         raise ProtocolError(f"tier must be one of {TIERS}")
-    if primary_metric != "crps":
-        raise ProtocolError("the only pre-declared primary metric implemented is 'crps'")
+    if primary_metric not in FAIR_METRICS:
+        raise ProtocolError(f"primary_metric must be one of {FAIR_METRICS} (pre-declared before the run)")
     baselines = dict(baselines or {})
     if tier == "formal":
         missing = [b for b in REQUIRED_BASELINES if b not in baselines]
@@ -567,7 +586,7 @@ def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origi
                         fitted_at[name] = i
                     fc = m.predict(states[name], past.tail(m.lookback), hs, int(n_paths), _rng(seed, name, i))
                 for jj, hz in enumerate(hs):
-                    loss[name][oi, jj] = S.crps(fc.at(hz), realised[oi, jj])[0]
+                    loss[name][oi, jj] = horizon_loss(primary_metric, fc.at(hz), realised[oi, jj])
             except (ForecastError, np.linalg.LinAlgError, FloatingPointError, ValueError):
                 fails[name] += 1
                 states.pop(name, None)
@@ -583,7 +602,7 @@ def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origi
               "promotion_blockers": (["exploratory tier: no benchmark was required"] if exploratory else []) + ["no task-family benchmark policy for time-series forecasting is registered in benchmarks.policy (owner decision pending)"],
               "label": ("UNVALIDATED (exploratory run): " if exploratory else "fair-protocol run, no registered policy verdict: ") + "no outperformance threshold is applied; results are retrospective on the supplied history"}
     return {"models": names, "baselines": sorted(baselines), "candidates": sorted(candidates), "horizon": horizon, "origins": origins, "origin_dates": [str(history.index[i].date()) if history.index is not None else i for i in origins],
-            "loss": L, "loss_matrix_shape": list(L.shape), "n_complete_origins": int(complete.sum()), "failures": fails, "mean_crps": {k: _f(np.nanmean(L[:, a])) for a, k in enumerate(names)},
+            "loss": L, "loss_matrix_shape": list(L.shape), "n_complete_origins": int(complete.sum()), "failures": fails, "mean_loss": {k: _f(np.nanmean(L[:, a])) for a, k in enumerate(names)}, "mean_crps": {k: _f(np.nanmean(L[:, a])) for a, k in enumerate(names)} if primary_metric == "crps" else {},
             "primary_metric": primary_metric, "tuning_budget": budgets, "identity": {"spec": spec, "hash": bp.identity_hash(spec)}, "status": status,
             "seasonal_naive": "not applicable to daily returns (no seasonal period claimed)", "evidence_class": "retrospective (bundled/user history) or synthetic: never prospective",
             "negative_results": "retained: every model's loss and every failed fit is reported; none dropped"}
