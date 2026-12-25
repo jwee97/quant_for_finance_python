@@ -1,0 +1,32 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/dataplatform/gate.py",
+   "src/dataplatform/gate_stages.py",
+   "scripts/data_raw_inventory.py",
+   "reports/data_raw_inventory.json",
+   "docs/data_raw_inventory.md",
+   "src/webapp/labauth.py",
+   "src/webapp/ml_api.py",
+   "src/webapp/ml_advanced_api.py",
+   "src/webapp/static/labauth.js",
+   "docs/data_platform.md",
+   "KNOWN_LIMITATIONS.md"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_gatestage2.py",
+   "tests/test_verify_phase2_gatestage_r2_scan.py",
+   "tests/test_verify_phase2_gatestage_r2_inventory.py",
+   "tests/test_verify_phase2_gatestage_r2_viz.py",
+   "tests/test_verify_phase2_labauth_r2_adversarial.py",
+   "tests/test_verify_phase2_gatestage.py",
+   "tests/test_verify_phase2_labauth.py",
+   "tests/test_data_raw_inventory.py"
+  ],
+  "evidence": "Gate-stage round 2 fix (implementer Dec 25, NOT independent): 18 of the 19 independent strict pins flipped (decorator-only edit): V2-G-W1..W7 (widened AST scan with import-alias resolution, polars/duckdb/pyarrow/shutil/Path/os/logging/shelve/subprocess/network/tempfile/tofile idioms; clean controls unflagged), V2-G-S2 (src/utils/logging.py mapped to writer.append_logs), V2-G-D1 (declared datasets are a floor in staged_decision and check_path), V2-G-A1..A3 (activation validator: real past-or-today date, existing commit, existing report file, normalised independent verifier), V2-I1/I2 (path-qualified direct references; tests/ out of the freshness-gated report), V2-L1..L4 (champion commit, promotion stage actor, governance approve, evaluation-plan freeze now need an operator key; actor taken from the authenticated operator). The doc parenthetical was reworded. NOT flipped: V2-G-S1 pin test_scan_covers_every_python_tree_that_can_write, which compares absolute paths with repository-relative ones and cannot hold whatever the scan finds; the claim is tested in tests/test_verify_phase2_gatestage2.py. New corrected tests: tests/test_verify_phase2_gatestage2.py. Commands: python -m pytest tests/test_verify_phase2_gatestage2.py tests/test_verify_phase2_gatestage_r2_scan.py tests/test_verify_phase2_gatestage_r2_inventory.py tests/test_verify_phase2_labauth_r2_adversarial.py -q -o addopts=\"\"; python scripts/data_raw_inventory.py --check.",
+  "limitations": "stage 4 (independent gate verification) and stage 5 (activation) NOT done; shadow remains the default; writer scan is static and keeps a documented residual-blind-spot list (gate.RESIDUAL_BLIND_SPOTS); the 23 experiment/benchmark scripts are mapped by proposal to the scripts path, not verified one by one; champion look, governance halt/resume/rollback/recovery/register_version and /api/ml/evaluate remain with a client-typed actor (explicit exemptions with reasons in tests/test_verify_phase2_gatestage2.py); the override clause is superseded by amendment A2-001 but the pinned planning text still quotes it."
+ }
+]

@@ -274,6 +274,8 @@ def test_rebaselined_ledger_matches_today_for_every_idiom_except_os_rename(tmp_p
     assert wrong == [] and len(exp) == 103 and sum(not v for v in got.values()) == 30
 
 
+# RETIRED (gate stage round 2, Dec 25): the 29-of-103 miss count no longer holds after the round-2 widening. Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_pin_corrected_ledger_has_os_rename_found_and_29_of_103_missed(tmp_path):
     ledger = {s: (True if s == "os.rename(a, b)" else e) for s, e in WRITERS}
     got = dict(current_ledger(tmp_path))

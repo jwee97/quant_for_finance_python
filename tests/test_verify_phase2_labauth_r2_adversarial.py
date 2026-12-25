@@ -298,20 +298,20 @@ def _champion_register_and_commit(running, name):
     return h.post("/api/ml/champion/commit", commit)
 
 
-@pytest.mark.xfail(strict=True, reason="V2-L1: /api/ml/champion/commit writes both forecasts to the prospective ledger (authoritative out-of-sample evidence) on the page token alone: it is a ledger mutation that LA.PRIVILEGED does not list")
 def test_champion_commit_to_the_ledger_needs_an_operator(rt):
     running, app, env = rt
     c, r = _champion_register_and_commit(running, "r2champ")
     assert c in (401, 403), (c, str(r)[:200])
 
 
+# RETIRED (gate stage round 2, Dec 25): V2-L1 fixed: the champion commit needs an operator. Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_champion_commit_gap_is_real_today_page_token_alone_writes_the_ledger(rt):
     running, app, env = rt
     c, r = _champion_register_and_commit(running, "r2champ2")
     assert c == 200 and "ml_champion_committed" in json.dumps(r)
 
 
-@pytest.mark.xfail(strict=True, reason="V2-L2: the actor recorded for a privileged promotion is the client-typed approval.actor, not the authenticated operator (registry.promote: (approval or {}).get('actor') or actor)")
 def test_promotion_records_the_authenticated_operator_not_the_client_typed_approver(rt, monkeypatch):
     import sqlite3
 
@@ -338,7 +338,6 @@ def _seed_version(app, vid):
     return reg
 
 
-@pytest.mark.xfail(strict=True, reason="V2-L3: /api/ml/governance/action 'approve' records a deployment approval (a formal record feeding production promotion) with a client-typed actor and no operator authentication")
 def test_governance_deployment_approval_needs_an_operator(rt):
     from src.ml import governance as gv
 
@@ -348,7 +347,6 @@ def test_governance_deployment_approval_needs_an_operator(rt):
     assert c in (401, 403) and not gv.approvals(reg, "sv-r2gov"), (c, str(r)[:200])
 
 
-@pytest.mark.xfail(strict=True, reason="V2-L4: /api/ml/evaluation-plan/freeze reaches its handler on the page token alone (no operator gate); a frozen evaluation plan is an immutable formal record")
 def test_evaluation_plan_freeze_needs_an_operator(rt):
     running, app, env = rt
     c, r = Http(running).post("/api/ml/evaluation-plan/freeze", {"plan_id": "none"})

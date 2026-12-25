@@ -21,7 +21,9 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import subprocess
 from dataclasses import asdict, dataclass
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from . import gate, registry
@@ -119,7 +121,7 @@ def staged_decision(path_id: str, datasets=None) -> StagedDecision:
     if p is None:
         return StagedDecision(path_id, "unknown", (), (), (), ({"dataset": "", "operation": "", "reason": "the path is not in the gate inventory: unknown is denied"},), True)
     cls, oops, rops = GATE_CLASS[path_id], PATH_OWNER_OPERATIONS.get(path_id, ()), required_registry_operations(path_id)
-    ds = tuple(datasets if datasets is not None else p.datasets)
+    ds = gate.floor_datasets(p, datasets)                                                           # declared datasets are a floor: a caller can add scope, never swap it (V2-G-D1)
     if cls == "not_provider_data":
         return StagedDecision(path_id, cls, oops, rops, ds, (), False, note="carries no provider data (vendored third-party code)")
     if not rops and not oops:
@@ -155,8 +157,22 @@ ACTIVATION_SCHEMA = {
 }
 
 
-def validate_activation_record(rec: dict, implementers=("gate-stage-implementer",)) -> dict:
-    """Schema and consistency check of a stage-5 record. It validates; it does not activate anything."""
+def _norm_identity(v: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(v).casefold())
+
+
+def _commit_exists(commit: str, root: Path) -> bool:
+    try:
+        return subprocess.run(["git", "cat-file", "-e", commit + "^{commit}"], cwd=root, capture_output=True, timeout=30).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def validate_activation_record(rec: dict, implementers=("gate-stage-implementer",), root=None, today=None) -> dict:
+    """Schema and consistency check of a stage-5 record. It validates; it does not activate anything. ``activated_on`` must be a real calendar date that is not in the future (the record holds the ACTUAL date), ``commit``
+    must be a commit of the repository at ``root``, ``verification_report`` an existing repository file, and the verifier must be a non-empty identity that differs from every implementer after case, whitespace and
+    punctuation are removed."""
+    root = Path(root or ROOT)
     if not isinstance(rec, dict):
         raise GateStageError("an activation record is a JSON object")
     extra, missing = set(rec) - set(ACTIVATION_FIELDS), [f for f in ACTIVATION_FIELDS if not rec.get(f)]
@@ -164,14 +180,26 @@ def validate_activation_record(rec: dict, implementers=("gate-stage-implementer"
         raise GateStageError(f"activation record fields: missing {missing}, unexpected {sorted(extra)}")
     if not isinstance(rec["activated_on"], str) or not _DATE.match(rec["activated_on"]):
         raise GateStageError("activated_on must be an ISO date")
+    try:
+        day = date.fromisoformat(rec["activated_on"])
+    except ValueError:
+        raise GateStageError("activated_on is not a real calendar date") from None
+    if day > (today or datetime.now(timezone.utc).date()):
+        raise GateStageError("activated_on is in the future: the record holds the actual activation date")
     if not isinstance(rec["commit"], str) or not _COMMIT.fullmatch(rec["commit"]):
         raise GateStageError("commit must be a 40-hex git commit")
     if rec["mode"] != "enforce":
         raise GateStageError("mode must be 'enforce'")
     if rec["mapping_digest"] != mapping_digest():
         raise GateStageError("mapping_digest does not match the current mapping: the mapping changed after verification")
-    if rec["independent_verifier"] in implementers:
-        raise GateStageError("the verifier must be independent of the implementer")
+    ver = rec["independent_verifier"]
+    if not isinstance(ver, str) or not _norm_identity(ver) or _norm_identity(ver) in {_norm_identity(i) for i in implementers}:
+        raise GateStageError("the verifier must be a non-empty identity independent of the implementer")
+    if not _commit_exists(rec["commit"], root):
+        raise GateStageError("commit is not a commit of this repository")
+    rp = rec["verification_report"]
+    if not isinstance(rp, str) or Path(rp).is_absolute() or ".." in Path(rp).parts or not (root / rp).is_file():
+        raise GateStageError("verification_report must name an existing file inside the repository")
     return dict(rec)
 
 
@@ -181,7 +209,7 @@ def activation_state(root=None) -> dict:
     if not path.is_file():
         return {"active": False, "reason": "no activation record: stage 4 (independent verification) and stage 5 have not happened", "record": None, "schema": ACTIVATION_SCHEMA}
     try:
-        rec = validate_activation_record(json.loads(path.read_text(encoding="utf-8")))
+        rec = validate_activation_record(json.loads(path.read_text(encoding="utf-8")), root=root or ROOT)
     except (ValueError, OSError) as error:
         return {"active": False, "reason": f"activation record invalid: {error}", "record": None, "schema": ACTIVATION_SCHEMA}
     return {"active": True, "reason": "valid record", "record": rec, "schema": ACTIVATION_SCHEMA}

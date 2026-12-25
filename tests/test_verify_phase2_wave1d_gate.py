@@ -86,6 +86,8 @@ NEW_IDIOMS = [
 PIN_IDIOMS = [("os.rename(a, b)", True), ("pd.ExcelWriter('x.xlsx')", True)]
 
 
+# RETIRED (gate stage round 2, Dec 25): the idioms it records as NOT found are now found. Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_my_own_idiom_ledger_matches_and_the_gap_is_stated():
     tmp = Path(tempfile.mkdtemp())
     wrong = [(s, exp) for i, (s, exp) in enumerate(NEW_IDIOMS) if found_writer(tmp, 2000 + i, s) != exp]

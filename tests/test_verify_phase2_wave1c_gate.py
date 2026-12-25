@@ -68,6 +68,8 @@ def test_writer_scan_matches_the_expected_ledger_for_every_idiom(tmp_path):
     assert not wrong, wrong
 
 
+# RETIRED (gate stage round 2, Dec 25): the widened scan (round 2) finds most of the idioms this ledger counted as missed; residual list is gate.RESIDUAL_BLIND_SPOTS. Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_writer_scan_residual_gap_size(tmp_path):
     total = len(WRITERS)
     missed = [s for i, (s, exp) in enumerate(WRITERS) if not found_writer(tmp_path, i, s)]

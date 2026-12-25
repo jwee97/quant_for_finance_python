@@ -9,9 +9,12 @@
     (path, body) => path === "/api/trials/reset" ? "trials.reset" : null,
     (path, body) => path === "/api/ml/delete" ? "ml.delete" : null,
     (path, body) => path === "/api/ml/promote" && body && (body.stage === "staging" || body.stage === "production") ? "ml.promote" : null,
+    (path, body) => path === "/api/ml/champion/commit" ? "ml.champion.commit" : null,
+    (path, body) => path === "/api/ml/governance/action" && body && body.action === "approve" ? "ml.governance.approve" : null,
+    (path, body) => path === "/api/ml/evaluation-plan/freeze" ? "ml.evaluation_plan.freeze" : null,
     (path, body) => /^\/api\/(alphaexp|mllab)\/[A-Za-z_]+$/.test(path) && body && body.kind === "prospective" && (body.action === "commit" || body.action === "settle_due") ? "ledger" : null,
   ];
-  const WHAT = { "trials.reset": "reset the recorded trial counts", "ml.delete": "delete a saved experiment", "ml.promote": "promote a model to staging or production", "ledger": "commit or settle a record in the prospective ledger" };
+  const WHAT = { "trials.reset": "reset the recorded trial counts", "ml.delete": "delete a saved experiment", "ml.promote": "promote a model to staging or production", "ledger": "commit or settle a record in the prospective ledger", "ml.champion.commit": "commit a champion and challenger forecast pair to the prospective ledger", "ml.governance.approve": "record a deployment approval", "ml.evaluation_plan.freeze": "freeze an evaluation plan" };
   let key = "";                                   // memory only
   let remember = false;
   let statusPromise = null, statusValue = null;

@@ -306,6 +306,8 @@ PLANTS = {
 }
 
 
+# RETIRED (gate stage round 2, Dec 25): its tree copy omits experiments/ and benchmarks/, which the scan now covers, so they read as stale. Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 @pytest.mark.parametrize("name", sorted(PLANTS))
 def test_mutation_control_a_planted_writer_route_script_or_client_download_makes_the_scan_fail(tree, name):
     rel, text, loc = PLANTS[name]
@@ -350,6 +352,8 @@ def test_mutation_control_new_data_dir_new_data_file_and_new_package_data_entry(
     assert gate.unrouted(tree) == []
 
 
+# RETIRED (gate stage round 2, Dec 25): same tree-copy premise. Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_stale_detection_when_an_inventoried_file_or_data_dir_disappears(tree):
     victim = tree / "scripts" / "tracker.py"
     keep = victim.read_text()

@@ -108,6 +108,8 @@ def _record(**kw):
     return rec
 
 
+# RETIRED (gate stage round 2, Dec 25): its record has a future date, a fake commit and a missing report, refused since round 2. Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_activation_record_schema_accepts_a_complete_record():
     assert S.validate_activation_record(_record())["mode"] == "enforce"
 
@@ -119,6 +121,8 @@ def test_activation_record_schema_refuses_bad_records(bad):
         S.validate_activation_record(_record(**bad))
 
 
+# RETIRED (gate stage round 2, Dec 25): same record premise. Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_activation_state_reads_only_a_valid_file_and_never_changes_the_mode(tmp_path):
     (tmp_path / "config").mkdir()
     f = tmp_path / S.ACTIVATION_FILE

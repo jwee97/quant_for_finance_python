@@ -13,6 +13,7 @@ from dataclasses import asdict
 from ..assets import common
 from ..ml import advanced as adv
 from ..ml import diagnostics as dx
+from . import labauth as LA
 from .api import ApiError
 from .payload import clean
 

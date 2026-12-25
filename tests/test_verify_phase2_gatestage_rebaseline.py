@@ -41,6 +41,8 @@ def http(running, method, path, body=None):
 
 
 # ----------------------------------------------------------------------------------------------------------- (1) the writer ledger with os.rename found
+# RETIRED (gate stage round 2, Dec 25): the 29-of-103 miss count no longer holds after the round-2 widening. Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_corrected_ledger_os_rename_is_found_and_exactly_29_of_103_remain_missed(tmp_path):
     ledger = {s: (True if s == "os.rename(a, b)" else e) for s, e in WRITERS}
     got = {s: found_writer(tmp_path, 5000 + i, s) for i, (s, _) in enumerate(WRITERS)}

@@ -62,14 +62,14 @@ _ROUTE_FILES = (
 )
 _INGEST_FILES = (
     "src/assets/crypto_store.py", "src/assets/free_data/store.py", "src/assets/free_data/yahoo_futures.py", "src/assets/margin_schedules.py", "src/assets/option_history.py", "src/data/altdata.py",
-    "src/data/clean.py", "src/data/crypto.py", "src/data/download.py", "src/data/macro.py", "src/data/validation.py", "src/dataplatform/rawstore.py", "src/dataplatform/revisions.py", "src/fundamentals/cli.py",
+    "src/data/clean.py", "src/webapp/signals_api.py", "src/data/crypto.py", "src/data/download.py", "src/data/macro.py", "src/data/validation.py", "src/dataplatform/rawstore.py", "src/dataplatform/revisions.py", "src/fundamentals/cli.py",
     "src/fundamentals/filings/cvm.py", "src/fundamentals/filings/dart.py", "src/fundamentals/filings/edinet.py", "src/fundamentals/filings/esef.py", "src/fundamentals/importer/arelle_check.py",
     "src/fundamentals/importer/benchmark.py", "src/fundamentals/importer/docling_adapter.py", "src/fundamentals/importer/pipeline.py", "src/fundamentals/pitstore.py",
     "src/fundamentals/providers/sec_edgar.py", "src/fundamentals/schema.py", "src/marketdata/client.py", "src/marketdata/loaders.py", "src/marketdata/massive.py", "src/marketdata/storage.py",
     "src/research_db/builder.py", "src/utils/providers.py", "src/webapp/data_finzdata.py", "src/webapp/finzdata.py", "src/webapp/universe.py",
 )
 _STATE_FILES = (
-    "src/algo/catalog.py", "src/alphalab/catalog.py", "src/alphalab/registry.py", "src/assets/experiments.py", "src/assistant/sqlguard.py", "src/backtest/engine.py", "src/books/catalog.py",
+    "src/algo/catalog.py", "src/framework/demo.py", "src/ml/live.py", "src/alphalab/catalog.py", "src/alphalab/registry.py", "src/assets/experiments.py", "src/assistant/sqlguard.py", "src/backtest/engine.py", "src/books/catalog.py",
     "src/cli.py", "src/dataplatform/registry.py", "src/framework/experiments.py", "src/instruments/master.py", "src/instruments/registry.py", "src/ml/bundle.py", "src/ml/cli.py", "src/ml/datasets.py", "src/ml/deep/checkpoint.py",
     "src/ml/deep/commit.py", "src/ml/deep/integrity.py", "src/ml/deep/model.py", "src/ml/deep/runs.py", "src/ml/deep/session.py", "src/ml/deep/trainer.py", "src/ml/execution.py",
     "src/ml/experiments.py", "src/ml/optimization.py", "src/ml/param_schema.py", "src/ml/provenance.py", "src/ml/registry.py", "src/ml/rl/sb3_state.py", "src/ml/simulation.py", "src/ops/store.py",
@@ -82,7 +82,10 @@ _SCRIPT_FILES = (
     "scripts/engineering_dependencies.py", "scripts/frontend_conformance_report.py", "scripts/measure_network_diagnostics.py", "scripts/nvda_mu_allocation_study.py", "scripts/observatory_report.py",
     "scripts/phase2_consolidate.py", "scripts/phase2_readiness.py", "scripts/phase2_tracker.py", "scripts/preregistration_freeze.py", "scripts/preregistration_power.py",
     "scripts/requirement_dependencies.py", "scripts/run_alpha_ml_studies.py", "scripts/run_baseline.py", "scripts/run_distributional_studies.py", "scripts/run_execution_realism_studies.py",
-    "scripts/run_fundamentals_studies.py", "scripts/run_inference_simulations.py", "scripts/run_microstructure_studies.py", "scripts/run_network_illustration.py", "scripts/run_options_studies.py", "scripts/run_portfolio_studies.py",
+    "scripts/run_fundamentals_studies.py", "scripts/run_inference_simulations.py",
+    # V2-G-S1 (round 2): experiment and benchmark scripts, found once the scan covered experiments/ and benchmarks/. Same proposed mapping as scripts/: they write reports, figures and logs that may be committed.
+    "benchmarks/fundamentals_importer/generate.py", "benchmarks/fundamentals_importer/harness.py", "benchmarks/fundamentals_importer/real_structures.py", "benchmarks/fundamentals_importer/report.py", "benchmarks/fundamentals_perf.py", "experiments/context.py", "experiments/forecast_study.py", "experiments/institutional_findings.py", "experiments/library_survey.py", "experiments/live_feed_smoke.py", "experiments/plant_bugs.py", "experiments/run_all.py", "experiments/stage01_data.py", "experiments/stage12_results.py", "experiments/stage16_regimes.py", "experiments/stage17_dynamic_covariance.py", "experiments/stage21_bayesian.py", "experiments/stage24_combination.py", "experiments/stage26_distributed.py", "experiments/stage30_library.py", "experiments/stage34_foundation.py", "experiments/strategies.py", "experiments/timing_world.py",
+    "scripts/run_microstructure_studies.py", "scripts/run_network_illustration.py", "scripts/run_options_studies.py", "scripts/run_portfolio_studies.py",
     "scripts/run_regime_studies.py", "scripts/run_research_architecture_studies.py", "scripts/run_sequential_simulations.py", "scripts/run_systemic_studies.py", "scripts/test_order_smoke.py",
     "scripts/tracker.py", "scripts/vendor_libs.py", "scripts/verification_coverage.py", "scripts/verification_queue.py", "scripts/verify_exchanges.py", "scripts/verify_windows_recovery.py",
 )
@@ -143,7 +146,7 @@ PATHS: tuple = (
     _P("writer.scripts", "script", "scripts under scripts/ that write reports, logs and tracking files that may be committed", _files("", _SCRIPT_FILES), ("derived_outputs", "redistribution")),
     # --- found by the widened scan (wave 1b fix: keyword-mode and Path.open writers, more table/object writers, vendored client code). The operation mapping is a PROPOSAL (owner_decision_open); no grant is implied.
     _P("writer.append_logs", "state", "append-only logs and ledgers opened with Path.open('a'/'a+b') (extraction log, benchmark ledger, data-health log, ML-lab gate ledger, web observability log)",
-       tuple("file:" + f for f in ("src/assistant/extraction.py", "src/benchmarks/policy.py", "src/data/health.py", "src/mllab/gate.py", "src/webapp/obs.py")), ("storage",), note="local working state; what a record embeds is not established"),
+       tuple("file:" + f for f in ("src/utils/logging.py", "src/assistant/extraction.py", "src/benchmarks/policy.py", "src/data/health.py", "src/mllab/gate.py", "src/webapp/obs.py")), ("storage",), note="local working state; what a record embeds is not established"),
     _P("writer.model_serialisation", "state", "model serialisation to an in-memory buffer (joblib.dump, torch.save) for the model bundle", tuple("file:" + f for f in ("src/ml/graph.py", "src/ml/models.py")), ("storage",),
        note="a buffer, not a file at this call; may embed provider-derived training state"),
     _P("writer.markdown_renderers", "report", "Markdown renderers (to_markdown) in the advanced ML CLI and API; return strings", tuple("file:" + f for f in ("src/ml/advanced_cli.py", "src/webapp/ml_advanced_api.py")), ("derived_outputs",),
@@ -261,13 +264,18 @@ def _evaluate(path_id: str, operations: tuple, datasets, mode: str, registered: 
     return GateDecision(path_id, mode, registered, tuple(operations), ds, bool(ds) or not operations, tuple(refusals), tuple(sorted(set(quarantined))), would, (not would) or mode == "shadow", note)
 
 
+def floor_datasets(p: "ExportPath", extra=None) -> tuple:
+    """The inventory's declared datasets are a FLOOR (V2-G-D1): a caller may ADD datasets (a stricter scope) but can never swap or remove one, so a parameter cannot manufacture a right."""
+    return tuple(dict.fromkeys(tuple(p.datasets) + tuple(extra or ())))
+
+
 def check_path(path_id: str, datasets=None, mode: str | None = None) -> GateDecision:
-    """Evaluate a path. ``datasets`` are the ``provider/dataset`` keys the content carries (default: those the inventory declares). Pure: records nothing, raises nothing for a refusal."""
+    """Evaluate a path. ``datasets`` are ``provider/dataset`` keys the content carries IN ADDITION to those the inventory declares (the declared ones are a floor and cannot be removed). Pure: records nothing, raises nothing for a refusal."""
     mode = mode or current_mode()["mode"]
     p = _BY_ID.get(path_id)
     if p is None:
         return _evaluate(path_id, (), (), mode, False)
-    return _evaluate(path_id, p.operations, datasets if datasets is not None else p.datasets, mode, True, p.note)
+    return _evaluate(path_id, p.operations, floor_datasets(p, datasets), mode, True, p.note)
 
 
 def check_bundle(datasets, mode: str | None = None) -> GateDecision:
@@ -415,43 +423,140 @@ def _writes_mode(value: str) -> bool:
     return bool(_MODE.fullmatch(value)) and any(c in value.split(":")[0] for c in "wax+")
 
 
-_CANDIDATE = re.compile(r"open|replace|rename|move|urlretrieve|\.save|yaml")
+_CANDIDATE = re.compile(r"open|replace|rename|move|urlretrieve|\.save|yaml|write|sink_|tofile|to_orc|to_gbq|touch|link|FileHandler|shelve|duckdb|copy|subprocess|system|popen|requests|httpx|urllib|sendmail|send_message|upload|put_object|"
+                        r"mkstemp|mkdtemp|Temporary|dump|FileIO|COPY|EXPORT|ATTACH|aiohttp|smtplib|boto|ipc|new_file|new_stream|csv\.|sqlite")
+# Widened in gate stage round 2 (V2-G-W1..W7). Calls are resolved through the module's import aliases (``import shutil as sh``, ``from shutil import copyfile``) to a canonical dotted name.
+_CANON_WRITERS = {
+    "shutil.copy", "shutil.copy2", "shutil.copyfile", "shutil.copyfileobj", "shutil.copytree", "shutil.move", "shutil.make_archive", "shutil.unpack_archive",
+    "os.replace", "os.rename", "os.renames", "os.symlink", "os.link", "os.write", "os.mkfifo", "os.truncate", "os.sendfile",
+    "json.dump", "pickle.dump", "marshal.dump", "joblib.dump", "toml.dump", "tomli_w.dump", "plistlib.dump", "cloudpickle.dump", "dill.dump",
+    "pyarrow.parquet.write_table", "pyarrow.parquet.write_to_dataset", "pyarrow.parquet.write_metadata", "pyarrow.parquet.ParquetWriter", "pyarrow.csv.write_csv", "pyarrow.csv.CSVWriter", "pyarrow.feather.write_feather",
+    "pyarrow.ipc.new_file", "pyarrow.ipc.new_stream", "pyarrow.dataset.write_dataset", "pyarrow.orc.write_table",
+    "logging.FileHandler", "logging.handlers.RotatingFileHandler", "logging.handlers.TimedRotatingFileHandler", "logging.handlers.WatchedFileHandler", "logging.basicConfig_file",
+    "shelve.open", "dbm.open", "sqlite3.connect", "tempfile.mkstemp", "tempfile.mkdtemp", "tempfile.NamedTemporaryFile", "tempfile.SpooledTemporaryFile",
+    "xml.etree.ElementTree.ElementTree.write", "zipfile.ZipFile", "tarfile.TarFile", "gzip.GzipFile", "bz2.BZ2File", "lzma.LZMAFile",
+    "smtplib.SMTP", "smtplib.SMTP_SSL", "ftplib.FTP", "paramiko.SSHClient", "boto3.client", "boto3.resource", "google.cloud.storage.Client", "azure.storage.blob.BlobServiceClient",
+    "requests.post", "requests.put", "requests.patch", "httpx.post", "httpx.put", "httpx.patch", "urllib.request.urlopen_data",
+}
+_WRITER_METHODS = {"write_csv", "write_parquet", "write_ipc", "write_ndjson", "write_json", "write_avro", "write_excel", "write_delta", "write_database", "write_image", "write_html",
+                   "sink_parquet", "sink_csv", "sink_ipc", "sink_ndjson", "tofile", "to_orc", "to_gbq", "to_clipboard", "symlink_to", "hardlink_to", "touch", "sendmail", "send_message", "upload_file", "upload_fileobj",
+                   "put_object", "upload_blob", "upload_from_filename", "upload_from_file", "upload_from_string", "write_to_dataset", "write_feather", "savefig", "to_parquet", "to_csv"}
+_SHELL_WRITERS = {"curl", "wget", "cp", "mv", "rsync", "scp", "sftp", "tee", "dd", "tar", "zip", "unzip", "ftp", "aws", "gsutil", "gcloud", "az", "install", "ln"}
+_SUBPROC = {"subprocess.run", "subprocess.call", "subprocess.check_call", "subprocess.check_output", "subprocess.Popen", "os.system", "os.popen", "os.spawnl", "os.execv"}
+_SQL_WRITE = re.compile(r"(?is)\bCOPY\b.+\bTO\b|\bEXPORT\s+DATABASE\b|\bATTACH\b|\bINTO\s+OUTFILE\b")
+RESIDUAL_BLIND_SPOTS = (
+    "a writer reached through a helper in another module (the helper's module is found; its callers are not)",
+    "an alias made by assignment (o = open; o(p, 'w')) or getattr / eval / exec with a built string",
+    "a command assembled at run time from variables (subprocess.run(cmd)) or a script file run by name",
+    "writers in files that are not Python (JavaScript, shell, Makefile, SQL scripts, notebooks) other than the client download idioms",
+    "a third-party client that writes inside a method with an unlisted name (store.save(), db.insert(), client.put())",
+    "Path.rename / Path.replace on a receiver that is not recognisably a Path (a name assigned elsewhere, an attribute, a function result) and csv.writer onto an unseen file object",
+    "a mode taken from a variable is flagged as a possible write (read-only uses are false positives)",
+    "files outside src/, scripts/, experiments/, benchmarks/, examples/ and the top level (tests/ is deliberately not scanned)",
+)
+
+
+def _canonical(node: ast.AST, aliases: dict) -> str:
+    name = _dotted(node)
+    if not name:
+        return ""
+    head, _, rest = name.partition(".")
+    base = aliases.get(head, head)
+    return base + ("." + rest if rest else "")
+
+
+def _strings(node: ast.AST):
+    for n in ast.walk(node):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str):
+            yield n.value
+
+
+def _pathlike(node: ast.AST, aliases: dict, path_names: set) -> bool:
+    if isinstance(node, ast.Call):
+        c = _canonical(node.func, aliases)
+        return c.endswith("Path") or c.endswith("PurePath") or c in ("pathlib.Path.home", "pathlib.Path.cwd") or (isinstance(node.func, ast.Attribute) and node.func.attr in ("with_suffix", "with_name", "resolve", "joinpath"))
+    if isinstance(node, ast.Name):
+        return node.id in path_names
+    if isinstance(node, ast.Attribute):
+        return node.attr in ("parent", "parents") or _pathlike(node.value, aliases, path_names)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+        return _pathlike(node.left, aliases, path_names) or _pathlike(node.right, aliases, path_names)
+    return False
 
 
 @lru_cache(maxsize=4096)
 def ast_writes(text: str) -> bool:
-    """True when the module CALLS something that writes: ``open``-like with a writing mode on any line layout (``'r+'`` included), ``os.open`` with a writing flag, ``shutil.move`` / ``os.replace`` / ``urlretrieve``,
-    ``tarfile.open(p, 'w:gz')``, ``numpy.save*`` under any alias, ``yaml.dump``, ``<workbook>.save('x.xlsx')``. A module that does not parse is not decided here (the textual scan still sees it)."""
+    """True when the module CALLS something that writes. Resolves import aliases. Covers: ``open``-like calls with a writing mode (a mode that is not a string literal counts as possibly writing), ``os.open`` with a writing
+    flag, shutil / os movers and copiers (also ``from shutil import copyfile``), Path methods (rename, replace, touch, symlink_to), numpy / pickle / json / joblib / yaml dumpers, polars / pyarrow / duckdb file writers (including
+    COPY / EXPORT / ATTACH statements and ``duckdb.connect(<file>)``), logging file handlers, shelve, tempfile files, subprocess / os.system calls naming curl, wget, cp, mv, rsync, scp, tar, ``git push``, network
+    uploads (requests / httpx post, put, patch; smtplib; cloud clients), ``tofile`` and ``write_image``. A module that does not parse is not decided here (the textual scan still sees it). The residual blind spots are listed
+    in :data:`RESIDUAL_BLIND_SPOTS`."""
     if not _CANDIDATE.search(text):
-        return False                                                                                  # no call name that could write: skip the parse
+        return False
     try:
         tree = ast.parse(text)
     except (SyntaxError, ValueError, RecursionError):
         return False
-    numpy_names = {"numpy", "np"}
+    aliases: dict = {"pa": "pyarrow", "pq": "pyarrow.parquet", "pc": "pyarrow.csv", "pl": "polars", "sh": "shutil"}                   # the conventional aliases, used when the import is not in this module
+    path_names: set = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            numpy_names |= {a.asname for a in node.names if a.name == "numpy" and a.asname}
+            for a in node.names:
+                aliases[a.asname or a.name.split(".")[0]] = a.name if a.asname else a.name.split(".")[0]
+                if a.asname is None and "." in a.name:
+                    aliases.setdefault(a.name.split(".")[0], a.name.split(".")[0])
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            for a in node.names:
+                aliases[a.asname or a.name] = f"{node.module}.{a.name}"
+    numpy_names = {k for k, v in aliases.items() if v == "numpy"} | {"numpy", "np"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and _pathlike(node.value, aliases, path_names):
+            path_names |= {t.id for t in node.targets if isinstance(t, ast.Name)}
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
         name = _dotted(node.func)
+        canon = _canonical(node.func, aliases)
         attr = node.func.attr if isinstance(node.func, ast.Attribute) else name
-        if name in _OPEN_FUNCS or attr == "open":
+        if name in _OPEN_FUNCS or canon in _OPEN_FUNCS or attr == "open" or canon in ("io.FileIO", "os.fdopen"):
             modes = list(node.args[1:2]) + [k.value for k in node.keywords if k.arg == "mode"]
-            if attr == "open" and name not in _OPEN_FUNCS:                                            # Path(p).open('w') takes the mode first
+            if attr == "open" and name not in _OPEN_FUNCS and canon not in _OPEN_FUNCS:                     # Path(p).open('w') takes the mode first
                 modes += list(node.args[:1])
-            if any(_writes_mode(v) for m in modes for v in _mode_literals(m)):
+            for m in modes:
+                lits = list(_mode_literals(m))
+                if any(_writes_mode(v) for v in lits):
+                    return True
+                if not lits and not isinstance(m, ast.Constant):
+                    if canon in _OPEN_FUNCS or name in _OPEN_FUNCS or canon == "io.FileIO":                      # a mode that is a variable, an f-string or a call: possibly writing
+                        return True
+        if canon == "os.open" and any(isinstance(n, ast.Attribute) and n.attr in _WRITE_FLAGS or isinstance(n, ast.Name) and n.id in _WRITE_FLAGS for a in node.args[1:2] for n in ast.walk(a)):
+            return True
+        if name in _MOVERS or canon in _MOVERS or name.endswith(".urlretrieve") or canon in _CANON_WRITERS or canon.endswith(".urlretrieve"):
+            return True
+        if (canon in _YAML or name in _YAML) and (len(node.args) >= 2 or any(k.arg == "stream" for k in node.keywords)):
+            return True
+        if isinstance(node.func, ast.Attribute):
+            owner = _canonical(node.func.value, aliases)
+            if node.func.attr in ("save", "savez", "savez_compressed", "savetxt") and (owner in numpy_names or _dotted(node.func.value) in numpy_names):
                 return True
-        if name == "os.open" and any(isinstance(n, ast.Attribute) and n.attr in _WRITE_FLAGS or isinstance(n, ast.Name) and n.id in _WRITE_FLAGS for a in node.args[1:2] for n in ast.walk(a)):
-            return True
-        if name in _MOVERS or name.endswith(".urlretrieve"):
-            return True
-        if name in _YAML and (len(node.args) >= 2 or any(k.arg == "stream" for k in node.keywords)):
-            return True
-        if isinstance(node.func, ast.Attribute) and node.func.attr in ("save", "savez", "savez_compressed", "savetxt") and _dotted(node.func.value) in numpy_names:
-            return True
-        if isinstance(node.func, ast.Attribute) and node.func.attr == "save" and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str) and node.args[0].value.lower().endswith(_OFFICE):
+            if node.func.attr == "save" and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str) and node.args[0].value.lower().endswith(_OFFICE):
+                return True
+            if node.func.attr in _WRITER_METHODS:
+                return True
+            if node.func.attr in ("rename", "replace") and len(node.args) == 1 and not node.keywords and _pathlike(node.func.value, aliases, path_names):                  # Series.rename(x) is NOT flagged (residual blind spot)
+                return True
+            if node.func.attr in ("execute", "sql", "executescript") and any(_SQL_WRITE.search(v) for a in node.args for v in _strings(a)):
+                return True
+        if canon == "duckdb.connect":
+            target = node.args[0] if node.args else next((k.value for k in node.keywords if k.arg == "database"), None)
+            if target is not None and not (isinstance(target, ast.Constant) and target.value in (":memory:", "")):
+                return True
+        if canon in _SUBPROC:
+            toks = {t for a in node.args[:1] for v in _strings(a) for t in re.split(r"[\s;|&]+", v)}
+            toks |= {t.rsplit("/", 1)[-1] for t in list(toks)}
+            if toks & _SHELL_WRITERS or ("git" in toks and "push" in toks):
+                return True
+        if canon in ("urllib.request.urlopen", "urllib.request.Request") and any(k.arg == "data" for k in node.keywords):
             return True
     return False
 
@@ -467,12 +572,15 @@ class _WriterScan:
 _WRITER = _WriterScan()
 
 
+SCAN_ROOTS = (("src", "**/*.py"), ("scripts", "**/*.py"), ("experiments", "**/*.py"), ("benchmarks", "**/*.py"), ("examples", "**/*.py"), ("", "*.py"))     # V2-G-S1: every Python tree that can write (tests/ is not one)
+
+
 def scan(root: str | Path | None = None) -> set:
     """Every writer or export locator found by static search. Textual: it finds where something CAN be written, not what is written."""
     root = Path(root) if root else ROOT
     out = set()
-    for sub, pattern in (("src", "**/*.py"), ("scripts", "*.py")):
-        for p in sorted((root / sub).glob(pattern)):
+    for sub, pattern in SCAN_ROOTS:
+        for p in sorted((root / sub).glob(pattern) if sub else root.glob(pattern)):
             rel = p.relative_to(root).as_posix()
             if rel == SELF or "__pycache__" in rel:
                 continue
