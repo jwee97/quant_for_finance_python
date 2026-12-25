@@ -10,7 +10,8 @@ Five kinds of action, kept apart:
 * ``promotion``         moving a model to ``staging`` or ``production``: PRIVILEGED (``ml.promote``); taking a model out of use needs nothing.
 
 A privileged action needs an authenticated OPERATOR (``Authorization: Bearer <key>``; the directory is the owner-only file named by ``QUANT_OPERATORS_FILE``; see :mod:`.authz`). The page token (``X-Token``) is NOT an
-operator credential. The audit entry names the operator, never the key, and the record the action writes carries ``actor = operator:<name>``.
+operator credential. The audit entry names the operator, never the key, and the record the action writes carries ``actor = operator:<name>``: under the ``operator`` policy a client-typed ``actor`` or ``approval.actor``
+in the request body is IGNORED (a person cannot be named by the client); under ``local_dev`` the legacy client-typed value is kept.
 
 Policy (``QUANT_LAB_LEDGER_POLICY``): ``operator`` (the default; fail closed) or ``local_dev``. Under ``local_dev`` a privileged action is allowed on the page token alone, runs under the OLD lock and audit entry
 (``lab_ledger_write``, role ``page_token``), is labelled ``authority: local_dev_unauthenticated`` and writes the legacy actor (``alpha_lab_ui`` / ``ml_lab_ui``): a developer's machine, never a shared deployment. Any other
@@ -32,6 +33,9 @@ CLASSES = ("local_draft", "exploratory_run", "formal_experiment", "ledger_mutati
 PRIVILEGED = {
     "alpha.prospective.commit": "ledger_mutation", "alpha.prospective.settle": "ledger_mutation", "ml.prospective.commit": "ledger_mutation", "ml.prospective.settle": "ledger_mutation",
     "trials.reset": "ledger_mutation", "ml.promote": "promotion", "ml.delete": "formal_experiment",
+    "ml.champion.commit": "ledger_mutation",                # /api/ml/champion/commit: both forecasts of a pair to the prospective ledger (V2-L1)
+    "ml.governance.approve": "promotion",                   # /api/ml/governance/action action=approve: the separate human deployment approval that feeds promotion (V2-L3)
+    "ml.evaluation_plan.freeze": "formal_experiment",       # /api/ml/evaluation-plan/freeze: the immutable transition after which a plan (and its reserved holdout) can be evaluated (V2-L4). NEVER run by agents
 }
 
 

@@ -13,6 +13,7 @@ from dataclasses import asdict
 from ..assets import common
 from ..ml import advanced as adv
 from ..ml import diagnostics as dx
+from . import labauth as LA
 from .api import ApiError
 from .payload import clean
 
@@ -238,12 +239,15 @@ class AdvancedRoutes:
         forecasts = per_role("forecasts", "map")
         fit_cutoffs, model_created = per_role("fit_cutoffs", "date"), per_role("model_created", "date")
         weights = per_role("weights", "map") if body.get("weights") is not None else None
-        with h._user_errors():
-            try:
-                out = ch.commit_pair(self.registry, h._id(body, "pair"), decision_ts=_text(body, "decision_ts", 40), forecasts=forecasts, data_cutoff=_text(body, "data_cutoff", 40), fit_cutoffs=fit_cutoffs,
-                                     model_created=model_created, weights=weights, label_start=_text(body, "label_start", 40, required=False) or None, actor=_actor(body))
-            except ch.ChampionError as exc:
-                raise ApiError(str(exc)) from None
+        pair_id = h._id(body, "pair")
+        with LA.privileged(self.app, "ml.champion.commit", ["ledger:champion:" + pair_id], f"pair {pair_id}", _actor(body)) as auth:                  # an operator (default policy) or the labelled local-dev path; the actor is the operator, never the body
+            with h._user_errors():
+                try:
+                    out = ch.commit_pair(self.registry, pair_id, decision_ts=_text(body, "decision_ts", 40), forecasts=forecasts, data_cutoff=_text(body, "data_cutoff", 40), fit_cutoffs=fit_cutoffs,
+                                         model_created=model_created, weights=weights, label_start=_text(body, "label_start", 40, required=False) or None, actor=auth.actor)
+                except ch.ChampionError as exc:
+                    raise ApiError(str(exc)) from None
+        out = {**out, **auth.label()} if isinstance(out, dict) else out
         return clean(common.envelope("ml_champion_committed", out, {"registry": "platform"}, [], None, ["Both forecasts are immutable once committed. Outcomes are settled separately."]))
 
     def champion_look(self, body: dict) -> dict:

@@ -162,7 +162,6 @@ def test_the_report_is_deterministic():
     assert js(DI.build()) == js(DI.build())
 
 
-@pytest.mark.xfail(strict=True, reason="V2-I2: the committed report embeds the dependency search over tests/: adding or editing ANY test that mentions a tracked file name makes `data_raw_inventory.py --check` fail (stale), so a verifier's new tests break the guard")
 def test_adding_an_unrelated_test_file_does_not_make_the_inventory_stale(tmp_path):
     root, git = scratch(tmp_path)
     before = js(DI.build(root))
@@ -177,7 +176,6 @@ def test_dependency_search_is_textual_and_recall_is_partial_recorded():
     assert "src/data/crypto.py" in E["data/raw/crypto/BTC_perp_daily.csv"]["research_dependencies"]["group_loader_references"]
 
 
-@pytest.mark.xfail(strict=True, reason="V2-I1: direct_references match a BARE file name: manifest.json (FOMC) lists 18 files of which only the FOMC reader mentions fomc; SPY.csv lists files that build their own tmp SPY.csv")
 def test_direct_references_are_references_to_that_file_not_to_a_same_named_file():
     fomc = E["data/raw/text/fomc/manifest.json"]["research_dependencies"]["direct_references"]
     assert fomc and all("fomc" in (ROOT / r).read_text(errors="ignore").lower() for r in fomc)
@@ -185,6 +183,8 @@ def test_direct_references_are_references_to_that_file_not_to_a_same_named_file(
     assert all(re.search(r"raw[\"']?\s*(/|,)\s*[\"']?SPY\.csv|data/raw/SPY\.csv|data:data/raw/SPY", (ROOT / r).read_text(errors="ignore")) for r in spy)
 
 
+# RETIRED (gate stage round 2, Dec 25): tests/ is no longer searched by the inventory (V2-I2), so no tests/ path is a direct reference. Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_the_fomc_manifest_reader_is_found_so_recall_for_that_file_holds():
     assert "src/assistant/documents.py" in E["data/raw/text/fomc/manifest.json"]["research_dependencies"]["direct_references"]
     assert "tests/test_verify_distributional_historical.py" in E["data/raw/SPY.csv"]["research_dependencies"]["direct_references"]
@@ -197,6 +197,8 @@ def test_nothing_is_deleted_and_future_acquisitions_path_is_ignored_and_new():
     assert subprocess.run(["git", "ls-files", "data/acquired"], cwd=ROOT, capture_output=True, text=True).stdout.strip() == ""
 
 
+# RETIRED (gate stage round 2, Dec 25): the misattached parenthetical was the defect and is fixed. Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_doc_parenthetical_attaches_the_fomc_explanation_to_two_files_that_are_not_fomc_statements_observation():
     md = (ROOT / "docs" / "data_raw_inventory.md").read_text()
     assert "provider files with no comparable manifest hash: 2 (the 171 FOMC statements" in md and INV["without_manifest_hash"][0].endswith("cftc_positioning.csv")

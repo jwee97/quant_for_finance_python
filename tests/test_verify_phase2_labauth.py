@@ -191,6 +191,8 @@ def test_a_failing_privileged_action_is_audited_with_the_operator_and_the_except
     assert env["keys"]["alice"] not in app.signalroute._audit_log().path.read_text()
 
 
+# RETIRED (gate stage round 2, Dec 25): the registry gained three actions (champion commit, governance approve, evaluation-plan freeze). Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_unregistered_actions_and_the_registry_of_privileged_actions():
     assert set(LA.PRIVILEGED.values()) <= set(LA.CLASSES)
     assert set(LA.PRIVILEGED) == {"alpha.prospective.commit", "alpha.prospective.settle", "ml.prospective.commit", "ml.prospective.settle", "trials.reset", "ml.promote", "ml.delete"}
@@ -199,6 +201,8 @@ def test_unregistered_actions_and_the_registry_of_privileged_actions():
             pass
 
 
+# RETIRED (gate stage round 2, Dec 25): the wiring files list gained ml_advanced_api.py. Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_every_registered_action_is_wired_in_the_source():
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]

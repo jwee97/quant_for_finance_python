@@ -9,14 +9,12 @@ denominator here, and are verified only through their original id.
 | Status | Requirements |
 |---|---|
 | Not started | 214 |
-| Not started | 213 |
 | Existing — unverified | 0 |
 | Existing — verified | 0 |
 | In progress | 9 |
 | Implemented — unverified | 13 |
 | Verified | 14 |
 | Blocked | 20 |
-| Blocked | 21 |
 | Failed verification | 0 |
 | **Total (denominator)** | **270** |
 | Excluded, consolidation work items (not counted) | 4 |
@@ -72,7 +70,7 @@ recovery is not empirical market validation: the `empirical` layer is `yes` only
 | P24.12.01 | Dataset lineage is a graph (derived-from edges across datasets, code hash and parameters)  | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.05.01 |  |
 | P24.13.01 | A point-in-time dataset builder assembles a research panel (prices, fundamentals, macro, u | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.05.02, P24.08.01, P24.04.02 |  |
 | P24.13.02 | Each PIT panel states its information regime per column (first-release, latest-vintage, es | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.13.01, P24.08.02 |  |
-| P24.14.01 | A data-use gate checks the licence record before a dataset is exported, bundled into the r | MISSING | P1 | In progress | · | · | · | ✓ | ✓ | – | – | · |  | P24.01.02 | Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3 |
+| P24.14.01 | A data-use gate checks the licence record before a dataset is exported, bundled into the r | MISSING | P1 | In progress | · | · | · | ✓ | ✓ | – | – | · |  | P24.01.02 | Gate-stage round 2 fix (implementer Dec 25, NOT independent): 18 of the 19 independent strict pins flipped (decorator-only edit): V2-G-W1..W7 (widened AST scan  |
 | P24.14.02 | Dataset provenance labels distinguish actual historical data, live observations, user-prov | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.05.01, P31.1.01 |  |
 | P24.15.01 | API routes (list/commit/verify/lineage/catalogue) and one Data-infrastructure workspace ex | IMPLEMENTED_DISCONNECTED | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.05.01, P24.12.01 |  |
 

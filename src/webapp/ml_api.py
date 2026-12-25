@@ -1215,7 +1215,8 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         if stage in ("staging", "production"):                                                   # promotion into use is privileged: an authenticated operator (owner directive item 15); taking a model out of use needs nothing
             with LA.privileged(self.app, "ml.promote", ["model:" + model_id], f"stage {stage}", "api") as auth:
                 with _user_errors():
-                    decision = self.registry.promote(model_id, stage, actor=auth.actor, note=str(body.get("note") or "")[:300], approval=approval)
+                    approved = None if approval is None else {**approval, "actor": auth.actor} if auth.authority == "operator" else approval                  # a typed approver is ignored under the operator policy
+                    decision = self.registry.promote(model_id, stage, actor=auth.actor, note=str(body.get("note") or "")[:300], approval=approved)
             label = auth.label()
         else:
             with _user_errors():
@@ -1316,8 +1317,10 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
     def evaluation_plan_freeze(self, body: dict) -> dict:
         """``POST /api/ml/evaluation-plan/freeze {"plan_id"}``: the explicit transition after which a plan can be evaluated. A plan with no reservation cannot be frozen."""
         _only(body, {"plan_id"}, "/api/ml/evaluation-plan/freeze")
-        with _user_errors():
-            return clean(rc.freeze_plan(self.registry, _id(body, "plan_id"), "api"))
+        plan_id = _id(body, "plan_id")
+        with LA.privileged(self.app, "ml.evaluation_plan.freeze", ["plan:" + plan_id], "freeze evaluation plan", "api") as auth:                  # an immutable formal record (and the gate to a reserved holdout): an authenticated operator
+            with _user_errors():
+                return clean({**rc.freeze_plan(self.registry, plan_id, auth.actor), **auth.label()})
 
     def evaluate(self, body: dict) -> dict:
         """``POST /api/ml/evaluate {"plan_id", "idempotency_key", "allow_reuse"?, "resume"?}`` (a job): the one evaluation event of a frozen plan. The same key returns the same result and reads nothing again; a
@@ -1786,7 +1789,9 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             elif action == "approve":
                 if body.get("stage", "production") not in ("staging", "production"):
                     raise ApiError("stage is staging or production")
-                out = gv.approve_deployment(self.registry, version, actor=actor, note=str(body.get("note") or "")[:500], stage=str(body.get("stage") or "production"))
+                with LA.privileged(self.app, "ml.governance.approve", ["approval:" + version], f"stage {body.get('stage') or 'production'}", actor) as auth:                  # the deployment approval is a person's decision: the AUTHENTICATED operator, never a typed name
+                    out = gv.approve_deployment(self.registry, version, actor=auth.actor, note=str(body.get("note") or "")[:500], stage=str(body.get("stage") or "production"))
+                out = {**out, **auth.label()} if isinstance(out, dict) else out
             else:
                 raise ApiError("action is one of halt, resume, rollback, recovery, approve")
         return clean(common.envelope("ml_governance_action", out, {"registry": "platform"}, [], None, ["An approval records a person's decision; it does not move a model. Promotion re-checks the gates."]))

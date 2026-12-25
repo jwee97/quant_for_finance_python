@@ -307,3 +307,12 @@ What was implemented, without weakening the default and without editing MASTER_S
 - The count-guard audit still cannot see: parameters without a direction word and without an `int` annotation, multi-hop or cross-module forwarding, computed `getattr`, `setattr`, dicts of callables, `*args`, constants, and a guard that is present but wrong. The detected tier of the ledger (dated 2026-12-24) is not yet guarded; the strict tier only shrinks.
 - Older tests whose slash-date premise changed (`tests/test_verify_section5_round8_time.py`, `tests/test_verify_section5_round9_time.py`, `tests/test_verify_timeparse_regression_equivalence.py`) were NOT edited and fail until an authorised change retires them; replacement coverage is in `tests/test_section5_round15_replacements.py`.
 - `tests/test_verify_phase2_wave1b_revisions.py::test_marketstore_source_is_unchanged_since_the_base_commit` no longer describes the tree (`src/marketdata/store.py` was edited to replace an `assert`).
+
+## Gate stage round 2 (Dec 25; Implemented, unverified)
+
+* The writer scan now resolves import aliases and covers src, scripts (all subfolders), experiments, benchmarks, examples and top-level Python files. It stays static: the residual blind spots are listed in `gate.RESIDUAL_BLIND_SPOTS` (helpers in other modules, assigned aliases, run-time built commands, non-Python writers, unlisted third-party client methods, Path.rename on an unrecognised receiver).
+* The 23 experiment and benchmark scripts found by the wider scan are mapped to the existing scripts path by proposal, not verified one by one.
+* Declared datasets of an inventory path are a floor: a caller can add scope, never replace it.
+* The activation validator checks date, commit, report file and verifier identity; nothing is activated.
+* Operator key now also covers champion commit, deployment approval, evaluation-plan freeze and the promotion actor. Still with a client-typed actor: champion look, governance halt/resume/rollback/recovery/register_version, and the `/api/ml/evaluate` job (exemptions with reasons in `tests/test_verify_phase2_gatestage2.py`).
+* The strict pin `test_scan_covers_every_python_tree_that_can_write` is defective (absolute vs relative paths) and stays xfail; its claim is tested in `tests/test_verify_phase2_gatestage2.py`.

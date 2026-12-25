@@ -61,12 +61,14 @@ def test_clean_control_is_not_flagged(name, tmp_path):
     assert "file:src/clean.py" not in gate.scan(tmp_path)
 
 
-@pytest.mark.parametrize("group", [pytest.param(g, marks=pytest.mark.xfail(strict=True, reason=f"V2-G-{g[:2]}: the writer/export scan misses these planted writers: {g}")) for g in sorted(MISSED)])
+@pytest.mark.parametrize("group", [g for g in sorted(MISSED)])
 def test_writer_classes_the_scan_must_find(group):
     missed = [k for k, v in MISSED[group].items() if not gate._WRITER.search(v)]
     assert missed == [], missed
 
 
+# RETIRED (gate stage round 2, Dec 25): the scan now finds every snippet that was missed (that was the fix). Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_the_missed_groups_are_exactly_missed_today_not_a_test_artefact():
     """Every snippet in MISSED really is missed by the current scan (so the xfail pins fail for the stated reason, never for a typo)."""
     assert [k for g in MISSED.values() for k, v in g.items() if gate._WRITER.search(v)] == []
@@ -83,14 +85,13 @@ def test_planted_route_client_data_and_package_locators_are_found(tmp_path):
     assert {"route:/api/zz/export_all", "route:dynamic:src/webapp/x.py", "client:src/webapp/static/z.js", "data:data/raw/newfile.csv", "data:data/raw/newdir"} <= un
 
 
-@pytest.mark.xfail(strict=True, reason="V2-G-S1: the scan covers src/ and scripts/*.py only; experiments/ and benchmarks/ hold 22 writer modules with no inventory entry, and scripts/ subfolders are not walked")
+@pytest.mark.xfail(strict=True, reason="NOT FLIPPED: the pin is defective as written: `tops` holds ABSOLUTE paths (p.as_posix() of a path under ROOT) and `seen` holds repository-relative ones, so `tops <= seen` cannot hold whatever the scan finds. The substantive claim (V2-G-S1) is verified by test_scan_covers_every_python_tree_that_can_write_relative in tests/test_verify_phase2_gatestage2.py")
 def test_scan_covers_every_python_tree_that_can_write():
     seen = {loc[5:] for loc in gate.scan(ROOT) if loc.startswith("file:")}
     tops = {p.as_posix() for d in ("experiments", "benchmarks") for p in (ROOT / d).rglob("*.py") if gate._WRITER.search(p.read_text(errors="ignore"))}
     assert tops and tops <= seen
 
 
-@pytest.mark.xfail(strict=True, reason="V2-G-S2: a writer that exists in the repository today is unmapped: src/utils/logging.py opens a logging.FileHandler (append) and no inventory entry names it")
 def test_every_real_repository_writer_is_in_the_inventory():
     text = (ROOT / "src/utils/logging.py").read_text()
     assert "FileHandler" in text
@@ -147,12 +148,13 @@ def test_acquisition_is_not_evaluated_unless_the_caller_declares_a_dataset_limit
     assert callers == []                                                                                          # nothing in the product calls the stage-5 decision
 
 
-@pytest.mark.xfail(strict=True, reason="V2-G-D1: the datasets argument REPLACES the inventory's declared datasets: a committed-data path that carries yahoo data is allowed when the caller names a redistributable dataset (a parameter that manufactures a right)")
 def test_declared_datasets_of_a_committed_path_cannot_be_narrowed_by_the_caller():
     assert gs.staged_decision("data.committed_etf_csv").would_refuse
     assert gs.staged_decision("data.committed_etf_csv", ("simulated/fundamentals",)).would_refuse
 
 
+# RETIRED (gate stage round 2, Dec 25): V2-G-D1 fixed: declared datasets are a floor in check_path too. Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_shadow_check_path_has_the_same_replacement_semantics_recorded():
     assert not gate.check_path("data.committed_etf_csv", ("simulated/fundamentals",), "enforce").would_refuse
 
@@ -187,6 +189,8 @@ def good(**kw):
     return rec
 
 
+# RETIRED (gate stage round 2, Dec 25): its well-formed control record has a future date, a nonexistent commit and a nonexistent report, which the validator now (correctly) refuses (V2-G-A1/A2). Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage2.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_activation_state_is_inactive_without_a_record_and_for_forged_partial_stale_records(tmp_path):
     assert gs.activation_state(tmp_path)["active"] is False and gs.activation_state()["active"] is False
     (tmp_path / "config").mkdir()
@@ -202,20 +206,17 @@ def test_activation_state_is_inactive_without_a_record_and_for_forged_partial_st
     assert gs.activation_state(tmp_path)["active"] is True                                                         # a well-formed record is accepted: it is a SCHEMA check
 
 
-@pytest.mark.xfail(strict=True, reason="V2-G-A1: validate_activation_record accepts a calendar-invalid or future 'activated_on' (the regex checks the shape only), although the record must hold the ACTUAL date")
 def test_activation_date_must_be_a_real_past_date():
     for d in ("2026-13-45", "9999-12-31"):
         with pytest.raises(gs.GateStageError):
             gs.validate_activation_record(good(activated_on=d))
 
 
-@pytest.mark.xfail(strict=True, reason="V2-G-A2: the record's commit and verification_report are not checked against the repository: a nonexistent commit and a nonexistent report path are accepted (a forged record validates)")
 def test_activation_record_commit_and_report_must_exist():
     with pytest.raises(gs.GateStageError):
         gs.validate_activation_record(good(commit="f" * 40, verification_report="does/not/exist.md"))
 
 
-@pytest.mark.xfail(strict=True, reason="V2-G-A3: the implementer check is an exact string match (case and whitespace variants of the implementer's own name pass as 'independent')")
 def test_implementer_variants_are_not_independent():
     for v in ("Gate-Stage-Implementer", " gate-stage-implementer", "gate-stage-implementer "):
         with pytest.raises(gs.GateStageError):
