@@ -86,6 +86,9 @@ def test_compare_with_garch_candidate_matches_fresh_recomputation_over_real_http
     assert r2["mean_loss"] == r["mean_loss"]                                                # seeded and reproducible
 
 
+# RETIRED (Wave 4r): premise changed by Wave 4c D7 (search_size now counts every hypothesis tested, candidate-vs-baseline hypotheses = 4 here, not the candidate count 1); replaced by
+# tests/test_verify_phase2_wave4r_garch_exposure.py::test_formal_tier_with_garch_counts_the_four_candidate_vs_baseline_hypotheses.
+@pytest.mark.skip(reason="RETIRED: premise changed by D7; see tests/test_verify_phase2_wave4r_garch_exposure.py")
 def test_formal_tier_with_garch_adds_baselines_report_and_never_promotes(live):
     st, r = post(live, {**BODY, "n": 1000, "n_origins": 30, "tier": "formal"})
     assert st == 200 and {"random_walk", "ar_bic"} <= set(r["baselines"]) and r["report"]["candidates_compared"] == 1 and r["report"]["search_size"] == 1

@@ -1,0 +1,233 @@
+[
+ {
+  "section": "P29",
+  "files": [
+   "tests/test_verify_phase2_wave4r_core.py",
+   "scripts/verify_wave4r_simulations.py",
+   "reports/verify_wave4r_simulations.json"
+  ],
+  "evidence_commit": "c997235",
+  "evidence_date": "2026-12-25",
+  "match": "^P29\\.2\\.02$",
+  "status": "In progress",
+  "tests": [
+   "tests/test_verify_phase2_wave4r_core.py",
+   "tests/test_verify_phase2_wave4e_arima.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_run",
+   "ui": "not_run",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent re-verification (Wave 4r) at tip 6abe81e merged, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only. Pre-fix/post-fix: the 11 flipped Wave 4e pins (arima x4, johansen size, IRF coverage, fit_var underdetermined, kpss, pp, ljung-box df, bvar theta) FAIL on the old tree f0fdb4d under --runxfail and PASS on the new tree with the xfail decorator removed and no assertion changed; the IC3 pin still fails (as intended). Suites: wave4e + wave4r + exposure (non-browser) 235 passed, 2 skipped (RETIRED), 6 strict xfail pins, 1 failed (my own exposure test whose premise changed by Wave 4c D7, retired and replaced, replacement passes); browser tests alone: GARCH card 1 passed, diagnostics card 1 passed, Forecast Lab browser file 4 passed; regression (tests/test_ts_*.py except test_ts_deep, test_econometrics, test_stats, test_architecture, test_trackers, test_dataplatform_architecture) 294 passed, 5 skipped, 0 failed. Simulations: reports/verify_wave4r_simulations.json (scripts/verify_wave4r_simulations.py). ARMA: smoother vs a fresh dense joint-Gaussian conditional mean (no filter) for MA(2), ARMA(2,2), ARMA(1,3), AR(4)-seasonal-lag, AR(1)+seasonal MA(4) (state dim 3-5), non-invertible MA(1)/MA(2) and sigma2=1e-8: exact to 1e-7 WITHOUT gaps (pseudo-inverse fix verified, covariance too). Filter likelihood with interior gaps equals the exact marginal Gaussian likelihood of the observed subset (fresh Toeplitz) to 1e-8. fit_arima refuses interior NaN and constant (also after differencing) series, trims leading/trailing NaN to the identical fit; all four entry points refuse descending, duplicated and shuffled DatetimeIndex.",
+  "limitations": "FIRST UNMET: RTS smoother with interior missing observations is NOT exact for state dimension 3-4 (pinv rcond 1e-12 on a predicted covariance with eigenvalues 1e-12..1e-8 of the largest): error vs exact conditional mean (confirmed by 40-digit mpmath) up to 0.06 (ARMA(1,3)), 2e-5 (ARMA(2,2)), 5e-6 (MA(2)); pinned strict xfail test_pin_smoother_with_interior_gaps_is_exact_for_state_dimension_3_and_4; the row text names the smoother and missing-data filter. Further pins (hardening): descending PeriodIndex accepted by fit_arima; rolling_forecasts silently compresses interior NaN. The fit API refuses (does not marginalise) gaps: acceptable against the AC because StateSpace.filter marginalises exactly, but a limitation. API/UI: arma is reachable only as a model of the scramble-the-future causality route, not its fit/forecast outputs, so api/ui are recorded 'no' for this row."
+ },
+ {
+  "section": "P29",
+  "files": [
+   "tests/test_verify_phase2_wave4r_core.py",
+   "scripts/verify_wave4r_simulations.py",
+   "reports/verify_wave4r_simulations.json"
+  ],
+  "evidence_commit": "c997235",
+  "evidence_date": "2026-12-25",
+  "match": "^P29\\.2\\.03$",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_verify_phase2_wave4r_johansen.py",
+   "tests/test_verify_phase2_wave4r_core.py",
+   "tests/test_verify_phase2_wave4e_var_johansen.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_run",
+   "ui": "not_run",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent re-verification (Wave 4r) at tip 6abe81e merged, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only. Pre-fix/post-fix: the 11 flipped Wave 4e pins (arima x4, johansen size, IRF coverage, fit_var underdetermined, kpss, pp, ljung-box df, bvar theta) FAIL on the old tree f0fdb4d under --runxfail and PASS on the new tree with the xfail decorator removed and no assertion changed; the IC3 pin still fails (as intended). Suites: wave4e + wave4r + exposure (non-browser) 235 passed, 2 skipped (RETIRED), 6 strict xfail pins, 1 failed (my own exposure test whose premise changed by Wave 4c D7, retired and replaced, replacement passes); browser tests alone: GARCH card 1 passed, diagnostics card 1 passed, Forecast Lab browser file 4 passed; regression (tests/test_ts_*.py except test_ts_deep, test_econometrics, test_stats, test_architecture, test_trackers, test_dataplatform_architecture) 294 passed, 5 skipped, 0 failed. Simulations: reports/verify_wave4r_simulations.json (scripts/verify_wave4r_simulations.py). Johansen: my own batched canonical-correlation code (equal to production eigenvalues to 1e-10) re-simulated the driftless limit law, n=3000, R=20000, m=1..4: 95 percent trace 8.16/18.11/31.95/49.37 vs shipped table 8.41/18.12/31.98/49.70, max-eig 8.16/15.08/21.72/27.61 vs 8.41/14.97/21.56/27.92 (differences within 0.35, the table's stated MC error), in-test R=4000 check passes for m=1..3. Rejection rate of the rank-0 5 percent trace test (R=1000 each): k=3 n=400 auto 0.053/0.040/0.041/0.063/0.051/0.044/0.049/0.052 for drift 0/.02/.05/.1/.15/.2/.3/.5 (drift table alone 0.084 at drift 0; absent table 0.052); k=2 n=200 auto 0.042/0.058/0.040/0.035/0.051/0.051/0.074/0.045 (drift table alone 0.114 at drift 0). Max-eig similar. The auto pre-test detects drift at 1 percent in 1.7/3.2/13.6/68/98/100 percent for drift 0/.02/.05/.1/.15/.2 (k=3) so size is within about +-0.02 of 0.05 across the curve but not exact; 0.074 at k=2 n=200 drift .3 is the drift table's own finite-sample size. Planted rank 1 (R=500, default auto): right 0.934/0.950/0.936 at n=200/400/1000, never under, over 0.066/0.050/0.064 (= test size). Statsmodels equality of statistics/eigenvalues/rank for det -1 and 0 restored in a replacement of the retired test (cv equal for det -1 and drift='present'). IRF bias-corrected bootstrap-after-bootstrap bands, level 0.90, 299 draws, R=500, pointwise coverage over horizons 1-5 and all cells: mid VAR(1) T=100 0.9006 (SE 0.0075), T=250 0.8922 (0.0076), persistent VAR(1) (0.9,0.8) T=100 0.8843 (0.0078), T=250 0.8914 (0.0074); the implementer's 0.88/0.87 is a different pooling. Plain bands were 0.842/0.867 on the mid DGP. Criterion 'cover at the nominal rate on a planted VAR (200 replications)': the replication-level SE at R=200 is about 0.012, all four are within 1.0 SE of 0.90 at R=200 (and within 2.0 SE at R=500), so I judge it MET for the stated moderate planted VAR; simultaneous (all cells) coverage is 0.54-0.59 because the bands are pointwise. The 7 RETIRED tests of mine: IRF mechanics test retired only because it asserted bias_correct=True raises (seed/order/monotonicity/arg validation re-asserted in the replacement, bias_correct default API added), the 'documented below nominal' test legitimately superseded by the new measurement, the Johansen equality test (tests/test_econometrics.py) was retired for BOTH det values although det=-1 and the statistics were unchanged: a loosening by omission, now restored by the replacement test_replacement_for_the_retired_statsmodels_equality_test_holds_for_both_det_orders.",
+  "limitations": "All literal acceptance criteria met by my measurements. HELD at Implemented — unverified because (a) exposure: VAR/VECM are reachable only as models of the scramble-the-future causality route; IRF bands, Johansen and FEVD have no route or control, so api/ui are 'no' on the same standard applied to P29.2.04 (the lead decides whether the subsection title requires them; if not, set api/ui n/a and the row is Verified-eligible); (b) pin test_pin_fit_var_refuses_interior_missing_rows: fit_var drops NaN rows and builds lags across the hole. Not exact: 'auto' Johansen size (+-0.02), no driftless table above 8 variables, bias correction approximates the bias under the corrected DGP by the stage-1 bias, IRF persistent T=100 coverage 0.884 is 2.0 SE below 0.90 at R=500, bias-correction reference not verified/cited."
+ },
+ {
+  "section": "P29",
+  "files": [
+   "tests/test_verify_phase2_wave4r_core.py",
+   "scripts/verify_wave4r_simulations.py",
+   "reports/verify_wave4r_simulations.json"
+  ],
+  "evidence_commit": "c997235",
+  "evidence_date": "2026-12-25",
+  "match": "^P29\\.2\\.04$",
+  "status": "Verified",
+  "tests": [
+   "tests/test_verify_phase2_wave4e_garch.py",
+   "tests/test_verify_phase2_wave4e_garch_exposure.py",
+   "tests/test_verify_phase2_wave4r_garch_exposure.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent re-verification (Wave 4r) at tip 6abe81e merged, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only. Pre-fix/post-fix: the 11 flipped Wave 4e pins (arima x4, johansen size, IRF coverage, fit_var underdetermined, kpss, pp, ljung-box df, bvar theta) FAIL on the old tree f0fdb4d under --runxfail and PASS on the new tree with the xfail decorator removed and no assertion changed; the IC3 pin still fails (as intended). Suites: wave4e + wave4r + exposure (non-browser) 235 passed, 2 skipped (RETIRED), 6 strict xfail pins, 1 failed (my own exposure test whose premise changed by Wave 4c D7, retired and replaced, replacement passes); browser tests alone: GARCH card 1 passed, diagnostics card 1 passed, Forecast Lab browser file 4 passed; regression (tests/test_ts_*.py except test_ts_deep, test_econometrics, test_stats, test_architecture, test_trackers, test_dataplatform_architecture) 294 passed, 5 skipped, 0 failed. Simulations: reports/verify_wave4r_simulations.json (scripts/verify_wave4r_simulations.py). The only src change touching the row is the shared check_time_index validator in fit_garch: descending, duplicated and shuffled DatetimeIndex refused (test), ascending still fits; the Wave 4e GARCH suites (likelihood vs fresh recursion and arch, MC variance/forecast recursions, recovery R=200, QLIKE, news-impact, walk-forward) and the exposure suite (compare route recomputation to 1e-9 for crps and qlike, strict bodies, ARCH-LM diagnostics, browser card with garch selected) all pass unchanged; the formal-tier exposure assertion was retired for the Wave 4c D7 change (search_size = candidates x baselines = 4) and re-asserted in the replacement.",
+  "limitations": "Exposure is the fixed GJR-GARCH-t forecaster only (EGARCH, Normal, parameter table, news-impact curve library-only). fit_garch compresses interior NaN returns (not pinned, not a row criterion). Reference Patton (2011) UNVERIFIED."
+ },
+ {
+  "section": "P29",
+  "files": [
+   "tests/test_verify_phase2_wave4r_core.py",
+   "scripts/verify_wave4r_simulations.py",
+   "reports/verify_wave4r_simulations.json"
+  ],
+  "evidence_commit": "c997235",
+  "evidence_date": "2026-12-25",
+  "match": "^P29\\.2\\.05$",
+  "status": "Verified",
+  "tests": [
+   "tests/test_verify_phase2_wave4r_diagnostics.py",
+   "tests/test_verify_phase2_wave4e_diagnostics.py",
+   "tests/test_verify_phase2_wave4e_api.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent re-verification (Wave 4r) at tip 6abe81e merged, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only. Pre-fix/post-fix: the 11 flipped Wave 4e pins (arima x4, johansen size, IRF coverage, fit_var underdetermined, kpss, pp, ljung-box df, bvar theta) FAIL on the old tree f0fdb4d under --runxfail and PASS on the new tree with the xfail decorator removed and no assertion changed; the IC3 pin still fails (as intended). Suites: wave4e + wave4r + exposure (non-browser) 235 passed, 2 skipped (RETIRED), 6 strict xfail pins, 1 failed (my own exposure test whose premise changed by Wave 4c D7, retired and replaced, replacement passes); browser tests alone: GARCH card 1 passed, diagnostics card 1 passed, Forecast Lab browser file 4 passed; regression (tests/test_ts_*.py except test_ts_deep, test_econometrics, test_stats, test_architecture, test_trackers, test_dataplatform_architecture) 294 passed, 5 skipped, 0 failed. Simulations: reports/verify_wave4r_simulations.json (scripts/verify_wave4r_simulations.py). Guards re-probed with fresh edge cases: kpss constant/short refused, PP short refused (min(10, lags+3)), Ljung-Box model_df>=lags refused with chi-square df = lags - model_df recomputed, Ljung-Box statistic equals my own formula to 1e-10, ADF/ARCH-LM/LB(lags>=n) degenerate inputs raise (type not clean: LinAlgError/ZeroDivisionError/shape error), fit_var boundary exact (needs n-p > 1+kp). Size/power tables from Wave 4e unchanged (production only gained guards; src/stats diff 6 lines).",
+  "limitations": "NEW pin (hardening, same class as the earlier KPSS NaN pin): phillips_perron on a CONSTANT series returns statistic -3.7e7, p 0.0 instead of refusing (test_pin_phillips_perron_refuses_a_constant_series). Not a literal criterion; I kept Verified-eligible for consistency with the earlier treatment, the lead may hold. KPSS power 0.77 and ADF/PP size as in Wave 4e. kpss_test accepts trailing/interior NaN by dropping them."
+ },
+ {
+  "section": "P29",
+  "files": [
+   "tests/test_verify_phase2_wave4r_core.py",
+   "scripts/verify_wave4r_simulations.py",
+   "reports/verify_wave4r_simulations.json"
+  ],
+  "evidence_commit": "c997235",
+  "evidence_date": "2026-12-25",
+  "match": "^P29\\.3\\.02$",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_verify_phase2_wave4r_bvar_dfm.py",
+   "tests/test_verify_phase2_wave4e_bvar_dfm.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_run",
+   "ui": "not_run",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent re-verification (Wave 4r) at tip 6abe81e merged, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only. Pre-fix/post-fix: the 11 flipped Wave 4e pins (arima x4, johansen size, IRF coverage, fit_var underdetermined, kpss, pp, ljung-box df, bvar theta) FAIL on the old tree f0fdb4d under --runxfail and PASS on the new tree with the xfail decorator removed and no assertion changed; the IC3 pin still fails (as intended). Suites: wave4e + wave4r + exposure (non-browser) 235 passed, 2 skipped (RETIRED), 6 strict xfail pins, 1 failed (my own exposure test whose premise changed by Wave 4c D7, retired and replaced, replacement passes); browser tests alone: GARCH card 1 passed, diagnostics card 1 passed, Forecast Lab browser file 4 passed; regression (tests/test_ts_*.py except test_ts_deep, test_econometrics, test_stats, test_architecture, test_trackers, test_dataplatform_architecture) 294 passed, 5 skipped, 0 failed. Simulations: reports/verify_wave4r_simulations.json (scripts/verify_wave4r_simulations.py). BVAR: with theta != 1 the posterior mean equals my independent per-equation ridge closed form (prior precision (l^decay sigma_j/lam)^2, divided by theta^2 for cross-variable coefficients, own-first-lag mean delta) to 1e-8 for 6 cases (p=1-3, legacy and ar_residual, theta 0.1..3); theta=1 identical to the joint solve; theta->0 cross coefficients <1e-4; theta->inf equals own-lag-only ridge; lam->inf equals OLS; theta<=0/NaN/inf refused. Default scale='legacy' is documented as NOT the BGR scale in the docstring (test) and scale='ar_residual' reproduces the BGR AR(p)-residual sigma_i (my recomputation).",
+  "limitations": "All literal acceptance criteria met (closed form, limits, simulation vs OLS from Wave 4e). Judgement on 'against the BGR formulas': the row passes with scale='ar_residual' as the BGR-literal option; the DEFAULT remains legacy (not BGR), documented but easy to misuse. theta is a prior-SD multiplier (variance factor theta^2); whether BGR's theta is an sd or variance factor was not checked (reference UNVERIFIED). Posterior Sigma is OLS residual covariance, not the conjugate posterior (documented). HELD at Implemented — unverified for the same exposure reason as P29.2.03 (bvar only a causality-route model): set api/ui n/a if the lead rules exposure not required."
+ },
+ {
+  "section": "P29",
+  "files": [
+   "tests/test_verify_phase2_wave4r_core.py",
+   "scripts/verify_wave4r_simulations.py",
+   "reports/verify_wave4r_simulations.json"
+  ],
+  "evidence_commit": "c997235",
+  "evidence_date": "2026-12-25",
+  "match": "^P29\\.4\\.01$",
+  "status": "In progress",
+  "tests": [
+   "tests/test_verify_phase2_wave4r_bvar_dfm.py",
+   "tests/test_verify_phase2_wave4e_bvar_dfm.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_run",
+   "ui": "not_run",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent re-verification (Wave 4r) at tip 6abe81e merged, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only. Pre-fix/post-fix: the 11 flipped Wave 4e pins (arima x4, johansen size, IRF coverage, fit_var underdetermined, kpss, pp, ljung-box df, bvar theta) FAIL on the old tree f0fdb4d under --runxfail and PASS on the new tree with the xfail decorator removed and no assertion changed; the IC3 pin still fails (as intended). Suites: wave4e + wave4r + exposure (non-browser) 235 passed, 2 skipped (RETIRED), 6 strict xfail pins, 1 failed (my own exposure test whose premise changed by Wave 4c D7, retired and replaced, replacement passes); browser tests alone: GARCH card 1 passed, diagnostics card 1 passed, Forecast Lab browser file 4 passed; regression (tests/test_ts_*.py except test_ts_deep, test_econometrics, test_stats, test_architecture, test_trackers, test_dataplatform_architecture) 294 passed, 5 skipped, 0 failed. Simulations: reports/verify_wave4r_simulations.json (scripts/verify_wave4r_simulations.py). Bai-Ng IC1-3 equal my fresh eigen-decomposition formulas; select_n_factors default is IC2 (tested), ic1 selectable, invalid refused. Selection rates over 200 replications (planted factors AR(0.5), r=3 unless stated): N=100,T=200 IC1/IC2/IC3 = 1.000/1.000/0.860; N=T=200 1.000/1.000/0.305 (IC3 overestimates in 0.695); N=T=300 1.000/1.000/0.920; N=50,T=100 0.975/1.000/0.170; r=1 N=100,T=200 1.000/1.000/1.000; r=5 0.975/0.995/0.450. In-test: IC1 and IC2 200/200 at 100x200 (different seeds), IC3 below 0.95.",
+  "limitations": "FIRST UNMET (literal): 'Bai-Ng IC selects the true r in at least 95 percent of 200 replications for adequate N,T' is NOT met by IC3 at any tested adequate panel (0.86, 0.305, 0.92, 0.17); IC1 and IC2 meet it (min 0.975). The old strict pin test_pin_every_returned_bai_ng_criterion_selects_the_true_r_at_adequate_n_t is still xfail. Verified algebraically against the coded and recomputed definitions: IC3 penalty ln(C2)/C2 (C2=min(N,T)) is data-independent and never exceeds the IC2 penalty (N+T)/(NT) ln(C2); at N=T it is half of it, which explains the overestimation. VIEW on the proposed amendment ('IC1 and IC2 select the true r in at least 95 percent of 200 replications for adequate N,T; IC3 is reported with its measured rate'): it is a narrowing of the criterion made after observing the failure, so it is a weakening in form; it is a defensible CLARIFICATION only if the owner approves it explicitly, the IC3 rates above (0.17-0.92, not only the 0.86 figure) are recorded with it, and the default stays IC2. I do not regard it as a hidden weakening because the penalty algebra shows IC3 cannot pass by tuning. The row stays In progress unless the owner amends. The dossier still contains a stale '61.5 percent' IC3 figure (docs/phase_ii/ts_econometrics_dossier.md line 81) against the 0.86 now stated elsewhere. API/UI: dfm only a causality-route model. Ragged-edge/nowcast leakage and convergence evidence from Wave 4e unchanged."
+ }
+]
