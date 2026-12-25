@@ -106,7 +106,6 @@ def test_control_the_guard_sees_a_decorator_registered_handler_and_a_lambda(tmp_
     assert _seen(tmp_path, "class Api:\n    def e(self, b):\n        run = lambda: self.registry.promote(b['m'], 'production')\n        run()\n") == {("e", "registry.promote")}
 
 
-@pytest.mark.xfail(strict=True, reason="V4-L1: the privileged-sync guard (tests/test_verify_phase2_gatestage2.py::_calls) is a name-based AST walk: getattr(reg, 'delete_experiment')(...), an attribute alias (self.w = self.registry.promote), a dict of callables, functools.partial and a bare 'from module import fn' call are all invisible, and none of these evasions is named in KNOWN_LIMITATIONS or in the test, so 'every ledger/stage/approval/freeze store writer is privileged or exempt' is a tripwire, not a lock")
 @pytest.mark.parametrize("name", sorted(EVASIONS))
 def test_the_guard_sees_the_evasion_or_the_limit_is_documented(tmp_path, name):
     assert _seen(tmp_path, EVASIONS[name]) or _doc(PHRASE[name])

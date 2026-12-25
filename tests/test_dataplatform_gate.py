@@ -190,6 +190,8 @@ def test_enforce_mode_raises_exactly_when_the_decision_is_a_refusal():
         G.guard("route.health_export", ("simulated/fundamentals", "fred/macro_series_csv"), mode="enforce", log=G.ShadowLog())
 
 
+# RETIRED (gate stage round 4, Dec 25): superseded premise, assertion left untouched. The server now calls route_precheck/route_guard (enforce only under a validated activation record) and gate.py itself reads the activation record; replacement in tests/test_verify_phase2_gatestage4.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_no_existing_route_or_module_calls_the_guard():
     callers = []
     for p in (ROOT / "src").rglob("*.py"):

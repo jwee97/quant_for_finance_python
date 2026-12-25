@@ -373,6 +373,8 @@ def test_a_failing_shadow_hook_cannot_change_a_response(app, monkeypatch):  # no
         running.stop()
 
 
+# RETIRED (gate stage round 4, Dec 25): superseded premise, assertion left untouched. round 4 wires route_precheck/route_guard into the server and guard/current_mode into the gate; corrected in test_verify_phase2_gatestage4.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_the_server_only_calls_shadow_route_and_never_guard_or_the_mode_reader():
     src = (ROOT / "src/webapp/server.py").read_text()
     assert src.count("licence_gate.shadow_route(") == 2 and "licence_gate.guard(" not in src and "current_mode" not in src and "MODE_ENV" not in src

@@ -324,3 +324,11 @@ What was implemented, without weakening the default and without editing MASTER_S
 * `experiments/stage34_foundation.py` downloads model weights from a hub when the optional package is installed; only the hub revision is recorded. Do not run it before identity, checksum and training cutoff are recorded (owner rule).
 * The scan still misses non-literal dynamic imports, redirects assembled from variables and writes through helpers in other modules (`gate.RESIDUAL_BLIND_SPOTS`).
 * Operator key: governance halt, recovery and register_version still take a client-typed actor; `/api/ml/evaluate` needs the key but its job runs asynchronously after the authenticated submission.
+
+## Gate stage round 4 (Dec 25; Implemented, unverified)
+
+* Enforcement code exists but is NOT active: no `config/gate_activation.json` is committed, stage 4 (independent gate verification) FAILED in round 4 and must be repeated on this code, and stage 5 (activation) has not happened. Under an activation record every inventoried export route refuses (26 of 39 paths would refuse today: their datasets are undeclared or have unknown rights); that is the intended fail-closed behaviour and needs the stage-3 remediation to be verified first.
+* The environment variable `QL_DATAPLATFORM_GATE_MODE=enforce` still only affects library-level `gate.guard` calls, never web routes.
+* `docs/notebooks/build_notebooks.py` is outside the scan roots; it writes through `scripts/notebook_io.py`, which the scan does not recognise as a writer (`nbformat.write` is a documented residual).
+* The 86 per-script records are the implementer's review; none is independently verified. `scripts/verify_exchanges.py` commits trimmed live exchange responses into the tracked `tests/fixtures/exchanges` (rights per venue not verified).
+* Pre-existing red tests unrelated to this work: `tests/test_verify_phase2_wave1b_identity.py` (two tests: `src/framework/experiments.py` changed since the pre-Phase-II commit by S14.0.27 work; `src/experiment/identity_v2.py` and `src/dataplatform/identity_v3.py` exist).

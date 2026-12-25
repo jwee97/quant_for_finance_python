@@ -43,7 +43,6 @@ def test_control_the_ensure_helpers_never_return_the_tracked_dir_on_a_forced_ref
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- pins
-@pytest.mark.xfail(strict=True, reason="V4-Q1: path traversal in the group: acquisition_dir(root, '..', 'raw', 'macro') is data/acquired/../raw/macro = the TRACKED data/raw/macro; a forced refresh then writes into tracked data. No group is validated")
 def test_a_group_with_dotdot_cannot_reach_the_tracked_directory(tmp_path):
     try:
         d = working_dir(tmp_path, ("..", "raw", "macro"), ["x"], refresh=True)
@@ -52,7 +51,6 @@ def test_a_group_with_dotdot_cannot_reach_the_tracked_directory(tmp_path):
     assert not str(d.resolve()).startswith(str((tmp_path / "data" / "raw").resolve()))
 
 
-@pytest.mark.xfail(strict=True, reason="V4-Q2: an ABSOLUTE group replaces the whole prefix (Path('/a') / '/etc' == '/etc'), so the 'acquisition directory' can be any directory on the machine")
 def test_an_absolute_group_cannot_leave_the_acquired_tree(tmp_path):
     try:
         d = acquisition_dir(tmp_path, str(tmp_path / "elsewhere"))
@@ -61,7 +59,6 @@ def test_an_absolute_group_cannot_leave_the_acquired_tree(tmp_path):
     assert (tmp_path / "data" / "acquired").resolve() in d.resolve().parents or d.resolve() == (tmp_path / "data" / "acquired").resolve()
 
 
-@pytest.mark.xfail(strict=True, reason="V4-Q3: data/acquired may be a symlink to data/raw (or a group inside it): the helper never resolves the path, so 'acquired' writes land in the tracked directory")
 def test_a_symlinked_acquired_directory_into_raw_is_refused(tmp_path):
     (tmp_path / "data" / "raw" / "macro").mkdir(parents=True)
     (tmp_path / "data" / "acquired").symlink_to(tmp_path / "data" / "raw")
@@ -81,7 +78,6 @@ def _fake_config(root):
     return c
 
 
-@pytest.mark.xfail(strict=True, reason="V4-Q4: the macro downloader writes a CSV with DataFrame.to_csv(path) directly (not temp file + rename): a write that fails half-way leaves a truncated file that exists(), so working_dir/ensure treat the set as complete and a reader consumes a partial series")
 def test_a_failed_download_write_leaves_no_partial_file(tmp_path, monkeypatch):
     from src.data import macro as M
     spec = M.MacroSeriesSpec(id="ZZ1", source="fred", frequency="monthly", release_lag_days=1, feature="t")
@@ -113,11 +109,12 @@ def _bypassers():
     return sorted(out)
 
 
-@pytest.mark.xfail(strict=True, reason="V4-Q5: three callers still point a downloader at the TRACKED data/raw: src/framework/data.py (missing framework FRED series -> data/raw/framework), experiments/stage15_macro.py (--download / --force overwrite data/raw/macro) and experiments/stage28_text.py (ensure_fomc_corpus into data/raw/text/fomc). They are not mapped by gate_scripts, are not found by the writer scan (the write is inside a helper class) and the round-3 documentation says only that readers bypassing the helper do not see acquired data")
 def test_no_caller_points_a_downloader_at_the_tracked_raw_directory():
     assert _bypassers() == []
 
 
+# RETIRED (gate stage round 4, Dec 25): superseded premise, assertion left untouched. V4-Q5 fixed: the three bypassers now route through working_dir; corrected in test_verify_phase2_gatestage4.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_control_the_bypassers_are_exactly_the_three_named(  ):
     assert _bypassers() == ["experiments/stage15_macro.py", "experiments/stage28_text.py", "src/framework/data.py"]
 

@@ -34,7 +34,7 @@ import pandas as pd
 
 from ..utils.logging import get_logger
 from ..utils.timeparse import read_csv_times, time_index
-from .acquisition import working_dir
+from .acquisition import atomic_to_csv, atomic_write_bytes, working_dir
 from .licence import licence_block
 from .macro import MacroDownloader, MacroSeriesSpec, asof_panel
 
@@ -91,7 +91,7 @@ def download_cftc(raw_dir: str | Path, metadata_dir: str | Path, last_year: int,
                 blob = _fetch(CFTC_BASE + name)
                 if not zipfile.is_zipfile(io.BytesIO(blob)):
                     raise RuntimeError(f"{name} is not a zip file")
-                path.write_bytes(blob)
+                atomic_write_bytes(path, blob)
             files[name] = {"report": kind, "bytes": path.stat().st_size, "sha256": _sha256_bytes(path.read_bytes())}
     manifest = {"manifest_time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "source": CFTC_BASE, "files": files,
@@ -166,7 +166,7 @@ def ensure_alt_raw(config, force: bool = False):
     cftc_manifest = Path(meta) / "cftc_manifest.json"
     if force or not (table_path.exists() and cftc_manifest.exists()):
         download_cftc(raw_dir, meta, datetime.now(timezone.utc).year, force=force)
-        parse_cftc(raw_dir, config.get("altdata.cftc.contracts")).to_csv(table_path, index=False)
+        atomic_to_csv(parse_cftc(raw_dir, config.get("altdata.cftc.contracts")), table_path, index=False)
     return specs, raw, read_csv_times(table_path, time_columns=["date"])
 
 

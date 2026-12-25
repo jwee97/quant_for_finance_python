@@ -21,7 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..utils.timeparse import parse_time, read_csv_times
-from .acquisition import working_dir
+from .acquisition import atomic_to_csv, working_dir
 from .licence import licence_block
 
 DERIBIT = "https://www.deribit.com/api/v2/public"
@@ -81,9 +81,9 @@ def ensure_crypto_raw(config, force: bool = False) -> Path:
     if force or not all(p.exists() for p in needed):
         files = {}
         for asset, instrument in INSTRUMENTS.items():
-            fetch_funding(instrument).to_csv(directory / f"{asset}_funding.csv.gz", index=False, compression="gzip")
-            fetch_perp_daily(instrument).to_csv(directory / f"{asset}_perp_daily.csv", index=False)
-        fetch_stablecoin_supply().to_csv(directory / "stablecoin_supply.csv", index=False)
+            atomic_to_csv(fetch_funding(instrument), directory / f"{asset}_funding.csv.gz", index=False, compression="gzip")
+            atomic_to_csv(fetch_perp_daily(instrument), directory / f"{asset}_perp_daily.csv", index=False)
+        atomic_to_csv(fetch_stablecoin_supply(), directory / "stablecoin_supply.csv", index=False)
         for p in needed:
             files[p.name] = hashlib.sha256(p.read_bytes()).hexdigest()
         manifest_path.write_text(json.dumps({"fetched": datetime.now(timezone.utc).isoformat(timespec="seconds"), "sources": {"deribit": DERIBIT, "defillama": LLAMA},

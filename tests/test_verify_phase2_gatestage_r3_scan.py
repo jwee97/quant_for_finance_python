@@ -177,6 +177,8 @@ def rec(**kw):
     return r
 
 
+# RETIRED (gate stage round 4, Dec 25): superseded premise, assertion left untouched. the round-4 validator needs a tracked report with a 'Verifier:' line (V4-A4..A6); corrected in test_verify_phase2_gatestage4.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_negative_control_a_valid_record_is_accepted():
     assert S.validate_activation_record(rec(), root=ROOT, today=__import__("datetime").date(2026, 12, 25))["mode"] == "enforce"
 
@@ -246,6 +248,8 @@ def test_inventory_recall_and_doc_parenthetical_controls_dropped_by_the_retireme
     assert inv["n_files"] == 228 and inv["hash_mismatches"] == [] or inv["hash_mismatches"] == 0
 
 
+# RETIRED (gate stage round 4, Dec 25): superseded premise, assertion left untouched. round 4: a valid record DOES change the mode (test_a_valid_record_makes_the_mode_enforce_and_the_environment_cannot_lower_it).
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_activation_state_is_active_for_a_complete_record_in_a_real_scratch_repository_and_still_never_changes_the_mode(tmp_path):
     """The retired test asserted that a well-formed record is accepted by activation_state; its replacement only asserted the inactive case. This control restores the positive case (scratch git repo, today's date)."""
     import json

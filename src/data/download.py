@@ -27,6 +27,7 @@ import pandas as pd
 
 from ..utils.logging import get_logger
 from ..utils.timeparse import from_epoch, read_csv_times, time_index
+from .acquisition import atomic_to_csv
 from .licence import licence_block
 
 LOGGER = get_logger(__name__)
@@ -193,7 +194,7 @@ class YahooDownloader:
                 status="failed", message=error,
             )
 
-        frame.to_csv(path, index=False)
+        atomic_to_csv(frame, path, index=False)
         provenance = Provenance(
             provider=self.provider,
             ticker=ticker,

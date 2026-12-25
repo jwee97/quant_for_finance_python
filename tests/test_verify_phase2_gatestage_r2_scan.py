@@ -225,6 +225,8 @@ def test_implementer_variants_are_not_independent():
             gs.validate_activation_record(good(independent_verifier=v))
 
 
+# RETIRED (gate stage round 4, Dec 25): superseded premise, assertion left untouched. round 4 wires the validated activation record into gate.current_mode; a FORGED record still changes nothing (test_an_invalid_record_leaves_the_gate_in_shadow).
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_activation_state_is_not_consumed_by_the_gate_so_a_forged_record_changes_no_mode():
     assert gate.current_mode({})["mode"] == "shadow"
     users = [p.as_posix() for p in list((ROOT / "src").rglob("*.py")) + list((ROOT / "scripts").glob("*.py")) if "activation_state" in p.read_text(errors="ignore") and p.name != "gate_stages.py"]
@@ -237,6 +239,8 @@ def test_stage_table_says_stage_4_and_5_are_not_done():
 
 
 # ---------------------------------------------------------------------------------------------------------------- shadow default over HTTP
+# RETIRED (gate stage round 4, Dec 25): superseded premise, assertion left untouched. round 4: a validated activation record enforces routes; the environment alone still enforces none (test_route_guard_and_precheck_enforce_only_under_an_activation_record).
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_enforce_in_the_environment_changes_no_route_today_shadow_only(monkeypatch):
     from src.webapp import server
     src = (ROOT / "src/webapp/server.py").read_text()

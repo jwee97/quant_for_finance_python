@@ -61,6 +61,8 @@ def test_the_blind_spot_list_names_the_non_literal_cases():
 
 
 # ------------------------------------------------------------------ per-script records
+# RETIRED (gate stage round 4, Dec 25): superseded premise, assertion left untouched. round 4 gives every scripts/*.py a record (68 records, not 25); corrected in test_verify_phase2_gatestage4.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_every_experiment_benchmark_and_wave4_script_in_the_scripts_path_has_a_record_and_the_records_match_the_code():
     from src.dataplatform import gate_scripts as GS
     loc = {l[5:] for p in gate.PATHS if p.id == "writer.scripts" for l in p.locators if l.startswith("file:")}
@@ -108,6 +110,8 @@ def test_internal_workflows_with_unknown_scope_are_not_blocked_and_say_so_withou
         assert S.GATE_CLASS[pid] == "internal" and not d.would_refuse and d.internal_unscoped and "awaiting independent verification" in d.note, pid
 
 
+# RETIRED (gate stage round 4, Dec 25): superseded premise, assertion left untouched. round 4 wires staged_decision into the gate (gate.guard under a validated activation record); corrected in test_verify_phase2_gatestage4.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_acquisition_is_not_refused_without_a_declared_scope_but_is_not_called_internal_and_nothing_in_the_product_calls_the_decision():
     d = S.staged_decision("writer.ingest")
     assert not d.internal_unscoped and not d.would_refuse and not any("acquisition" in str(x) for x in d.refusals)

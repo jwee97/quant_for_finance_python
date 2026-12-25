@@ -73,7 +73,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cache", type=Path, help="a folder to save each finished evaluation in, and to reuse the ones already there")
     args = ap.parse_args(argv)
     warnings.filterwarnings("ignore")
-    bundle = load_default_bundle(load_config(), with_macro=False)
+    cfg = load_config()
+    bundle = load_default_bundle(cfg, with_macro=False)
     names = args.methods or [n for n in METHODS if n != BASELINE] + [BLEND, BLEND_WEIGHTED]
     results: dict[tuple[str, int], dict] = {}
     for hz in args.horizons:
