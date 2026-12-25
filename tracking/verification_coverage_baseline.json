@@ -328,7 +328,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 2
    },
-   "tests_direct": 170
+   "tests_direct": 171
   },
   "books": {
    "categories": {
@@ -1084,24 +1084,24 @@
   },
   "forecast": {
    "categories": {
-    "analytical_benchmarks": 15,
-    "boundary_conditions": 6,
+    "analytical_benchmarks": 16,
+    "boundary_conditions": 7,
     "computational_performance": 0,
-    "constraint_satisfaction": 4,
+    "constraint_satisfaction": 6,
     "convergence": 0,
     "dimensional_consistency": 4,
     "extreme_values": 7,
-    "invalid_inputs": 53,
+    "invalid_inputs": 64,
     "known_solutions": 2,
     "limiting_cases": 1,
     "parameter_recovery": 12,
-    "reproducibility": 14,
-    "stability": 0,
+    "reproducibility": 17,
+    "stability": 1,
     "statistical_calibration": 18,
-    "synthetic_recovery": 12
+    "synthetic_recovery": 13
    },
    "empirical": {
-    "benchmarks": 21,
+    "benchmarks": 24,
     "costs": 13,
     "embargo": 1,
     "liquidity": 0,
@@ -1110,7 +1110,7 @@
     "out_of_sample": 0,
     "prospective": 0,
     "purged_cv": 1,
-    "robustness": 2,
+    "robustness": 3,
     "walk_forward": 2
    },
    "modules_without_direct_test": 1,
@@ -1118,16 +1118,16 @@
     "conservation_accounting": 0,
     "finite_difference": 0,
     "gradient_verification": 0,
-    "leakage_detection": 40,
+    "leakage_detection": 61,
     "monte_carlo_ci": 0,
     "no_arbitrage": 0,
     "property_based": 13,
     "psd_checks": 0,
     "simulation_based_calibration": 0,
     "solver_feasibility": 0,
-    "timestamp_integrity": 7
+    "timestamp_integrity": 14
    },
-   "tests_direct": 280
+   "tests_direct": 316
   },
   "framework": {
    "categories": {
@@ -1836,28 +1836,28 @@
   },
   "research": {
    "categories": {
-    "analytical_benchmarks": 16,
-    "boundary_conditions": 20,
+    "analytical_benchmarks": 17,
+    "boundary_conditions": 21,
     "computational_performance": 8,
-    "constraint_satisfaction": 2,
+    "constraint_satisfaction": 3,
     "convergence": 0,
     "dimensional_consistency": 9,
-    "extreme_values": 30,
-    "invalid_inputs": 329,
+    "extreme_values": 31,
+    "invalid_inputs": 333,
     "known_solutions": 13,
     "limiting_cases": 1,
     "parameter_recovery": 16,
-    "reproducibility": 11,
+    "reproducibility": 12,
     "stability": 2,
-    "statistical_calibration": 35,
+    "statistical_calibration": 36,
     "synthetic_recovery": 7
    },
    "empirical": {
-    "benchmarks": 28,
+    "benchmarks": 31,
     "costs": 6,
     "embargo": 1,
     "liquidity": 1,
-    "multiple_testing": 4,
+    "multiple_testing": 5,
     "nested_selection": 1,
     "out_of_sample": 7,
     "prospective": 46,
@@ -1870,16 +1870,16 @@
     "conservation_accounting": 7,
     "finite_difference": 0,
     "gradient_verification": 1,
-    "leakage_detection": 71,
+    "leakage_detection": 75,
     "monte_carlo_ci": 1,
     "no_arbitrage": 0,
     "property_based": 36,
     "psd_checks": 0,
     "simulation_based_calibration": 0,
     "solver_feasibility": 2,
-    "timestamp_integrity": 33
+    "timestamp_integrity": 34
    },
-   "tests_direct": 828
+   "tests_direct": 846
   },
   "research_db": {
    "categories": {
@@ -2548,7 +2548,7 @@
     "convergence": 0,
     "dimensional_consistency": 3,
     "extreme_values": 37,
-    "invalid_inputs": 143,
+    "invalid_inputs": 146,
     "known_solutions": 14,
     "limiting_cases": 4,
     "parameter_recovery": 1,
@@ -2584,23 +2584,23 @@
     "solver_feasibility": 7,
     "timestamp_integrity": 3
    },
-   "tests_direct": 595
+   "tests_direct": 598
   },
   "webapp": {
    "categories": {
-    "analytical_benchmarks": 22,
+    "analytical_benchmarks": 23,
     "boundary_conditions": 23,
     "computational_performance": 33,
-    "constraint_satisfaction": 26,
+    "constraint_satisfaction": 28,
     "convergence": 1,
     "dimensional_consistency": 11,
     "extreme_values": 101,
-    "invalid_inputs": 1015,
+    "invalid_inputs": 1021,
     "known_solutions": 5,
     "limiting_cases": 9,
     "parameter_recovery": 19,
-    "reproducibility": 26,
-    "stability": 1,
+    "reproducibility": 27,
+    "stability": 2,
     "statistical_calibration": 24,
     "synthetic_recovery": 19
    },
@@ -2622,16 +2622,16 @@
     "conservation_accounting": 4,
     "finite_difference": 1,
     "gradient_verification": 0,
-    "leakage_detection": 51,
+    "leakage_detection": 52,
     "monte_carlo_ci": 2,
     "no_arbitrage": 1,
     "property_based": 12,
     "psd_checks": 1,
     "simulation_based_calibration": 1,
     "solver_feasibility": 4,
-    "timestamp_integrity": 12
+    "timestamp_integrity": 13
    },
-   "tests_direct": 2308
+   "tests_direct": 2324
   }
  },
  "family_kinds": {
@@ -2695,14 +2695,14 @@
  "totals": {
   "families": 56,
   "model_cells_supported": 267,
-  "model_cells_thin": 125,
+  "model_cells_thin": 126,
   "model_cells_total": 615,
-  "model_cells_with_a_tagged_test": 392,
+  "model_cells_with_a_tagged_test": 393,
   "model_families": 41,
   "property_based_tests": 680,
-  "test_files": 1136,
-  "tests_scanned": 15787,
-  "tests_with_any_family": 14027,
-  "tests_with_no_category_tag": 8956
+  "test_files": 1140,
+  "tests_scanned": 15845,
+  "tests_with_any_family": 14073,
+  "tests_with_no_category_tag": 8992
  }
 }

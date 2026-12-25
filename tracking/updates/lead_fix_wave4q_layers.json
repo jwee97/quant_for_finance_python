@@ -1,0 +1,4 @@
+[
+ {"match":"^P29\\.2\\.06$","status":"Verified","layers":{"backend":"yes","api":"yes","ui":"yes","unit_test":"yes","integration_test":"yes","numerical":"yes","empirical":"n/a","docs":"yes"},"layer_results":{"backend":"yes","api":"yes","ui":"yes","unit_test":"yes","integration_test":"yes","numerical":"yes","empirical":"n/a","docs":"yes"},"evidence":"Layers corrected by lead to match the independent verifier's recorded results (tracking/updates/verify_phase2_wave4q.json: HAR over /api/tsresearch/compare and the Forecast Lab card match the payload in a browser test run alone). Full evidence text in that file."},
+ {"match":"^P29\\.1\\.03$","status":"Verified","files":"src/research/ts_forecast.py, src/webapp/tsresearch_api.py, src/webapp/static/ts_research.js"}
+]
