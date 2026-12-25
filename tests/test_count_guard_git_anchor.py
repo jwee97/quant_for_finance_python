@@ -16,6 +16,7 @@ ANCHORS = {
     "tests/count_guard_detected_r15_frozen.txt": "be96c08",
     "tests/count_guard_detected_r16_frozen.txt": "be96c08",
     "tests/count_guard_count_ledger_r13_baseline.txt": "22a5100",
+    "tests/count_guard_detected_r17_frozen.txt": "e37e897",
 }
 
 
@@ -44,4 +45,4 @@ def test_the_anchor_table_covers_every_frozen_file_the_tier_test_names():
     text = (ROOT / "tests" / "test_count_guard_audit.py").read_text(encoding="utf-8")
     import re
     named = set(re.findall(r"tests/count_guard_detected_r\d+_frozen\.txt", text))
-    assert named - set(ANCHORS) <= {"tests/count_guard_detected_r17_frozen.txt"} | set(), f"a frozen file without a git anchor: {sorted(named - set(ANCHORS))}"
+    assert named - set(ANCHORS) == set(), f"a frozen file without a git anchor: {sorted(named - set(ANCHORS))}"
