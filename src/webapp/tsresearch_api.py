@@ -18,7 +18,7 @@ from ..forecast import causality as cz
 from ..forecast import evaluate as ev
 from ..forecast import protocol as pr
 from ..forecast.base import ForecastError, History
-from ..forecast.compare_report import comparison_report
+from ..research.ts_forecast import comparison_report, evaluate_fair
 from ..forecast.registry import METHODS
 from ..stats import timeseries as ts
 from ..validation.dm_tests import InferenceError
@@ -101,7 +101,7 @@ class TsResearchApi:
             raise ApiError(f"methods must be 1 to {len(CANDIDATES)} distinct names from {list(CANDIDATES)}")
         h = simulate(dgp, n, seed, phi)
         try:
-            fair = ev.evaluate_fair(h, {m: METHODS[m] for m in ms}, horizon=horizon, n_origins=n_origins, step=10, n_paths=n_paths, seed=seed, tier=tier,
+            fair = evaluate_fair(h, {m: METHODS[m] for m in ms}, horizon=horizon, n_origins=n_origins, step=10, n_paths=n_paths, seed=seed, tier=tier,
                                     baselines=ev.default_baselines() if tier == "formal" else None)
             rep = comparison_report(fair, step=10, n_boot=199, seed=seed) if tier == "formal" else None
         except (ForecastError, InferenceError) as exc:

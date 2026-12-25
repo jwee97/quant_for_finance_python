@@ -14,7 +14,7 @@ Production / oracle map (the oracle is never the production code):
 | Test battery | `stats/timeseries.py` | statsmodels, `arch.unitroot`; Monte Carlo under stated DGPs |
 | BVAR | `econometrics/factor.py::fit_bvar` (dummy observations) | closed-form conjugate posterior written independently in the test; OLS |
 | DFM, Bai-Ng | `econometrics/factor.py` | planted factor model; `scipy.linalg.subspace_angles` |
-| Protocol, fair benchmark, report | `forecast/protocol.py`, `forecast/evaluate.py::evaluate_fair`, `forecast/compare_report.py` | Wave 3 inference modules (`validation/dm_tests`, `model_confidence_set`, verified) as components; Monte Carlo of the report's own size |
+| Protocol, fair benchmark, report | `forecast/protocol.py`, `forecast/evaluate.py::evaluate_fair`, `research/ts_forecast.py` | Wave 3 inference modules (`validation/dm_tests`, `model_confidence_set`, verified) as components; Monte Carlo of the report's own size |
 
 ## P29.1.01 Common forecasting protocol (`src/forecast/protocol.py`)
 Layered on `forecast.base.Forecaster` (no second hierarchy). `ProtocolSpec` documents input history, unit (cumulative log return from the origin), output kind (samples | quantiles | mean_variance), minimum history,
@@ -32,7 +32,7 @@ exploratory tier runs and is stamped UNVALIDATED; a failed fit is kept as NaN an
 was not edited (instructions). `docs/phase_ii/ts_forecast_policy_proposal.md` states the exact proposal and OWNER DECISION; until then results say `protocol_complete_no_policy_verdict` and `promotion_eligible: false`.
 Tests: `tests/test_ts_fair_protocol.py` (baseline correctness incl. AR(1) recovery and analytic multi-step mean, fail-closed, identity hash, future rewrite).
 
-## P29.1.03 Forecast-comparison report (`forecast/compare_report.py`)
+## P29.1.03 Forecast-comparison report (`research/ts_forecast.py`)
 DM with HLN correction (lag from the target overlap), Giacomini-White, model confidence set and Holm across model-versus-benchmark comparisons, all from the verified Wave 3 modules; states models compared, candidates and the declared
 search size (an under-declared search is refused); carries the evidence hash. Null experiment (all models equal in expectation, 3 candidates, 300 replications): familywise Holm rejection rate 0.063 at nominal 0.05
 (Wilson 99.7 percent band includes 0.05); power against a 10 percent lower loss exceeds 0.8.

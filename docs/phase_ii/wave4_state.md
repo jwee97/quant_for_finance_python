@@ -3,7 +3,7 @@
 Branch: worktree-agent-ad8768f452b149def (base 2dc9fa5). Implementer round 1 complete for the scoped rows; nothing is Verified (that is the independent verifier's).
 
 ## Done (all rows Implemented — unverified, except P29.1.02 In progress)
-P29.1.01 protocol + adapters (`src/forecast/protocol.py`), P29.10.02 harness (`src/forecast/causality.py`), P29.1.02 `evaluate.evaluate_fair` + `forecast/ts_baselines.py`, P29.1.03 `forecast/compare_report.py`,
+P29.1.01 protocol + adapters (`src/forecast/protocol.py`), P29.10.02 harness (`src/forecast/causality.py`), P29.1.02 `evaluate.evaluate_fair` + `forecast/ts_baselines.py`, P29.1.03 `research/ts_forecast.py`,
 P29.2.02-06, P29.3.02, P29.4.01 verification suites (`tests/test_ts_econometrics_*.py`, `tests/test_ts_forecasters_dgp.py`), API `src/webapp/tsresearch_api.py`, UI `src/webapp/static/ts_research.js` (hook: one line in forecast.js),
 dossier `docs/phase_ii/ts_econometrics_dossier.md`, simulations `scripts/run_ts_simulations.py` -> `reports/ts_wave4_simulations.json`, tracker update `tracking/updates/fix_phase2_wave4.json` (not applied on this branch).
 

@@ -11,11 +11,13 @@ A forecast is not a strategy: a method can describe the spread of returns well a
 from __future__ import annotations
 from src.utils.numeric import checked_counts
 
+import hashlib
+import json
 import math
 import time
 import warnings
 import zlib
-from typing import Callable
+from typing import Callable, Protocol
 
 import numpy as np
 
@@ -478,22 +480,49 @@ REQUIRED_BASELINES = ("random_walk", "drift", "ar_bic")         # seasonal naive
 TIERS = ("formal", "exploratory")
 
 
+class EvidenceIdentity(Protocol):
+    """What the fair protocol needs to stamp a run: a data fingerprint, a spec hash and the label of the unvalidated status. ``benchmarks.policy`` satisfies it structurally and is injected by
+    ``research.ts_forecast`` (forecast may not import the layer-5 benchmark registry)."""
+    UNVALIDATED: str
+
+    def array_hash(self, *arrays) -> str: ...
+    def identity_hash(self, spec: dict) -> str: ...
+
+
+class _LocalEvidence:
+    """Byte-identical to ``benchmarks.policy.array_hash`` / ``identity_hash`` (a test pins the equality), so injected and default runs carry the same hash."""
+    UNVALIDATED = "unvalidated"
+
+    @staticmethod
+    def array_hash(*arrays) -> str:
+        h = hashlib.sha256()
+        for a in arrays:
+            x = np.ascontiguousarray(np.asarray(a, dtype=np.float64))
+            h.update(str(x.shape).encode())
+            h.update(x.tobytes())
+        return h.hexdigest()[:16]
+
+    @staticmethod
+    def identity_hash(spec: dict) -> str:
+        return hashlib.sha256(json.dumps(spec, sort_keys=True, default=str, separators=(",", ":")).encode()).hexdigest()[:16]
+
+
 def default_baselines() -> dict:
     from .ts_baselines import TS_BASELINES
     return {"random_walk": METHODS["random_walk"], **{k: c() for k, c in TS_BASELINES.items()}}
 
 
 def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origins: int = 60, step: int = 10, refit_days: int = 63, n_paths: int = 500, seed: int = 0, tier: str = "formal",
-                  baselines: dict | None = None, primary_metric: str = "crps", progress: Callable[[str], None] | None = None) -> dict:
+                  baselines: dict | None = None, primary_metric: str = "crps", progress: Callable[[str], None] | None = None, evidence: "EvidenceIdentity | None" = None) -> dict:
     """The fair benchmark protocol for time-series forecasters: EVERY model (candidates and baselines) is run on the identical rolling origins, the identical horizons, the identical information set (the history up
     to the origin), the same refit schedule (``refit_days``), the same loss (CRPS of the draws at ``horizon``, pre-declared as ``primary_metric``) and a declared equal tuning budget. Helpers (``_rng``,
     ``scored_horizons``, ``forecast.scoring``) are those of :func:`evaluate`; only the model set is generalised from the registry to any ``Forecaster``.
 
     ``tier='formal'``: every name in ``REQUIRED_BASELINES`` must be present in ``baselines`` (default: ``default_baselines()`` is NOT silently added: pass it, or the run is refused: fail closed). ``tier='exploratory'``
     runs without the requirement and stamps the result UNVALIDATED. Failed fits are kept (NaN loss, counted); a candidate that loses is reported as lost: nothing is filtered or re-run. No outperformance threshold is
-    applied. The result carries the loss matrix (origins x models) for the comparison report (``forecast.compare_report``), the evidence identity hash and the validation status. No task-family policy is
+    applied. The result carries the loss matrix (origins x models) for the comparison report (``research.ts_forecast.comparison_report``), the evidence identity hash and the validation status. No task-family policy is
     registered in ``benchmarks.policy`` yet (owner decision pending, see docs/phase_ii/ts_forecast_policy_proposal.md): a formal run is therefore never promotion-eligible."""
-    from ..benchmarks import policy as bp
+    bp = evidence if evidence is not None else _LocalEvidence()       # dependency inversion: the research layer injects ``benchmarks.policy``; the default is an identical local implementation
 
     if tier not in TIERS:
         raise ProtocolError(f"tier must be one of {TIERS}")

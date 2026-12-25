@@ -6,7 +6,8 @@ from scipy import stats
 
 from src.forecast import evaluate as ev
 from src.forecast.base import ForecastError, History
-from src.forecast.compare_report import comparison_report
+# RETIRED path: src.forecast.compare_report moved to src.research.ts_forecast (layer rule: forecast may not import validation); the tests below are unchanged.
+from src.research.ts_forecast import comparison_report
 from src.forecast.registry import METHODS
 from src.forecast.ts_baselines import ARBic, DriftMean, RidgeAR
 from src.validation import dm_tests as dm
