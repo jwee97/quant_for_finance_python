@@ -17,7 +17,7 @@ Every score on day ``t`` uses data through ``t`` only (the rolling statistics, t
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -35,6 +35,7 @@ def _valid(score: pd.DataFrame, data) -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------------------------------------------------------ Carver
+@checked_counts(finite=('vol_span',), maximum={'vol_span': MAX_COUNT})
 def ewmac_raw(prices: pd.DataFrame, fast: int, slow: int, vol_span: int = 35) -> pd.DataFrame:
     """The raw EWMAC forecast: the gap between the fast and the slow exponentially weighted average, in units of the standard deviation of daily price changes (an exponentially weighted
     estimate with span ``vol_span``). ``fast`` and ``slow`` are spans, ``alpha = 2 / (span + 1)``."""
@@ -62,6 +63,7 @@ class CarverEWMAC(ForecastModel):
     rebalance = "weekly"
     book = "sleeves"
 
+    @checked_counts(finite=('vol_span',))
     def __init__(self, fast_spans: tuple = (2, 4, 8, 16, 32, 64), slow_multiple: float = 4.0, vol_span: int = 35, target_abs: float = 10.0, cap: float = 20.0, min_history: int = 500,
                  diversification: bool = True, fdm_cap: float = 2.5):
         if not fast_spans or min(fast_spans) < 1 or slow_multiple <= 1 or vol_span < 5 or target_abs <= 0 or cap < target_abs or min_history < 20 or fdm_cap < 1:
@@ -155,6 +157,7 @@ class ClenowMomentum(ForecastModel):
     name, family, position_mode = "clenow_momentum", "momentum", "cross_sectional"
     rebalance = "weekly"
 
+    @checked_counts(finite=('window', 'trend_window', 'annual_days'))
     def __init__(self, window: int = 90, trend_window: int = 100, gap: float = 0.15, annual_days: int = 250, use_r2: bool = True):
         if window < 10 or trend_window < 5 or gap <= 0 or annual_days < 1:
             raise ValueError("window >= 10, trend_window >= 5, gap > 0, annual_days >= 1")
@@ -177,6 +180,7 @@ class TStatMomentum(ForecastModel):
     rebalance = "weekly"
     book = "sleeves"
 
+    @checked_counts(finite=('lookback',))
     def __init__(self, lookback: int = 252, scale: float = 1.0):
         if lookback < 20 or scale <= 0:
             raise ValueError("lookback >= 20 and scale > 0")
@@ -243,6 +247,7 @@ class VarianceRatioSwitch(ForecastModel):
     rebalance = "weekly"
     book = "sleeves"
 
+    @checked_counts(finite=('window',))
     def __init__(self, window: int = 252, q: int = 5, z_crit: float = 1.645, smooth: bool = False):
         if q < 2 or window < 4 * q or z_crit < 0:
             raise ValueError("q >= 2, window >= 4q and z_crit >= 0")
@@ -263,6 +268,7 @@ class VarianceRatioSwitch(ForecastModel):
 
 
 # ------------------------------------------------------------------------------------------------------------------ Connors
+@checked_counts(positive=('n',), maximum={'n': MAX_COUNT})
 def rsi(x: pd.DataFrame, n: int) -> pd.DataFrame:
     """Wilder's relative strength index of ``x`` over ``n`` periods (0 to 100); 100 when there were gains and no losses, 50 when nothing moved."""
     change = x.diff()
@@ -340,6 +346,7 @@ class DoubleSeven(ForecastModel):
     rebalance = "daily"
     book = "sleeves"
 
+    @checked_counts(finite=('window',))
     def __init__(self, window: int = 7, trend_len: int = 200, allow_short: bool = False):
         if window < 2 or trend_len < 5:
             raise ValueError("window >= 2 and trend_len >= 5")
@@ -362,6 +369,7 @@ class SkewPremium(ForecastModel):
     name, family, position_mode = "skew_premium", "factor", "cross_sectional"
     rebalance = "weekly"
 
+    @checked_counts(finite=('window',))
     def __init__(self, window: int = 252):
         if window < 21:
             raise ValueError("window >= 21")

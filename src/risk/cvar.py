@@ -22,6 +22,7 @@ import pandas as pd
 from scipy import stats
 
 
+@checked_counts(non_negative=('horizon',), whole=('horizon',))
 def historical_cvar(returns: pd.Series, alpha: float = 0.95, horizon: int = 1) -> float:
     clean = returns.dropna()
     if len(clean) < 20:
@@ -33,6 +34,7 @@ def historical_cvar(returns: pd.Series, alpha: float = 0.95, horizon: int = 1) -
     return -float(tail.mean()) * np.sqrt(horizon)
 
 
+@checked_counts(non_negative=('horizon',), whole=('horizon',))
 def parametric_cvar(returns: pd.Series, alpha: float = 0.95, horizon: int = 1,
                     distribution: str = "normal") -> float:
     """Closed-form CVaR.
@@ -70,6 +72,7 @@ def monte_carlo_cvar(returns, weights: pd.Series | None = None, alpha: float = 0
     return -float(tail.mean()) if len(tail) else float("nan")
 
 
+@checked_counts(non_negative=('horizon',), whole=('horizon',))
 def cvar_comparison(returns: pd.Series, alphas=(0.95, 0.99), horizon: int = 1,
                     n_scenarios: int = 20000, df: float = 5.0, seed: int = 20240101) -> pd.DataFrame:
     from .var import historical_var, parametric_var

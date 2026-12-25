@@ -86,6 +86,8 @@ def test_numbers_flags_wall_clock_words_and_garbage_are_refused_as_times(bad):
         s.as_of("x", "A", bad)
 
 
+# RETIRED in round 15: the premise changed (a zone-less clock-time known time is refused by default; a prospective run no longer records outcome stages ahead of their as-of; a child of a stamped version needs its own known_at). Replacement in tests/test_section5_round15_replacements.py.
+@pytest.mark.skip(reason="RETIRED round 15: premise changed, see tests/test_section5_round15_replacements.py")
 def test_the_strict_research_boundary_refuses_a_tz_naive_and_a_dst_ambiguous_time_while_the_legacy_store_reads_naive_as_utc():
     from src.dataplatform import revisions as drv
     from src.research.temporal_bridge import strict_append

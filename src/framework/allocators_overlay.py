@@ -66,6 +66,7 @@ class BetaNeutral(Allocator):
     that makes the beta zero with the smallest change to the weights, ``hedge="SPY"`` instead sells that much of one instrument. ``keep_gross`` rescales the hedged book to the gross exposure it had.
     Assets whose beta cannot be estimated yet get no position, and nothing is held before the beta window has filled."""
 
+    @checked_counts(finite=('window',))
     def __init__(self, inner: dict | None = None, window: int = 252, hedge: str = "", target_beta: float = 0.0, keep_gross: bool = True, max_hedge: float = 2.0):
         if window < 60 or max_hedge <= 0:
             raise ValueError("window >= 60 and max_hedge > 0")
@@ -112,6 +113,7 @@ class LiquidityCap(Allocator):
     ``window`` days; an asset whose volume is unknown gets no position, because there is no evidence that it can be sold. What is clipped away is held as cash, not redistributed, so the cap can
     only lower risk. Needs trading volume."""
 
+    @checked_counts(finite=('window',))
     def __init__(self, inner: dict | None = None, aum: float = 1e8, participation: float = 0.10, days: float = 5.0, window: int = 20):
         if aum <= 0 or not 0 < participation <= 1 or days <= 0 or window < 5:
             raise ValueError("aum > 0, 0 < participation <= 1, days > 0, window >= 5")
@@ -146,6 +148,7 @@ class TcaMeanVariance(_ForecastBook):
     region), and large trades are spread over more months than small ones. ``periods`` is the number of rebalances a year (12). Needs trading volume. Holdings in assets that have left the investable
     set are dropped without cost. A third-wave transaction-cost-aware optimiser in the vocabulary of the execution literature."""
 
+    @checked_counts(finite=('periods',))
     def __init__(self, risk_aversion: float = 5.0, aum: float = 1e8, spread_bps: float = 3.0, eta: float = 0.142, beta: float = 0.6, gamma: float = 0.30, periods: int = 12,
                  lookback: int = 252, confidence_weighted: bool = False):
         super().__init__(lookback, min_assets=2)

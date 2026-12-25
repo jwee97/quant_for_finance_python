@@ -8,6 +8,8 @@ Both use data through the month-end only, trailing windows, and the platform's p
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -30,6 +32,7 @@ class HierarchicalBayes(Allocator):
 
     min_assets = 3
 
+    @checked_counts(finite=('lookback',))
     def __init__(self, lookback: int = 756, risk_aversion: float = 5.0, points: int = 7):
         if lookback < 120 or risk_aversion <= 0 or points < 3:
             raise ValueError("lookback >= 120, risk_aversion > 0, points >= 3")
@@ -70,6 +73,7 @@ class BayesExpectedUtility(Allocator):
 
     min_assets = 2
 
+    @checked_counts(finite=('lookback',))
     def __init__(self, utility: str = "crra", risk: float = 5.0, lookback: int = 504, draws: int = 300, nu0: float = 126.0, seed: int = 7):
         if utility not in UTILITIES or risk <= 0 or lookback < 120 or draws < 20 or nu0 <= 0:
             raise ValueError(f"utility in {tuple(UTILITIES)}, risk > 0, lookback >= 120, draws >= 20, nu0 > 0")

@@ -17,6 +17,8 @@ looked at every day fires by chance some day and persistence is the evidence tha
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import asdict, dataclass
 
 import numpy as np
@@ -108,6 +110,7 @@ def distribution_check(recent, reference, policy: MonitorPolicy, spec: dr.DriftS
             "reason": f"PSI {p:.3f} (heuristic: watch {spec.psi_watch}, alert {spec.psi_alert}); KS p-value {ks['p_value']:.3g} at effective sizes" if ks["p_value"] is not None else f"PSI {p:.3f}"}
 
 
+@checked_counts(non_negative=('split',), whole=('split',))
 def disagreement(member_scores: pd.DataFrame | None, policy: MonitorPolicy, split: int) -> dict:
     """The cross-member standard deviation of the forecasts, recent rows (those after ``split``) against the earlier ones. ``member_scores`` has one column per member; a column that is missing or empty is a
     missing member, handled as the policy says; with fewer than ``min_members`` present the disagreement is undefined (``unavailable``), never zero."""

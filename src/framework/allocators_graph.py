@@ -8,6 +8,8 @@ Both use the trailing window ending at each month-end only, a shrunk covariance,
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import pandas as pd
 
 from ..features.sleeves import month_end_dates
@@ -34,6 +36,7 @@ class GraphCentrality(_GraphAllocator):
     """Build the filtered graph of the trailing ``lookback`` days' correlations, measure each asset's centrality, and hold assets in inverse proportion to it (``tilt='peripheral'``) or in proportion
     (``'central'``). It uses only correlations (no volatilities): combine it with a volatility-aware overlay if volatilities differ much."""
 
+    @checked_counts(finite=('lookback',))
     def __init__(self, graph: str = "tmfg", centrality: str = "clique", tilt: str = "peripheral", lookback: int = 252):
         if graph not in ("tmfg", "mst") or centrality not in ("degree", "strength", "eigenvector", "clique") or tilt not in ("peripheral", "central") or lookback < 60:
             raise ValueError("graph in (tmfg, mst), centrality in (degree, strength, eigenvector, clique), tilt in (peripheral, central), lookback >= 60")
@@ -51,6 +54,7 @@ class HierarchicalSensitivityParity(_GraphAllocator):
     method = "hsp"
     min_assets = 3
 
+    @checked_counts(finite=('lookback',))
     def __init__(self, sensitivity: str = "risk", lookback: int = 252):
         if sensitivity not in ("risk", "factor") or lookback < 60:
             raise ValueError("sensitivity in (risk, factor), lookback >= 60")

@@ -90,6 +90,8 @@ def test_persistent_store_roundtrip(tmp_path):
     assert dl.BitemporalStore(p).as_of("x", "A", "2020-02-01")["value"].iloc[0] == 3.0
 
 
+# RETIRED in round 15: the premise changed (a zone-less clock-time known time is refused by default; a prospective run no longer records outcome stages ahead of their as-of; a child of a stamped version needs its own known_at). Replacement in tests/test_section5_round15_replacements.py.
+@pytest.mark.skip(reason="RETIRED round 15: premise changed, see tests/test_section5_round15_replacements.py")
 def test_feature_store_reads_only_what_was_known():
     f = dl.FeatureStore()
     f.put("mom", "v1", "AAA", "2020-01-10", "2020-01-10 21:00", 0.5)
@@ -103,6 +105,8 @@ def test_feature_store_reads_only_what_was_known():
 
 
 # ----------------------------------------------------------------------------------------------- versions
+# RETIRED in round 15: the premise changed (a zone-less clock-time known time is refused by default; a prospective run no longer records outcome stages ahead of their as-of; a child of a stamped version needs its own known_at). Replacement in tests/test_section5_round15_replacements.py.
+@pytest.mark.skip(reason="RETIRED round 15: premise changed, see tests/test_section5_round15_replacements.py")
 def test_versions_are_content_addressed_immutable_and_verifiable(tmp_path):
     v = dl.DatasetVersions(tmp_path)
     df = pd.DataFrame({"a": [1.0, 2.0, 3.0]}, index=pd.date_range("2020-01-01", periods=3))

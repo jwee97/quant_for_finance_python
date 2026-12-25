@@ -12,7 +12,7 @@ All are monthly decisions on data through the decision date. Characteristics are
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import warnings
 
@@ -90,6 +90,7 @@ class APTAlpha(ForecastModel):
     name, family, position_mode = "apt_alpha", "cross-sectional", "cross_sectional"
     min_assets = 6
 
+    @checked_counts(finite=('window', 'skip'))
     def __init__(self, factors: int = 3, window: int = 504, skip: int = 21, refit: int = 21):
         if factors < 1 or window < 120 or skip < 0 or refit < 1:
             raise ValueError("factors >= 1, window >= 120, skip >= 0, refit >= 1")
@@ -115,6 +116,7 @@ class APTAlpha(ForecastModel):
 
 # ------------------------------------------------------------------------------------------------------------------ macroeconomic factors
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def rolling_betas(returns: pd.DataFrame, factors: pd.DataFrame, window: int, min_periods: int | None = None) -> np.ndarray:
     """Rolling multivariate OLS loadings of every asset on the factors: an array (days, factors, assets), NaN until ``min_periods`` days exist. Built from rolling sums of cross products, so it is one pass
     over the data however many assets there are."""
@@ -146,6 +148,7 @@ def rolling_betas(returns: pd.DataFrame, factors: pd.DataFrame, window: int, min
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def macro_changes(macro: pd.DataFrame, names: list[str], innovations: bool, window: int = 504) -> pd.DataFrame:
     """Daily changes of the chosen macro series (differences for rates and spreads, percent changes for prices and indices), standardised by their trailing volatility. With ``innovations`` each is replaced by
     the residual of an AR(1) fitted on the trailing window, which is the unexpected part."""
@@ -180,6 +183,7 @@ class MacroFactorModel(ForecastModel):
     requires = MACRO_DEFAULT                  # what the default configuration reads; the model runs on any two of the series it is given (see ``require``)
     requires_at_least = 2
 
+    @checked_counts(finite=('window', 'premium_window'))
     def __init__(self, series: str = ",".join(MACRO_DEFAULT), window: int = 504, premium_window: int = 60, min_months: int = 24, innovations: bool = True):
         if window < 120 or premium_window < 12 or min_months < 6:
             raise ValueError("window >= 120, premium_window >= 12, min_months >= 6")
@@ -235,6 +239,7 @@ class CharacteristicRegression(ForecastModel):
     name, family, position_mode = "characteristic_regression", "cross-sectional", "cross_sectional"
     min_assets = 8
 
+    @checked_counts(finite=('window', 'min_obs'))
     def __init__(self, characteristics: str = ",".join(CHARACTERISTICS), window: int = 60, min_obs: int = 24):
         if window < 12 or min_obs < 6:
             raise ValueError("window >= 12 and min_obs >= 6")
@@ -307,6 +312,7 @@ class MLFactorModel(ForecastModel):
     name, family, position_mode = "ml_factor_model", "machine learning", "cross_sectional"
     min_assets = 8
 
+    @checked_counts(finite=('depth',))
     def __init__(self, kind: str = "lasso", characteristics: str = ",".join(CHARACTERISTICS), alpha: float = 0.05, components: int = 3, depth: int = 3, trees: int = 100, train_months: int = 60,
                  min_months: int = 24, refit_every: int = 0):
         if kind not in KINDS or alpha < 0 or components < 1 or depth < 1 or trees < 5 or train_months < 12 or min_months < 6 or refit_every < 0:

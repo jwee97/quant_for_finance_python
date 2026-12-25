@@ -344,7 +344,7 @@ class Latency:
     def __post_init__(self):
         for k in ("data", "submit", "cancel", "jitter"):
             v = getattr(self, k)
-            if not (isinstance(v, (int, float)) and math.isfinite(v) and v >= 0):
+            if not (isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0):
                 raise ValueError(f"latency {k} must be a finite number >= 0")
 
 
@@ -399,6 +399,8 @@ class ExecutionSimulator:
         self.book = LimitOrderBook()
         self.book.self_trade = self_trade
         self.rng = np.random.default_rng(seed)
+        if not isinstance(latency, Latency):
+            raise ValueError(f"latency must be a Latency(data=, submit=, cancel=, jitter=), got {latency!r}: a bare number does not say which delay it is")
         self.params, self.latency = params, latency
         self.flow = ZIFlow(self.book, params, self.rng) if flow else None
         self.t = 0.0

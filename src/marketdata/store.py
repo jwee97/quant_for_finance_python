@@ -77,7 +77,8 @@ class _Group:
     def __init__(self, avail, obs, rows):
         self.avail, self.obs, self.rows = avail, obs, rows
         order = np.lexsort((np.arange(len(avail)), avail))              # rows arrive sorted by availability; keep that, ties by position
-        assert (order == np.arange(len(avail))).all()
+        if not (order == np.arange(len(avail))).all():                  # an explicit refusal, not an assert (which python -O removes)
+            raise ValueError("events are not sorted by availability (a missing or out-of-order available_at)")
         best = np.empty(len(avail), dtype=np.int64)
         cur = 0
         for i in range(len(avail)):
@@ -101,6 +102,9 @@ class PointInTimeStore:
 
     def _build(self, events: pd.DataFrame) -> None:
         df = events
+        for col in ("available_at", "timestamp"):
+            if df[col].isna().any():
+                raise ValueError(f"{col} is missing (NaT) for {int(df[col].isna().sum())} event(s): an event without an availability time cannot be placed in time")
         if self.revision_policy == "first_release":
             df = df.sort_values(["available_at", "timestamp"], kind="stable").drop_duplicates(["instrument_id", "event_type", "timestamp"], keep="first")
         df = df.sort_values(["available_at", "timestamp", "instrument_id", "event_type", "revision"], kind="stable").reset_index(drop=True)

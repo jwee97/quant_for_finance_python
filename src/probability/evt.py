@@ -38,13 +38,16 @@ class GPDFit:
     def tail_fraction(self) -> float:
         return self.n_exceed / self.n_total
 
+    @checked_counts(probability=('p',))
     def quantile(self, p: float) -> float:
         """The p-quantile (p > 1 - tail_fraction) of the loss distribution."""
         return gpd_quantile(p, self)
 
+    @checked_counts(probability=('p',))
     def var(self, p: float = 0.99) -> float:
         return gpd_quantile(p, self)
 
+    @checked_counts(probability=('p',))
     def es(self, p: float = 0.99) -> float:
         return gpd_var_es(self, p)["es"]
 

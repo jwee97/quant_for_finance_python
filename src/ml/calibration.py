@@ -178,6 +178,7 @@ def _conformal_quantile(scores: np.ndarray, alpha: float) -> float:
 
 
 @checked_counts(non_negative=('delay',), whole=('delay',))
+@checked_counts(probability=('alpha',))
 def rolling_split_conformal(pred: pd.Series, y: pd.Series, *, alpha: float = 0.1, window: int = 250, min_calibration: int = 50, delay: int = 1) -> dict:
     """Intervals ``pred +- q`` where ``q`` is the conformal quantile of the absolute residuals of the last ``window`` forecasts whose outcomes were KNOWN when the forecast was made (outcome ``delay`` rows
     old at least). The finite-sample guarantee of split conformal needs exchangeability, which time series do not provide: the result says so and gives the empirical coverage."""

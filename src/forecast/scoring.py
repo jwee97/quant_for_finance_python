@@ -75,6 +75,7 @@ def interval_miss(samples, y, coverage: float = 0.9) -> np.ndarray:
     return np.maximum(lo - y, y - hi) / half
 
 
+@checked_counts(probability=('coverage',))
 def conformal_stretch(misses, coverage: float = 0.9) -> float:
     """The factor by which a method's intervals must be stretched about their middle for ``coverage`` of the past outcomes to have fallen inside them, with the finite-sample correction of split conformal
     prediction: one plus the ``ceil((n + 1) * coverage) / n`` empirical quantile of the misses. One means the intervals were the right width; 1.3 means 30% too narrow; below one means too wide. NaN with

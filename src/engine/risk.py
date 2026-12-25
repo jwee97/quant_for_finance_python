@@ -17,6 +17,8 @@ All inputs are point-in-time through the engine's data access; nothing here sees
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from src.utils.timefields import time_fields
 
 from dataclasses import dataclass, field
@@ -70,6 +72,7 @@ class RiskReport:
 
 
 class PortfolioRisk:
+    @checked_counts(positive=('lookback',), whole=('lookback',))
     def __init__(self, lookback: int = 252, alpha: float = 0.99, factor_betas: dict | None = None, benchmark: str | None = None, scenarios: dict | None = None, rollover_days: int = 10,
                  min_history: int = 30):
         self.lookback, self.alpha, self.factor_betas, self.benchmark = lookback, alpha, factor_betas or {}, benchmark

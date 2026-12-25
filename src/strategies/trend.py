@@ -120,6 +120,7 @@ class BreakoutEnsemble(ForecastModel):
     rebalance = "weekly"
     book = "sleeves"
 
+    @checked_counts(finite=('min_horizons',))
     def __init__(self, lookbacks: tuple = (10, 20, 40, 80, 160, 320), min_horizons: int = 3):
         if not lookbacks or min(lookbacks) < 2 or min_horizons < 1:
             raise ValueError("lookbacks of at least 2 days and min_horizons >= 1")

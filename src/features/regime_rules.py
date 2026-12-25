@@ -10,7 +10,7 @@ including t, so it is known at the close of t and tradable from t+1.
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -69,6 +69,7 @@ def volatility_regime(returns: pd.Series, halflife: float = 21.0, high_percentil
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def inflation_shock(cpi_yoy: pd.Series, stock: pd.Series, bond: pd.Series, cpi_min: float = 0.04,
                     corr_min: float = 0.0, window: int = 126) -> pd.DataFrame:
     """Inflation at or above ``cpi_min`` AND bonds failing to hedge equities.
@@ -86,6 +87,7 @@ def inflation_shock(cpi_yoy: pd.Series, stock: pd.Series, bond: pd.Series, cpi_m
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def liquidity_crisis(vol_percentile: pd.Series, credit: pd.Series, safe: pd.Series,
                      vol_percentile_min: float = 0.90, window: int = 21,
                      credit_max: float = -0.05) -> pd.DataFrame:

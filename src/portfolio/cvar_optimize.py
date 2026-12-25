@@ -17,6 +17,8 @@ the tail of the scenario set *is* the model.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from scipy.optimize import linprog
@@ -32,6 +34,7 @@ def scenario_cvar(weights: np.ndarray, scenarios: np.ndarray, alpha: float = 0.9
     return float(tail.mean()) if len(tail) else float(cutoff)
 
 
+@checked_counts(probability=('alpha',))
 def mean_cvar_weights(scenarios: pd.DataFrame, mu: pd.Series | None = None, alpha: float = 0.95,
                       target_return: float | None = None, risk_aversion: float = 1.0,
                       constraints: Constraints | None = None,

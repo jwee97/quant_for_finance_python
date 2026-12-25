@@ -17,10 +17,7 @@ engine.strategies.ensemble:VolRegime.__init__|window|bar-count|a count of bars o
 engine.strategy:Signal.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 execution_sim.assumptions:Convention.__init__|fill_time|passive-label|a text label of the convention (e.g. 'next open'), not an instant
 execution_sim.studies:queue_estimator_study|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-framework.allocators_overlay:LiquidityCap.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-framework.allocators_overlay:TcaMeanVariance.__init__|periods|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 framework.allocators_portfolio:DynamicCovarianceMinVar.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-framework.allocators_trading:MultiPeriodBook.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 framework.types:ForecastPanel.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 fundamentals.bridge:PortfolioSpec.__init__|end|passive-label|validated by workbench.portfolio_spec before the spec is built (form layer)
 fundamentals.bridge:PortfolioSpec.__init__|start|passive-label|validated by workbench.portfolio_spec before the spec is built (form layer)
@@ -64,10 +61,6 @@ mllab.gate:ladder_dataset|horizon|bar-count|a count of bars or steps (not a time
 models.online:NLMS.__init__|step|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 models.probabilistic:ewma_sigma|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 models.regime_breaks:page_cusum_arl|shift|negative-ok|a negative shift of the mean is a legitimate downward shift; NaN, infinity and a flag are refused
-models.regression:compare_standard_errors|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-models.regression:ic_summary|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-models.regression:newey_west_lags|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-models.regression:pooled_panel_regression|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 network.compare:HarnessConfig.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 network.compare:HarnessConfig.__init__|step|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 network.compare:HarnessConfig.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
@@ -80,7 +73,6 @@ probability.ou:simulate_ou|horizon|bar-count|a count of bars or steps (not a tim
 probability.ruin:brownian_max_drawdown_probability|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 probability.ruin:expected_max_drawdown|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 research.observatory:search|offset|not-a-lag|a pagination offset into search results, not a time lag
-risk.var:historical_var|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 rl.envs:RegimeFractionEnv.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 stats.panel:PanelResult.__init__|time_effects|passive-label|an output Series of estimated effects, not an input time
 strategies.alpha_styles:EventStudyDrift.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
@@ -89,13 +81,6 @@ strategies.cross_sectional:DefensiveBeta.__init__|window|bar-count|a count of ba
 strategies.cross_sectional:LowVolatility.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 strategies.cross_sectional:QualityProxy.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 strategies.crypto:StablecoinFlow.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-strategies.economic_outlook:CreditCycleRotation.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-strategies.economic_outlook:CreditCycleRotation.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-strategies.economic_outlook:CurveQuadrant.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-strategies.economic_outlook:CurveQuadrant.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-strategies.factor_timing:CalendarFactorTiming.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-strategies.factor_timing:EarningsSeasonPremium.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-strategies.factor_timing:MacroFactorTiming.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 strategies.factors:MaxEffect.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 strategies.fixed_income:DurationTiming.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 strategies.macro:CommoditySupercycle.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
@@ -109,7 +94,6 @@ strategies.risk_timing:VolatilityManagedLong.__init__|window|bar-count|a count o
 strategies.statarb:CointegrationPairs.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 strategies.statarb:PCAResidual.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 strategies.statarb:SparseBasket.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-strategies.systematic:DoubleSeven.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 strategies.time_series:VolatilityBreakout.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 strategies.trend:ADXTrend.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 strategies.trend:KeltnerBreakout.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only

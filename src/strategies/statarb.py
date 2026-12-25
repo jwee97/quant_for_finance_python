@@ -6,6 +6,8 @@ one has the same failure mode: a relationship that held in the past can break, a
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -138,6 +140,7 @@ class OUThresholdPairs(ForecastModel):
     structured = True                                           # the hedged pair trade IS the strategy: the weights are built here, not ranked
     min_assets = 2                                              # a pair
 
+    @checked_counts(finite=('window',))
     def __init__(self, pairs: tuple = DEFAULT_PAIRS, window: int = 252, refit_every: int = 21, cost_bps: float = 5.0, min_half_life: float = 2.0, max_half_life: float = 40.0,
                  exit_scale: float = 1.0, stop_sd: float = 4.0, df_critical: float = -3.4):
         if window < 60 or refit_every < 1 or cost_bps < 0 or not 0 < min_half_life < max_half_life or not -1.0 <= exit_scale <= 1.0 or stop_sd <= 1.0 or df_critical >= 0:
@@ -252,6 +255,7 @@ class SparseBasket(ForecastModel):
         return (-z.clip(-4, 4)).where(data.investable)
 
 
+@checked_counts(positive=('half_life_days',))
 def simulate_nav_arbitrage(n_days: int = 2520, premium_sd: float = 0.0008, half_life_days: float = 1.5, cost_bps: float = 1.0, entry_sd: float = 1.5,
                            seed: int = 7) -> dict:
     """A SIMULATION (there is no NAV data in this repository): an ETF whose price premium to NAV is an Ornstein-Uhlenbeck process.

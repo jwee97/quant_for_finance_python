@@ -260,6 +260,8 @@ def test_timeline_parses_and_orders_its_instants():
 
 
 # ----------------------------------------------------------------------------------------------------------------------------- datalayer
+# RETIRED in round 15: the premise changed (a zone-less clock-time known time is refused by default; a prospective run no longer records outcome stages ahead of their as-of; a child of a stamped version needs its own known_at). Replacement in tests/test_section5_round15_replacements.py.
+@pytest.mark.skip(reason="RETIRED round 15: premise changed, see tests/test_section5_round15_replacements.py")
 def test_bitemporal_known_time_is_never_early_below_a_millisecond():
     from src.research import datalayer as dl
 

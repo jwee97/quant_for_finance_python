@@ -33,6 +33,7 @@ from scipy import stats
 # ---------------------------------------------------------------------------
 # Point estimators
 # ---------------------------------------------------------------------------
+@checked_counts(non_negative=('horizon',), whole=('horizon',))
 def historical_var(returns: pd.Series, alpha: float = 0.95, horizon: int = 1) -> float:
     """Empirical quantile of the loss distribution."""
     clean = returns.dropna()
@@ -42,6 +43,7 @@ def historical_var(returns: pd.Series, alpha: float = 0.95, horizon: int = 1) ->
     return value * np.sqrt(horizon)
 
 
+@checked_counts(non_negative=('horizon',), whole=('horizon',))
 def parametric_var(returns: pd.Series, alpha: float = 0.95, horizon: int = 1,
                    distribution: str = "normal") -> float:
     """Closed-form VaR under an assumed distribution."""
@@ -61,6 +63,7 @@ def parametric_var(returns: pd.Series, alpha: float = 0.95, horizon: int = 1,
     return -(mu + quantile * sigma) * np.sqrt(horizon)
 
 
+@checked_counts(non_negative=('horizon',), whole=('horizon',))
 def cornish_fisher_var(returns: pd.Series, alpha: float = 0.95, horizon: int = 1) -> float:
     """Normal VaR adjusted for skewness and excess kurtosis.
 
@@ -134,6 +137,7 @@ def monte_carlo_var(returns: pd.DataFrame | pd.Series, weights: pd.Series | None
     return -float(np.quantile(draws, 1.0 - alpha)), draws
 
 
+@checked_counts(non_negative=('horizon',), whole=('horizon',))
 def var_comparison(returns: pd.Series, alphas=(0.95, 0.99), horizon: int = 1,
                    n_scenarios: int = 20000, df: float = 5.0, seed: int = 20240101) -> pd.DataFrame:
     """Every method at every confidence level, in one table."""
@@ -350,6 +354,7 @@ def rolling_var_backtest(returns: pd.Series, alpha: float = 0.95, lookback: int 
     )
 
 
+@checked_counts(non_negative=('min_lookback',), positive=('lookback',), whole=('lookback', 'min_lookback'))
 def compare_var_methods(returns: pd.Series, alphas=(0.95, 0.99),
                         methods=("historical", "parametric_normal", "parametric_t", "ewma_normal"),
                         lookback: int = 500, min_lookback: int = 250, df: float = 5.0) -> pd.DataFrame:

@@ -46,6 +46,18 @@ def _stamp(t, name: str = "timestamp") -> pd.Timestamp:
     return _tp.parse_time(t, name, DataLayerError)
 
 
+NAIVE_CLOCK_POLICIES = ("refuse", "utc")
+
+
+def refuse_zoneless_known(t, name: str = "known_time", policy: str = "refuse"):
+    """The strict boundary of the knowledge-time arguments of the stores (``append``, ``put``, ``commit``, ``PitUniverse.record``): a TEXT with a clock time and no zone is refused, because reading it as UTC can make a
+    datum look known hours earlier than it was (the owner directive on ambiguous naive timestamps). A date-only text, a text with an explicit zone and a pandas/datetime object are unchanged (an object follows the repository's
+    documented naive-UTC convention; it cannot be told apart from an internally produced stamp). One shared helper for every store. ``policy='utc'`` is the explicit, documented legacy policy: a zone-less text is read as UTC (a store opts in with ``naive_clock='utc'``)."""
+    if policy not in NAIVE_CLOCK_POLICIES:
+        raise DataLayerError(f"naive_clock must be one of {NAIVE_CLOCK_POLICIES}, got {policy!r}")
+    return _tp.refuse_naive_clock_time(t, name, DataLayerError) if isinstance(t, str) and policy == "refuse" else t
+
+
 def _utc(t) -> pd.Timestamp:
     t = _stamp(t)
     return t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
@@ -76,12 +88,15 @@ class BitemporalStore:
     CREATE TRIGGER IF NOT EXISTS obs_no_delete BEFORE DELETE ON obs BEGIN SELECT RAISE(ABORT, 'obs is append-only'); END;
     """
 
-    def __init__(self, path: str | Path | None = None):
+    def __init__(self, path: str | Path | None = None, naive_clock: str = "refuse"):
+        refuse_zoneless_known(None, "naive_clock", naive_clock)
+        self.naive_clock = naive_clock
         self._db = sqlite3.connect(":memory:" if path is None else str(path))
         self._db.executescript(self.SCHEMA)
 
     def append(self, series: str, entity: str, valid_time, known_time, value: float | None, source: str = "", note: str = "") -> int:
         """One observation. A value cannot be known before the instant it describes: ``known_time < valid_time`` is refused (a forecast or a scheduled value is a different series, labelled as such)."""
+        refuse_zoneless_known(known_time, "known_time", self.naive_clock)
         v, k = _utc(valid_time), _utc(known_time)
         if k < v:
             raise DataLayerError(f"known_time {k} precedes valid_time {v}: a value cannot be known before the period it describes ends")
@@ -225,7 +240,9 @@ def manifest_schema_version(manifest: dict) -> int:
 class DatasetVersions:
     """Content-addressed, write-once dataset versions on disk: ``<root>/<name>/<version>/{data.parquet,manifest.json}``. Committing the same content under the same parent returns the same version; a version is never rewritten (files are made read-only and ``verify`` recomputes the hash)."""
 
-    def __init__(self, root: str | Path):
+    def __init__(self, root: str | Path, naive_clock: str = "refuse"):
+        refuse_zoneless_known(None, "naive_clock", naive_clock)
+        self.naive_clock = naive_clock
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
 
@@ -238,7 +255,11 @@ class DatasetVersions:
             raise DataLayerError("dataset name must be a plain identifier")
         if parent is not None and not self._dir(name, parent).exists():
             raise DataLayerError(f"parent version {parent!r} of {name!r} does not exist")
+        if known_at is not None:
+            refuse_zoneless_known(known_at, "known_at", self.naive_clock)
         stamp = None if known_at is None else _iso(known_at)
+        if parent is not None and stamp is None and self.manifest(name, parent).get("known_at") is not None:
+            raise DataLayerError("a version derived from a stamped parent needs its own known_at: a derived dataset must not lose its availability stamp")
         if parent is not None and stamp is not None:
             before = self.manifest(name, parent).get("known_at")
             if before is not None and _stamp(stamp, "known_at") < _stamp(before, "known_at"):

@@ -19,7 +19,7 @@ assuming it.
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -34,6 +34,7 @@ def _basis(prices: pd.DataFrame, price_basis: str = "log") -> pd.DataFrame:
 
 
 @checked_counts(non_negative=('window', 'min_periods'), whole=('window', 'min_periods'))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def price_zscore(prices: pd.DataFrame, window: int = 21, price_basis: str = "log",
                  min_periods: int | None = None) -> pd.DataFrame:
     """Distance from the trailing mean in trailing standard deviations."""
@@ -45,6 +46,7 @@ def price_zscore(prices: pd.DataFrame, window: int = 21, price_basis: str = "log
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def return_zscore(returns: pd.DataFrame, window: int = 21) -> pd.DataFrame:
     """Standardised cumulative return over the window (a 'stretch' measure)."""
     cumulative = returns.rolling(window).sum()
@@ -54,6 +56,7 @@ def return_zscore(returns: pd.DataFrame, window: int = 21) -> pd.DataFrame:
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def short_term_reversal(returns: pd.DataFrame, window: int = 5) -> pd.DataFrame:
     """Trailing short-horizon return. The reversal hypothesis says its
     relationship with the next period's return is negative."""
@@ -61,12 +64,14 @@ def short_term_reversal(returns: pd.DataFrame, window: int = 5) -> pd.DataFrame:
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def distance_from_high(prices: pd.DataFrame, window: int = 252) -> pd.DataFrame:
     """Drawdown from the rolling maximum. Negative, zero at a new high."""
     return prices / prices.rolling(window, min_periods=max(window // 4, 20)).max() - 1.0
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(positive=('window',), maximum={'window': MAX_COUNT})
 def rsi(prices: pd.DataFrame, window: int = 14) -> pd.DataFrame:
     """Wilder's RSI, rescaled to ``[-1, 1]`` and centred at 0.
 
@@ -85,6 +90,7 @@ def rsi(prices: pd.DataFrame, window: int = 14) -> pd.DataFrame:
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def bollinger_position(prices: pd.DataFrame, window: int = 21, n_std: float = 2.0) -> pd.DataFrame:
     """Position inside the Bollinger band: -1 at the lower band, +1 at the upper."""
     mean = prices.rolling(window, min_periods=max(window // 2, 5)).mean()

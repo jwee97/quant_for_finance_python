@@ -15,7 +15,7 @@ Mixing the two is one of the quieter ways to produce a wrong backtest.
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -28,12 +28,14 @@ FLAT = 1e-12          # a per-period spread below this is rounding noise, not vo
 
 
 @checked_counts(positive=('periods',), whole=('periods',))
+@checked_counts(finite=('periods',), maximum={'periods': MAX_COUNT})
 def simple_returns(prices: pd.DataFrame | pd.Series, periods: int = 1) -> pd.DataFrame | pd.Series:
     """``P_t / P_{t-k} - 1``."""
     return prices.pct_change(periods)
 
 
 @checked_counts(positive=('periods',), whole=('periods',))
+@checked_counts(finite=('periods',), maximum={'periods': MAX_COUNT})
 def log_returns(prices: pd.DataFrame | pd.Series, periods: int = 1) -> pd.DataFrame | pd.Series:
     """``log(P_t) - log(P_{t-k})``."""
     return np.log(prices).diff(periods)
@@ -47,6 +49,7 @@ def to_log(simple_ret: pd.DataFrame | pd.Series) -> pd.DataFrame | pd.Series:
     return np.log1p(simple_ret)
 
 
+@checked_counts(finite=('horizon',), maximum={'horizon': MAX_COUNT})
 def forward_returns(returns: pd.DataFrame, horizon: int = 1, compound: bool = True) -> pd.DataFrame:
     """Return realised over ``(t, t+h]``, stamped at ``t``.
 
@@ -175,6 +178,7 @@ def describe_returns(returns: pd.DataFrame, periods_per_year: int = TRADING_DAYS
 
 
 @checked_counts(non_negative=('lags',), whole=('lags',))
+@checked_counts(finite=('lags',), maximum={'lags': MAX_COUNT})
 def autocorrelation(returns: pd.DataFrame, lags: int = 21) -> pd.DataFrame:
     """Autocorrelation by lag, per asset (Ch. 8 §8.2.3).
 
@@ -192,6 +196,7 @@ def autocorrelation(returns: pd.DataFrame, lags: int = 21) -> pd.DataFrame:
 
 
 @checked_counts(positive=('lags',), whole=('lags',))
+@checked_counts(finite=('lags',), maximum={'lags': MAX_COUNT})
 def ljung_box(returns: pd.DataFrame, lags: int = 10) -> pd.DataFrame:
     """Ljung-Box test for serial correlation in returns and squared returns."""
     from statsmodels.stats.diagnostic import acorr_ljungbox
@@ -222,6 +227,7 @@ def rolling_correlation(returns: pd.DataFrame, reference: str, window: int = 126
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def average_pairwise_correlation(returns: pd.DataFrame, window: int = 126) -> pd.Series:
     """Mean off-diagonal correlation through time.
 

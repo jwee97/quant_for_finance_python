@@ -86,6 +86,7 @@ def prob_drawdown_exceeds(returns, depth: float, horizon: int = 252, n_paths: in
     return float((d["mdd"] <= -abs(depth)).mean())
 
 
+@checked_counts(probability=('alpha',))
 def cdar(returns: pd.Series, alpha: float = 0.95) -> float:
     """Conditional drawdown-at-risk: the average of the worst ``1 - alpha`` share of the drawdown series (a positive number)."""
     dd = -drawdown_series(returns).to_numpy()

@@ -105,8 +105,6 @@ def test_hostile_time_values_are_refused_at_every_universe_entry(value):
             call()
 
 
-@pytest.mark.xfail(strict=True, reason="HIDDEN-REMOVAL: a removal effective 2020-06-01 but recorded with known='2262-06-01' is invisible to the default (final) view because FOREVER='2262-01-01' is documented as 'later than any "
-                   "knowledge time that can be stored' and is not (eligible() says the security is still a member in 2021); the write should be refused or visible")
 def test_pin_a_removal_known_after_the_forever_sentinel_is_not_silently_hidden_from_the_final_view():
     u = up.PitUniverse()
     u.record("AAA", "add", "2020-01-01")

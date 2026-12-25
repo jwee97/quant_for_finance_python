@@ -120,6 +120,20 @@ _MAX_BUSINESS_DAYS = 50_000                                                     
 _SEARCH_DAYS = 3700                                                              # ten years: a longer run of non-business days means the calendar has none
 
 
+def _in_range(method):
+    """A date that leaves the representable range (a business-day walk past 9999-12-31 or before 0001-01-01) is a ValueError with a clear message, not a pandas NotImplementedError / OverflowError."""
+    import functools
+
+    @functools.wraps(method)
+    def wrapper(*args, **kwargs):
+        try:
+            return method(*args, **kwargs)
+        except (NotImplementedError, OverflowError, pd.errors.OutOfBoundsDatetime):
+            raise ValueError("the date is outside the supported range (years 1 to 9999): a business-day walk would leave it") from None
+
+    return wrapper
+
+
 @dataclass(frozen=True)
 class TradingCalendar:
     """Business days for one market (or a joint calendar of several)."""
@@ -160,6 +174,7 @@ class TradingCalendar:
             return all(get_calendar(m).is_business_day(d) for m in self.members) and d not in self.extra_holidays
         return d not in self.holidays(d.year)
 
+    @_in_range
     def next_business_day(self, day, include_self: bool = True) -> pd.Timestamp:
         d = as_timestamp(day, name="day", naive=True, required=True).normalize()
         if not include_self:
@@ -170,6 +185,7 @@ class TradingCalendar:
             d += pd.Timedelta(days=1)
         raise ValueError(f"{self.name}: no business day within {_SEARCH_DAYS} days after {day!r} (a calendar with no business day?)")
 
+    @_in_range
     def previous_business_day(self, day, include_self: bool = True) -> pd.Timestamp:
         d = as_timestamp(day, name="day", naive=True, required=True).normalize()
         if not include_self:
@@ -180,6 +196,7 @@ class TradingCalendar:
             d -= pd.Timedelta(days=1)
         raise ValueError(f"{self.name}: no business day within {_SEARCH_DAYS} days before {day!r} (a calendar with no business day?)")
 
+    @_in_range
     def adjust(self, day, convention: str = "modified_following") -> pd.Timestamp:
         """Move ``day`` off a non-business day by an ISDA convention. ``modified_*`` never crosses a month end (it reverses direction instead)."""
         if convention not in CONVENTIONS:
@@ -197,6 +214,7 @@ class TradingCalendar:
             moved = self.next_business_day(d)
         return moved
 
+    @_in_range
     def add_business_days(self, day, n: int) -> pd.Timestamp:
         """``n`` business days after (``n > 0``) or before (``n < 0``) ``day``; ``day`` itself need not be a business day."""
         d = as_timestamp(day, name="day", naive=True, required=True).normalize()
@@ -214,6 +232,7 @@ class TradingCalendar:
                 remaining -= 1
         return d
 
+    @_in_range
     def business_days(self, start, end) -> pd.DatetimeIndex:
         lo, hi = as_timestamp(start, name="start", naive=True, required=True).normalize(), as_timestamp(end, name="end", naive=True, required=True).normalize()
         if (hi - lo).days > _MAX_BUSINESS_DAYS * 7 // 5 + 7:

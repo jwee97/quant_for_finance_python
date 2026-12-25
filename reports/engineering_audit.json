@@ -2,8 +2,8 @@
  "files": 994,
  "annotation": {
   "fully_annotated_public_functions": 5454,
-  "public_functions": 9348,
-  "fraction": 0.5834,
+  "public_functions": 9350,
+  "fraction": 0.5833,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -137,8 +137,8 @@
    },
    "instruments": {
     "annotated": 88,
-    "public": 150,
-    "fraction": 0.587
+    "public": 151,
+    "fraction": 0.583
    },
    "ledger": {
     "annotated": 22,
@@ -207,8 +207,8 @@
    },
    "research": {
     "annotated": 151,
-    "public": 237,
-    "fraction": 0.637
+    "public": 238,
+    "fraction": 0.634
    },
    "research_db": {
     "annotated": 6,
@@ -359,7 +359,7 @@
    "src/dataplatform/gate.py:352 _route_index",
    "src/dataplatform/gate.py:422 ast_writes",
    "src/execution_sim/settlement.py:44 _us_settlement_calendar",
-   "src/instruments/calendars.py:236 get_calendar",
+   "src/instruments/calendars.py:255 get_calendar",
    "src/ml/param_schema.py:331 schema",
    "src/ml/simplicity.py:101 _needs",
    "src/portfolio/engine/factors.py:27 french_factors",

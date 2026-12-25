@@ -13,6 +13,8 @@ Both stamp weights at month-end origins from data up to that origin, so the engi
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -363,6 +365,7 @@ class ResampledMeanVariance(_ForecastBook):
 
     uses_window = True
 
+    @checked_counts(finite=('n_resamples',))
     def __init__(self, risk_aversion: float = 5.0, n_resamples: int = 100, lookback: int = 252, seed: int = 7):
         super().__init__(lookback)
         if risk_aversion <= 0 or n_resamples < 10:

@@ -10,7 +10,7 @@ Combination happens at the FORECAST level: a mixture of the models' Gaussians. W
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -73,6 +73,7 @@ class ForecastModel:
 
 
 @checked_counts(positive=('horizon',), whole=('horizon',))
+@checked_counts(finite=('horizon',), maximum={'horizon': MAX_COUNT})
 def calibration_slope(score: pd.DataFrame, returns: pd.DataFrame, horizon: int, min_observations: int = 504,
                       allow_negative: bool = False) -> pd.Series:
     """Pooled no-intercept slope of the forward ``horizon``-day return on the score, using only MATURED pairs.
@@ -91,6 +92,7 @@ def calibration_slope(score: pd.DataFrame, returns: pd.DataFrame, horizon: int, 
     return slope if allow_negative else slope.clip(lower=0.0)
 
 
+@checked_counts(finite=('horizon',), maximum={'horizon': MAX_COUNT})
 def score_to_forecast(score: pd.DataFrame, returns: pd.DataFrame, horizon: int = 21, min_observations: int = 504,
                       allow_negative: bool = False, halflife: float = 40.0, name: str = "") -> ForecastPanel:
     slope = calibration_slope(score, returns, horizon, min_observations, allow_negative)

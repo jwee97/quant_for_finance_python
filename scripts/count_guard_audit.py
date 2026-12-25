@@ -5,17 +5,19 @@ WHAT THIS IS: a NAME-BASED TRIPWIRE, not a lock and not a proof that every path 
 script (pure ``ast``, deterministic, no import of ``src``) lists each parameter whose NAME contains a direction word (or is a count by name or ``int`` annotation), whether it reaches a sink
 (``shift``, ``rolling``, ``diff``, ``head``/``tail``, a slice bound, ``range``, ``np.roll``, ``iloc``, ``searchsorted`` ...), and whether it is guarded.
 
-Reach: directly, through a local name assigned from it (to a fixed point), through a lambda default, through ``functools.partial``, ``getattr(x, 'shift')(..)`` and ``eval`` of a string that names it, through
-one level of pass-through to a function of the SAME module (a callee whose own parameter reaches a sink unguarded), through ``self.attr = param`` read in another method of the class, and through a direction-named
-key of ``**kwargs`` (``kw['lag']``, ``kw.get('lag')``).
+Reach: directly, through a local name assigned from it (to a fixed point), through a lambda default, through ``functools.partial``, ``getattr(x, 'shift')(..)``, ``eval``, an import alias of a sink
+(``from itertools import islice as take_n``), a bound method object (``s = x.shift; s(lag)``), one level of pass-through to a private function of the SAME module (a callee whose own parameter reaches a
+sink unguarded), through ``self.attr = param`` read in another method of the class, and through a direction-named key of ``**kwargs`` (``kw['lag']``, ``kw.get('lag')``).
 
-Guard: ``decorator`` (``checked_counts(...)`` / ``time_fields(...)`` naming it); ``raise`` (a LIVE ``if`` / ``assert`` before the first use whose test COMPARES the parameter with an ordering operator
-(``<``, ``<=``, ``>``, ``>=``) and raises, or a validator call such as ``positive_int`` / ``finite_number``; a type check, a ``None`` check, a branch under ``if False`` and a guard inside a nested ``def``
-do not count); ``clamp`` (only used through ``max/min/abs``: the sign is dropped, not refused); ``none``.
+Guard: ``decorator`` (``checked_counts(...)`` / ``time_fields(...)`` naming it); ``raise`` (a LIVE ``if`` / ``assert`` before the first use whose test COMPARES the parameter with any comparison except an identity
+test and raises, or a validator call such as ``positive_int`` / ``finite_number`` / ``parse_duration``). Not a guard: a type check, a ``None`` check, a branch under ``if False`` / ``while False``, a guard in a nested
+``def``, a raise inside a ``try`` whose handler swallows ``ValueError`` / ``Exception``, and a validator or decorator that is DEFINED in the same module without ever raising (a local no-op ``positive_int``).
+``clamp`` (only used through ``max/min/abs``: the sign is dropped, not refused); ``none``.
 
-WHAT IT CANNOT SEE (listed in KNOWN_LIMITATIONS.md): a direction-bearing parameter whose name has no direction word and no ``int`` annotation, a parameter forwarded through more than one hop or to another
-module, a sink reached through ``getattr`` with a non-literal name, ``setattr``, a dict or list of callables, a class attribute set outside ``__init__``, a guard that is present but wrong (a comparison
-that does not test the sign, a bound that is too lax), and whether a negative value is meaningful. Nothing here replaces the per-function tests.
+WHAT IT CANNOT SEE (listed in KNOWN_LIMITATIONS.md): a direction-bearing parameter whose name has no direction word and no ``int`` annotation (``back``, ``prior``, ``days_ago``, a Cyrillic homoglyph), a parameter
+forwarded through two or more hops or to another module, ``getattr`` with a computed name, ``setattr``, a dict or list of callables, ``operator.methodcaller``, a time shift through an offset or index arithmetic,
+a class or dataclass attribute, ``*args``, a module constant, a guard that is present but wrong (an upper bound only, an absurd lower bound, a comparison with another parameter, a clamp by assignment, a
+condition that is always false but not a literal), and whether a negative value is meaningful. Nothing here replaces the per-function tests.
 
 ``python scripts/count_guard_audit.py`` prints the totals; ``--json`` prints the full list as JSON; ``--unguarded`` prints the keys of the direction-bearing parameters that reach a sink and are not guarded
 (the set that ``tests/test_count_guard_audit.py`` ratchets). A key is ``path:Qualified.name:param``.
@@ -77,15 +79,45 @@ def _decorator_names(func) -> set[str]:
     for d in func.decorator_list:
         if isinstance(d, ast.Call):
             fname = ast.unparse(d.func)
-            if fname.split(".")[-1] in ("checked_counts", "time_fields"):
+            if fname.split(".")[-1] in ("checked_counts", "time_fields") and _is_real_validator(fname.split(".")[-1]):
                 for n in ast.walk(d):
                     if isinstance(n, ast.Constant) and isinstance(n.value, str):
                         out.add(n.value)
     return out
 
 
+_CTX: dict = {"alias": {}, "local": {}}                    # per file: import / local-variable aliases of a sink name, and the functions defined in the module
+
+
+def _set_context(tree: ast.Module) -> None:
+    alias, local = {}, {}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom):
+            for a in n.names:
+                if a.asname and a.name in SINK_METHODS:
+                    alias[a.asname] = a.name                                    # from itertools import islice as take_n
+        elif isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
+            v = n.value
+            if isinstance(v, ast.Attribute) and v.attr in SINK_METHODS:
+                alias[n.targets[0].id] = v.attr                                   # s = x.shift ; s(lag)
+            elif isinstance(v, ast.Name) and v.id in SINK_METHODS:
+                alias[n.targets[0].id] = v.id
+    for n in tree.body:
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            local[n.name] = n
+    _CTX["alias"], _CTX["local"] = alias, local
+
+
+def _is_real_validator(name: str) -> bool:
+    """A validator or decorator name counts only if it is not DEFINED in the same module as a function that never raises (a local ``positive_int`` that returns its argument is no validator)."""
+    d = _CTX["local"].get(name)
+    return d is None or any(isinstance(x, ast.Raise) for x in ast.walk(d)) or any(isinstance(x, ast.Call) and _call_name(x) in EXACT_VALIDATORS | {"finite_number"} for x in ast.walk(d))
+
+
 def _call_name(n: ast.Call) -> str:
     f = n.func
+    if isinstance(f, ast.Name) and f.id in _CTX["alias"]:
+        return _CTX["alias"][f.id]
     if isinstance(f, ast.Attribute):
         return f.attr
     if isinstance(f, ast.Name):
@@ -158,6 +190,11 @@ def _reaches_sink(func, param: str) -> tuple[bool, int]:
     return hit, first
 
 
+def _swallows(h: ast.ExceptHandler) -> bool:
+    caught = {ast.unparse(h.type)} if h.type is not None and not isinstance(h.type, ast.Tuple) else ({ast.unparse(e) for e in h.type.elts} if h.type is not None else {"BaseException"})
+    return bool(caught & {"ValueError", "Exception", "BaseException", "ArithmeticError", "TypeError"}) and not any(isinstance(x, ast.Raise) for x in ast.walk(ast.Module(body=h.body, type_ignores=[])))
+
+
 def _own_nodes(func):
     """The nodes of ``func`` that run when it runs: nested ``def`` / ``lambda`` bodies and branches under a constant-false ``if`` are left out (a guard there never runs)."""
     stack = list(ast.iter_child_nodes(func))
@@ -166,8 +203,11 @@ def _own_nodes(func):
         yield n
         if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
             continue
-        if isinstance(n, ast.If) and isinstance(n.test, ast.Constant) and not n.test.value:
+        if isinstance(n, (ast.If, ast.While)) and isinstance(n.test, ast.Constant) and not n.test.value:
             stack.extend(n.orelse)
+            continue
+        if isinstance(n, ast.Try) and any(_swallows(h) for h in n.handlers):          # a raise inside a try whose handler swallows ValueError / Exception never reaches the caller
+            stack.extend(n.orelse + n.finalbody + [x for h in n.handlers for x in h.body])
             continue
         stack.extend(ast.iter_child_nodes(n))
 
@@ -192,7 +232,7 @@ def _guard(func, param: str, first_sink: int) -> str:
             return "raise"
         if isinstance(n, ast.Call):
             name = _call_name(n)
-            if (name in EXACT_VALIDATORS or any(v in name for v in VALIDATORS)) and any(param in _names(a) for a in list(n.args) + [k.value for k in n.keywords]) and getattr(n, "lineno", 0) <= first_sink:
+            if (name in EXACT_VALIDATORS or any(v in name for v in VALIDATORS)) and _is_real_validator(name) and any(param in _names(a) for a in list(n.args) + [k.value for k in n.keywords]) and getattr(n, "lineno", 0) <= first_sink:
                 return "raise"
     # a clamp: every use of the parameter is inside max/min/abs
     uses = [n for n in ast.walk(func) if isinstance(n, ast.Name) and n.id in taint and isinstance(n.ctx, ast.Load)]
@@ -298,6 +338,7 @@ def audit(root: Path = ROOT) -> list[dict]:
             tree = ast.parse(p.read_text(encoding="utf-8"))
         except SyntaxError:
             continue
+        _set_context(tree)
         helpers = _helpers(tree)
         for qual, func, cls in _callables(tree):
             pairs = _params(func)
