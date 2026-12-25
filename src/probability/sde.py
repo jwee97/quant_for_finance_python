@@ -245,6 +245,7 @@ def _ci(est: dict, se: dict, level: float = 0.95) -> dict:
     return {k: (est[k] - z * se[k], est[k] + z * se[k]) for k in est}
 
 
+@checked_counts(positive=('dt',))
 def fit_gbm(prices=None, log_returns=None, dt: float = 1.0 / 252.0) -> FitResult:
     """Maximum-likelihood fit of geometric Brownian motion to prices (or to log returns): ``sigma^2 = Var(r) / dt`` (the divisor ``n``, which is the maximum-likelihood form),
     ``mu = mean(r) / dt + sigma^2 / 2``. The standard errors are the exact ones for a normal sample: ``se(mean log drift) = sigma / sqrt(T)`` and ``se(sigma) = sigma / sqrt(2 n)``;

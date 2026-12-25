@@ -102,6 +102,7 @@ def select_schedule(nets: dict[str, pd.Series], starts: list[pd.Timestamp], grid
     return choices
 
 
+@checked_counts(non_negative=('lookback_days',), whole=('lookback_days',))
 def simulate(overrides: dict | None = None, grid: list[dict] | None = None, *, bundle=None, config=None, builder=None, registry=None, dataset=None, info=None, save: bool = True,
              lookback_days: int = 252, min_days: int = 63, progress=None, market: dict | None = None):
     """Run the scheduled simulation and return ``(experiment, simulation_block)``. ``overrides`` is an experiment configuration (the position rule is forced to ``decision_policy`` on an event-driven book)."""

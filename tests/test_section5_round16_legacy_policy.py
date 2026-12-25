@@ -11,6 +11,8 @@ import pytest
 from src.ml import prospective as pr
 from src.research import datalayer as dl
 from src.research import pipeline as pl
+from src.research import units as un
+from src.dataplatform import revisions as rv
 
 
 @pytest.fixture
@@ -22,6 +24,9 @@ def legacy_naive_clock(monkeypatch):
             k.setdefault("naive_clock", "utc")
             __o(self, *a, **k)
         monkeypatch.setattr(cls, "__init__", init)
+    for cls, meth in ((un.FxRateBook, "add"), (rv.RevisionStore, "append"), (rv.RevisionStore, "append_many")):          # round 17: these writes are gated too; the legacy policy is explicit
+        orig_m = getattr(cls, meth)
+        monkeypatch.setattr(cls, meth, lambda self, *a, __o=orig_m, **k: __o(self, *a, **{"naive_clock": "utc", **k}))
     orig_commit = pr.commit
     monkeypatch.setattr(pr, "commit", lambda *a, **k: orig_commit(*a, **{"naive_clock": "utc", **k}))
 

@@ -135,6 +135,7 @@ def benjamini_hochberg(pvalues: dict[str, float]) -> dict[str, float]:
     return {**{k: float("nan") for k in pvalues}, **adj}
 
 
+@checked_counts(non_negative=('horizon',), whole=('horizon',))
 def compare_factors(signals: dict[str, pd.DataFrame], forward: pd.DataFrame, horizon: int = 1, alpha: float = 0.05, **kw) -> dict:
     """Evaluate several factors and correct the p-values for the number looked at. ``survives`` is Holm-adjusted p below ``alpha``: a factor that clears only its raw p-value is not called predictive."""
     evals = {k: evaluate_factor(s, forward, horizon, **kw) for k, s in signals.items()}

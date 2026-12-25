@@ -66,6 +66,7 @@ def cpcv_paths(splits: list[dict], n_groups: int) -> list[list[tuple[int, int]]]
     return [[(owners[g][p], g) for g in range(n_groups)] for p in range(n_paths)]
 
 
+@checked_counts(non_negative=('embargo', 'horizon'), whole=('embargo', 'horizon'))
 def cpcv_evaluate(X: pd.DataFrame, y: pd.Series, fit_predict: Callable, n_groups: int = 6, n_test_groups: int = 2, horizon: int = 21, embargo: int = 5, periods_per_year: int = 252) -> dict:
     """Run a trained model through CPCV. ``fit_predict(X_train, y_train, X_test)`` returns a position (or forecast) for each test row; the strategy return of a row is ``position x y`` with
     ``y`` the realised return. The out-of-sample positions of the different splits are recombined into backtest paths, and each path's annualised Sharpe ratio is reported with the

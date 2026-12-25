@@ -97,6 +97,7 @@ class BitemporalStore:
     def append(self, series: str, entity: str, valid_time, known_time, value: float | None, source: str = "", note: str = "") -> int:
         """One observation. A value cannot be known before the instant it describes: ``known_time < valid_time`` is refused (a forecast or a scheduled value is a different series, labelled as such)."""
         refuse_zoneless_known(known_time, "known_time", self.naive_clock)
+        refuse_zoneless_known(valid_time, "valid_time", self.naive_clock)           # the valid time decides which period a value describes: the same strict gate
         v, k = _utc(valid_time), _utc(known_time)
         if k < v:
             raise DataLayerError(f"known_time {k} precedes valid_time {v}: a value cannot be known before the period it describes ends")

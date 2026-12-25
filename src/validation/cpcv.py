@@ -25,6 +25,7 @@ class CPCVSplit:
     test_groups: tuple
 
 
+@checked_counts(positive=('n', 'n_groups'), whole=('n', 'n_groups'))
 def group_bounds(n: int, n_groups: int) -> np.ndarray:
     return np.linspace(0, n, n_groups + 1).astype(int)
 

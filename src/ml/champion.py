@@ -26,7 +26,7 @@ from scipy import stats
 from . import diagnostics as dx
 from . import inference as inf
 from . import prospective as pr
-from src.utils.timeparse import as_datetime, as_timestamp
+from src.utils.timeparse import as_datetime, as_timestamp, refuse_naive_clock_time
 
 VERSION = "champion-v1"
 KIND = "champion_challenger"
@@ -111,6 +111,8 @@ def register(registry, *, champion: str, challenger: str, universe_version: str,
         raise ChampionError("a registration records who made it")
     if champion == challenger:
         raise ChampionError("the champion and the challenger are different strategy versions")
+    if data_cutoff is not None:
+        refuse_naive_clock_time(data_cutoff, "data_cutoff", ChampionError)              # the strict scalar-time gate: a zone-less clock time is not an instant
     ls = [int(n) for n in looks]
     if len(ls) < 1 or ls != sorted(set(ls)) or ls[0] < 10:
         raise ChampionError("looks are a strictly increasing list of numbers of settled decisions, the first at least 10")

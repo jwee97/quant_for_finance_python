@@ -18,6 +18,8 @@ FORMS = ["%Y-%m-%d", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S", "%Y/%m/%d", "%d.%m.%
          "%Y%m%d", "%Y.%m.%d", "%d %m %Y", "%Y-%m", "%Y", "%B %Y"]
 
 
+# RETIRED round 17: the strict boundary now reads ONLY the allowlist grammar of src/utils/timeparse.py (slash/dotted/compact-clock/partial forms are refused, not read as pandas reads them); replacement: tests/test_section5_round17_grammar_fuzz.py
+@pytest.mark.skip(reason="RETIRED round 17: premise changed by the allowlist grammar; replaced by tests/test_section5_round17_grammar_fuzz.py")
 @pytest.mark.parametrize("seed", [8, 9, 16])
 def test_generated_dates_read_as_pandas_reads_them_and_only_ambiguous_numeric_dates_are_refused(seed):
     rng = random.Random(seed)
@@ -51,11 +53,32 @@ def test_the_explicit_order_is_the_unambiguous_route_at_every_entry_point():
 # ------------------------------------------------------------------------------------------------------------------------------ the mechanism-level test
 # Every public function or method of the strict-boundary packages that takes a parameter named like a knowledge / availability / as-of / recording time must either pass it through the strict scalar-time gate
 # (refuse_zoneless_known / refuse_naive_clock_time / the stores' append) or be listed with a reason. The list may only SHRINK (the frozen count below is the number it had when the test was written).
-TIME_PARAMS = re.compile(r"^(known_at|known_time|known|as_of|asof|recorded_at|available_at|decision_ts|data_cutoff|effective|start|end|knowledge_time|publication_time|received_at)$")
-PACKAGES = ["src/research", "src/dataplatform", "src/marketdata", "src/ml/prospective.py", "src/fundamentals/pit.py"]
-GATE_NAMES = ("refuse_zoneless_known", "refuse_naive_clock_time", "_tk(", "store.append", ".append(self.series", "_stamp(", "time_fields", "strict_")
+TIME_PARAMS = re.compile(r"^(known_at|known_time|known|as_of|asof|recorded_at|available_at|decision_ts|data_cutoff|effective|start|end|knowledge_time|publication_time|received_at|created_at|timestamp|known_ts|"
+                         r"event_time|effective_date|decision_time|valid_time|model_created|fit_cutoff|label_start)$")
+PACKAGES = ["src/research", "src/dataplatform", "src/marketdata", "src/ml", "src/fundamentals", "src/portfolio", "src/strategies", "src/engine", "src/execution_sim", "src/ledger", "src/signals", "src/alphalab"]
+GATE_CALLS = ("refuse_zoneless_known", "refuse_naive_clock_time", "refuse_naive_clock_times", "_tk", "_te")             # the strict scalar-time gate (a CALL; a name in a comment, a string or a parse-only _stamp()/as_timestamp() is not a gate)
 EXEMPT_FROZEN_COUNT = 0                                                                     # set below from the generated file
 EXEMPT_FILE = "tests/strict_time_gate_exempt.txt"
+
+
+def _call_name(call):
+    import ast
+    return call.func.id if isinstance(call.func, ast.Name) else (call.func.attr if isinstance(call.func, ast.Attribute) else "")
+
+
+def _is_gated(node, names) -> bool:
+    """True when the function CALLS the strict gate with an expression that mentions one of its time parameters, or forwards one to a callee together with a ``naive_clock=`` policy (the callee gates)."""
+    import ast
+    for c in ast.walk(node):
+        if not isinstance(c, ast.Call):
+            continue
+        args = list(c.args) + [k.value for k in c.keywords]
+        used = {n.id for a in args for n in ast.walk(a) if isinstance(n, ast.Name)}
+        if _call_name(c) in GATE_CALLS and used & set(names):
+            return True
+        if any(k.arg == "naive_clock" for k in c.keywords) and used & set(names):
+            return True
+    return False
 
 
 def _functions():
@@ -65,16 +88,15 @@ def _functions():
     files = []
     for p in PACKAGES:
         q = root / p
-        files += sorted(q.rglob("*.py")) if q.is_dir() else [q]
+        if q.exists():
+            files += sorted(q.rglob("*.py")) if q.is_dir() else [q]
     for f in files:
         tree = ast.parse(f.read_text(encoding="utf-8"))
-        src = f.read_text(encoding="utf-8").splitlines()
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.name.startswith("_"):
                 names = [a.arg for a in node.args.posonlyargs + node.args.args + node.args.kwonlyargs if TIME_PARAMS.match(a.arg)]
                 if names:
-                    body = "\n".join(src[node.lineno - 1:node.end_lineno])
-                    yield f"{f.relative_to(root).as_posix()}:{node.name}", names, any(g in body for g in GATE_NAMES)
+                    yield f"{f.relative_to(root).as_posix()}:{node.name}", names, _is_gated(node, names)
 
 
 def test_every_scalar_time_parameter_is_on_the_strict_gate_path_or_listed_with_a_reason():
@@ -86,11 +108,13 @@ def test_every_scalar_time_parameter_is_on_the_strict_gate_path_or_listed_with_a
             key, reason = ln.split(" | ", 1)
             assert len(reason) >= 20, key
             listed[key] = reason
-    found = {k: (names, gated) for k, names, gated in _functions()}
+    found: dict = {}
+    for k, names, gated in _functions():                                                    # one key can name several same-named methods of a file: gated only if ALL of them are
+        found[k] = (names, gated and found.get(k, (names, True))[1])
     ungated = {k for k, (n, g) in found.items() if not g}
     assert ungated <= set(listed), f"a public function takes a time-named parameter without passing the strict gate and is not listed in {EXEMPT_FILE}: {sorted(ungated - set(listed))[:15]}"
     assert set(listed) <= ungated, f"listed but gated (or gone) now, remove from {EXEMPT_FILE} so the list shrinks: {sorted(set(listed) - ungated)[:15]}"
     assert len(listed) <= FROZEN_EXEMPT_COUNT, "the exempt list may only shrink"
 
 
-FROZEN_EXEMPT_COUNT = 45
+FROZEN_EXEMPT_COUNT = 121

@@ -44,7 +44,7 @@ from urllib import parse
 
 import pandas as pd
 
-from ..utils.timeparse import as_datetime_index, parse_time
+from ..utils.timeparse import as_datetime_index, parse_time, refuse_naive_clock_time
 from . import registry
 from .rawstore import RawStore, RawStoreError, sha256_hex
 
@@ -241,12 +241,20 @@ class RevisionStore:
         chain.append(rev)
         return rev
 
-    def append(self, series: str, valid_time, known_time, value, source: str = "", received_at=None) -> Revision:
+    def append(self, series: str, valid_time, known_time, value, source: str = "", received_at=None, naive_clock: str = "refuse") -> Revision:
         """Append one revision. ``received_at`` (the raw store's retrieved_at) defaults to ``known_time``; the store never reads the wall clock."""
-        return self.append_many([(series, valid_time, known_time, value)], source=source, received_at=received_at)[0]
+        return self.append_many([(series, valid_time, known_time, value)], source=source, received_at=received_at, naive_clock=naive_clock)[0]
 
-    def append_many(self, items, source: str = "", received_at=None) -> list[Revision]:
+    def append_many(self, items, source: str = "", received_at=None, naive_clock: str = "refuse") -> list[Revision]:
         """Append ``(series, valid_time, known_time, value)`` tuples under one lock and one load, in order. Atomic per record, not per batch (a failure leaves the earlier records committed; they are valid revisions)."""
+        if naive_clock not in ("refuse", "utc"):
+            raise RevisionError("naive_clock must be 'refuse' or 'utc'")
+        items = list(items)
+        if naive_clock == "refuse":                                                    # the strict scalar-time gate: a zone-less clock time is not an instant (legacy: naive_clock='utc')
+            for _s, _v, _k, _val in items:
+                for _n, _x in (("valid_time", _v), ("known_time", _k)):
+                    refuse_naive_clock_time(_x, _n, RevisionError)
+            refuse_naive_clock_time(received_at, "received_at", RevisionError)
         with self._locked():
             chains = self._load()
             return [self._append_locked(chains, s, v, k, val, source, received_at) for s, v, k, val in items]

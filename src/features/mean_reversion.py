@@ -158,6 +158,7 @@ def variance_ratio_table(prices: pd.DataFrame, lags=(2, 5, 10, 21, 63)) -> pd.Da
     return pd.DataFrame(rows).T
 
 
+@checked_counts(non_negative=('lookbacks',), whole=('lookbacks',))
 def mean_reversion_family(prices: pd.DataFrame, returns: pd.DataFrame,
                           lookbacks=(5, 10, 21, 63), price_basis: str = "log") -> dict[str, pd.DataFrame]:
     """Every (variant, lookback) combination for the reversion research."""

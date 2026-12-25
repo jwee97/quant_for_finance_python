@@ -9,11 +9,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from tests.test_time_parse_guard import ROOT, _allowed, _found
 
 EXPECTED_FILES = ["src/data/health.py", "src/fundamentals/pit.py", "src/fundamentals/providers/simulated.py", "src/marketdata/schema.py", "src/marketdata/store.py", "src/strategies/factor_timing.py"]
 
 
+# RETIRED round 17: the cap of 7 is stale (LeakyCentredSmoother.predict was legitimately added in round 16); replaced by tests/test_section5_round17_allowlist_exact.py, which names the exact 8 and fails on a 9th.
+@pytest.mark.skip(reason="RETIRED round 17: allowlist is 8 entries; exact replacement in tests/test_section5_round17_allowlist_exact.py")
 def test_the_allowlist_has_seven_reviewed_entries_in_six_files_each_with_a_stated_reason():
     allowed = _allowed()
     assert len(allowed) == 7, sorted(allowed)

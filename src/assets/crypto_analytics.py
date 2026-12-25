@@ -367,6 +367,7 @@ VOL_CONE_DAYS = (7, 14, 30, 60, 90)
 MAYER_CAP = 2.4
 
 
+@checked_counts(non_negative=('horizons',), whole=('horizons',))
 def volatility_cone(spot: pd.Series, horizons: tuple = VOL_CONE_DAYS) -> dict:
     """Realised volatility over the last ``h`` days for several ``h``, against every ``h``-day window of the coin's own history (annualised by 365): the lowest, the 10th, 25th, 50th, 75th and 90th percentiles
     and the highest, and where today's sits among them (Burghardt and Lane 1990 draw the same cone for options). A short window that is high while a long one is low is a volatility spike; the reverse

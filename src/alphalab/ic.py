@@ -90,6 +90,7 @@ def ic_by_regime(ic: pd.Series, regime: pd.Series, horizon: int = 1) -> pd.DataF
 
 
 @checked_counts(non_negative=('min_assets',), whole=('min_assets',))
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def lagged_ic(signal: pd.DataFrame, returns: pd.DataFrame, lags=(1, 2, 3, 5, 10, 21, 42, 63), method: str = "spearman", min_assets: int = 5) -> pd.DataFrame:
     """``IC(k)``: the signal of date ``t`` against the return of the single period ``t+k``, for each lag. Columns: mean IC, its standard error (ICs of different dates are weakly dependent here, the lag
     windows being single periods), t-statistic, and the number of dates."""
