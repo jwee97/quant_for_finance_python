@@ -247,10 +247,11 @@ def fit_network(net: torch.nn.Module, batch_fn, loss_fn, n_train: int, n_val: in
         elif problems:
             hist.events.append({"type": "no_valid_checkpoint", "at": time.time(), "problems": problems})
     previous_threads = torch.get_num_threads()
+    thread_target = None                                                                  # the process-wide thread count is changed INSIDE the try below, so the finally always restores it (S14.0.27 round 4)
     if cfg.num_threads > 0:
-        torch.set_num_threads(int(cfg.num_threads))
+        thread_target = int(cfg.num_threads)
     elif previous_threads > resources.default_threads():                                  # a container shows the host's CPUs: more threads than the quota allows fight each other and slow everything
-        torch.set_num_threads(resources.default_threads())
+        thread_target = resources.default_threads()
         cfg = dataclasses_replace(cfg, num_threads=resources.default_threads())
     live.start(epochs=cfg.epochs, patience=cfg.patience, device=hist.device, n_params=hist.n_params, n_train=int(n_train), n_val=int(n_val), batch_size=cfg.batch_size)
     _log(folder, {"type": "start", "at": time.time(), "epochs": cfg.epochs, "patience": cfg.patience, "device": hist.device, "n_params": hist.n_params, "n_train": int(n_train), "n_val": int(n_val), "batch_size": cfg.batch_size,
@@ -266,6 +267,8 @@ def fit_network(net: torch.nn.Module, batch_fn, loss_fn, n_train: int, n_val: in
     warned_at = -99
     accum = max(int(cfg.accumulation_steps), 1)
     try:
+        if thread_target is not None:
+            torch.set_num_threads(thread_target)
         if start > 0 and bad >= cfg.patience:                                                       # the saved run had already stopped early: resuming it must not train one more epoch than the original did
             hist.stopped_early, hist.stopped_by = True, "early_stopping"
         for epoch in range(start, start if hist.stopped_early else cfg.epochs):
@@ -383,7 +386,7 @@ def fit_network(net: torch.nn.Module, batch_fn, loss_fn, n_train: int, n_val: in
         _log(folder, {"type": "interrupted", "epoch": len(hist.train_loss), "at": time.time(), "reason": f"{type(exc).__name__}: {str(exc)[:160]}"})
         raise
     finally:
-        if cfg.num_threads > 0:
+        if thread_target is not None:
             torch.set_num_threads(previous_threads)
     net.load_state_dict(best_state)
     net.eval()

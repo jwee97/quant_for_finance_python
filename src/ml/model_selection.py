@@ -689,12 +689,19 @@ def selection_id(result: dict) -> str:
 
 
 def select_saved(registry, exp_ids: list[str], policy: SelectionPolicy | None = None, *, until=None, study_id: str | None = None, actor: str = "api", store: bool = True, plan_id: str | None = None,
-                 audit: bool = False) -> dict:
-    """Select among saved experiments, on their validation rows. The result is stored (append-only, kind ``model_selection``) with the policy hash, so the same call can be audited later; selecting does not
+                 audit: bool = False, acknowledge_unvalidated: bool = False) -> dict:
+    """S14.0.27 (amended, A-001): a selection is the formal strategy-selection pipeline, so an UNVALIDATED candidate (a neural network trained opted down) is refused unless ``acknowledge_unvalidated is True``;
+    then the stored result is labelled EXPLORATORY with the weakest candidate status (``validation``): not formal selection evidence. Select among saved experiments, on their validation rows. The result is stored (append-only, kind ``model_selection``) with the policy hash, so the same call can be audited later; selecting does not
     promote anything and changes no experiment."""
     policy = policy or SelectionPolicy()
     if len(exp_ids) < 1 or len(set(exp_ids)) != len(exp_ids):
         raise SelectionError("give one or more distinct experiment ids")
+    from ..benchmarks import validation_status as vs
+
+    try:
+        vlabel = vs.refuse_unvalidated(vs.statuses_of(registry, exp_ids), acknowledged=acknowledge_unvalidated is True, what="model selection")
+    except ValueError as exc:
+        raise SelectionError(str(exc)) from None
     cands = []
     for eid in exp_ids:
         try:
@@ -707,6 +714,8 @@ def select_saved(registry, exp_ids: list[str], policy: SelectionPolicy | None = 
 
         plan = rc.plan_state(registry, plan_id)
     out = select(cands, policy, plan)
+    out["validation"] = vlabel
+    out["validation_status"] = vlabel["validation_status"]
     out["origin"] = {"kind": "saved experiments", "experiments": list(exp_ids), "until": None if until is None else str(as_timestamp(until).date()),
                      "ignored_rows": {c["id"]: c.get("ignored_rows") for c in out["candidates"] if c.get("ignored_rows")},
                      "note": "only the validation rows of each experiment are read; test and forward rows of a finalised experiment are counted here and never used"}

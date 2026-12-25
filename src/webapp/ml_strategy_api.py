@@ -55,6 +55,12 @@ class StrategyRoutes:
         return out
 
     # ------------------------------------------------------------------------------------------------------------ the runs that have decisions
+    def _exp_status(self, exp_id: str) -> str:
+        try:
+            return self.registry.benchmark_status_of(self.registry.get_experiment(exp_id))
+        except Exception:
+            return "unknown/legacy"
+
     def strategy_runs(self, q: dict) -> dict:
         """``GET /api/ml/strategy/runs``: the saved experiments that recorded their trades (every run since the ledger covers all position rules; one with the decision policy also has a decision log), newest first,
         with what to compare at a glance."""
@@ -144,6 +150,7 @@ class StrategyRoutes:
         out = {"id": exp_id, "name": report.get("name"), "summary": trading, "simulation": report.get("simulation"), "assets": rows, "chart": chart, "book": book, "decision_dates": decision_dates,
                "layers": {"prediction": "the model's score and its cross-sectional rank on the decision date", "decision": "the policy's action from that day's information only",
                           "execution": f"the trade the engine made {trading.get('lag_days', 1)} day(s) later at that day's close, charged {trading.get('cost_bps')} bp one way"}}
+        out["validation_status"] = self._exp_status(exp_id)                                                    # S14.0.27 (A-001): the status of the run travels with every detail view
         return clean(common.envelope("ml_strategy", out, {"registry": "platform"}, [], None, [trading["note"]] if trading.get("note") else []))
 
     # ------------------------------------------------------------------------------------------------------------ decision log
@@ -178,7 +185,7 @@ class StrategyRoutes:
                  "confidence": _num(r["confidence"]), "prev_weight": _num(r["prev_weight"]), "target_weight": _num(r["target_weight"]), "price": _num(r["price"]), "entry_price": _num(r["entry_price"]),
                  "holding_days": int(r["holding_days"]), "unrealised_return": _num(r.get("unrealised_ret"))} for _, r in page.iterrows()]
         counts = {k: int(v) for k, v in d["action"].value_counts().items()} if len(d) else {}
-        return clean(common.envelope("ml_strategy_decisions", {"id": exp_id, "rows": rows, "n": int(len(d)), "offset": offset, "limit": limit, "counts": counts},
+        return clean(common.envelope("ml_strategy_decisions", {"id": exp_id, "validation_status": self._exp_status(exp_id), "rows": rows, "n": int(len(d)), "offset": offset, "limit": limit, "counts": counts},
                                      {"registry": "platform"}, [], None, ["A decision is made from the close of its date; it is executed later (see the trades). HOLD rows are listed only with hold=1."]))
 
     # ------------------------------------------------------------------------------------------------------------ trades
@@ -204,7 +211,7 @@ class StrategyRoutes:
             row = {k: (_iso(v) if isinstance(v, pd.Timestamp) or k.endswith("_date") else (_num(v) if isinstance(v, (float, np.floating)) else (int(v) if isinstance(v, (int, np.integer)) else v)))
                    for k, v in r.items()}
             rows.append(row)
-        return clean(common.envelope("ml_strategy_trades", {"id": exp_id, "table": kind, "rows": rows, "n": int(len(t)), "offset": offset, "limit": limit}, {"registry": "platform"}, [], None, []))
+        return clean(common.envelope("ml_strategy_trades", {"id": exp_id, "validation_status": self._exp_status(exp_id), "table": kind, "rows": rows, "n": int(len(t)), "offset": offset, "limit": limit}, {"registry": "platform"}, [], None, []))
 
     # ------------------------------------------------------------------------------------------------------------ random-signal control
     def _benchmark_label(self, exp_id: str, body: dict) -> dict:
@@ -298,6 +305,7 @@ class StrategyRoutes:
         out = {"id": exp_id, "name": rep.get("name"), "predicts": predicts, "target": target, "horizon": horizon, "n_features": len(names), "groups": groups, "leaning_on": leaning, "has_importance": bool(leaning),
                "model": {"kind": kind_id, "label": info.get("label") or kind_id, "family": info.get("family"), "text": info.get("description"), "refit_every": sp.get("refit_every"), "window": sp.get("window")},
                "rule": {"method": method, "text": rule, "rebalance": bt.get("rebalance"), "lag_days": lag}, "steps": steps, "guards": guards}
+        out["validation_status"] = self._exp_status(exp_id)                                                    # S14.0.27 (A-001): the status of the run travels with every detail view
         return clean(common.envelope("ml_strategy_how", out, {"registry": "platform"}, [], None, []))
 
     # ------------------------------------------------------------------------------------------------------------ a period
@@ -384,6 +392,7 @@ class StrategyRoutes:
         out = {"id": exp_id, "name": report.get("name"), "window": {"from": _iso(win.index[0]), "to": _iso(win.index[-1]), "days": int(len(win)), "run_from": _iso(ret.index[0]), "run_to": _iso(ret.index[-1])},
                "metrics": metrics, "coverage": coverage, "curve": {"dates": [_iso(d) for d in win.index], "net": [_num(x) for x in curve_n], "benchmark": [_num(x) for x in curve_b]},
                "assets": assets[:30], "read": read, "trades": trades}
+        out["validation_status"] = self._exp_status(exp_id)                                                    # S14.0.27 (A-001): the status of the run travels with every detail view
         return clean(common.envelope("ml_strategy_window", out, {"registry": "platform"}, notes, None, []))
 
     # ------------------------------------------------------------------------------------------------------------ replay
@@ -435,4 +444,5 @@ class StrategyRoutes:
         out = {"id": exp_id, "date": _iso(at), "asked": _iso(day), "lag_days": lag, "assets": table,
                "executed_later": [{"date": _iso(r["date"]), "asset": r["asset"], "kind": r["kind"], "weight_change": _num(r["trade_weight"]), "cost": _num(r["cost"])} for _, r in did.iterrows()],
                "known": "scores, ranks and closes up to and including this date, and the book held going into it; the executions on the right happen later and are not known at the decision"}
+        out["validation_status"] = self._exp_status(exp_id)                                                    # S14.0.27 (A-001): the status of the run travels with every detail view
         return clean(common.envelope("ml_strategy_replay", out, {"registry": "platform"}, [], None, ["The features behind each score are not stored with the run; the replay shows the score and its rank, not the inputs."]))

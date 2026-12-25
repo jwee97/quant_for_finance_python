@@ -97,6 +97,8 @@
     Q.declareOrigin(out, d);                                                                   // the payload's own source (platform, simulated, mixed); none leaves the cards visibly unlabelled
     const banner = h("div", "banner", out); banner.textContent = `Layers. Prediction: ${d.layers.prediction}. Decision: ${d.layers.decision}. Execution: ${d.layers.execution}.`;
     for (const w of d.warnings || []) h("div", "banner warn", out, w);
+    if (d.validation_status === "unvalidated") h("div", "banner err", out, "UNVALIDATED: this network was trained opted down, without a benchmark ladder. Everything here is exploratory, not formal evidence and not promotion eligible.").dataset.role = "validation-banner";
+    else if (d.validation_status && (window.QL || {}).badges && window.QL.badges.validation) { const vb = h("div", "note", out); vb.dataset.role = "validation-status"; vb.appendChild(document.createTextNode("Benchmark status ")); window.QL.badges.validation(vb, d.validation_status); }
     const tiles = h("div", "tiles2", out); tiles.dataset.role = "strategy-tiles";
     const t = (label, value, title) => Q.tile(tiles, label, value, null, "", title);
     if (s.rule_based) t("Trades", `${s.n_executions ?? 0}`, "Every change of the book the position rule made: buys and sells, with the cost of each");      // a rule that holds every asset all the time has no round trips to win or lose: those tiles would read 100%

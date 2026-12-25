@@ -112,6 +112,9 @@ def issues_for(arts: list[dict], window: tuple[str, str] | None) -> list[dict]:
     if len(versions) > 1 and len(asset_sets) <= 1:
         add("different_dataset", "blocks_ranking", "The results rest on different versions of the data (" + ", ".join(sorted(versions)) + "): the same name does not mean the same prices.")
     ml = [a for a in arts if a["kind"] == "ml_experiment"]
+    unval = [a["id"] for a in arts if (a.get("refs") or {}).get("validation_status") == "unvalidated"]
+    if unval:
+        add("unvalidated_member", "blocks_ranking", "At least one result is an UNVALIDATED neural experiment (trained opted down, no benchmark ladder): the comparison is exploratory and cannot rank it as a formal result.", unval)
     targets = {(a["config"].get("target"), a["config"].get("horizon")) for a in ml}
     if len(targets) > 1:
         add("different_target", "blocks_ranking", "The machine-learning experiments predict different targets or horizons; their scores and returns answer different questions.", [a["id"] for a in ml])
@@ -324,7 +327,7 @@ def compare(arts: list[dict], *, benchmark: str = "", start: str = "", end: str 
     levels = {a["id"]: _levels(a) for a in arts}
     bad = [i for i, lv in levels.items() if lv is not None and (lv <= 0).any()]
     have = {k: v for k, v in levels.items() if v is not None and len(v) >= 2 and k not in bad}
-    out = {"studies": study_comparison(arts), "artifacts": [{"id": a["id"], "title": a["title"], "kind": a["kind"], "version": a.get("version", 1), "parent": a.get("parent", ""), "hypothesis": a.get("hypothesis", ""), "evidence": a["evidence"], "evidence_text": EVIDENCE_TEXT.get(a["evidence"], a["evidence"]), "data_kind": a["data_kind"],
+    out = {"studies": study_comparison(arts), "artifacts": [{"id": a["id"], "title": a["title"], "kind": a["kind"], "version": a.get("version", 1), "parent": a.get("parent", ""), "hypothesis": a.get("hypothesis", ""), "evidence": a["evidence"], "evidence_text": EVIDENCE_TEXT.get(a["evidence"], a["evidence"]), "data_kind": a["data_kind"], "validation_status": (a.get("refs") or {}).get("validation_status", ""),
                           "context": a["context"], "refs": a["refs"], "reported": a["metrics"], "has_series": a["id"] in have} for a in arts], "missing_series": [i for i in levels if i not in have]}
     out["metric_registry"] = metric_registry.describe()
     if not have:
@@ -449,6 +452,7 @@ def to_csv(cmp: dict) -> str:
     w.writerow(["metric"] + [a["title"] for a in arts])
     w.writerow(["evidence"] + [a["evidence_text"] for a in arts])
     w.writerow(["data"] + [a["data_kind"] for a in arts])
+    w.writerow(["validation"] + [a.get("validation_status") or "not applicable" for a in arts])
     for key, label, kind in METRIC_ROWS:
         w.writerow([label] + [_fmt(cmp["metrics"][a["id"]].get(key), kind) for a in arts])
     for issue in cmp.get("issues", []):
@@ -475,7 +479,7 @@ def to_markdown(cmp: dict, *, session: dict | None = None, group: dict | None = 
     for a in cmp["artifacts"]:
         refs = ", ".join(f"{k} `{v}`" for k, v in a["refs"].items())
         ctx = a["context"]
-        lines += [f"### {a['title']}", f"- Kind: {a['kind'].replace('_', ' ')}; evidence: {a['evidence_text']}; data: {a['data_kind']}",
+        lines += [f"### {a['title']}", f"- Kind: {a['kind'].replace('_', ' ')}; evidence: {a['evidence_text']}; data: {a['data_kind']}" + (f"; validation: {a['validation_status']}" if a.get("validation_status") else ""),
                   f"- Assets: {', '.join(ctx.get('assets') or []) or 'not recorded'}; source: {ctx.get('data_source') or 'not recorded'}; dates: {ctx.get('start', '?')} to {ctx.get('end', '?')}",
                   f"- References: {refs or 'none recorded'}", ""]
     if cmp.get("metrics"):

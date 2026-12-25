@@ -220,14 +220,24 @@ class Registry:
         return d
 
     def log_experiment(self, exp_id: str, cfg: dict, config_hash: str, dataset_key: str, trials_at_run: int, status: str = "done", seconds: float = 0.0, source: str = "platform",
-                       parent_id: str | None = None) -> None:
+                       parent_id: str | None = None, retrained: bool = False) -> None:
+        """``parent_id`` makes this experiment a CHILD: unless it is ``retrained`` (a genuinely new training run), it inherits the WEAKEST validation status of its parents (S14.0.27 A-001: a derivation, such as a
+        re-backtest or a meta-label, never launders an unvalidated status); the lineage and the inherited status are written beside the own gate mode."""
         d = self.experiment_dir(exp_id)
         (d / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False, default_flow_style=False))
         from ..mllab import gate as bench_gate                       # benchmark policy (owner decision 1): the experiment records the kinds of ALL its models (an ensemble stores model_kind 'model_ensemble'), which are neural, and the gate mode it ran under
 
         kinds = sorted(bench_gate.model_kinds(cfg["model"]))
+        inherited = None
+        if parent_id and not retrained:
+            try:
+                inherited = self.benchmark_status_of(self.get_experiment(parent_id))
+            except Exception:                                                              # a parent that cannot be read gives nothing to rely on: legacy (never silently clean)
+                inherited = "unknown/legacy"
+        own_unval = bool(bench_gate.neural_in(kinds)) and bench_gate.scope_mode() != "enforce"
         (d / "benchmark_status.json").write_text(json.dumps({"model_kinds": kinds, "neural_kinds": bench_gate.neural_in(kinds), "gate_mode": bench_gate.scope_mode(),
-                                                             "validation_status": "unvalidated" if bench_gate.neural_in(kinds) and bench_gate.scope_mode() != "enforce" else None}, indent=1))
+                                                             "validation_status": "unvalidated" if own_unval or (inherited is not None and vs.rank(inherited) == vs.UNKNOWN_RANK) else None,
+                                                             "derived_from": [parent_id] if inherited is not None else [], "inherited_status": inherited}, indent=1))
         uni = cfg["dataset"]["universe"]
         with self._lock, self._conn() as c:
             c.execute("INSERT OR REPLACE INTO experiments (id, name, created, status, config_hash, dataset_key, universe, model_kind, target, horizon, signal_method, trials_at_run, notes, artifact_dir, parent_id, "
@@ -324,7 +334,9 @@ class Registry:
                 return "unvalidated"
             if rec.get("validation_status") == "unvalidated":
                 return "unvalidated"
-            return "benchmark_recorded" if rec.get("neural_kinds") else "not_applicable"
+            own = "benchmark_recorded" if rec.get("neural_kinds") else "not_applicable"
+            inh = rec.get("inherited_status")
+            return vs.inherit(own, [inh]) if inh is not None else own                       # a child is never stronger than its parents
         from ..mllab import gate as bench_gate
 
         if row.get("model_kind") == "model_ensemble":

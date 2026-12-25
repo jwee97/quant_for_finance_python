@@ -105,8 +105,6 @@ def test_control_backtest_compare_runs_row_has_the_unvalidated_chip(browser, liv
     pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R4-10: the round-3 edit to src/webapp/static/app.js (Compare runs list, line ~1198) put the new chip call on one line and a `//` comment on the SAME line, which swallowed the original "
-                   "`h(\"small\", ..., universe tickers and period)` statement: the Compare runs rows no longer show the `N tickers: ... · 2018-2024` line they showed before (a regression of an existing feature, introduced by the chip edit)")
 def test_pin_backtest_compare_runs_row_still_shows_its_universe_and_period_line(browser, live):  # noqa: F811
     pg = _backtest_then_compare_tab(browser, live)
     txt = pg.locator("#view-compare").inner_text()
@@ -163,8 +161,6 @@ def test_control_ml_lab_compare_page_has_benchmark_cells_for_each_picked_run(bro
     pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R4-11: the ML Lab Compare page's headline tile `Best on validation` is chosen client-side by raw validation Sharpe over the picked runs (ml.js buildCompare `best = rows.reduce(...)`), so an "
-                   "UNVALIDATED run with the highest Sharpe is named 'Best' with no label, while the leaderboard and every server order demote it: a status-blind selection headline on the page that otherwise labels the runs")
 def test_pin_ml_lab_compare_headline_does_not_crown_an_unvalidated_run(browser, live):  # noqa: F811
     pg = _ml_experiments(browser, live)
     _pick(pg, ["exp_ridge", "exp_unval"])

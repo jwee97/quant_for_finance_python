@@ -467,13 +467,19 @@ def downstream_benchmark_status(registry, experiment_id: str, allow_unvalidated:
             return {"validation_status": "benchmark_status_unrecorded", "promotion_eligible": False, "reason": "a neural experiment saved before the benchmark status was recorded"}
         else:
             return {"validation_status": "not_applicable", "promotion_eligible": False, "reason": "no complex neural architecture"}
+    inherited = rec.get("inherited_status")
     if rec.get("validation_status") == "unvalidated":
+        if inherited == "unvalidated" and not rec.get("neural_kinds"):
+            rec = {**rec, "neural_kinds": [f"nothing of its own (derived from unvalidated {', '.join(rec.get('derived_from') or ['a parent'])})"]}
         why = (f"experiment {experiment_id} trained {'+'.join(rec.get('neural_kinds') or [])} without the benchmark gate (unvalidated, QUANT_BENCHMARK_GATE flag/off or unrecorded members): "
                "formal downstream use is refused; repeat the run under the default enforce gate, or acknowledge exploratory use (acknowledge_unvalidated: true), which labels every reply 'unvalidated'")
         if not allow_unvalidated:
             raise ValueError(why)
         return {"validation_status": "unvalidated", "promotion_eligible": False, "reason": why}
-    return {"validation_status": "benchmark_recorded" if rec.get("neural_kinds") else "not_applicable", "promotion_eligible": False,
+    from ..benchmarks import validation_status as vs
+
+    own = "benchmark_recorded" if rec.get("neural_kinds") else "not_applicable"
+    return {"validation_status": vs.inherit(own, [inherited] if inherited is not None else []), "promotion_eligible": False,
             "reason": "trained under the enforce gate; the ladder exists, acceptance evidence for the network is not implied" if rec.get("neural_kinds") else "no complex neural architecture"}
 
 

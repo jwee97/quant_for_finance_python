@@ -110,9 +110,6 @@ def test_control_a_registered_exploratory_pair_has_its_own_id_and_every_look_is_
 
 
 # ------------------------------------------------------------------------------------------------------------------ pins
-@pytest.mark.xfail(strict=True, reason="PIN R4-1: the research workspace (POST /api/research/artifact/save {experiment}, /compare, /export csv|markdown, the Saved research page) keeps an UNVALIDATED neural experiment as a "
-                   "ml_experiment study and ranks / exports it next to validated ones: the artifact, the comparison and the CSV / Markdown export carry no validation status and nothing is refused (src/research/extract.py ml_artifact has no status; the "
-                   "comparison is the platform's formal side-by-side evidence view)")
 def test_pin_research_workspace_save_compare_export_carry_the_status_or_refuse(tmp_path, monkeypatch):
     from src.webapp.api import ApiError
     from tests.ml_helpers import make_bundle as mb
@@ -136,9 +133,6 @@ def test_pin_research_workspace_save_compare_export_carry_the_status_or_refuse(t
     assert all("unvalidated" in t.lower() for t in texts), [("unvalidated" in t.lower()) for t in texts]
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R4-2: a child experiment inherits NOTHING of its parent's validation status: Registry.log_experiment derives the status from the CURRENT process gate mode alone, so an experiment derived "
-                   "(parent_id) from an UNVALIDATED run but logged under the default enforce gate is stored with gate_mode enforce / validation_status null and reads as benchmark_recorded: re-backtest, meta-label, improvement arms, "
-                   "combinations of saved predictions launder the status (A-001: must not launder downstream eligibility). The HTTP routes refuse the parent unless acknowledged; once acknowledged the child is clean for every later surface")
 def test_pin_a_child_of_an_unvalidated_experiment_is_not_recorded_as_recorded(reg, monkeypatch):
     _log(reg, "child_of_unval", "lstm", {"epochs": 1}, "enforce", 3.0, monkeypatch, parent_id="lstm_unval")
     assert reg.benchmark_status_of(reg.get_experiment("child_of_unval")) == "unvalidated", "child of an unvalidated parent reads as " + reg.benchmark_status_of(reg.get_experiment("child_of_unval"))
@@ -172,8 +166,6 @@ def test_control_the_real_lstm_under_flag_is_unvalidated_and_the_real_ridge_is_n
     assert r.benchmark_status_of(r.get_experiment(ids["lstm"])) == "unvalidated" and r.benchmark_status_of(r.get_experiment(ids["ridge"])) == "not_applicable"
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R4-3: xp.rebacktest (POST /api/ml/rebacktest after an acknowledgement, `quant ml-rebacktest`) of a real UNVALIDATED LSTM experiment run under the default enforce gate saves a child whose status is "
-                   "benchmark_recorded: the unvalidated label is laundered by one acknowledged re-backtest (same root as R4-2, shown end to end on a real trained network)")
 def test_pin_rebacktest_of_a_real_unvalidated_experiment_does_not_launder_it(trained, monkeypatch):
     r, ids, bundle = trained
     monkeypatch.delenv(ENV, raising=False)                                                                              # the default (enforce) gate, as in a normal server process
@@ -184,8 +176,6 @@ def test_pin_rebacktest_of_a_real_unvalidated_experiment_does_not_launder_it(tra
     assert r.benchmark_status_of(r.get_experiment(child.id)) == "unvalidated"
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R4-4: POST /api/ml/select and ms.select_saved / `quant ml-select` run the constrained model SELECTION (the formal strategy-selection pipeline named in A-001) over saved experiments and "
-                   "return `selected`: an UNVALIDATED neural experiment is selected with no refusal and no per-candidate or overall validation status in the stored record (verified: selected == the real LSTM's id)")
 def test_pin_model_selection_refuses_or_labels_an_unvalidated_candidate(trained):
     r, ids, _ = trained
     try:
@@ -196,9 +186,6 @@ def test_pin_model_selection_refuses_or_labels_an_unvalidated_candidate(trained)
     assert "unvalidated" in json.dumps(out, default=str).lower(), "selected with no validation label"
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R4-5: the improvement / comparison cards (POST /api/ml/improvement-experiment, cmp.run) train a baseline and candidates under the process gate mode and publish per-candidate verdicts "
-                   "(`supported_on_development`) and a ladder; with an UNVALIDATED (flag) neural arm the card, its results and the stored record say nothing about validation status and nothing is refused (the fixer's "
-                   "limitation says they do not read member statuses; judged: a verdict of candidate-over-baseline is the superiority statement A-001 forbids for an unvalidated run)")
 def test_pin_improvement_card_with_an_unvalidated_arm_is_labelled_or_refused(tmp_path, monkeypatch):
     from src.ml import comparison as cp
 
@@ -215,8 +202,6 @@ def test_pin_improvement_card_with_an_unvalidated_arm_is_labelled_or_refused(tmp
     assert "unvalidated" in json.dumps(out, default=str).lower()
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R4-6: `quant ml-forward` (src/ml/cli.py cmd_forward) commits the signal of an UNVALIDATED neural experiment to the immutable PROSPECTIVE ledger with no refusal and no label, although the same "
-                   "operation over HTTP (/api/ml/forward/step) refuses it unless acknowledged: the CLI is a second entry to the same ledger and bypasses the policy")
 def test_pin_cli_forward_refuses_or_labels_an_unvalidated_experiment(reg, monkeypatch, tmp_path, capsys):
     from src.ml import cli as mlcli
     from src.ml import monitoring as mon
@@ -243,8 +228,6 @@ def test_pin_cli_forward_refuses_or_labels_an_unvalidated_experiment(reg, monkey
     assert code != 0 or "unvalidated" in (shown.out + shown.err).lower(), f"committed to the prospective ledger (exit {code}) with no refusal and no label; tracker called for {calls}"
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R4-7: `quant sweep` (src/cli.py cmd_sweep) prints the grid's comparison board with a hard-coded column subset that drops the `validation` column ExperimentManager.compare carries, so a sweep that "
-                   "includes UNVALIDATED neural variants is shown ranked on Sharpe / deflated Sharpe with no status (leaderboard / compare CLI commands show it)")
 def test_pin_cli_sweep_board_shows_the_validation_column(monkeypatch):
     import src.cli as cli
 
@@ -273,8 +256,6 @@ def test_pin_cli_sweep_board_shows_the_validation_column(monkeypatch):
     assert shown and "validation" in shown[-1].columns
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R4-8: vs.rank / vs.weakest raise TypeError on an unhashable status (a list / dict from a forged or corrupt record), instead of ranking it last as the stated 'unrecognised statuses rank last "
-                   "(fail closed)': a leaderboard over such a row crashes rather than demotes it")
 def test_pin_the_order_helper_fails_closed_for_an_unhashable_status():
     assert vs.rank(["unvalidated"]) == vs.UNKNOWN_RANK and vs.rank({"a": 1}) == vs.UNKNOWN_RANK
     assert vs.weakest(["benchmark_passed", ["x"]]) == ["x"]

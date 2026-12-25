@@ -1007,7 +1007,7 @@ def cmd_sweep(args, config) -> int:
     ids = manager.sweep(variants, _bundle(config, args.prices), validate=not args.no_validate, backend=args.backend, n_jobs=args.jobs, force=args.force)
     board = manager.compare(ids).reset_index()
     print(f"{len(ids)} variants in group '{group}'")
-    _print_frame(board[["run_id", "name", "sharpe", "gross_sharpe", "max_drawdown", "ann_turnover", "deflated_sharpe_probability", "n_trials"]])
+    _print_frame(board[[c for c in ("run_id", "name", "validation", "sharpe", "gross_sharpe", "max_drawdown", "ann_turnover", "deflated_sharpe_probability", "n_trials") if c in board.columns]])   # the validation column ranks beside the Sharpe: an unvalidated variant is never shown as a peer
     return 0
 
 
