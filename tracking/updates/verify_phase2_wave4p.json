@@ -19,7 +19,7 @@
   "limitations": "Adapters simulate Gaussian shocks; VECM/DFM correctness beyond causality not re-derived here; empirical n/a (OD-18, criteria are structural/simulation).",
   "evidence_commit": "238d5fb",
   "layer_results": {
-   "backend": "partial",
+   "backend": "no",
    "api": "yes",
    "ui": "yes",
    "unit_test": "yes",
@@ -50,14 +50,14 @@
   "limitations": "Seasonal naive not applicable (stated). HAR is a registry candidate not a required baseline. Blocked on OWNER DECISION; defects D4-D6 should be fixed before registration.",
   "evidence_commit": "238d5fb",
   "layer_results": {
-   "backend": "partial",
+   "backend": "no",
    "api": "yes",
    "ui": "yes",
    "unit_test": "yes",
    "integration_test": "yes",
    "numerical": "yes",
    "empirical": "n/a",
-   "docs": "partial"
+   "docs": "no"
   }
  },
  {
@@ -81,14 +81,14 @@
   "limitations": "CPA instruments are (1, lagged loss differential) only; MCS bootstrap is stochastic (seeded); power is low at 40-60 origins (table above); empirical n/a (OD-18).",
   "evidence_commit": "238d5fb",
   "layer_results": {
-   "backend": "partial",
+   "backend": "no",
    "api": "yes",
-   "ui": "partial",
+   "ui": "no",
    "unit_test": "yes",
    "integration_test": "yes",
    "numerical": "yes",
    "empirical": "n/a",
-   "docs": "partial"
+   "docs": "no"
   }
  },
  {
@@ -110,7 +110,7 @@
   "limitations": "A pass is necessary not sufficient; harness tests forecast_at not model internals.",
   "evidence_commit": "238d5fb",
   "layer_results": {
-   "backend": "partial",
+   "backend": "no",
    "api": "yes",
    "ui": "yes",
    "unit_test": "yes",
