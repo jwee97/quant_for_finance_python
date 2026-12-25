@@ -125,7 +125,7 @@ def register(registry, *, champion: str, challenger: str, universe_version: str,
 
     members = vs.statuses_of(registry, [champion, challenger]) if hasattr(registry, "benchmark_status_of") else {}
     try:
-        vlabel = vs.refuse_unvalidated(members, acknowledged=bool(acknowledge_unvalidated), what="champion/challenger registration")
+        vlabel = vs.refuse_unvalidated(members, acknowledged=acknowledge_unvalidated is True, what="champion/challenger registration")
     except ValueError as exc:
         raise ChampionError(str(exc)) from None
     if vlabel["exploratory"]:

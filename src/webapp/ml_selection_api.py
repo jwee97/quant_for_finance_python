@@ -95,7 +95,7 @@ class SelectionRoutes:
         only (test and forward rows of a finalised experiment are counted and never read). ``audit`` re-derives each fold's facts (the rows' hash and count, the last day any training label reaches, disjoint and ordered train and test rows) from the rows it recorded, which loads the saved panel. ``policy`` takes any field of ``/api/ml/selection-policy``; unknown ones are refused."""
         from . import ml_api
 
-        ml_api._only(body, {"experiments", "policy", "until", "store", "actor", "plan", "audit"}, "/api/ml/select")
+        ml_api._only(body, {"experiments", "policy", "until", "store", "actor", "plan", "audit", "acknowledge_unvalidated"}, "/api/ml/select")
         with ml_api._user_errors():
             ids = ml_api._ids(body, "experiments", 1, 20)
             try:
@@ -108,7 +108,7 @@ class SelectionRoutes:
             actor = str(body.get("actor") or "api").strip()[:80] or "api"
             with self._heavy:
                 try:
-                    out = ms.select_saved(self.registry, ids, policy, until=until, actor=actor, store=bool(body.get("store", True)), plan_id=str(body["plan"]) if body.get("plan") else None, audit=bool(body.get("audit", False)))
+                    out = ms.select_saved(self.registry, ids, policy, until=until, actor=actor, store=bool(body.get("store", True)), plan_id=str(body["plan"]) if body.get("plan") else None, audit=bool(body.get("audit", False)), acknowledge_unvalidated=body.get("acknowledge_unvalidated") is True)
                 except ms.SelectionError as exc:
                     raise ApiError(str(exc)) from None
         return clean(common.envelope("ml_selection", out, {"registry": "platform"}, [], None,

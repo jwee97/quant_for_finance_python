@@ -499,17 +499,17 @@ def evaluate_run(cfg: dict, ds: Dataset, train: TrainResult, info: dict, registr
         progress("saving")
         record = pv.provenance_record(cfg, ds, train, report["output_contract"], chash)
         report["reproducibility"] = pv.summary(record)                                    # in the report that is saved, so the page and the file carry the identity
-        save_experiment(registry, exp, info, parent_id, time.perf_counter() - t0)
+        save_experiment(registry, exp, info, parent_id, time.perf_counter() - t0, retrained=not (lineage or {}).get("parent"))
         pv.store(registry, exp_id, record)
     report["seconds"] = round(time.perf_counter() - t0, 2)
     return exp
 
 
-def save_experiment(registry: Registry, exp: Experiment, info: dict, parent_id: str | None = None, seconds: float = 0.0) -> None:
+def save_experiment(registry: Registry, exp: Experiment, info: dict, parent_id: str | None = None, seconds: float = 0.0, retrained: bool = False) -> None:
     """Write the artifacts of an experiment and record it in the registry."""
     exp_id, cfg, ds, tr = exp.id, exp.cfg, exp.dataset, exp.train
     d = registry.experiment_dir(exp_id)
-    registry.log_experiment(exp_id, cfg, exp.report["config_hash"], exp.report["dataset_key"], exp.report["trials"]["dataset_trials"] - 1, "done", seconds, str(info.get("source", "platform")), parent_id)
+    registry.log_experiment(exp_id, cfg, exp.report["config_hash"], exp.report["dataset_key"], exp.report["trials"]["dataset_trials"] - 1, "done", seconds, str(info.get("source", "platform")), parent_id, retrained)
     seg = exp.train.plan.labels()
     preds = pd.DataFrame({"score": tr.predictions})
     preds["segment"] = label_days(preds.index.get_level_values(0).unique(), seg).reindex(preds.index.get_level_values(0)).to_numpy()

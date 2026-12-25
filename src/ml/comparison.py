@@ -533,9 +533,26 @@ def run(registry, card_id: str, *, bundle=None, config=None, builder=None, progr
         row.update(status="compared", metrics=metrics, n_features=_n_features(exp), selection_stability=selection_stability(exp), kind=exp.train.kind)
         arms.append(row)
     decide(card, arms)
+    from ..benchmarks import validation_status as vs
+
+    member_status = vs.statuses_of(registry, experiments.values())                                          # S14.0.27 (A-001): a verdict of candidate-over-baseline is the superiority statement an UNVALIDATED run may not carry
+    base_status = member_status[base.id]
+    for row in arms:
+        eid = experiments.get(row["name"])
+        row["validation_status"] = member_status.get(eid, "not_run") if eid else "not_run"
+        weak = vs.weakest([base_status, row["validation_status"]] if eid else [base_status])
+        if vs.rank(weak) == vs.UNKNOWN_RANK and row.get("verdict") and not str(row["verdict"]).startswith("exploratory_"):
+            row["validation_status"] = weak
+            row["reason"] = f"EXPLORATORY (unvalidated arm): {row.get('reason', '')}; not formal superiority evidence"
+            row["verdict"] = "exploratory_" + str(row["verdict"])                                             # never `supported_on_development` for an unvalidated arm
     parsimony = _apply_parsimony(card, base, arms)
+    if parsimony is not None and vs.rank(vs.weakest(member_status.values())) == vs.UNKNOWN_RANK:
+        parsimony = {**parsimony, "exploratory": True, "validation_status": vs.weakest(member_status.values()), "note_on_validation": "an unvalidated member took part: this choice is exploratory, not formal selection"}
     findings = _negative_findings(card, arms, base_series)
-    results = {"baseline": {"name": base.cfg["name"], "experiment_id": base.id, "n_features": _n_features(base), "kind": base.train.kind,
+    results = {"validation": {"member_status": member_status, "validation_status": vs.weakest(member_status.values()), "exploratory": vs.rank(vs.weakest(member_status.values())) == vs.UNKNOWN_RANK,
+                              "label": ("EXPLORATORY: an unvalidated network took part (trained opted down, no benchmark ladder): no verdict here is formal superiority evidence" if vs.rank(vs.weakest(member_status.values())) == vs.UNKNOWN_RANK
+                                        else f"weakest member status: {vs.weakest(member_status.values())}")},
+               "baseline": {"name": base.cfg["name"], "experiment_id": base.id, "n_features": _n_features(base), "kind": base.train.kind,
                             "metrics": {"ic": base_series["ic"].mean() if len(base_series["ic"]) else None, "coverage": base_series["coverage"]}}, "candidates": arms, "parsimony": parsimony,
                "segment": SEGMENT, "label_horizon": label_h, "ran_at": started}
     if (card.get("lineage") or {}).get("kind") == "ablation":

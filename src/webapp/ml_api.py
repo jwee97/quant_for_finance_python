@@ -1765,14 +1765,16 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
 
     def governance_version(self, body: dict) -> dict:
         """``POST /api/ml/governance/version {"id", "actor", "risk_limits"?}``: register the identity of an experiment as a strategy version under the given risk limits (idempotent)."""
-        _only(body, {"id", "actor", "risk_limits"}, "/api/ml/governance/version")
+        _only(body, {"id", "actor", "risk_limits", "acknowledge_unvalidated"}, "/api/ml/governance/version")
         exp_id = _id(body)
         raw = body.get("risk_limits")
         if raw is not None and not isinstance(raw, dict):
             raise ApiError("risk_limits is an object of limits: " + ", ".join(sorted(gv.LIMITS)))
+        label = self._downstream_label(exp_id, body)                                                  # S14.0.27 (A-001): an unvalidated network is not registered as a strategy version unless acknowledged (exploratory)
         with _user_errors():
             self.registry.get_experiment(exp_id)
             out = gv.register_version(self.registry, exp_id, actor=str(body.get("actor") or "")[:80], risk_limits=None if raw is None else gv.RiskLimits(dict(raw), "api"))
+            out = {**out, "validation_status": label["validation_status"]}
         return clean(common.envelope("ml_governance_version", out, {"registry": "platform"}, [], None, ["The platform's code hash is not part of the identity; each commitment records it."]))
 
     def governance_action(self, body: dict) -> dict:

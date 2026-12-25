@@ -1195,7 +1195,9 @@
       cb.addEventListener("change", () => { if (cb.checked) { if (S.selected.size >= 6) { cb.checked = false; toast("Six runs at most on one chart"); return; } S.selected.add(run.id); } else S.selected.delete(run.id); redrawCompare(); });
       const sw = h("span", "sw", row); sw.style.setProperty("--c", css(SLOTS[run.slot]));
       const nm = h("div", "nm", row); nm.appendChild(document.createTextNode(`#${run.id} ${r.name} `));
-      if (r.validation_status && (window.QL || {}).badges && window.QL.badges.validation) window.QL.badges.validation(nm, r.validation_status);                     // S14.0.27 (amended): the shared status chip, as on the result page h("small", "", nm, `${r.universe.tickers.length} tickers: ${r.universe.tickers.slice(0, 6).join(", ")}${r.universe.tickers.length > 6 ? "…" : ""} · ${r.metrics.start.slice(0, 4)}–${r.metrics.end.slice(0, 4)}`);
+      /* S14.0.27 (amended): the shared status chip, as on the result page */
+      if (r.validation_status && (window.QL || {}).badges && window.QL.badges.validation) window.QL.badges.validation(nm, r.validation_status);
+      h("small", "", nm, `${r.universe.tickers.length} tickers: ${r.universe.tickers.slice(0, 6).join(", ")}${r.universe.tickers.length > 6 ? "…" : ""} · ${r.metrics.start.slice(0, 4)}–${r.metrics.end.slice(0, 4)}`);
       h("span", "n", row, num(r.metrics.sharpe)); h("span", "n", row, pct(r.metrics.cagr)); h("span", "n hide-s", row, pct(r.metrics.ann_vol)); h("span", "n hide-s", row, pct(r.metrics.max_drawdown));
       h("span", "n hide-s", row, r.validation.deflated_sharpe_probability === null ? "n/a" : num(r.validation.deflated_sharpe_probability));
       const rm = h("button", "iconbtn", row, "×"); rm.setAttribute("aria-label", "remove run"); rm.addEventListener("click", () => { S.runs = S.runs.filter((x) => x !== run); S.selected.delete(run.id); if (S.current === run) S.current = S.runs[S.runs.length - 1] || null; $("#runcount").textContent = String(S.runs.length); renderCompare(); if (S.current) renderResult(); else renderEmpty(); });

@@ -1246,9 +1246,9 @@
     const names = uniqueNames(d.rows), n = d.rows.length;
     header(root, `Comparing ${n} experiments`, `${d.common_days} shared days · ${d.start} to ${d.end} · the out-of-sample days only`);
     W.provenance(root, d);
-    const best = d.rows.reduce((a, b) => (b.segments.validation.sharpe > a.segments.validation.sharpe ? b : a)), k = h("div", "earnrow", root);
+    const bestId = (d.best_on_validation || {}).id, best = d.rows.find((r) => r.id === bestId) || d.rows.reduce((a, b) => (b.segments.validation.sharpe > a.segments.validation.sharpe ? b : a)), k = h("div", "earnrow", root);   // chosen server-side by the ONE status order, then the validation Sharpe
     tile(k, "Experiments", String(n), { text: `${d.common_days} days in common` });
-    tile(k, "Best on validation", sig(best.segments.validation.sharpe), { text: names[best.id] });
+    tile(k, "Best on validation", sig(best.segments.validation.sharpe), { text: names[best.id] + (best.validation_status === "unvalidated" ? " (unvalidated: exploratory)" : "") });
     tile(k, "Its test Sharpe", sig(best.segments.test.sharpe), { text: `forward ${sig(best.segments.forward.sharpe)}` });
     const pairs = []; d.correlation.matrix.forEach((row, i) => row.forEach((v, j) => { if (j > i) pairs.push(v); }));
     if (pairs.length) tile(k, "Average correlation", sig(pairs.reduce((a, b) => a + b, 0) / pairs.length), { text: "of daily returns, between the strategies" }, "", "Strategies that move together add little to one another");

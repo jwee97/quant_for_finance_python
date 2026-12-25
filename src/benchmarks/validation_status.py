@@ -21,13 +21,26 @@ UNKNOWN_RANK = 3
 
 
 def rank(status) -> int:
-    return RANK.get(status, UNKNOWN_RANK)
+    try:
+        return RANK.get(status, UNKNOWN_RANK)
+    except TypeError:                                                      # an unhashable (list / dict) status from a forged or corrupt record: unrecognised, ranks last
+        return UNKNOWN_RANK
 
 
 def weakest(statuses: Iterable) -> str:
     """The weakest (highest rank) status; ``not_applicable`` for none. Weakest-status inheritance for a combination of experiments."""
     ss = [s for s in statuses]
     return max(ss, key=rank) if ss else "not_applicable"
+
+
+def inherit(own, parent_statuses: Iterable):
+    """Weakest-status inheritance for a DERIVED experiment (re-backtest, meta-label, any child): the weaker of its own status and its parents'. A derivation can only weaken a status, never strengthen it."""
+    return weakest([own, *parent_statuses])
+
+
+def is_literal_true(flag) -> bool:
+    """The acknowledge flags are the literal boolean True (a truthy string / 1 / list is not an acknowledgement)."""
+    return flag is True
 
 
 def order_sql(column: str) -> str:
@@ -49,7 +62,8 @@ def statuses_of(registry, ids: Iterable[str]) -> dict:
 
 def refuse_unvalidated(statuses: dict, *, acknowledged: bool, what: str) -> dict:
     """Raise ``ValueError`` when any input is ``unvalidated`` and the caller did not acknowledge exploratory use; otherwise return the label to attach to the output."""
-    bad = sorted(k for k, v in statuses.items() if v == UNVALIDATED)
+    acknowledged = acknowledged is True
+    bad = sorted(k for k, v in statuses.items() if rank(v) == UNKNOWN_RANK)
     if bad and not acknowledged:
         raise ValueError(f"{what} refused: {', '.join(bad)} {'is' if len(bad) == 1 else 'are'} UNVALIDATED (a neural network trained opted down, without a benchmark ladder), and a formal comparison or selection cannot be built on it. "
                          "Repeat the run under the default enforce gate, or pass acknowledge_unvalidated: true to run it as an EXPLORATORY analysis whose output is labelled unvalidated")

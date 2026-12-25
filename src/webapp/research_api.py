@@ -200,7 +200,14 @@ class ResearchApi:
                 ret = pd.read_parquet(reg.root / "experiments" / exp_id / "returns.parquet")
             except Exception as error:
                 raise ApiError(f"experiment {exp_id}: {error}") from None
-            art = self._store(extract.ml_artifact, report, ret, code_version=self._code_version())
+            from ..benchmarks import validation_status as vs
+
+            status = vs.statuses_of(reg, [exp_id])[exp_id]
+            try:
+                vs.refuse_unvalidated({exp_id: status}, acknowledged=body.get("acknowledge_unvalidated") is True, what="saving a study")            # S14.0.27 (A-001): a formal study cannot be built on an unvalidated network
+            except ValueError as error:
+                raise ApiError(str(error)) from None
+            art = self._store(extract.ml_artifact, report, ret, code_version=self._code_version(), validation_status=status)
             art["source"] = {"experiment": exp_id}
             key = exp_id
         else:

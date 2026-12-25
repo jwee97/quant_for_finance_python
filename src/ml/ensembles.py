@@ -372,7 +372,7 @@ def combine_experiments(registry, ids: list[str], methods: tuple = METHODS, look
     from ..benchmarks import validation_status as vs
     from . import research_controls as rc
 
-    vlabel = vs.refuse_unvalidated(vs.statuses_of(registry, ids), acknowledged=bool(acknowledge_unvalidated), what="combination")
+    vlabel = vs.refuse_unvalidated(vs.statuses_of(registry, ids), acknowledged=acknowledge_unvalidated is True, what="combination")
 
     study = rc.study_of_experiment(registry, ids[0]) or rc.study_of(registry.report(ids[0])["config"])
     with rc.begin(registry, "ensemble", study, parent_key=rc.op_key_of_experiment(registry, ids[0]), counts=True, seed=int(seed),
@@ -482,6 +482,11 @@ def compare_experiments(registry, ids: list[str], max_points: int = 700) -> dict
     keep = np.unique(np.append(np.linspace(0, len(curves) - 1, min(len(curves), max_points)).round().astype(int), len(curves) - 1))
     lab = labels[ids[0]].reindex(curves.index).ffill()
     corr = common.corr().fillna(0.0)
-    return {"rows": rows, "validation_status": vs.weakest(member_status.values()), "dates": [str(d.date()) for d in curves.index[keep]], "curves": {i: [round(float(v), 5) for v in curves[i].to_numpy()[keep]] for i in ids},
+    def _best_key(r):                                                                   # the ONE order: validation status first, then the validation Sharpe (never name an unvalidated run best while a ranked-higher status exists)
+        sh = ((r["segments"].get("validation") or {}).get("sharpe"))
+        return (vs.rank(r["validation_status"]), -(sh if isinstance(sh, (int, float)) and sh == sh else float("-inf")))
+
+    best = min(rows, key=_best_key)
+    return {"rows": rows, "validation_status": vs.weakest(member_status.values()), "best_on_validation": {"id": best["id"], "validation_status": best["validation_status"], "note": ("every picked run is unvalidated: the best is exploratory" if vs.rank(best["validation_status"]) == vs.UNKNOWN_RANK else None)}, "dates": [str(d.date()) for d in curves.index[keep]], "curves": {i: [round(float(v), 5) for v in curves[i].to_numpy()[keep]] for i in ids},
             "segment": [str(x) for x in lab.to_numpy()[keep]], "correlation": {"ids": list(ids), "matrix": [[round(float(v), 3) for v in row] for row in corr.to_numpy()]},
             "similarity": similarity_map(common, min_overlap=20), "common_days": int(len(common)), "start": str(common.index[0].date()), "end": str(common.index[-1].date()), "note": note}

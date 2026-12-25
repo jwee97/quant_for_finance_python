@@ -375,6 +375,11 @@ def approve_deployment(registry, version_id: str, *, actor: str, note: str, stag
     if not str(actor or "").strip() or not str(note or "").strip():
         raise GovernanceError("a deployment approval records the person and the reason")
     v = get_version(registry, version_id)
+    from ..benchmarks import validation_status as vs
+
+    st = vs.statuses_of(registry, [v["experiment_id"]])[v["experiment_id"]]
+    if vs.rank(st) == vs.UNKNOWN_RANK:                                                          # S14.0.27 (A-001): approval is a promotion path; an unvalidated network is never approved (no acknowledge flag exists here)
+        raise GovernanceError(f"deployment approval refused: experiment {v['experiment_id']} is UNVALIDATED (a neural network trained opted down, without a benchmark ladder); repeat the run under the default enforce gate")
     seq = record(registry, "deployment_approved", version_id, {"stage": stage, "note": note.strip(), "gate_seqs": gate_seqs or {}, "identity": pv.digest(v["content"], 16)}, actor)
     return {"version_id": version_id, "stage": stage, "event_seq": seq}
 

@@ -576,6 +576,9 @@ def cmd_governance(args, config) -> int:
         registry.get_experiment(args.experiment)
         actor = args.actor or ""
         if args.register:
+            from . import gates
+
+            gates.downstream_benchmark_status(registry, args.experiment, allow_unvalidated=getattr(args, "acknowledge_unvalidated", False) is True)       # the same refusal as POST /api/ml/governance/version
             limits = gv.RiskLimits(json.loads(args.limits), "cli") if args.limits else None
             made = gv.register_version(registry, args.experiment, actor=actor, risk_limits=limits)
             print(f"version {made['version_id']} {'registered' if made['created'] else 'already registered'}")
@@ -613,7 +616,10 @@ def cmd_forward(args, config) -> int:
     from . import monitoring as mon
 
     registry = Registry(args.registry)
+    from . import gates
+
     try:
+        label = gates.downstream_benchmark_status(registry, args.experiment, allow_unvalidated=getattr(args, "acknowledge_unvalidated", False) is True)   # the same refusal as POST /api/ml/forward/step
         bundle = _bundle_and_info(args, config)[0] if args.prices else None
         tracker = mon.ForwardTracker(registry, args.experiment, config)
         signal = None if args.no_record else tracker.step(bundle, args.as_of, args.capital)
@@ -624,6 +630,8 @@ def cmd_forward(args, config) -> int:
         return 2
     led = summary.get("ledger") or {}
     lines = []
+    if label["validation_status"] == "unvalidated":
+        lines.append("EXPLORATORY: the experiment is UNVALIDATED (acknowledged): its commitments are labelled unvalidated, not formal evidence")
     if signal:
         c = signal["commitment"]
         lines.append(f"{signal['date']}: {c['status']}" + (f" as {c['classification']}: {c['why']}" if c.get("classification") else f": {c.get('reason', '')}"))
@@ -635,7 +643,7 @@ def cmd_forward(args, config) -> int:
         for cls, eq in (led.get("equity") or {}).items():
             lines.append(f"  {cls} equity: " + (f"{eq['n_days']} days, total return {_fmt(eq['total_return'], 'pct')}" + ("" if eq.get("sharpe") is not None else f" ({eq['reason']})") if eq.get("eligibility") == "applied" else eq["reason"]))
     lines += [f"alert: {a}" for a in summary["alerts"]]
-    _print_json_or(args, {"signal": signal, "settled": settled, "summary": summary}, lines)
+    _print_json_or(args, {"signal": signal, "settled": settled, "summary": summary, "validation": label}, lines)
     return 0
 
 
@@ -843,13 +851,15 @@ def cmd_select(args, config) -> int:
     registry = Registry(args.registry)
     try:
         policy = ms.policy_from(json.loads(Path(args.policy).read_text())) if args.policy else ms.SelectionPolicy()
-        out = ms.select_saved(registry, args.experiments, policy, until=args.until, actor="cli", store=not args.no_store, audit=args.audit)
+        out = ms.select_saved(registry, args.experiments, policy, until=args.until, actor="cli", store=not args.no_store, audit=args.audit, acknowledge_unvalidated=bool(getattr(args, "acknowledge_unvalidated", False)) is True)
     except (ExperimentError, RegistryError, ValueError, KeyError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     if args.json:
         print(json.dumps(out, indent=1, default=str, allow_nan=False))
         return 0
+    if (out.get("validation") or {}).get("exploratory"):
+        print("  " + out["validation"]["label"] + f" (weakest status: {out['validation_status']})")
     print(f"{out['selection_id']} ({out['primary_metric']}, policy {out['policy_hash']}; validation segment only, protected segments read: {out['scope']['protected_segments_read']}): "
           f"{out['counts']['eligible']} eligible, {out['counts']['ineligible']} ineligible, {out['counts']['insufficient']} insufficient, {out['counts']['failed']} failed")
     for c in out["candidates"]:
@@ -955,9 +965,11 @@ def register(sub) -> None:
     p.add_argument("--version"); p.add_argument("--halt", metavar="REASON"); p.add_argument("--resume", metavar="NOTE"); p.add_argument("--rollback-to", dest="rollback_to", metavar="VERSION"); p.add_argument("--reason")
     p.add_argument("--recovery", metavar="PROCEDURE"); p.add_argument("--approve", metavar="NOTE"); p.add_argument("--stage", choices=["staging", "production"], default="production"); p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_governance)
+    p.add_argument("--acknowledge-unvalidated", dest="acknowledge_unvalidated", action="store_true", help="register an UNVALIDATED network as an exploratory strategy version (deployment approval is never allowed for it)")
     p = sub.add_parser("ml-forward", help="one forward-test step: commit today's signal to the immutable ledger, settle matured commitments, check monitoring")
     common(p, data=False); p.add_argument("experiment"); p.add_argument("--capital", type=float, default=100_000.0); p.add_argument("--as-of", dest="as_of"); p.add_argument("--no-record", dest="no_record", action="store_true")
     p.add_argument("--prices", help="your own wide CSV of prices"); p.add_argument("--json", action="store_true"); p.set_defaults(func=cmd_forward)
+    p.add_argument("--acknowledge-unvalidated", dest="acknowledge_unvalidated", action="store_true", help="commit an UNVALIDATED network as an EXPLORATORY look (labelled unvalidated), as the HTTP route does with acknowledge_unvalidated")
     p = sub.add_parser("ml-alpha", help="alpha diagnostics of a saved experiment: rank IC with a dependence-aware interval, decay, coverage, stability, redundancy, and the value it adds to a baseline experiment")
     common(p, data=False); p.add_argument("experiment"); p.add_argument("--segment", default="validation", help="validation (default); test and forward only for an experiment a frozen plan evaluated")
     p.add_argument("--baseline", help="another saved experiment treated as the existing signal"); p.add_argument("--json", action="store_true"); p.set_defaults(func=cmd_alpha)
@@ -974,6 +986,7 @@ def register(sub) -> None:
     p = sub.add_parser("ml-select", help="choose among saved experiments by the constrained selection (validation rows only: eligibility gates, pooled validation net Sharpe, Pareto, simplest candidate not meaningfully worse)")
     common(p, data=False); p.add_argument("experiments", nargs="+"); p.add_argument("--policy", help="JSON file with a selection policy (see GET /api/ml/selection-policy for every field and its default)")
     p.add_argument("--until", help="read the evidence only up to this date"); p.add_argument("--no-store", dest="no_store", action="store_true"); p.add_argument("--audit", action="store_true", help="re-derive each fold's facts from the rows it recorded (loads the saved panels)")
+    p.add_argument("--acknowledge-unvalidated", dest="acknowledge_unvalidated", action="store_true", help="run an EXPLORATORY selection that includes an unvalidated network (output labelled unvalidated; not formal selection evidence)")
     p.add_argument("--json", action="store_true"); p.set_defaults(func=cmd_select)
     p = sub.add_parser("ml-promotion", help="the three independent gates of an experiment, from the persisted evidence")
     common(p, data=False); p.add_argument("experiment"); p.add_argument("--json", action="store_true"); p.set_defaults(func=cmd_promotion)

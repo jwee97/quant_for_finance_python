@@ -123,7 +123,7 @@ def portfolio_lab_artifact(result: dict, method: str, *, job_id: str = "", code_
             "benchmark": "Equal weight" if benches else "", "costs": {"cost_bps": cost, "charged": "on the rebalance day, on the whole of the trade"}, "validation": validation, "attribution": attribution}
 
 
-def ml_artifact(report: dict, returns: pd.DataFrame, *, code_version: str = "unknown") -> dict:
+def ml_artifact(report: dict, returns: pd.DataFrame, *, code_version: str = "unknown", validation_status: str | None = None) -> dict:
     """The artifact of a saved machine-learning experiment (``report`` is its ``report.json``, ``returns`` its ``returns.parquet``): its out-of-sample net returns, never the in-sample fit."""
     if returns is None or not len(returns) or "net" not in returns:
         raise StoreError("this experiment has no saved returns")
@@ -157,6 +157,10 @@ def ml_artifact(report: dict, returns: pd.DataFrame, *, code_version: str = "unk
                       "segments": (report.get("segments") or {}).get("plan"), "n_assets": ds.get("n_assets"), "n_features": ds.get("n_features"), "target": ds.get("target"), "horizon": ds.get("horizon")},
            "metrics": metrics, "series": {"dates": dates, "equity": _clean_series(equity.to_numpy()), "benchmarks": benches, "extra": extra},
            "refs": {"ml_experiment": str(report.get("id") or ""), "config_hash": str(report.get("config_hash") or ""), "dataset": str(report.get("dataset_key") or ""), "code_version": code_version}, "notes": notes}
+    if validation_status is not None:                                                                  # S14.0.27 (A-001): the benchmark / validation status of the experiment travels with the study into every comparison and export
+        out["refs"]["validation_status"] = str(validation_status)
+        if str(validation_status) == "unvalidated":
+            out["notes"] = ["EXPLORATORY: this neural experiment is UNVALIDATED (trained opted down, no benchmark ladder): not formal evidence, not promotion eligible."] + out["notes"]
     if (cfg.get("signal") or {}).get("method") == "portfolio_allocation" and report.get("portfolio_allocation"):
         _allocation_fields(out, report, cfg, ds)
     return out
