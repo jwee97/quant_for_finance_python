@@ -1101,7 +1101,7 @@
     "synthetic_recovery": 11
    },
    "empirical": {
-    "benchmarks": 18,
+    "benchmarks": 19,
     "costs": 13,
     "embargo": 1,
     "liquidity": 0,
@@ -1111,7 +1111,7 @@
     "prospective": 0,
     "purged_cv": 1,
     "robustness": 2,
-    "walk_forward": 1
+    "walk_forward": 2
    },
    "modules_without_direct_test": 1,
    "techniques": {
@@ -1127,7 +1127,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 7
    },
-   "tests_direct": 256
+   "tests_direct": 258
   },
   "framework": {
    "categories": {
@@ -2501,7 +2501,7 @@
     "convergence": 0,
     "dimensional_consistency": 4,
     "extreme_values": 28,
-    "invalid_inputs": 325,
+    "invalid_inputs": 326,
     "known_solutions": 0,
     "limiting_cases": 12,
     "parameter_recovery": 6,
@@ -2511,7 +2511,7 @@
     "synthetic_recovery": 7
    },
    "empirical": {
-    "benchmarks": 45,
+    "benchmarks": 47,
     "costs": 24,
     "embargo": 0,
     "liquidity": 4,
@@ -2537,7 +2537,7 @@
     "solver_feasibility": 1,
     "timestamp_integrity": 15
    },
-   "tests_direct": 1117
+   "tests_direct": 1123
   },
   "validation": {
    "categories": {
@@ -2595,7 +2595,7 @@
     "convergence": 1,
     "dimensional_consistency": 11,
     "extreme_values": 101,
-    "invalid_inputs": 1003,
+    "invalid_inputs": 1004,
     "known_solutions": 5,
     "limiting_cases": 9,
     "parameter_recovery": 19,
@@ -2605,7 +2605,7 @@
     "synthetic_recovery": 19
    },
    "empirical": {
-    "benchmarks": 48,
+    "benchmarks": 50,
     "costs": 38,
     "embargo": 0,
     "liquidity": 8,
@@ -2615,7 +2615,7 @@
     "prospective": 6,
     "purged_cv": 0,
     "robustness": 15,
-    "walk_forward": 8
+    "walk_forward": 9
    },
    "modules_without_direct_test": 22,
    "techniques": {
@@ -2631,7 +2631,7 @@
     "solver_feasibility": 4,
     "timestamp_integrity": 12
    },
-   "tests_direct": 2276
+   "tests_direct": 2283
   }
  },
  "family_kinds": {
@@ -2700,9 +2700,9 @@
   "model_cells_with_a_tagged_test": 391,
   "model_families": 41,
   "property_based_tests": 680,
-  "test_files": 1109,
-  "tests_scanned": 15540,
-  "tests_with_any_family": 13822,
-  "tests_with_no_category_tag": 8819
+  "test_files": 1110,
+  "tests_scanned": 15547,
+  "tests_with_any_family": 13829,
+  "tests_with_no_category_tag": 8825
  }
 }
