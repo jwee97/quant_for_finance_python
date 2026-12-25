@@ -42,6 +42,7 @@ class GPReturns(Forecaster):
     mean_signal = True
     heavy = True
 
+    @checked_counts(non_negative=('horizons',), whole=('horizons',))
     def fit(self, h: History, horizons):
         X, sigma = feature_table(h.close)
         L = np.log(h.close)
@@ -61,6 +62,7 @@ class GPReturns(Forecaster):
             models[hz] = {"gp": gp, "mu": mu, "sd": sd, "resid": resid - resid.mean(), "y_var": float(ytr.var()), "n": len(pick)}
         return models
 
+    @checked_counts(non_negative=('horizons',), whole=('horizons',))
     def predict(self, state, h: History, horizons, n, rng):
         X, sigma = feature_table(h.close)
         x, sg = X[-1], sigma[-1]

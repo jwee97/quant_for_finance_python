@@ -15,6 +15,8 @@ perturbations. A rank score is not a return forecast: for a ranking model the al
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -125,6 +127,7 @@ def _book_summary(positions: pd.DataFrame) -> dict:
             "units": "weights as a fraction of equity; turnover is the sum of absolute daily changes in the target book"}
 
 
+@checked_counts(non_negative=('horizon',), whole=('horizon',))
 def portfolio_diagnostics(registry, exp_id: str, *, segment: str = "validation", horizon: int = 21, max_dates: int = 24, specs=None, grid: dict | None = None, risk_aversion: float = 5.0) -> dict:
     _guard(registry, exp_id, segment)
     cfg, ds, train, _ = xp.load_run(registry, exp_id)

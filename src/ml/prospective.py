@@ -103,7 +103,7 @@ def commit(registry, *, strategy_version: str, decision_ts, universe_version: st
         raise LedgerError("a commitment records who made it")
     if naive_clock not in ("refuse", "utc"):
         raise LedgerError("naive_clock must be 'refuse' or 'utc'")
-    for _n, _v in (() if naive_clock == "utc" else (("decision_ts", decision_ts), ("data_cutoff", data_cutoff), ("fit_cutoff", fit_cutoff), ("label_start", label_start))):
+    for _n, _v in (() if naive_clock == "utc" else (("decision_ts", decision_ts), ("data_cutoff", data_cutoff), ("fit_cutoff", fit_cutoff), ("label_start", label_start), ("model_created", model_created))):
         refuse_naive_clock_time(_v, _n, LedgerError)                      # the strict scalar-time gate: a zone-less clock time (any representation) is not an instant
     dts = _ts(decision_ts)
     key = commit_key(strategy_version, dts, universe_version, horizon)

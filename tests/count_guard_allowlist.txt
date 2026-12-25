@@ -23,3 +23,5 @@ src/network/leadlag.py:hy_lead_lag:shifts | lead-lag contrast over trial shifts 
 src/portfolio/engine/core.py:diagnose_infeasibility:skip | a list of constraint names to skip, not a count
 src/strategies/factor_timing.py:factor_slopes:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
 src/scenarios/report.py:run:horizon | refused by check() (1 to 126 days) with a ScenarioError before it is used; the route shows that message
+src/alphalab/factors.py:compare_factors:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
+src/fundamentals/walkforward.py:run_panels:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked

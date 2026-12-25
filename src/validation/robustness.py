@@ -195,6 +195,7 @@ def sensitivity_report(build_and_run: Callable[[dict], pd.Series], base_params: 
 
 
 @checked_counts(finite=('n_trials', 'n_obs'))
+@checked_counts(positive=('n_trials', 'n_obs'))
 def multiple_testing_penalty(best_sharpe: float, n_trials: int, n_obs: int,
                              skew: float = 0.0, kurtosis: float = 3.0,
                              periods_per_year: int = ANN) -> dict:

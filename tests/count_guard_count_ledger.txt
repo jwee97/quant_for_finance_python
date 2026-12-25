@@ -274,16 +274,12 @@ src/econometrics/arima.py:rolling_forecasts:order
 src/econometrics/arima.py:select_arima:max_p
 src/econometrics/arima.py:select_arima:max_q
 src/econometrics/arima.py:yule_walker:p
-src/econometrics/factor.py:bai_ng_criteria:k_max
 src/econometrics/factor.py:fit_bvar:p
-src/econometrics/factor.py:fit_dynamic_factor:factor_order
-src/econometrics/factor.py:fit_dynamic_factor:n_factors
 src/econometrics/garch.py:GARCHResult.forecast_variance:n_sim
 src/econometrics/garch.py:backcast:tau
 src/econometrics/statespace.py:StateSpace.smooth:n_diffuse
 src/econometrics/trackers.py:kalman_ar1:demean_window
 src/econometrics/var.py:VARResult.ma_representation:n
-src/econometrics/var.py:fit_var:p
 src/econometrics/var.py:fit_vecm:k_ar_diff
 src/econometrics/var.py:fit_vecm:rank
 src/engine/data.py:PITData.returns:n
@@ -923,8 +919,6 @@ src/validation/cpcv.py:assemble_paths:n
 src/validation/cpcv.py:assemble_paths:n_groups
 src/validation/cpcv.py:assemble_paths:n_test_groups
 src/validation/cpcv.py:assemble_paths:splits
-src/validation/cpcv.py:group_bounds:n
-src/validation/cpcv.py:group_bounds:n_groups
 src/validation/evidence_engine.py:permutation_max_t:n_perm
 src/validation/multiple_testing.py:bootstrap_means:batch
 src/validation/multiple_testing.py:bootstrap_means:n_samples

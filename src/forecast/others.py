@@ -166,6 +166,7 @@ class HAR(Forecaster):
         cols = [np.log(np.maximum(self._means(v, self.WINDOWS[0]), floor))] + [np.log(np.maximum(self._means(v, w), 1e-18)) for w in self.WINDOWS[1:]]
         return np.column_stack([np.ones(len(v))] + cols)
 
+    @checked_counts(non_negative=('horizons',), whole=('horizons',))
     def fit(self, h: History, horizons):
         w = h.tail(self.window)
         v, kind = self._proxy(w)
@@ -235,6 +236,7 @@ class Analogues(Forecaster):
     mean_signal = True
     K = 60
 
+    @checked_counts(non_negative=('horizons',), whole=('horizons',))
     def fit(self, h: History, horizons):
         X, sigma = feature_table(h.close)
         L = np.log(h.close)
@@ -249,6 +251,7 @@ class Analogues(Forecaster):
             lib[hz] = {"Z": Z[idx], "y": (L[idx + hz] - L[idx]) / (sigma[idx] * np.sqrt(hz))}
         return {"mu": mu, "sd": sd, "lib": lib}
 
+    @checked_counts(non_negative=('horizons',), whole=('horizons',))
     def predict(self, state, h: History, horizons, n, rng):
         X, sigma = feature_table(h.close)
         x, sg = X[-1], sigma[-1]

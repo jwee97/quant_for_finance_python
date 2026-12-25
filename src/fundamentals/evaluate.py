@@ -734,6 +734,7 @@ def fades_when_waiting(by_lag: list[dict], own_lag: int) -> bool:
     return bool(waits and first and first["mean_ic"] and np.isfinite(first["mean_ic"]) and abs(first["mean_ic"]) > 0.01 and waits[0]["mean_ic"] * np.sign(first["mean_ic"]) < 0.5 * abs(first["mean_ic"]))
 
 
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def look_ahead_audit(store, spec: EvalSpec, universe=None, freq: str = "M", settings=None, lags: tuple = LAG_SWEEP) -> dict:
     """The same study twice: with every figure available from the day it was public (the honest way) and with every figure treated as known on its period end. If the second is much better
     than the first, the result leans on knowing figures before anyone could have, and the honest number is the one to believe.

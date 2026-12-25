@@ -167,6 +167,7 @@ def rolling_ic(signal: pd.DataFrame, forward_returns: pd.DataFrame, window: int 
     return ic.rolling(window, min_periods=max(window // 4, 30)).mean()
 
 
+@checked_counts(non_negative=('horizons',), whole=('horizons',))
 def ic_decay(signal: pd.DataFrame, returns: pd.DataFrame, horizons=(1, 5, 10, 21, 42, 63),
              method: str = "spearman", breadth: int | None = None) -> pd.DataFrame:
     """IC as a function of forecast horizon (spec §18).

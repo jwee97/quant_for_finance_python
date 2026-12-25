@@ -142,6 +142,7 @@ def compare_policies(alpha, returns, cov, policies=("full", "partial", "band", "
     return pd.DataFrame({p: simulate(alpha, returns, cov, p, **kw)["stats"] for p in policies}).T
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def implementation_waterfall(alpha, returns, cov, risk_aversion: float = 1.0, cost_bps: float = 5.0, lag: int = 1, lb=0.0, ub=None, trading_policy: str = "partial", **kw) -> pd.DataFrame:
     """Where the paper alpha goes. Five realised-return backtests of the same forecasts: the unconstrained portfolio at no cost (**paper**), with the position limits (**constraints**), with the trading cost paid
     by a policy that ignores it (**costs**), with a policy that respects it (**cost-aware trading**), and one period late (**delay**). ``sharpe`` and ``ann_return`` are the realised net figures at each step and

@@ -60,6 +60,7 @@ def confidence_alpha(conf: pd.Series | None, names: list, blend_max: float) -> t
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def validation_alpha(history: list, real: pd.DataFrame, i: int, lag: int, L: int, window: int, min_obs: int, risk_aversion: float) -> tuple[float, dict]:
     """The alpha that would have done best, by mean-variance utility, over the last ``window`` decisions whose holding window had ended before row ``i``. ``history`` holds (row, baseline book, ML book) for each past decision."""
     resolved = [(s, wb, wm) for (s, wb, wm) in history if s <= i - lag - L]

@@ -102,6 +102,7 @@ def time_series_momentum_sign(prices: pd.DataFrame, lookback: int = 252, skip: i
 
 @checked_counts(non_negative=('skip',), positive=('vol_lookback',), whole=('skip', 'vol_lookback'))
 @checked_counts(finite=('skip', 'vol_lookback'), maximum={'skip': MAX_COUNT, 'vol_lookback': MAX_COUNT})
+@checked_counts(non_negative=('lookbacks',), whole=('lookbacks',))
 def momentum_family(prices: pd.DataFrame, returns: pd.DataFrame, lookbacks=(21, 63, 126, 252),
                     skip: int = 1, vol_lookback: int = 63) -> dict[str, pd.DataFrame]:
     """Every (variant, lookback) combination, keyed ``variant_lookback``.

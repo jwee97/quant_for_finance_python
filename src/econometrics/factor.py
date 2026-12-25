@@ -27,6 +27,7 @@ from .var import VARResult
 
 
 # ---------------------------------------------------------------------------------------------------------------- dynamic factors
+@checked_counts(positive=('k_max',), whole=('k_max',), maximum={'k_max': 1000})
 def bai_ng_criteria(data: pd.DataFrame, k_max: int = 8) -> pd.DataFrame:
     """Bai-Ng (2002) information criteria IC1-IC3 and the share of variance explained by each number of principal components of the standardised data."""
     X = data.dropna()
@@ -95,6 +96,7 @@ class DynamicFactorResult:
         return pd.DataFrame(z * self.std.to_numpy() + self.mean.to_numpy(), index=self.filtered_factors.index, columns=self.columns)
 
 
+@checked_counts(positive=('n_factors', 'factor_order'), whole=('n_factors', 'factor_order'), maximum={'n_factors': 1000, 'factor_order': 1000})
 def fit_dynamic_factor(data: pd.DataFrame, n_factors: int = 2, factor_order: int = 1) -> DynamicFactorResult:
     """Two-step dynamic factor model with Kalman-filtered factors (missing values allowed; the PCA step uses the complete rows, or a mean-filled panel when none exist)."""
     X = data.astype(float)

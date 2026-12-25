@@ -13,6 +13,8 @@ A backtest says what a rule would have done on data it has already seen. The rec
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from src.utils.timeparse import as_timestamp
@@ -128,6 +130,7 @@ def changes(previous: dict | None, current: dict) -> list[dict]:
     return out
 
 
+@checked_counts(non_negative=('horizons',), whole=('horizons',))
 def track_record(snapshots: list[dict], prices: pd.DataFrame, horizons=HORIZONS) -> dict:
     """How the signals of past ``snapshots`` (of one follow, oldest first) did on ``prices`` (a frame of closes that reaches past them). One snapshot per data day counts (the first issued for that
     day). A long or short signal read at the close of day ``d`` is entered at the next close and held ``h`` days; its result is the asset's return over those days, signed by the side. ``baseline``

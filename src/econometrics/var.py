@@ -151,7 +151,7 @@ def fit_var(data: pd.DataFrame, p: int = 1) -> VARResult:
                      -2 * ll + np.log(n) * npar, -2 * ll + 2 * np.log(np.log(n)) * npar, pd.DataFrame(se, index=cols, columns=d.columns), Y, d.index)
 
 
-@checked_counts(non_negative=('max_lag',), whole=('max_lag',))
+@checked_counts(positive=('max_lag',), whole=('max_lag',), maximum={'max_lag': 1000})
 def select_var_order(data: pd.DataFrame, max_lag: int = 8) -> pd.DataFrame:
     """AIC / BIC / HQ for lag orders 1..max_lag, all computed on the SAME sample (the last ``n - max_lag`` rows) so they are comparable."""
     d = data.dropna()
@@ -232,6 +232,7 @@ def _drift_test(Y: np.ndarray) -> float:
     return float(sps.chi2.sf(stat, k))
 
 
+@checked_counts(non_negative=('k_ar_diff',), whole=('k_ar_diff',), maximum={'k_ar_diff': 1000})
 def johansen(data: pd.DataFrame, k_ar_diff: int = 1, det_order: int = 0, drift: str = "auto") -> dict:
     """Johansen trace and max-eigenvalue tests for the cointegration rank of the columns of ``data``.
 

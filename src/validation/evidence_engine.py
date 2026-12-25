@@ -10,6 +10,8 @@ Nothing here decides anything: the numbers are what the stated assumptions suppo
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -59,6 +61,7 @@ FIXED_SAMPLE_ASSUMPTIONS: dict[str, dict] = {
 }
 
 
+@checked_counts(non_negative=('embargo', 'horizon'), whole=('embargo', 'horizon'))
 def cpcv_selection(matrix, n_groups: int = 6, n_test_groups: int = 2, embargo: int = 0, horizon: int = 1, annualise: float = 252.0) -> dict:
     """Out-of-sample behaviour of 'choose the in-sample best candidate' under combinatorial purged cross-validation.
 
