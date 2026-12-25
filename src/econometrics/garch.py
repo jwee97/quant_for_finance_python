@@ -249,7 +249,11 @@ def fit_garch(returns: pd.Series, model: str = "garch", dist: str = "normal", me
     if model not in MODELS or dist not in ("normal", "t") or mean not in ("constant", "zero"):
         raise ValueError("model in {garch, gjr, tgarch, egarch}, dist in {normal, t}, mean in {constant, zero}")
     r = returns.dropna().astype(float)
+    if len(r) < 100 or not np.all(np.isfinite(r.to_numpy())):
+        raise ValueError(f"a GARCH fit needs at least 100 finite returns, got {len(r)}")
     scale = float(r.std())
+    if not scale > 0:
+        raise ValueError("the returns are constant: there is no volatility to model")
     x = r.to_numpy() / scale
     n = len(x)
     has_gamma = model in ("gjr", "tgarch", "egarch")

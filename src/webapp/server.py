@@ -107,6 +107,7 @@ FILES.update({"prereg.js": JS})  # slot:prereg
 
 FILES.update({"dataplatform.js": JS})  # slot:dataplatform
 FILES.update({"inference_foundations.js": JS})  # slot:inference
+FILES.update({"ts_research.js": JS})  # slot:tsresearch
 
 FILES.update({"viz.js": JS})  # slot:viz
 FILES.update({"labauth.js": JS})  # slot:labauth_ui

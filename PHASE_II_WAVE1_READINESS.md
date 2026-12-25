@@ -108,9 +108,9 @@ Counts and tables are generated from `tracking/phase_ii_requirements.csv` (the P
 <!-- BEGIN GENERATED:counts -->
 | Priority | Rows | Not started | Existing — unverified | Existing — verified | In progress | Implemented — unverified | Verified | Blocked | Failed verification |
 |---|---|---|---|---|---|---|---|---|---|
-| P0 | 15 | 11 | 0 | 0 | 1 | 1 | 2 | 0 | 0 |
-| P1 | 79 | 54 | 0 | 0 | 7 | 9 | 9 | 0 | 0 |
-| **P0+P1** | 94 | 65 | 0 | 0 | 8 | 10 | 11 | 0 | 0 |
+| P0 | 15 | 8 | 0 | 0 | 2 | 3 | 2 | 0 | 0 |
+| P1 | 79 | 48 | 0 | 0 | 7 | 15 | 9 | 0 | 0 |
+| **P0+P1** | 94 | 56 | 0 | 0 | 9 | 18 | 11 | 0 | 0 |
 
 All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). The CSV has 287 rows; 17 are consolidation work items or pointers to original rows and are not counted.
 <!-- END GENERATED:counts -->
@@ -208,18 +208,18 @@ All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). 
 
 | Id | Pri | Status | Workstream | depends_on | Requirement (abridged) |
 |---|---|---|---|---|---|
-| P29.1.01 | P0 | Not started | WS-TS-A interface | none | Common time-series forecasting protocol layered on the existing forecast.base… |
-| P29.1.02 | P0 | Not started | WS-TS-A interface | P29.1.01, P28.4.01 | Fair benchmark protocol for time-series forecasting: identical rolling origin… |
-| P29.1.03 | P1 | Not started | WS-TS-A interface | P29.1.02 | Forecast-comparison report across model classes using pre-declared inference:… |
+| P29.1.01 | P0 | Implemented — unverified | WS-TS-A interface | none | Common time-series forecasting protocol layered on the existing forecast.base… |
+| P29.1.02 | P0 | In progress | WS-TS-A interface | P29.1.01, P28.4.01 | Fair benchmark protocol for time-series forecasting: identical rolling origin… |
+| P29.1.03 | P1 | Implemented — unverified | WS-TS-A interface | P29.1.02 | Forecast-comparison report across model classes using pre-declared inference:… |
 | P29.2.01 | P1 | Not started | WS-TS-B classical | P29.1.01 | Expose the existing econometrics library (ARIMA, state-space/Kalman, VAR/VECM… |
-| P29.2.02 | P1 | Not started | WS-TS-B classical | none | Independent verification of ARIMA / state-space / Kalman: exact likelihood vs… |
-| P29.2.03 | P1 | Not started | WS-TS-B classical | none | Independent verification of VAR / VECM / Johansen / impulse responses / FEVD… |
-| P29.2.04 | P1 | Not started | WS-TS-B classical | none | Independent verification of the GARCH family (GARCH, GJR, EGARCH; Normal/Stud… |
-| P29.3.02 | P1 | Not started | WS-TS-C hd-var | P29.2.03 | Independent verification of the existing Minnesota BVAR (dummy-observation im… |
-| P29.4.01 | P1 | Not started | WS-TS-D factor-mixed | none | Independent verification of the two-step dynamic factor model (PCA + Kalman,… |
+| P29.2.02 | P1 | Implemented — unverified | WS-TS-B classical | none | Independent verification of ARIMA / state-space / Kalman: exact likelihood vs… |
+| P29.2.03 | P1 | Implemented — unverified | WS-TS-B classical | none | Independent verification of VAR / VECM / Johansen / impulse responses / FEVD… |
+| P29.2.04 | P1 | Implemented — unverified | WS-TS-B classical | none | Independent verification of the GARCH family (GARCH, GJR, EGARCH; Normal/Stud… |
+| P29.3.02 | P1 | Implemented — unverified | WS-TS-C hd-var | P29.2.03 | Independent verification of the existing Minnesota BVAR (dummy-observation im… |
+| P29.4.01 | P1 | Implemented — unverified | WS-TS-D factor-mixed | none | Independent verification of the two-step dynamic factor model (PCA + Kalman,… |
 | P29.7.04 | P1 | Not started | WS-TS-G spectral-wavelet | P29.7.03, P29.1.02 | Causal multiscale features and forecasting: only one-sided (a trous / causal… |
 | P29.10.01 | P1 | Not started | WS-TS-J integration | P29.1.02, P29.2.01 | Extend the Forecast workspace (forecast.js, forecast_api.py) to select Phase… |
-| P29.10.02 | P0 | Not started | WS-TS-J integration | P29.1.01 | Causality (scramble-future) test applied uniformly to every time-series model… |
+| P29.10.02 | P0 | Implemented — unverified | WS-TS-J integration | P29.1.01 | Causality (scramble-future) test applied uniformly to every time-series model… |
 
 **Section 30. Additional Mathematical Models** (6 rows: P0 1, P1 5)
 
@@ -571,7 +571,7 @@ The records are in `docs/adr/` (index `docs/adr/README.md`). Each states the own
 **Layering result.** `experiment: 6` and `dataplatform: 2` are already in `LAYERS`. The block below re-derives, from the import graph, whether each package joins the existing module-level cycle, and prints the exact diff still needed (`rates`). `dataplatform` imports `marketdata` and `instruments` lazily inside functions; that keeps the module-level cycle unchanged, as the simulation shows, and the negative control shows what a module-level `marketdata` import would do.
 
 <!-- BEGIN GENERATED:layers -->
-Baseline (current tree, `python scripts/check_architecture.py`): 2065 cross-package imports; module-level import cycle(s): `[['alphalab', 'derivatives', 'distributional', 'equity', 'forecast', 'fundamentals', 'ml', 'models', 'portfolio', 'signals']]`.
+Baseline (current tree, `python scripts/check_architecture.py`): 2081 cross-package imports; module-level import cycle(s): `[['alphalab', 'derivatives', 'distributional', 'equity', 'forecast', 'fundamentals', 'ml', 'models', 'portfolio', 'signals']]`.
 
 Packages that can reach that cycle by module-level imports (30): __main__, algo, alphalab, assets, cli, derivatives, distributional, engine, equity, execution_sim, experiment, finml, forecast, framework, fundamentals, marketdata, mathlib, microstructure, ml, mllab, models, portfolio, research, risk, signals, strategies, swaps, systemic, universelab, webapp. A new package P joins the cycle only if it can reach the cycle AND the cycle can reach it; every package at a higher layer may legally import P, so the cycle reaches P as soon as one cycle member does. The safe rule is therefore: **a new package may import at module level only packages outside this set.**
 

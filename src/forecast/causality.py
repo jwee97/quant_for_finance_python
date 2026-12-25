@@ -1,0 +1,120 @@
+"""P29.10.02: one reusable causality (scramble-future) harness for every time-series model of Section 29.
+
+Test, stated exactly. Take the full data ``D`` and an origin ``t``. Build ``D'`` equal to ``D`` up to ``t`` with EVERY observation after ``t`` (in the target history and in any panel the model holds) replaced by
+radically different noise. A causal model gives the identical forecast from ``D`` and ``D'`` when asked ``forecast_at(.., origin=t)`` with the same seed. Two further checks:
+
+* non-vacuity: the scrambled future really differs from the true one (otherwise the pass proves nothing and the result is ``inconclusive``);
+* state contamination: the same model INSTANCE is first run on the scrambled data at a LATER origin, then at ``t``; the forecast must equal that of a fresh instance (no cached look-ahead state).
+
+Negative control: ``LeakyCentredSmoother`` reads its panel unmasked (a centred moving average over the whole sample) and must FAIL. Registration: every model id in ``forecast.registry.METHODS`` and
+``protocol.ADAPTERS`` must be in ``CAUSALITY_REGISTRY``; ``uncovered()`` lists the ones that are not (a test fails if the list is non-empty), so a new model must opt in.
+
+A pass means no forecast change under the scramble for the tested origins and seeds; it is a necessary condition for point-in-time validity, not a proof of it.
+"""
+
+from __future__ import annotations
+
+from typing import Callable
+
+import numpy as np
+import pandas as pd
+
+from .base import Forecast, ForecastError, Forecaster, History
+from .protocol import ADAPTERS, PanelForecaster, ProtocolSpec, forecast_at
+from .registry import METHODS
+
+CAUSALITY_REGISTRY: dict[str, Callable[[pd.DataFrame | None], Forecaster]] = {}
+
+
+def register(name: str, factory: Callable[[pd.DataFrame | None], Forecaster]) -> None:
+    CAUSALITY_REGISTRY[name] = factory
+
+
+def uncovered() -> list[str]:
+    """Models of Section 29 (registry methods and protocol adapters) that have not opted in to the harness."""
+    return sorted(n for n in [*METHODS, *ADAPTERS] if n not in CAUSALITY_REGISTRY)
+
+
+def scramble_history(h: History, pos: int, seed: int = 123) -> History:
+    """``h`` with every day after position ``pos`` replaced by wildly different prices (high and low consistently), keeping the dates."""
+    rng = np.random.default_rng(seed)
+    n = h.n
+    close = h.close.copy()
+    m = n - pos - 1
+    if m > 0:
+        close[pos + 1:] = close[pos] * np.exp(np.cumsum(rng.standard_normal(m) * 0.08 + 0.01))
+    hi = lo = None
+    if h.high is not None:
+        hi, lo = h.high.copy(), h.low.copy()
+        if m > 0:
+            hi[pos + 1:] = close[pos + 1:] * 1.02
+            lo[pos + 1:] = close[pos + 1:] * 0.98
+    return History(close, h.index, hi, lo)
+
+
+def scramble_panel(panel: pd.DataFrame | None, last_date, seed: int = 321) -> pd.DataFrame | None:
+    if panel is None:
+        return None
+    rng = np.random.default_rng(seed)
+    out = panel.copy()
+    mask = out.index > last_date
+    out.loc[mask, :] = rng.standard_normal((int(mask.sum()), out.shape[1])) * (10.0 * float(out.std().mean()) + 1.0)
+    return out
+
+
+def check_causality(factory: Callable[[pd.DataFrame | None], Forecaster], data: History, pos: int, panel: pd.DataFrame | None = None, horizons=(1, 5), n: int = 200, seed: int = 0,
+                    later: int | None = None) -> dict:
+    """Run the scramble-future test for one model, origin ``pos`` and seed. Returns ``{"passed", "inconclusive", "max_abs_diff", "contaminated_diff", ...}``."""
+    if data.index is None:
+        raise ForecastError("the harness needs dated data")
+    last = data.index[pos]
+    bad = scramble_history(data, pos)
+    bad_panel = scramble_panel(panel, last)
+    base = forecast_at(factory(panel), data, pos, horizons, n, seed)
+    other = forecast_at(factory(bad_panel), bad, pos, horizons, n, seed)
+    diff = float(np.max(np.abs(base.samples - other.samples)))
+    vacuous = not (np.max(np.abs(bad.close[pos + 1:] - data.close[pos + 1:])) > 0) if pos + 1 < data.n else True
+    model = factory(bad_panel)                                                            # contamination: the same instance sees the scrambled future first
+    later = min(data.n - 1, pos + 40) if later is None else later
+    contaminated = None
+    try:
+        forecast_at(model, bad, later, horizons, n, seed + 1)
+        again = forecast_at(model, data, pos, horizons, n, seed)
+        contaminated = float(np.max(np.abs(again.samples - base.samples)))
+    except ForecastError:
+        contaminated = None                                                               # the scrambled later origin was not fittable: the contamination check is skipped, and said so
+    ok = diff == 0.0 and (contaminated in (None, 0.0))
+    return {"passed": bool(ok and not vacuous), "inconclusive": bool(vacuous), "max_abs_diff": diff, "contaminated_diff": contaminated, "contamination_checked": contaminated is not None,
+            "origin": str(last)}
+
+
+class LeakyCentredSmoother(PanelForecaster):
+    """NEGATIVE CONTROL. Uses the panel UNMASKED: the mean is a centred moving average of the whole sample's first panel column (a smoother, not a filter). It must fail the harness."""
+
+    name = "leaky_centred_smoother"
+    short = "Leaky smoother"
+    label = "Centred smoother (negative control)"
+    text = "Deliberately non-causal."
+    min_history = 100
+    window = 400
+    lookback = 400
+
+    @property
+    def spec(self) -> ProtocolSpec:
+        return ProtocolSpec(self.name, min_history=self.min_history, causal=False)
+
+    def fit(self, h, horizons):
+        return {}
+
+    def predict(self, state, h, horizons, n, rng):
+        col = self.panel.iloc[:, 0]
+        smooth = col.rolling(21, center=True, min_periods=1).mean()                       # looks both ways over the whole sample
+        mu = float(smooth.loc[smooth.index > h.index[-1]].iloc[:max(horizons)].mean()) if (smooth.index > h.index[-1]).any() else 0.0
+        steps = max(horizons)
+        return Forecast(np.cumsum(mu + 0.01 * rng.standard_normal((int(n), steps)), axis=1))
+
+
+for _name, _cls in {**ADAPTERS}.items():
+    register(_name, (lambda c: (lambda panel: c(panel)))(_cls))
+for _name, _m in METHODS.items():
+    register(_name, (lambda c: (lambda panel: c()))(type(_m)))

@@ -467,3 +467,94 @@ def forecast_now(history: History, names: list[str], horizon: int, n_paths: int 
                                 "sd": _f(r.std()), "vol_annual": _f(r.std() * math.sqrt(TRADING_DAYS / hz)), "es_05": _f(tail.mean()) if len(tail) else None}
         out[name] = {"id": name, "label": view["label"], "fan": {str(lv): [_f(last * math.exp(v)) for v in q[k]] for k, lv in enumerate(FAN_LEVELS)}, "summary": summary, "info": infos.get(name, {})}
     return {"last_price": last, "horizons": list(hs), "horizon": int(horizon), "methods": out, "errors": errors, "hist": _terminal_histogram(samples, horizon)}
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ P29.1.02: the fair benchmark protocol
+class ProtocolError(ForecastError):
+    """The fair-benchmark protocol refuses the run (missing baselines under the formal tier, unequal tuning budgets, too few origins)."""
+
+
+REQUIRED_BASELINES = ("random_walk", "drift", "ar_bic")         # seasonal naive is not applicable to daily returns (stated in the result); ridge_ar is a recommended extra rung
+TIERS = ("formal", "exploratory")
+
+
+def default_baselines() -> dict:
+    from .ts_baselines import TS_BASELINES
+    return {"random_walk": METHODS["random_walk"], **{k: c() for k, c in TS_BASELINES.items()}}
+
+
+def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origins: int = 60, step: int = 10, refit_days: int = 63, n_paths: int = 500, seed: int = 0, tier: str = "formal",
+                  baselines: dict | None = None, primary_metric: str = "crps", progress: Callable[[str], None] | None = None) -> dict:
+    """The fair benchmark protocol for time-series forecasters: EVERY model (candidates and baselines) is run on the identical rolling origins, the identical horizons, the identical information set (the history up
+    to the origin), the same refit schedule (``refit_days``), the same loss (CRPS of the draws at ``horizon``, pre-declared as ``primary_metric``) and a declared equal tuning budget. Helpers (``_rng``,
+    ``scored_horizons``, ``forecast.scoring``) are those of :func:`evaluate`; only the model set is generalised from the registry to any ``Forecaster``.
+
+    ``tier='formal'``: every name in ``REQUIRED_BASELINES`` must be present in ``baselines`` (default: ``default_baselines()`` is NOT silently added: pass it, or the run is refused: fail closed). ``tier='exploratory'``
+    runs without the requirement and stamps the result UNVALIDATED. Failed fits are kept (NaN loss, counted); a candidate that loses is reported as lost: nothing is filtered or re-run. No outperformance threshold is
+    applied. The result carries the loss matrix (origins x models) for the comparison report (``forecast.compare_report``), the evidence identity hash and the validation status. No task-family policy is
+    registered in ``benchmarks.policy`` yet (owner decision pending, see docs/phase_ii/ts_forecast_policy_proposal.md): a formal run is therefore never promotion-eligible."""
+    from ..benchmarks import policy as bp
+
+    if tier not in TIERS:
+        raise ProtocolError(f"tier must be one of {TIERS}")
+    if primary_metric != "crps":
+        raise ProtocolError("the only pre-declared primary metric implemented is 'crps'")
+    baselines = dict(baselines or {})
+    if tier == "formal":
+        missing = [b for b in REQUIRED_BASELINES if b not in baselines]
+        if missing:
+            raise ProtocolError(f"the formal tier requires the baselines {list(REQUIRED_BASELINES)}; missing {missing}: refused (fail closed)")
+    overlap = set(baselines) & set(candidates)
+    if overlap:
+        raise ProtocolError(f"a model cannot be both candidate and baseline: {sorted(overlap)}")
+    models = {**baselines, **candidates}
+    if not candidates:
+        raise ProtocolError("no candidate model")
+    budgets = {k: int(getattr(m, "tuning_budget", 0)) for k, m in models.items()}
+    if len(set(budgets.values())) != 1:
+        raise ProtocolError(f"unequal tuning budgets {budgets}: the protocol compares models at the same budget")
+    horizon = int(horizon)
+    hs = scored_horizons(horizon)
+    j = hs.index(horizon)
+    need = max(m.min_history for m in models.values()) + 5
+    last = history.n - 1 - max(hs)
+    first = last - (int(n_origins) - 1) * int(step)
+    if first < need:
+        raise ProtocolError(f"the history ({history.n} days) is too short: {n_origins} origins every {step} days after {need} days of learning data are needed")
+    origins = list(range(first, last + 1, int(step)))
+    close = history.close
+    realised = np.array([[math.log(close[i + hz] / close[i]) for hz in hs] for i in origins])
+    loss = {k: np.full((len(origins), len(hs)), np.nan) for k in models}
+    fails = {k: 0 for k in models}
+    states, fitted_at = {}, {}
+    for oi, i in enumerate(origins):
+        past = history.upto(i)
+        for name, m in models.items():
+            try:
+                with np.errstate(all="ignore"), warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    if name not in states or i - fitted_at[name] >= int(refit_days):
+                        states[name] = m.fit(past.tail(m.window), hs)
+                        fitted_at[name] = i
+                    fc = m.predict(states[name], past.tail(m.lookback), hs, int(n_paths), _rng(seed, name, i))
+                for jj, hz in enumerate(hs):
+                    loss[name][oi, jj] = S.crps(fc.at(hz), realised[oi, jj])[0]
+            except (ForecastError, np.linalg.LinAlgError, FloatingPointError, ValueError):
+                fails[name] += 1
+                states.pop(name, None)
+        if progress is not None:
+            progress(f"origin {oi + 1} of {len(origins)}")
+    names = list(models)
+    L = np.column_stack([loss[k][:, j] for k in names])
+    complete = np.isfinite(L).all(axis=1)
+    spec = {"kind": "ts_fair_protocol", "horizon": horizon, "horizons": list(hs), "origins": [int(o) for o in origins], "refit_days": int(refit_days), "n_paths": int(n_paths), "seed": int(seed),
+            "primary_metric": primary_metric, "models": names, "baselines": sorted(baselines), "tuning_budget": budgets, "data": bp.array_hash(close), "tier": tier}
+    exploratory = tier == "exploratory"
+    status = {"tier": tier, "validation_status": bp.UNVALIDATED if exploratory else "protocol_complete_no_policy_verdict", "promotion_eligible": False,
+              "promotion_blockers": (["exploratory tier: no benchmark was required"] if exploratory else []) + ["no task-family benchmark policy for time-series forecasting is registered in benchmarks.policy (owner decision pending)"],
+              "label": ("UNVALIDATED (exploratory run): " if exploratory else "fair-protocol run, no registered policy verdict: ") + "no outperformance threshold is applied; results are retrospective on the supplied history"}
+    return {"models": names, "baselines": sorted(baselines), "candidates": sorted(candidates), "horizon": horizon, "origins": origins, "origin_dates": [str(history.index[i].date()) if history.index is not None else i for i in origins],
+            "loss": L, "loss_matrix_shape": list(L.shape), "n_complete_origins": int(complete.sum()), "failures": fails, "mean_crps": {k: _f(np.nanmean(L[:, a])) for a, k in enumerate(names)},
+            "primary_metric": primary_metric, "tuning_budget": budgets, "identity": {"spec": spec, "hash": bp.identity_hash(spec)}, "status": status,
+            "seasonal_naive": "not applicable to daily returns (no seasonal period claimed)", "evidence_class": "retrospective (bundled/user history) or synthetic: never prospective",
+            "negative_results": "retained: every model's loss and every failed fit is reported; none dropped"}

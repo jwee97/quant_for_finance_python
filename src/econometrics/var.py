@@ -321,3 +321,41 @@ def error_correction_model(y: pd.Series, x: pd.Series, lags: int = 1) -> dict:
     g = res.params["ect_lag"]
     return {"hedge_ratio": float(lev.params["x"]), "intercept": float(lev.params["const"]), "speed": float(g), "t_speed": float(res.tvalues["ect_lag"]),
             "half_life": float(np.log(0.5) / np.log(1.0 + g)) if -1 < g < 0 else float("inf"), "ect": ect, "model": res}
+
+
+def irf_bootstrap(res: VARResult, steps: int = 10, n_boot: int = 499, level: float = 0.90, orthogonal: bool = True, seed: int = 0, bias_correct: bool = False) -> dict:
+    """Residual-bootstrap bands for the impulse responses of a fitted VAR (P29.2.03).
+
+    Procedure (Runkle 1987 / Lutkepohl 2005 ch. 12, residual bootstrap; Efron percentile intervals): centre the OLS residuals, resample them i.i.d. with replacement, rebuild the sample recursively from the
+    fitted coefficients and the original starting values, re-estimate the VAR(p) by OLS and recompute the IRF; the band at each (horizon, response, shock) is the ``(1-level)/2`` and ``(1+level)/2`` percentiles.
+    ``bias_correct`` applies Kilian's (1998) first-order bias adjustment is NOT implemented: the flag only exists to refuse it explicitly. Draws with an unstable re-estimated VAR are kept (their count is
+    reported). Assumes i.i.d. innovations; with volatility clustering the bands are too narrow. Orthogonalisation by the Cholesky factor, so variable order is the causal order.
+    Returns ``{"irf", "lower", "upper", "level", "n_boot", "unstable_draws", "seed"}``, arrays ``(steps, response, shock)``."""
+    if bias_correct:
+        raise ValueError("bias correction (Kilian 1998) is not implemented")
+    if not 0.0 < level < 1.0 or int(n_boot) < 50 or int(steps) < 1:
+        raise ValueError("level in (0, 1), n_boot >= 50 and steps >= 1 are required")
+    rng = np.random.default_rng(int(seed))
+    p, k = res.p, res.k
+    u = res.resid.to_numpy()
+    u = u - u.mean(axis=0)
+    n = len(u)
+    Y0 = res._Y
+    A = np.stack(list(res.coefs))
+    draws = np.empty((int(n_boot), int(steps), k, k))
+    unstable = 0
+    for b in range(int(n_boot)):
+        e = u[rng.integers(0, n, n)]
+        Yb = np.empty((n + p, k))
+        Yb[:p] = Y0[:p]
+        for t in range(p, n + p):
+            Yb[t] = res.intercept + sum(A[j] @ Yb[t - 1 - j] for j in range(p)) + e[t - p]
+        rb = fit_var(pd.DataFrame(Yb, columns=res.names), p)
+        unstable += int(not rb.is_stable())
+        try:
+            draws[b] = rb.irf(int(steps), orthogonal)
+        except np.linalg.LinAlgError:
+            draws[b] = np.nan
+    a = (1.0 - level) / 2.0
+    return {"irf": res.irf(int(steps), orthogonal), "lower": np.nanquantile(draws, a, axis=0), "upper": np.nanquantile(draws, 1.0 - a, axis=0), "level": float(level), "n_boot": int(n_boot),
+            "unstable_draws": int(unstable), "seed": int(seed), "method": "residual bootstrap, percentile (Efron) bands"}

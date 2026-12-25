@@ -135,17 +135,30 @@ def nowcast(result: DynamicFactorResult, series: str, data: pd.DataFrame) -> pd.
 
 # ---------------------------------------------------------------------------------------------------------------------- BVAR
 def fit_bvar(data: pd.DataFrame, p: int = 2, lam: float = 0.2, theta: float = 1.0, decay: float = 1.0, sum_coef_mu: float = 0.0, co_persistence: float = 0.0,
-             random_walk_mean: float = 1.0) -> VARResult:
+             random_walk_mean: float = 1.0, scale: str = "legacy") -> VARResult:
     """Minnesota-prior Bayesian VAR(p) with dummy observations (Banbura, Giannone & Reichlin 2010).
 
     ``lam`` overall tightness (smaller = more shrinkage toward the prior; ``lam -> inf`` is OLS), ``theta`` cross-variable tightness (1 = same), ``decay`` lag decay
     exponent, ``sum_coef_mu`` the sum-of-coefficients prior weight (inertia: large = more unit-root-like) and ``co_persistence`` the dummy-initial-observation weight.
-    ``random_walk_mean`` is the prior mean of the own first lag (1 for levels / prices, 0 for returns). Scale is set from AR(1) residual variances.
+    ``random_walk_mean`` is the prior mean of the own first lag (1 for levels / prices, 0 for returns). ``scale`` sets the per-variable prior scale ``sigma_i``: ``"legacy"`` (default, unchanged
+    behaviour) uses the standard deviation of first differences (``random_walk_mean == 1``) or of the level; ``"ar_residual"`` follows Banbura-Giannone-Reichlin (2010), the residual standard deviation of a
+    univariate AR(p) with a constant fitted to each series. The posterior covariance ``Sigma`` returned is the OLS residual covariance of the real observations (the prior's contribution to Sigma is NOT
+    added: a documented simplification of the full conjugate posterior).
     """
+    if scale not in ("legacy", "ar_residual"):
+        raise ValueError("scale must be 'legacy' or 'ar_residual'")
     d = data.dropna()
     Y = d.to_numpy(float)
     n, k = Y.shape
-    sig = np.array([np.std(np.diff(Y[:, i])) if random_walk_mean == 1.0 else np.std(Y[:, i]) for i in range(k)])
+    if scale == "ar_residual":
+        def _ar_sd(v):
+            Xa = np.column_stack([np.ones(n - p)] + [v[p - j: n - j] for j in range(1, p + 1)])
+            ya = v[p:]
+            e = ya - Xa @ np.linalg.lstsq(Xa, ya, rcond=None)[0]
+            return float(np.sqrt(e @ e / (len(ya) - p - 1)))
+        sig = np.array([_ar_sd(Y[:, i]) for i in range(k)])
+    else:
+        sig = np.array([np.std(np.diff(Y[:, i])) if random_walk_mean == 1.0 else np.std(Y[:, i]) for i in range(k)])
     sig = np.where(sig > 0, sig, 1.0)
     y, X = Y[p:], np.column_stack([np.ones(n - p)] + [Y[p - j: n - j] for j in range(1, p + 1)])
     Yd, Xd = [], []

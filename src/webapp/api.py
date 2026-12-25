@@ -344,6 +344,7 @@ class App:
         from .experiment_api import ExperimentApi; extra_parts.append(ExperimentApi(self, ml))  # slot:experiment
 
         from .inference_api import InferenceApi; extra_parts.append(InferenceApi(self, ml))  # slot:inference
+        from .tsresearch_api import TsResearchApi; extra_parts.append(TsResearchApi(self, ml))  # slot:tsresearch
 
         for part in extra_parts:
             self.extra_get.update(part.get_routes())

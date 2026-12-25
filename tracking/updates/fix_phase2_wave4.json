@@ -1,0 +1,286 @@
+[
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/forecast/protocol.py",
+   "src/forecast/causality.py",
+   "src/webapp/tsresearch_api.py",
+   "src/webapp/static/ts_research.js",
+   "docs/phase_ii/ts_econometrics_dossier.md"
+  ],
+  "tests": [
+   "tests/test_ts_protocol.py",
+   "tests/test_ts_research_api.py",
+   "tests/test_webapp_ts_research_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_protocol.py -> 13 passed (incl. slow-model harness 112 s); tests/test_ts_research_api.py 7 passed; tests/test_webapp_ts_research_browser.py 4 passed.",
+  "limitations": "Adapters: VAR, BVAR, VECM, DFM (panel, masked at as_of) and a generic NetForecaster (tested with an sklearn MLP stand-in, NOT a torch ml.deep net). Missing: foundation-model adapters (no weights authorised); quantile and mean+variance output kinds are declared but only samples are produced; adapters simulate Gaussian shocks. empirical n/a: the acceptance criteria of this row are simulation / analytic only; every result is SYNTHETIC simulation recovery, no claim about real data. NOT independently verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.02$",
+  "status": "In progress",
+  "files": [
+   "src/forecast/evaluate.py",
+   "src/forecast/ts_baselines.py",
+   "docs/phase_ii/ts_forecast_policy_proposal.md",
+   "src/webapp/tsresearch_api.py"
+  ],
+  "tests": [
+   "tests/test_ts_fair_protocol.py",
+   "tests/test_ts_research_api.py",
+   "tests/test_webapp_ts_research_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_fair_protocol.py -> 11 passed; API 7 passed; browser 4 passed.",
+  "limitations": "Lacks the acceptance item 'registered as a task-family entry in the benchmark policy registry': src/benchmarks/policy.py was NOT edited (instruction); proposal ts.forecast.protocol written, OWNER DECISION pending. Until then results are protocol_complete_no_policy_verdict and never promotion-eligible. Seasonal naive not applicable to daily returns. HAR volatility baseline for volatility tasks and QLIKE/pinball-based metrics are not in evaluate_fair (CRPS only). empirical n/a: the acceptance criteria of this row are simulation / analytic only; every result is SYNTHETIC simulation recovery, no claim about real data. NOT independently verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.03$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/forecast/compare_report.py",
+   "src/webapp/tsresearch_api.py",
+   "src/webapp/static/ts_research.js"
+  ],
+  "tests": [
+   "tests/test_ts_fair_protocol.py",
+   "tests/test_ts_research_api.py",
+   "tests/test_webapp_ts_research_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. null experiment (3 candidates, 300 replications): Holm familywise rejection 0.063 vs 0.05; power >0.8; reports models compared, search size, evidence hash (benchmarks.policy.identity_hash); UI card shows it.",
+  "limitations": "Origin labels use QL.declareOrigin (class synthetic). CPA instruments are (1, lagged loss differential) only. The identity hash is the protocol's own (policy.identity_hash), no policy record exists. empirical n/a: the acceptance criteria of this row are simulation / analytic only; every result is SYNTHETIC simulation recovery, no claim about real data. NOT independently verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/econometrics/arima.py",
+   "docs/phase_ii/ts_econometrics_dossier.md"
+  ],
+  "tests": [
+   "tests/test_ts_econometrics_arima.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_econometrics_arima.py -> 14 passed: likelihood equals statsmodels (1e-6), psi-weight variance d=0,1,2, missing data = exact MVN marginal (1e-8), smoother, leakage, AR(1) CI coverage 0.93/200.",
+  "limitations": "Not exposed in a UI or API beyond the forecast adapters. Defect fixed: fit_arima accepted 2 observations (now refused). References Durbin-Koopman and Lutkepohl UNVERIFIED. empirical n/a: the acceptance criteria of this row are simulation / analytic only; every result is SYNTHETIC simulation recovery, no claim about real data. NOT independently verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.03$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/econometrics/var.py",
+   "docs/phase_ii/ts_econometrics_dossier.md"
+  ],
+  "tests": [
+   "tests/test_ts_econometrics_var.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_econometrics_var.py -> 10 passed: matches statsmodels VAR/IRF/FEVD/Granger/Johansen; irf_bootstrap added; coverage 0.855 vs 0.90 nominal (200 reps); Johansen right-rank 0.913, null false positive 0.10.",
+  "limitations": "IRF bootstrap UNDER-covers (0.855 vs 0.90) and has no bias correction (Kilian refused explicitly); Johansen null size 0.10 vs 0.05 at n=400. VECM compared with statsmodels only on sign/relations of alpha, beta (planted recovery). No UI. empirical n/a: the acceptance criteria of this row are simulation / analytic only; every result is SYNTHETIC simulation recovery, no claim about real data. NOT independently verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.04$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/econometrics/garch.py",
+   "docs/phase_ii/ts_econometrics_dossier.md"
+  ],
+  "tests": [
+   "tests/test_ts_econometrics_garch.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_econometrics_garch.py -> 10 passed: likelihood/params equal arch (4 variants), analytic recursion, 200-rep recovery (alpha 0.078/0.08, beta 0.876/0.88), QLIKE robust-loss demo, walk-forward leakage.",
+  "limitations": "tgarch not compared with arch (no equivalent). Defect fixed: fit_garch accepted 20 observations and constant series. Patton (2011) reference not verified. No UI. empirical n/a: the acceptance criteria of this row are simulation / analytic only; every result is SYNTHETIC simulation recovery, no claim about real data. NOT independently verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.05$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/stats/timeseries.py",
+   "src/webapp/tsresearch_api.py",
+   "docs/phase_ii/ts_econometrics_dossier.md"
+  ],
+  "tests": [
+   "tests/test_ts_econometrics_tests.py",
+   "tests/test_ts_research_api.py",
+   "tests/test_webapp_ts_research_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_econometrics_tests.py -> 14 passed: statistics equal statsmodels/arch; 200-rep size/power tables; Hurst raw R/S bias reported.",
+  "limitations": "KPSS power vs random walk n=300 only 0.77; ARCH-LM within 2% of statsmodels (different effective sample); PP p-value interpolation differs <0.01. Diagnostics card runs on SIMULATED series only. empirical n/a: the acceptance criteria of this row are simulation / analytic only; every result is SYNTHETIC simulation recovery, no claim about real data. NOT independently verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.06$",
+  "status": "Implemented — unverified",
+  "files": [
+   "tests/test_ts_forecasters_dgp.py",
+   "docs/phase_ii/ts_econometrics_dossier.md"
+  ],
+  "tests": [
+   "tests/test_ts_forecasters_dgp.py",
+   "tests/test_ts_protocol.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_forecasters_dgp.py -> 9 passed: HAR recovers planted coefficients (= direct OLS), PIT calibration on own DGP, conditional-calibration failure DGP per model; causality via the harness.",
+  "limitations": "Kalman/Theta/HMM recovery is coarse (factor 2-3 / 30%); HMM/Analogues calibration at one seed per DGP. Corsi (2009), Durbin-Koopman UNVERIFIED. No UI beyond the protocol card. empirical n/a: the acceptance criteria of this row are simulation / analytic only; every result is SYNTHETIC simulation recovery, no claim about real data. NOT independently verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.3\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/econometrics/factor.py",
+   "docs/phase_ii/ts_econometrics_dossier.md"
+  ],
+  "tests": [
+   "tests/test_ts_econometrics_bvar_dfm.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_econometrics_bvar_dfm.py -> 14 passed: closed-form conjugate posterior equality 1e-8 (4 settings), lam limits, BVAR beats OLS 100/100 at N=20 T=60 (median MSFE ratio 0.73).",
+  "limitations": "Legacy prior scale differs from BGR (sd of differences/levels vs AR residual sd); scale='ar_residual' added and verified, default unchanged. Sigma ignores the prior; no marginal likelihood. theta != 1 not checked against closed form. No UI. empirical n/a: the acceptance criteria of this row are simulation / analytic only; every result is SYNTHETIC simulation recovery, no claim about real data. NOT independently verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.4\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/econometrics/factor.py",
+   "docs/phase_ii/ts_econometrics_dossier.md"
+  ],
+  "tests": [
+   "tests/test_ts_econometrics_bvar_dfm.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. Bai-Ng IC1/IC2 select r=3 in 200/200 (N=100,T=200), IC3 only 0.615; angle 29.1/16.1/10.8 deg at (15x40,40x100,100x250); MCAR 10% within 8 deg of dense; filtered nowcast causal with fixed params, smoother not.",
+  "limitations": "IC3 fails the 95% criterion (only IC1/IC2 meet it); full-sample parameter estimation is a leak for a nowcast unless refit per origin (adapter does). Ragged-edge test covers 10% MCAR and 3 trailing rows only. No UI. empirical n/a: the acceptance criteria of this row are simulation / analytic only; every result is SYNTHETIC simulation recovery, no claim about real data. NOT independently verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.10\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/forecast/causality.py",
+   "src/forecast/protocol.py",
+   "src/webapp/tsresearch_api.py",
+   "src/webapp/static/ts_research.js"
+  ],
+  "tests": [
+   "tests/test_ts_protocol.py",
+   "tests/test_ts_research_api.py",
+   "tests/test_webapp_ts_research_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. harness passes all 28 registry methods + 4 adapters (slow ones in a 112 s test); negative control (leaky centred smoother) fails; uncovered()==[] enforced by test; API+browser show PASS and the expected FAIL.",
+  "limitations": "A pass is necessary, not sufficient; the harness tests the protocol entry point forecast_at (legacy Forecasters get a masked History, so their structural causality is by construction plus the state-contamination check). Transfer-entropy/Granger 'universal causality' tests named in the assignment text are not part of this CSV row and were not built. empirical n/a: the acceptance criteria of this row are simulation / analytic only; every result is SYNTHETIC simulation recovery, no claim about real data. NOT independently verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

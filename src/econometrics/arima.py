@@ -192,6 +192,8 @@ def fit_arima(y: pd.Series, order=(1, 0, 0), trend: str = "c") -> ARIMAResult:
         w = np.diff(w)
     mean = trend == "c" and d == 0
     n = len(w)
+    if not np.all(np.isfinite(w)) or n < max(10, 3 * (p + q + 1)):
+        raise ValueError(f"ARIMA{order} needs at least {max(10, 3 * (p + q + 1))} finite observations after differencing, got {n}")
 
     def nll(theta):
         mu, ar, ma, s2 = _unpack(theta, p, q, mean)
