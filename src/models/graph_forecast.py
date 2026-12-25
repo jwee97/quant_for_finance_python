@@ -10,6 +10,8 @@ The target is the same z-score as Stage 27: the 21-day return over the EWMA vola
 """
 
 from __future__ import annotations
+
+from src.utils.torch_threads import restoring_threads
 from src.utils.numeric import checked_counts
 
 import numpy as np
@@ -77,12 +79,12 @@ def build_graph_network(n_assets: int, n_features: int, hidden: int = 32, heads:
     return GAT()
 
 
+@restoring_threads(1)
 def train_and_predict_graph(X_train, N_train, y_train, X_val, N_val, y_val, X_test, N_test, seed: int, n_assets: int, settings, net_kwargs: dict | None = None,
                             mc_samples: int = 0) -> dict:
     """Train on days (arrays of shape (days, assets, features) / (days, assets, k) / (days, assets)); NaN targets are masked out of the loss."""
     import torch
 
-    torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     torch.manual_seed(seed)
     generator = torch.Generator().manual_seed(seed)

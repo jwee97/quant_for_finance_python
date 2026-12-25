@@ -161,7 +161,7 @@ function drawSens(){const b=$('#sensBase').value;const rows=D.library.filter(r=>
  if(!keys.length)$('#sens').innerHTML='<p class="note">No numeric parameter variants for this strategy.</p>';}
 $('#sensBase').onchange=drawSens;if(bases.length)drawSens();
 // runs
-$('#runsBox').innerHTML=D.runs.length?table(D.runs,[{k:'run_id'},{k:'name'},{k:'group_name',h:'group'},{k:'sharpe'},{k:'gross_sharpe',h:'gross Sharpe'},{k:'deflated_sharpe_probability',h:'deflated Sharpe prob.'},{k:'n_trials',h:'trials',f:v=>v},{k:'max_drawdown'},{k:'ann_turnover',h:'turnover',f:v=>fmt(v,1)}]):'<p>No runs of your own yet. Try <code>quant backtest --model momentum</code>, then rebuild this page with <code>quant dashboard</code>.</p>';
+$('#runsBox').innerHTML=D.runs.length?table(D.runs,[{k:'run_id'},{k:'name'},{k:'group_name',h:'group'},{k:'validation',h:'benchmark status'},{k:'sharpe'},{k:'gross_sharpe',h:'gross Sharpe'},{k:'deflated_sharpe_probability',h:'deflated Sharpe prob.'},{k:'n_trials',h:'trials',f:v=>v},{k:'max_drawdown'},{k:'ann_turnover',h:'turnover',f:v=>fmt(v,1)}]):'<p>No runs of your own yet. Try <code>quant backtest --model momentum</code>, then rebuild this page with <code>quant dashboard</code>.</p>';
 line($('#curves'),Object.entries(D.curves).map(([n,c])=>({name:n,pts:c.x.map((d,i)=>[i,c.y[i]])})),'month index','growth of 1');
 // IC
 const hs=[...new Set(D.ic.map(r=>r.horizon))].sort((a,b)=>a-b);line($('#icChart'),[...new Set(D.ic.map(r=>r.signal))].map(s=>({name:s,pts:D.ic.filter(r=>r.signal===s).map(r=>[Math.log10(r.horizon),r.mean_ic]).sort((a,b)=>a[0]-b[0])})),'log10 horizon (days)','mean IC');

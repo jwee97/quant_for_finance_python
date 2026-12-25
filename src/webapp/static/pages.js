@@ -23,7 +23,8 @@
     benchmark_incomplete: ["is", "Benchmark incomplete", "The benchmark evidence is incomplete"], benchmark_passed: ["oos", "Benchmark passed", "Passed its task-specific benchmark policy"],
     "unknown/legacy": ["na", "Unknown / legacy", "Recorded before the benchmark status existed: validation status unknown, never read as validated"] };
   const validationBadge = (parent, status) => { const spec = VALIDATION[status]; if (!spec) return null; const b = badge(parent, spec); b.dataset.role = "validation-status"; b.dataset.status = status; return b; };
-  Q.badges = { EVIDENCE, DATA, evidence: (p, k) => badge(p, EVIDENCE[k] || ["na", k]), data: (p, k) => badge(p, DATA[k] || ["na", k]), validation: validationBadge };
+  const validationText = (status) => (VALIDATION[status] ? VALIDATION[status][1] : "");                       // for tables that draw text only
+  Q.badges = { EVIDENCE, DATA, validationText, evidence: (p, k) => badge(p, EVIDENCE[k] || ["na", k]), data: (p, k) => badge(p, DATA[k] || ["na", k]), validation: validationBadge };
   const head = (root, title, sub) => { const d = h("div", "head", root), l = h("div", "", d); h("h2", "", l, title); if (sub) h("p", "sub", l, sub); return d; };
   const note = (root, text) => h("p", "empty-note", root, text);
   const table = (parent, cols, rows) => { if (!rows.length) return null; Q.simpleTable(parent, cols, rows); return true; };
@@ -69,7 +70,7 @@
       const k = h("div", "kpis", b); Q.tile(k, "CAGR", pct(p.metrics.cagr)); Q.tile(k, "Sharpe", num(p.metrics.sharpe)); h("p", "hint", b, `${p.title}. ${p.source}.`); return ["is", "historical simulation"]; } },
     { id: "ml", title: "Machine-learning results", go: ["experiments", "Recent experiments"], draw(b, d) {
       const m = d.ml; if (!m.available) { note(b, m.reason); return ["na"]; }
-      table(b, [{ label: "Experiment", get: (r) => r.name }, { label: "Model", get: (r) => r.model_kind || "" }, { label: "Sharpe", num: true, get: (r) => num(r.sharpe) }], m.recent.slice(0, 5)); return ["wf", "walk-forward"]; } },
+      table(b, [{ label: "Experiment", get: (r) => r.name }, { label: "Model", get: (r) => r.model_kind || "" }, { label: "Benchmark", get: (r) => validationText(r.validation_status) }, { label: "Sharpe", num: true, get: (r) => num(r.sharpe) }], m.recent.slice(0, 5)); return ["wf", "walk-forward"]; } },
     { id: "regime", title: "Market regime", go: ["regime", "Market Regime Lab"], draw(b, d) {
       const r = d.regime; if (!r.available) { note(b, r.reason); return ["na"]; }
       h("p", "", b, `${r.state} as of ${r.as_of}`).style.fontWeight = "650";
@@ -190,11 +191,12 @@
       body.replaceChildren();
       if (!rows.length) note(body, "No experiment has been run. Build a dataset and train a model in the Machine Learning Lab.");
       else {
-        const t = h("div", "scroll", body), tb = h("table", "data", t), hd = h("tr", "", h("thead", "", tb)); for (const c of ["Experiment", "Model", "Universe", "Validation Sharpe", "Test Sharpe", "Holdout", ""]) h("th", "", hd, c);
+        const t = h("div", "scroll", body), tb = h("table", "data", t), hd = h("tr", "", h("thead", "", tb)); for (const c of ["Experiment", "Model", "Universe", "Validation Sharpe", "Test Sharpe", "Holdout", "Benchmark", ""]) h("th", "", hd, c);
         const tbody = h("tbody", "", tb);
         for (const r of rows) {
           const tr = h("tr", "", tbody); h("td", "", tr, r.name); h("td", "", tr, r.model || ""); h("td", "", tr, String(r.universe || ""));
           h("td", "num", tr, num(r["validation.sharpe"])); h("td", "num", tr, num(r["test.sharpe"])); h("td", "", tr, String(r.holdout || "").replace(/_/g, " "));
+          validationBadge(h("td", "", tr), r.validation_status);
           const last = h("td", "", tr), save = h("button", "link", last, "Add to session"); save.type = "button"; save.addEventListener("click", async () => { try { await R.saveRun({ experiment: r.id }, "My research"); } catch (e) { toast(e.message); } });
           const open = h("button", "link", last, " Open in ML Lab"); open.type = "button"; open.addEventListener("click", () => Q.showTab("ml"));
         }

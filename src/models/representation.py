@@ -13,6 +13,8 @@ Everything here is deterministic given the seed.
 
 from __future__ import annotations
 
+from src.utils.torch_threads import restoring_threads
+
 import numpy as np
 from ..ml import live
 
@@ -54,13 +56,13 @@ def nt_xent(z1, z2, temperature: float = 0.2):
     return F.cross_entropy(sim, target)
 
 
+@restoring_threads(1)
 def train_encoder(X: np.ndarray, kind: str = "autoencoder", embed_dim: int = 8, hidden: int = 64, epochs: int = 15, batch_size: int = 256, lr: float = 1e-3, seed: int = 0) -> dict:
     """Fit an encoder on the windows ``X`` (n, window) without labels. Returns ``{"encode": fn, "loss": per-epoch loss list}`` where ``encode`` maps windows to embeddings."""
     import torch
 
     if kind not in KINDS:
         raise ValueError(f"kind must be one of {KINDS}")
-    torch.set_num_threads(1)
     torch.manual_seed(seed)
     gen = torch.Generator().manual_seed(seed)
     n, window = X.shape

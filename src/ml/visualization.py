@@ -201,7 +201,7 @@ def _integrity_html(report: dict) -> str:
     return "".join(out)
 
 
-def render_html(report: dict) -> str:
+def render_html(report: dict, validation_status: str | None = None) -> str:
     """The experiment as one self-contained HTML page (no scripts, no external files): headline, equity curve, segments, information coefficient, overfitting warnings, features and robustness."""
     cfg, seg, ov = report["config"], report["segments"]["stats"], report["overfit"]
     eq = report["equity"]
@@ -214,10 +214,15 @@ def render_html(report: dict) -> str:
     if rob:
         rob_html = "<h2>Robustness</h2>" + _table(["test", "verdict", "what happened"], [[t["title"], t["verdict"], t["detail"]] for t in rob["tests"]])
     warn = "".join(f"<li>{html.escape(w)}</li>" for w in ov["warnings"])
+    status_html = ""
+    if validation_status and validation_status not in ("not_applicable", "no_gated_model", "benchmark_passed"):                 # S14.0.27 (amended): the benchmark / validation status is stated at the top of the report
+        status_html = (f'<p style="border:2px solid #b3261e;padding:.5rem .8rem;color:#b3261e"><b>Benchmark status: {html.escape(validation_status.upper())}.</b> '
+                       + ("A neural network in this experiment was trained opted down, without a benchmark ladder: not validated, not promotion eligible, not strategy evidence." if validation_status == "unvalidated"
+                          else "The network was not shown to beat its benchmark (or the status is unknown): not promotion eligible.") + "</p>")
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(report['name'])}</title>
 <style>body{{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1b1f24}}table{{border-collapse:collapse;width:100%;margin:.5rem 0}}th,td{{text-align:right;padding:4px 8px;border-bottom:1px solid #e3e6ea}}
 th:first-child,td:first-child{{text-align:left}}h1{{font-size:1.4rem}}h2{{font-size:1.1rem;margin-top:1.6rem}}.note{{color:#5a6472;font-size:.9rem}}.warn li{{margin:.3rem 0}}</style></head><body>
-<h1>{html.escape(report['name'])}</h1>
+<h1>{html.escape(report['name'])}</h1>{status_html}
 <p class="note">{html.escape(cfg['model']['kind'])} on {html.escape(str(cfg['dataset']['universe']))}, target {html.escape(cfg['dataset']['target'])}, signal {html.escape(cfg['signal']['method'])}.
 Data source: {html.escape(report['provenance']['source'])} ({html.escape(report['provenance']['label'])}). Configuration {html.escape(report['config_hash'])}; {report['trials']['dataset_trials']} looks at this data have been recorded.</p>
 <h2>Equity curve (out of sample)</h2>{chart}

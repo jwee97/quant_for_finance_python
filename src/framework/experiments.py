@@ -23,6 +23,7 @@ import pandas as pd
 from src.utils.timeparse import as_datetime, read_csv_times
 
 from . import benchmark_label
+from ..benchmarks import validation_status
 from .pipeline import Pipeline, PipelineResult, PipelineSpec
 
 _ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?")                    # a whole ISO date or datetime, as the writer makes it
@@ -257,7 +258,7 @@ class ExperimentManager:
             raise ValueError(f"sort by one of {sorted(cols)}")
         sql = ("SELECT run_id, name, group_name, start, end, sharpe, cagr, ann_vol, max_drawdown, ann_turnover, gross_sharpe, deflated_sharpe_probability, "
                f"n_trials, causality_ok, COALESCE(validation_label, '{benchmark_label.LEGACY}') AS validation FROM runs" + (" WHERE group_name = ?" if group else "")
-               + f" ORDER BY (COALESCE(validation_label, '') = '{benchmark_label.UNVALIDATED}'), {by} DESC LIMIT {int(top)}")                     # an UNVALIDATED run never ranks above a run that is not: the label is shown and sorts last
+               + f" ORDER BY {validation_status.order_sql('validation_label')}, {by} DESC LIMIT {int(top)}")                     # ONE order (benchmarks.validation_status): passed / no gated model > recorded > legacy > unvalidated, then the metric
         with self._connect() as con:
             return pd.read_sql_query(sql, con, params=(group,) if group else ())
 

@@ -14,6 +14,8 @@ several worlds, and why the API reports the validation curve.
 """
 
 from __future__ import annotations
+
+from src.utils.torch_threads import restoring_threads
 from src.utils.numeric import checked_counts
 
 import math
@@ -27,7 +29,6 @@ from .predictive import MixtureNormal, Normal, StudentT
 def _torch():
     import torch
 
-    torch.set_num_threads(1)
     return torch
 
 
@@ -112,6 +113,7 @@ class MixtureDensityNetwork(_Base):
         K = self.K
         return out[:, :K], out[:, K:2 * K], torch.nn.functional.softplus(out[:, 2 * K:]) + self.min_scale
 
+    @restoring_threads(1)
     def fit(self, X, y):
         torch = _torch()
         X, y = _xy(X, y, 100)
@@ -124,6 +126,7 @@ class MixtureDensityNetwork(_Base):
         self.net_, self.p_, self.n_train_ = net, X.shape[1], len(y)
         return self
 
+    @restoring_threads(1)
     def predict(self, X) -> MixtureNormal:
         torch = _torch()
         Z = torch.tensor(self.std_(_X(X, self.p_)), dtype=torch.float32)
@@ -160,6 +163,7 @@ class ProbabilisticNN(_Base):
         u = (y - mu) / s
         return (-(torch.lgamma((nu + 1) / 2) - torch.lgamma(nu / 2) - 0.5 * torch.log(nu * math.pi)) + torch.log(s) + 0.5 * (nu + 1) * torch.log1p(u * u / nu)).mean()
 
+    @restoring_threads(1)
     def fit(self, X, y):
         torch = _torch()
         X, y = _xy(X, y, 100)
@@ -184,11 +188,13 @@ class ProbabilisticNN(_Base):
         self.net_.eval()
         return mu.numpy().astype(float) * self.ys_ + self.ym_, s.numpy().astype(float) * self.ys_
 
+    @restoring_threads(1)
     def predict(self, X):
         mu, s = self._raw(X)
         return Normal(mu, s) if self.family == "normal" else StudentT(mu, s, self.nu_)
 
     @checked_counts(positive=('n_draws',), whole=('n_draws',))
+    @restoring_threads(1)
     def predict_mc(self, X, n_draws: int = 30, seed: int = 0) -> dict:
         """``n_draws`` stochastic forward passes with dropout ON (requires ``dropout > 0``): the location and scale of each pass, ``(n_draws, m)``."""
         if self.dropout <= 0:

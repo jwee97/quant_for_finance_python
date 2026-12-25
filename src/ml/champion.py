@@ -102,8 +102,11 @@ def assumption_check(registry, champion: str, challenger: str) -> dict:
 
 
 def register(registry, *, champion: str, challenger: str, universe_version: str, horizon: int, looks: list[int], alpha: float = 0.05, rule: str = "obrien_fleming", assumptions: dict | None = None,
-             data_cutoff=None, actor: str, now: float | None = None) -> dict:
-    """Freeze a pair before the observations it will be judged on. The pair id is a hash of everything declared, so the same declaration is the same pair."""
+             data_cutoff=None, actor: str, now: float | None = None, acknowledge_unvalidated: bool = False) -> dict:
+    """Freeze a pair before the observations it will be judged on. The pair id is a hash of everything declared, so the same declaration is the same pair.
+
+    S14.0.27 (amended): a pre-registered alpha-spending comparison yields formal superiority evidence, so an UNVALIDATED champion or challenger (a neural network trained opted down, without a benchmark ladder)
+    is REFUSED. ``acknowledge_unvalidated=True`` registers an EXPLORATORY pair instead: it is labelled with both members' statuses and its looks can never return a formal verdict (``exploratory_*``)."""
     if not actor:
         raise ChampionError("a registration records who made it")
     if champion == challenger:
@@ -118,12 +121,24 @@ def register(registry, *, champion: str, challenger: str, universe_version: str,
     pair_id = "cc-" + hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:14]
     if _records(registry, pair_id):
         return {"pair_id": pair_id, "status": "unchanged", **get(registry, pair_id)}
+    from ..benchmarks import validation_status as vs
+
+    members = vs.statuses_of(registry, [champion, challenger]) if hasattr(registry, "benchmark_status_of") else {}
+    try:
+        vlabel = vs.refuse_unvalidated(members, acknowledged=bool(acknowledge_unvalidated), what="champion/challenger registration")
+    except ValueError as exc:
+        raise ChampionError(str(exc)) from None
+    if vlabel["exploratory"]:
+        body = {**body, "exploratory": True}
+        pair_id = "cc-" + hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:14]
+        if _records(registry, pair_id):
+            return {"pair_id": pair_id, "status": "unchanged", **get(registry, pair_id)}
     check = assumption_check(registry, champion, challenger)
     if check["checked"] and check["differing"]:
         raise ChampionError(f"the champion and the challenger do not share their recorded {' and '.join(check['differing'])} settings: a comparison is made under identical execution, cost and risk assumptions, "
                             "so register versions that share them (the model, signal, dataset and split are what may differ)")
     t = _epoch(now)
-    content = {"event": "registered", "version": VERSION, **body, "assumptions_check": check, "levels": levels(rule, ls, alpha), "registered_epoch": t, "registered_at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(t)),
+    content = {"event": "registered", "version": VERSION, **body, "assumptions_check": check, "validation": vlabel, "exploratory": bool(vlabel["exploratory"]), "levels": levels(rule, ls, alpha), "registered_epoch": t, "registered_at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(t)),
                "assumptions_hash": hashlib.sha256(json.dumps(body["assumptions"], sort_keys=True).encode()).hexdigest()[:16], "actor": actor,
                "note": "the schedule, the spending and the shared assumptions were fixed before any observation they are judged on"}
     dx.store(registry, KIND, pair_id, content, actor=actor)
@@ -183,6 +198,8 @@ def look(registry, pair_id: str, *, actor: str, now: float | None = None) -> dic
         verdict, why = "champion_better", f"the champion's IC is higher by {-d['value']:.4f}, p = {d['p_value']:.3g} below this look's level {level:.4g}"
     else:
         verdict, why = "no_difference", f"p = {d['p_value']:.3g} is not below this look's level {level:.4g}"
+    if pair.get("exploratory"):                                                                    # an acknowledged unvalidated member: the look is a statement about an EXPLORATORY comparison, never a formal verdict
+        verdict, why = "exploratory_" + verdict, "EXPLORATORY (an unvalidated member was acknowledged; not formal evidence of superiority): " + why
     content = {"event": "look", "version": VERSION, "look": k + 1, "of": len(pair["looks"]), "pairs_used": int(need), "level": level, "difference": d, "verdict": verdict, "reason": why,
                "champion_ic": float(use["champion"].mean()), "challenger_ic": float(use["challenger"].mean()), "final": k + 1 == len(pair["looks"]), "at_epoch": _epoch(now), "actor": actor,
                "promotes": False, "note": "a look is a statement about the evidence at that look; nothing here changes a stage"}

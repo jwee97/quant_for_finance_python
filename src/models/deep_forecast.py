@@ -10,6 +10,8 @@ can run as an independent task in the distributed executor and give the same ans
 """
 
 from __future__ import annotations
+
+from src.utils.torch_threads import restoring_threads
 from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
@@ -113,6 +115,7 @@ def parameter_count(kind: str, n_assets: int, **kwargs) -> int:
     return sum(p.numel() for p in build_network(kind, n_assets, **kwargs).parameters())
 
 
+@restoring_threads(1)
 def train_and_predict(kind: str, X_train, a_train, y_train, X_val, a_val, y_val, X_test, a_test, seed: int, n_assets: int,
                       net_kwargs: dict | None = None, settings: TrainSettings = TrainSettings(), mc_samples: int = 0) -> dict:
     """Train one network with early stopping on a validation block and predict the test rows.
@@ -127,7 +130,6 @@ def train_and_predict(kind: str, X_train, a_train, y_train, X_val, a_val, y_val,
 
     from ..ml.deep.session import TrainingSession, data_fingerprint
 
-    torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     torch.manual_seed(seed)
     generator = torch.Generator().manual_seed(seed)

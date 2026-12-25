@@ -15,6 +15,8 @@ come from both the noise and the nonlinearity. It is not the paper's model (whic
 
 from __future__ import annotations
 
+from src.utils.torch_threads import restoring_threads
+
 import math
 
 import numpy as np
@@ -44,11 +46,11 @@ class WGANGP:
     def __init__(self, latent: int = 16, hidden: int = 128, layers: int = 3, steps: int = 2500, n_critic: int = 3, batch: int = 128, lr: float = 2e-4, penalty: float = 10.0, seed: int = 0, clip: float = 8.0):
         self.latent, self.hidden, self.layers, self.steps, self.n_critic, self.batch, self.lr, self.penalty, self.seed, self.clip = latent, hidden, layers, steps, n_critic, batch, lr, penalty, seed, clip
 
+    @restoring_threads(1)
     def fit(self, X: np.ndarray) -> "WGANGP":
         import torch
         from torch import nn
 
-        torch.set_num_threads(1)
         torch.manual_seed(self.seed)
         rng = np.random.default_rng(self.seed)
         Z, self.mean, self.std = _standardise(np.asarray(X, dtype=float))
@@ -153,10 +155,10 @@ class FactorVAE:
         r = (x - mean) / scale
         return (torch.lgamma((nu + 1) / 2) - torch.lgamma(nu / 2) - 0.5 * torch.log(nu * math.pi) - self.log_scale - (nu + 1) / 2 * torch.log1p(r ** 2 / nu)).sum(dim=1)
 
+    @restoring_threads(1)
     def fit(self, X: np.ndarray) -> "FactorVAE":
         import torch
 
-        torch.set_num_threads(1)
         torch.manual_seed(self.seed)
         rng = np.random.default_rng(self.seed)
         Z, self.mean, self.std = _standardise(np.asarray(X, dtype=float))
