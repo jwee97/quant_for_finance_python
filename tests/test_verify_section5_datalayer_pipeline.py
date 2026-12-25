@@ -12,6 +12,7 @@ T = pd.Timestamp
 
 
 # ----------------------------------------------------------------------------------------------------------- bitemporal store
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 def test_bitemporal_as_of_matches_brute_force_over_random_revisions():
     rng = np.random.default_rng(1)
     s = dl.BitemporalStore()

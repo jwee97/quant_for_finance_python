@@ -172,6 +172,7 @@ def test_record_deadline_equals_an_independent_oracle_on_random_instants():
         assert ledger.record_deadline(d) == oracle_deadline(d), d
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 def test_pipeline_and_ledger_classify_give_identical_verdicts_on_random_decisions_and_record_times():
     rng = random.Random(34)
     far = pd.Timedelta(days=4000)
@@ -184,6 +185,7 @@ def test_pipeline_and_ledger_classify_give_identical_verdicts_on_random_decision
         assert (cls == "prospective") == want == (not lag_flag), (dts, created, cls, lag_flag)
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 def test_pipeline_and_ledger_agree_at_the_boundary_for_every_weekday_and_time_of_day():
     for day in pd.date_range("2020-06-01", "2020-06-14"):                     # two full weeks: Mon..Sun twice
         for tod in ("00:00:00", "09:30:00", "16:00:00", "23:59:59"):
@@ -195,6 +197,7 @@ def test_pipeline_and_ledger_agree_at_the_boundary_for_every_weekday_and_time_of
                 assert (not _lagged(_run(str(created), str(dts)))) == expect_prospective, (dts, created)
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 def test_through_a_real_registry_commit_the_class_matches_the_pipeline_verdict(tmp_path):
     reg = rg.Registry(tmp_path / "ml")
     rng = random.Random(35)
@@ -206,6 +209,7 @@ def test_through_a_real_registry_commit_the_class_matches_the_pipeline_verdict(t
         assert (out["classification"] == "prospective") == (not _lagged(_run(str(created), str(dts)))) == (created < oracle_deadline(dts)), (dts, created, out["why"])
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 def test_deadline_with_a_dst_zone_is_taken_in_utc_by_the_pipeline_documented():
     """Decision Fri 2020-03-06 16:00 America/New_York (21:00 UTC). The pipeline converts to naive UTC first, so the deadline is Monday 2020-03-09 21:00 UTC (17:00 EDT): the rule is 'one business day of UTC wall clock'
     across the 8 March DST change (an hour later in New York local time). This is the behaviour; it is stated, not asserted to be the only reasonable one."""
