@@ -27,6 +27,7 @@ from src.features.sleeves import month_end_dates, monthly_compound, sleeve_retur
 from src.models.macro_forecast import build_monthly_panel, evaluate_nested, walk_forward_forecasts
 from src.utils.plotting import PALETTE, new_axes, save_figure
 from experiments.context import build_context
+from src.data.acquisition import working_dir
 
 STAGE = "stage28_text"
 
@@ -118,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     returns = market.returns()
     index = pd.DatetimeIndex(market.prices.index)
 
-    text_dir = cfg.root / "data" / "raw" / "text" / "fomc"
+    text_dir = working_dir(cfg.root, ("text", "fomc"), ["manifest.json"])                       # a missing corpus is downloaded into the ignored data/acquired, never into the tracked data/raw
     corpus = ensure_fomc_corpus(text_dir, 2006, index.max().year)
     version = corpus_version(text_dir)
     backend = LexiconBackend.from_config(node["lexicon_backend"])

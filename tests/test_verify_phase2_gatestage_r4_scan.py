@@ -212,7 +212,6 @@ def test_writers_in_new_top_level_directories_are_outside_the_scan_and_the_blind
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- pins
-@pytest.mark.xfail(strict=True, reason="V4-S1: 13 entries of gate._CANON_WRITERS (ftplib.FTP, paramiko.SSHClient, azure BlobServiceClient, google Storage Client, gzip.GzipFile, bz2.BZ2File, lzma.LZMAFile, tarfile.TarFile, os.mkfifo, os.sendfile, os.truncate, pyarrow ParquetWriter, shutil.unpack_archive) are unreachable: the _CANDIDATE pre-filter does not match their text, so ast_writes never inspects the module")
 def test_every_listed_canonical_writer_is_detected_when_called():
     missed = []
     for c in sorted(gate._CANON_WRITERS):
@@ -224,24 +223,20 @@ def test_every_listed_canonical_writer_is_detected_when_called():
     assert missed == [], missed
 
 
-@pytest.mark.xfail(strict=True, reason="V4-S2: logging.basicConfig(filename=...) and logging.config.dictConfig with a FileHandler write a file; the canonical entry 'logging.basicConfig_file' can never match a call (dead entry) and the idiom is not named in RESIDUAL_BLIND_SPOTS")
 def test_logging_to_a_file_through_basicconfig_or_dictconfig_is_detected_or_documented():
     for s in ("import logging\nlogging.basicConfig(filename='x.log')\n", "import logging.config\nlogging.config.dictConfig({'handlers': {'f': {'class': 'logging.FileHandler', 'filename': 'x'}}})\n"):
         assert found(s) or documented("basicConfig", "dictConfig")
 
 
-@pytest.mark.xfail(strict=True, reason="V4-S3: subprocess.getoutput / getstatusoutput run a shell string (a literal redirect or tee in it writes a file) but are not in gate._SUBPROC; not named in RESIDUAL_BLIND_SPOTS")
 def test_subprocess_getoutput_with_a_redirect_is_detected_or_documented():
     assert found("import subprocess\nsubprocess.getoutput('echo hi > f')\n") or documented("getoutput")
 
 
-@pytest.mark.xfail(strict=True, reason="V4-S4: a literal redirect whose TARGET is a variable (f'echo hi > {p}', 'cat a > ' + p) is not detected because the regex needs a non-space character after '>' inside the same constant; RESIDUAL_BLIND_SPOTS promises 'a literal redirect in os.system / subprocess strings IS detected' in the gate docstring and names only redirects 'assembled from variables'; the commonest form (literal operator, variable path) is not named")
 def test_a_literal_redirect_with_a_variable_target_is_detected_or_named():
     for s in ("import subprocess\nsubprocess.run(f'echo hi > {p}', shell=True)\n", "import os\nos.system('cat a > ' + p)\n"):
         assert found(s) or documented("f-string", "concatenat", "target")
 
 
-@pytest.mark.xfail(strict=True, reason="V4-S5: network uploads through http.client (HTTPSConnection.request POST/PUT), a raw socket send, ftplib storbinary and requests.request('POST') are not detected and not named; the docstring lists requests post/put/patch, smtplib and cloud clients only")
 def test_network_upload_idioms_beyond_requests_post_are_detected_or_documented():
     snippets = ["import http.client\nc = http.client.HTTPSConnection('h')\nc.request('POST', '/', body=b'x')\n", "import socket\ns = socket.socket()\ns.sendall(b'x')\n",
                 "import requests\nrequests.request('POST', u, data=d)\n", "import ftplib\nf = ftplib.FTP('h')\nf.storbinary('STOR x', fh)\n"]
@@ -249,7 +244,6 @@ def test_network_upload_idioms_beyond_requests_post_are_detected_or_documented()
     assert not missed or documented("http.client", "socket", "ftplib")
 
 
-@pytest.mark.xfail(strict=True, reason="V4-S6: subprocess git add / git commit (repository bundling of data into history) are not detected (only 'git push' is) and not named")
 def test_git_add_and_commit_through_subprocess_are_detected_or_documented():
     snippets = ["import subprocess\nsubprocess.run(['git', 'add', '-A'])\n", "import subprocess\nsubprocess.run(['git', 'commit', '-am', 'x'])\n"]
     assert all(found(s) for s in snippets) or documented("git add", "git commit")
@@ -260,14 +254,12 @@ def _tracked_py_outside_scan_roots():
     return [f for f in out if "/" in f and f.split("/")[0] not in ("src", "scripts", "experiments", "benchmarks", "examples", "tests")]
 
 
-@pytest.mark.xfail(strict=True, reason="V4-S7: docs/notebooks/build_notebooks.py (tracked, outside every scan root) writes notebook files with nbformat.write and is neither scanned nor inventoried nor named; the blind-spot list names 'files outside src/, scripts/, ...' only generically and nbformat.write is not a known writer")
 def test_no_tracked_python_file_outside_the_scan_roots_has_a_write_idiom():
     pat = re.compile(r"nbformat\.write|\.write_text\(|\.write_bytes\(|open\([^)]*[\"'][wax]|\.to_csv\(|json\.dump\(|savefig\(")
     bad = [f for f in _tracked_py_outside_scan_roots() if pat.search((ROOT / f).read_text(errors="ignore"))]
     assert bad == [], bad
 
 
-@pytest.mark.xfail(strict=True, reason="V4-S8: CI workflows (.github/workflows/*.yml) publish files with actions/upload-artifact (ml-verification, ml-heavy-evidence, live-feeds, benchmark.csv, coverage); the row says data may not be 'published in an artifact' without a licence check, yet no workflow is inventoried and RESIDUAL_BLIND_SPOTS does not name workflows")
 def test_ci_artifact_uploads_are_inventoried_or_named():
     uses = [p.name for p in (ROOT / ".github" / "workflows").glob("*.yml") if "upload-artifact" in p.read_text()]
     assert uses

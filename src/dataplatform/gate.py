@@ -28,6 +28,7 @@ from __future__ import annotations
 from src.utils.numeric import checked_counts
 
 import ast
+import json
 import os
 import re
 import tomllib
@@ -53,6 +54,7 @@ class GateError(ValueError):
     """An invalid mode or request to the gate (not a licence refusal: those are :class:`LicenceError`)."""
 
 
+_WORKFLOWS = tuple("file:.github/workflows/" + n for n in ("benchmark.yml", "ci.yml", "live-feeds.yml", "ml-heavy.yml"))
 _REPORT_FILES = (
     "src/assistant/documents.py", "src/framework/dashboard.py", "src/framework/docs.py", "src/framework/tearsheet.py", "src/ml/model_report.py", "src/research/verification_coverage.py",
     "src/utils/plotting.py",
@@ -61,6 +63,8 @@ _ROUTE_FILES = (
     "src/webapp/health_api.py", "src/webapp/research_api.py", "src/webapp/store_api.py",
 )
 _INGEST_FILES = (
+    "src/framework/data.py", "src/framework/crypto_bundle.py",                       # callers of the downloaders (missing series are acquired into data/acquired)
+    "src/data/acquisition.py",                       # the helper that routes new downloads to data/acquired and writes them atomically
     "src/assets/crypto_store.py", "src/assets/free_data/store.py", "src/assets/free_data/yahoo_futures.py", "src/assets/margin_schedules.py", "src/assets/option_history.py", "src/data/altdata.py",
     "src/data/clean.py", "src/webapp/signals_api.py", "src/data/crypto.py", "src/data/download.py", "src/data/macro.py", "src/data/validation.py", "src/dataplatform/rawstore.py", "src/dataplatform/revisions.py", "src/fundamentals/cli.py",
     "src/fundamentals/filings/cvm.py", "src/fundamentals/filings/dart.py", "src/fundamentals/filings/edinet.py", "src/fundamentals/filings/esef.py", "src/fundamentals/importer/arelle_check.py",
@@ -82,7 +86,7 @@ _SCRIPT_FILES = (
     "scripts/engineering_dependencies.py", "scripts/frontend_conformance_report.py", "scripts/measure_network_diagnostics.py", "scripts/nvda_mu_allocation_study.py", "scripts/observatory_report.py",
     "scripts/phase2_consolidate.py", "scripts/phase2_readiness.py", "scripts/phase2_tracker.py", "scripts/preregistration_freeze.py", "scripts/preregistration_power.py",
     "scripts/requirement_dependencies.py", "scripts/run_alpha_ml_studies.py", "scripts/run_baseline.py", "scripts/run_distributional_studies.py", "scripts/run_execution_realism_studies.py",
-    "scripts/run_fundamentals_studies.py", "scripts/run_inference_simulations.py", "scripts/run_ts_simulations.py", "scripts/run_ts_retrospective.py",
+    "scripts/run_fundamentals_studies.py", "scripts/run_inference_simulations.py", "scripts/verify_wave4e_simulations.py", "experiments/stage15_macro.py", "experiments/stage19_probabilistic.py", "experiments/stage23_altdata.py", "experiments/stage28_text.py", "scripts/run_ts_simulations.py", "scripts/run_ts_retrospective.py",
     # V2-G-S1 (round 2): experiment and benchmark scripts, found once the scan covered experiments/ and benchmarks/. Same proposed mapping as scripts/: they write reports, figures and logs that may be committed.
     "benchmarks/fundamentals_importer/generate.py", "benchmarks/fundamentals_importer/harness.py", "benchmarks/fundamentals_importer/real_structures.py", "benchmarks/fundamentals_importer/report.py", "benchmarks/fundamentals_perf.py", "experiments/context.py", "experiments/forecast_study.py", "experiments/institutional_findings.py", "experiments/library_survey.py", "experiments/live_feed_smoke.py", "experiments/plant_bugs.py", "experiments/run_all.py", "experiments/stage01_data.py", "experiments/stage12_results.py", "experiments/stage16_regimes.py", "experiments/stage17_dynamic_covariance.py", "experiments/stage21_bayesian.py", "experiments/stage24_combination.py", "experiments/stage26_distributed.py", "experiments/stage30_library.py", "experiments/stage34_foundation.py", "experiments/strategies.py", "experiments/timing_world.py",
     "scripts/run_microstructure_studies.py", "scripts/run_network_illustration.py", "scripts/run_options_studies.py", "scripts/run_portfolio_studies.py",
@@ -139,7 +143,8 @@ PATHS: tuple = (
     _P("bundle.rawstore_export", "raw_export", "RawStore.export_bundle (raw responses and fetch records)", ("file:src/dataplatform/rawstore.py",), ("redistribution",), wired=True, open_=False,
        note="calls registry.licence_gate('redistribution', ...) for every selected record before writing anything"),
     _P("bundle.any", "bundle", "any other bundle, archive or publication of provider data", (), ("redistribution",), open_=False, note="used by check_bundle: one quarantined dataset blocks the whole bundle; has no locator"),
-    _P("writer.reports", "report", "tearsheets, dashboards, documentation and model-report writers (HTML and figures with series values)", _files("", _REPORT_FILES), ("derived_outputs", "redistribution")),
+    _P("writer.reports", "report", "tearsheets, dashboards, documentation and model-report writers (HTML and figures with series values)", _files("", _REPORT_FILES) + _WORKFLOWS, ("derived_outputs", "redistribution"),
+       note="includes the CI workflows that publish files with actions/upload-artifact (V4-S8): the proposed mapping is publication of derived outputs; none of them carries a declared dataset"),
     _P("writer.route_modules", "state", "route modules that also write files or databases (health, research, store)", _files("", _ROUTE_FILES), ("storage",)),
     _P("writer.ingest", "ingest", "downloaders, adapters and stores that write provider data to disk (local working copies)", _files("", _INGEST_FILES), ("storage",)),
     _P("writer.state", "state", "stores, registries, caches and run records that write local working state", _files("", _STATE_FILES), ("storage",), note="may embed provider-derived values; local only"),
@@ -207,13 +212,47 @@ def get_path(path_id: str) -> ExportPath:
 
 
 # ------------------------------------------------------------------------------------------------------------------------ mode
-def current_mode(environ=None) -> dict:
-    """The mode from explicit configuration. Default ``shadow``; ``enforce`` only when :data:`MODE_ENV` says so. Any other value is an error (never read as shadow, never as enforce)."""
+AUDIT_ENV = "QUANT_GATE_AUDIT_LOG"            # optional path of an append-only JSON-lines audit file of gate decisions (decisions only: never a key, a token or a request body)
+_ACTIVATION_CACHE: dict = {}
+ACTIVATION_TTL_SECONDS = 20.0
+
+
+def _activation(root=None) -> dict:
+    """The validated activation record, or ``{"active": False}``. Any failure to validate is 'not active' (shadow stays); a record is validated by :func:`gate_stages.validate_activation_record` (git-verified report, digest, verifier).
+    Cached for a few seconds per (root, file stat), so a route does not run git on every request."""
+    base = Path(root) if root is not None else Path(__file__).resolve().parents[2]
+    f = base / "config" / "gate_activation.json"
+    try:
+        st = f.stat()
+    except OSError:
+        return {"active": False, "reason": "no activation record"}
+    key = (str(base), st.st_mtime_ns, st.st_size)
+    import time
+    hit = _ACTIVATION_CACHE.get(key)
+    if hit is not None and time.monotonic() - hit[0] < ACTIVATION_TTL_SECONDS:
+        return hit[1]
+    try:
+        from . import gate_stages                           # lazy: gate_stages imports this module
+        state = gate_stages.activation_state(base)
+    except Exception as error:                              # never enforce on an unvalidated record, never raise from a mode lookup
+        state = {"active": False, "reason": f"activation record could not be validated: {type(error).__name__}"}
+    _ACTIVATION_CACHE.clear()
+    _ACTIVATION_CACHE[key] = (time.monotonic(), state)
+    return state
+
+
+def current_mode(environ=None, root=None) -> dict:
+    """The mode. A VALIDATED activation record (``config/gate_activation.json`` checked by ``gate_stages.validate_activation_record``) makes it ``enforce``, and nothing in the environment can then lower it. Without one
+    the default is ``shadow``; ``enforce`` can still be asked for explicitly through :data:`MODE_ENV` (stricter only). Any other value of the variable is an error (never read as shadow, never as enforce)."""
     raw = (environ if environ is not None else os.environ).get(MODE_ENV)
+    if raw not in (None, "") and raw not in MODES:
+        raise GateError(f"{MODE_ENV} must be one of {MODES}, not {raw!r}")
+    act = _activation(root)
+    if act.get("active"):
+        rec = act["record"]
+        return {"mode": "enforce", "source": "activation_record", "env": MODE_ENV, "activated_on": rec["activated_on"], "commit": rec["commit"]}
     if raw in (None, ""):
         return {"mode": DEFAULT_MODE, "source": "default", "env": MODE_ENV}
-    if raw not in MODES:
-        raise GateError(f"{MODE_ENV} must be one of {MODES}, not {raw!r}")
     return {"mode": raw, "source": "environment", "env": MODE_ENV}
 
 
@@ -269,9 +308,9 @@ def floor_datasets(p: "ExportPath", extra=None) -> tuple:
     return tuple(dict.fromkeys(tuple(p.datasets) + tuple(extra or ())))
 
 
-def check_path(path_id: str, datasets=None, mode: str | None = None) -> GateDecision:
+def check_path(path_id: str, datasets=None, mode: str | None = None, root=None) -> GateDecision:
     """Evaluate a path. ``datasets`` are ``provider/dataset`` keys the content carries IN ADDITION to those the inventory declares (the declared ones are a floor and cannot be removed). Pure: records nothing, raises nothing for a refusal."""
-    mode = mode or current_mode()["mode"]
+    mode = mode or current_mode(root=root)["mode"]
     p = _BY_ID.get(path_id)
     if p is None:
         return _evaluate(path_id, (), (), mode, False)
@@ -281,6 +320,19 @@ def check_path(path_id: str, datasets=None, mode: str | None = None) -> GateDeci
 def check_bundle(datasets, mode: str | None = None) -> GateDecision:
     """A bundle that contains ANY quarantined dataset (redistribution not confirmed) is refused as a whole: one entry decides it."""
     return check_path("bundle.any", tuple(datasets or ()), mode)
+
+
+def _audit(entry: dict) -> None:
+    """Append a would-refuse (shadow) or refused (enforce) decision to the audit file named by :data:`AUDIT_ENV`, when one is configured. Best effort: an audit-write failure never changes a shadow response (enforce refuses on its own)."""
+    path = os.environ.get(AUDIT_ENV)
+    if not path:
+        return
+    keep = {k: entry.get(k) for k in ("at", "path_id", "mode", "operations", "datasets", "would_refuse", "refusals", "export_class", "enforced", "staged_class") if k in entry}
+    try:
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(keep, sort_keys=True, default=str) + "\n")
+    except OSError:
+        pass
 
 
 class ShadowLog:
@@ -295,6 +347,8 @@ class ShadowLog:
         if export_class:
             entry["export_class"] = export_class
         self._d.append(entry)
+        if entry.get("would_refuse"):
+            _audit(entry)
         return entry
 
     def entries(self) -> list:
@@ -307,10 +361,18 @@ class ShadowLog:
 LOG = ShadowLog()
 
 
-def guard(path_id: str, datasets=None, mode: str | None = None, log: ShadowLog | None = None) -> GateDecision:
-    """The call an export or publication path makes. Shadow: records the decision and returns it, NEVER raises and never changes what the caller does. Enforce: raises :class:`LicenceError` when the decision
-    is a refusal. A guard in a route is added only by a change that the owner has approved (the shadow-to-enforce date is an owner decision)."""
-    d = check_path(path_id, datasets, mode)
+def guard(path_id: str, datasets=None, mode: str | None = None, log: ShadowLog | None = None, root=None) -> GateDecision:
+    """The call an export, publication or bundling path makes. Shadow: records the decision (and audits a would-refuse) and returns it, NEVER raises. Enforce (a validated activation record, or an explicit mode): the
+    owner-operation decision of :func:`gate_stages.staged_decision` is applied as well (an UNKNOWN-rights or undeclared-scope export is refused), and a refusal raises :class:`LicenceError` (fail closed). There is no override
+    parameter: a caller can add datasets to the declared floor, never remove one, and nothing manufactures a missing redistribution right."""
+    d = check_path(path_id, datasets, mode, root)
+    if d.mode == "enforce" and _activation(root).get("active"):                  # once a validated activation record exists, the stage-5 (owner-operation) decision IS the decision
+        try:
+            from . import gate_stages
+            sd = gate_stages.staged_decision(path_id, datasets)
+            d = replace(d, would_refuse=sd.would_refuse, effective_allowed=not sd.would_refuse, refusals=tuple(sd.refusals), note=(d.note + " | stage-5 decision: " + sd.gate_class).strip(" |"))
+        except Exception as error:                           # enforce is fail closed: a decision that cannot be computed refuses
+            d = replace(d, would_refuse=True, effective_allowed=False, refusals=({"dataset": "", "operation": "", "reason": f"the stage-5 decision could not be computed ({type(error).__name__}): denied"},))
     (log if log is not None else LOG).record(d)
     if d.mode == "enforce" and d.would_refuse:
         raise LicenceError(f"{path_id}: refused by the licence gate: " + "; ".join(r["reason"] for r in d.refusals))
@@ -375,6 +437,25 @@ def shadow_route(route: str, log: ShadowLog | None = None) -> GateDecision | Non
         return None
 
 
+def route_precheck(route: str, root=None) -> None:
+    """Enforce mode only: refuse an inventoried export route BEFORE its handler runs (no side effect of a refused export). Shadow: does nothing. Raises :class:`LicenceError`."""
+    path_id = _route_index().get(route)
+    if path_id is None or current_mode(root=root)["source"] != "activation_record":
+        return                                                                       # only a validated activation record enforces a route; the environment variable never does
+    guard(path_id, None, "enforce", None, root)
+
+
+def route_guard(route: str, log: ShadowLog | None = None, root=None) -> GateDecision | None:
+    """What the web server calls for an inventoried export, bundle or backup route after the request was accepted. Shadow (the default): the old shadow evaluation, would-refuse decisions go to the audit file, never raises.
+    Enforce: :func:`guard` with the route's inventory entry; a refusal raises :class:`LicenceError` (the server answers 403), and so does any failure to evaluate."""
+    path_id = _route_index().get(route)
+    if path_id is None:
+        return None
+    if current_mode(root=root)["source"] != "activation_record":
+        return shadow_route(route, log)
+    return guard(path_id, None, "enforce", log, root)
+
+
 # ------------------------------------------------------------------------------------------------------------------------ scan
 _ARG = r"(?:[^()\n]|\([^()\n]*\))*"       # call arguments on one line, one level of nested parentheses
 _WRITER_RE = re.compile(r"\.to_csv\(|\.to_parquet\(|\.write_text\(|\.write_bytes\(|zipfile|\.to_html\(|\.to_json\(|\.savefig\(|\.write_html\(|to_excel\(|ExcelWriter\(|shutil\.(copy|make_archive)|json\.dump\(|pickle\.dump|np\.save"
@@ -423,8 +504,8 @@ def _writes_mode(value: str) -> bool:
     return bool(_MODE.fullmatch(value)) and any(c in value.split(":")[0] for c in "wax+")
 
 
-_CANDIDATE = re.compile(r"open|replace|rename|move|urlretrieve|\.save|yaml|write|sink_|tofile|to_orc|to_gbq|touch|link|FileHandler|shelve|duckdb|copy|subprocess|system|popen|requests|httpx|urllib|sendmail|send_message|upload|put_object|"
-                        r"mkstemp|mkdtemp|Temporary|dump|FileIO|COPY|EXPORT|ATTACH|aiohttp|smtplib|boto|ipc|new_file|new_stream|csv\.|sqlite|memmap|HDFStore|__import__|import_module")
+_CANDIDATE_EXTRA = r"open|replace|rename|move|urlretrieve|\.save|yaml|write|sink_|tofile|to_orc|to_gbq|touch|link|FileHandler|shelve|duckdb|copy|subprocess|system|popen|requests|httpx|urllib|sendmail|send_message|upload|put_object|" \
+                        r"mkstemp|mkdtemp|Temporary|dump|FileIO|COPY|EXPORT|ATTACH|aiohttp|smtplib|boto|ipc|new_file|new_stream|csv\.|sqlite|memmap|HDFStore|__import__|import_module"
 # Widened in gate stage round 2 (V2-G-W1..W7). Calls are resolved through the module's import aliases (``import shutil as sh``, ``from shutil import copyfile``) to a canonical dotted name.
 _CANON_WRITERS = {
     "shutil.copy", "shutil.copy2", "shutil.copyfile", "shutil.copyfileobj", "shutil.copytree", "shutil.move", "shutil.make_archive", "shutil.unpack_archive",
@@ -432,7 +513,7 @@ _CANON_WRITERS = {
     "json.dump", "pickle.dump", "marshal.dump", "joblib.dump", "toml.dump", "tomli_w.dump", "plistlib.dump", "cloudpickle.dump", "dill.dump",
     "pyarrow.parquet.write_table", "pyarrow.parquet.write_to_dataset", "pyarrow.parquet.write_metadata", "pyarrow.parquet.ParquetWriter", "pyarrow.csv.write_csv", "pyarrow.csv.CSVWriter", "pyarrow.feather.write_feather",
     "pyarrow.ipc.new_file", "pyarrow.ipc.new_stream", "pyarrow.dataset.write_dataset", "pyarrow.orc.write_table", "pandas.HDFStore", "pandas.io.pytables.HDFStore",
-    "logging.FileHandler", "logging.handlers.RotatingFileHandler", "logging.handlers.TimedRotatingFileHandler", "logging.handlers.WatchedFileHandler", "logging.basicConfig_file",
+    "logging.FileHandler", "logging.handlers.RotatingFileHandler", "logging.handlers.TimedRotatingFileHandler", "logging.handlers.WatchedFileHandler", "socket.socket", "socket.create_connection", "requests.request_upload",
     "shelve.open", "dbm.open", "sqlite3.connect", "tempfile.mkstemp", "tempfile.mkdtemp", "tempfile.NamedTemporaryFile", "tempfile.SpooledTemporaryFile",
     "xml.etree.ElementTree.ElementTree.write", "zipfile.ZipFile", "tarfile.TarFile", "gzip.GzipFile", "bz2.BZ2File", "lzma.LZMAFile",
     "smtplib.SMTP", "smtplib.SMTP_SSL", "ftplib.FTP", "paramiko.SSHClient", "boto3.client", "boto3.resource", "google.cloud.storage.Client", "azure.storage.blob.BlobServiceClient",
@@ -442,8 +523,12 @@ _WRITER_METHODS = {"write_csv", "write_parquet", "write_ipc", "write_ndjson", "w
                    "sink_parquet", "sink_csv", "sink_ipc", "sink_ndjson", "tofile", "to_orc", "to_gbq", "to_clipboard", "symlink_to", "hardlink_to", "touch", "sendmail", "send_message", "upload_file", "upload_fileobj",
                    "put_object", "upload_blob", "upload_from_filename", "upload_from_file", "upload_from_string", "write_to_dataset", "write_feather", "savefig", "to_parquet", "to_csv"}
 _SHELL_WRITERS = {"curl", "wget", "cp", "mv", "rsync", "scp", "sftp", "tee", "dd", "tar", "zip", "unzip", "ftp", "aws", "gsutil", "gcloud", "az", "install", "ln"}
-_SUBPROC = {"subprocess.run", "subprocess.call", "subprocess.check_call", "subprocess.check_output", "subprocess.Popen", "os.system", "os.popen", "os.spawnl", "os.execv"}
-_REDIRECT = re.compile(r"(?:^|[^<>=|&\-0-9a-zA-Z_])[0-9]?>>?[ \t]*(?!&|/dev/null\b)[^\s>&|]")
+_SUBPROC_LEAVES = ("run", "call", "check_call", "check_output", "Popen", "system", "popen", "getoutput", "getstatusoutput", "spawnl", "execv")
+_SUBPROC = {"subprocess.run", "subprocess.call", "subprocess.check_call", "subprocess.check_output", "subprocess.Popen", "subprocess.getoutput", "subprocess.getstatusoutput", "os.system", "os.popen", "os.spawnl", "os.execv"}
+_CANDIDATE = None                        # set below, once the writer tables are complete
+_REDIRECT = re.compile(r"(?:^|[^<>=|&\-0-9a-zA-Z_])[0-9]?>>?[ \t]*(?:(?!&|/dev/null\b)[^\s>&|]|$)")             # a target that is a literal, or a target that follows the constant (f-string or concatenation)
+_ACQUIRE_CALLS = ("download_all", "download_one", "download_universe", "ensure_fomc_corpus", "ensure_macro_raw", "ensure_alt_raw", "ensure_crypto_raw", "download_cftc")          # the project's own downloaders: a caller writes provider data through them (V4-Q5)
+_UPLOAD_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 _SQL_WRITE = re.compile(r"(?is)\bCOPY\b.+\bTO\b|\bEXPORT\s+DATABASE\b|\bATTACH\b|\bINTO\s+OUTFILE\b")
 RESIDUAL_BLIND_SPOTS = (
     "a writer reached through a helper in another module (the helper's module is found; its callers are not)",
@@ -456,8 +541,17 @@ RESIDUAL_BLIND_SPOTS = (
     "a dynamic import whose module name is not a literal (__import__(name), importlib.import_module(variable)); literal names ARE resolved",
     "a shell redirect or pipe that is assembled from variables, or lives in a script file or an environment variable that is run by name (a literal redirect in os.system / subprocess strings IS detected)",
     "numpy.memmap or open_memmap with a mode held in a variable is flagged as possibly writing; a memmap whose mode is the default 'r+' on a function parameter is not seen",
+    "logging.config.dictConfig with a handler built from a variable, and any file handler configured in a YAML or INI file read at run time (basicConfig(filename=...) and a literal FileHandler ARE detected)",
+    "raw network sends through a helper object (socket.sendall, FTP.storbinary and http.client request(POST) are detected by method name; a custom client with another method name is not), and CI publishing other than upload-artifact, upload-pages-artifact, release and registry publish actions (reusable workflows, shell steps that curl a file out)",
+    "git add / commit through a library (GitPython, dulwich) rather than a subprocess string",
     "files outside src/, scripts/, experiments/, benchmarks/, examples/ and the top level (tests/ is deliberately not scanned)",
 )
+
+
+def _build_candidate() -> "re.Pattern":
+    """The cheap text pre-filter is BUILT from the writer tables, so an entry of ``_CANON_WRITERS`` can never be unreachable because its text is missing from a hand-kept list (V4-S1)."""
+    leaves = {c.rpartition(".")[2] for c in _CANON_WRITERS} | set(_WRITER_METHODS) | set(_SUBPROC_LEAVES) | set(_ACQUIRE_CALLS) | {"nbformat", "getoutput", "getstatusoutput", "basicConfig", "dictConfig", "FileHandler", "socket", "request", "sendall"}
+    return re.compile(_CANDIDATE_EXTRA + "|" + "|".join(sorted(re.escape(x) for x in leaves if x)))
 
 
 def _dynamic_module(node: ast.AST) -> str:
@@ -467,6 +561,9 @@ def _dynamic_module(node: ast.AST) -> str:
         if f in ("__import__", "importlib.import_module", "import_module"):
             return node.args[0].value
     return ""
+
+
+_CANDIDATE = _build_candidate()
 
 
 def _canonical(node: ast.AST, aliases: dict) -> str:
@@ -575,12 +672,29 @@ def ast_writes(text: str) -> bool:
             if target is not None and not (isinstance(target, ast.Constant) and target.value in (":memory:", "")):
                 return True
         if canon in _SUBPROC:
-            toks = {t for a in node.args[:1] for v in _strings(a) for t in re.split(r"[\s;|&]+", v)}
+            direct = [v for a in node.args[:1] for v in ([a.value] if isinstance(a, ast.Constant) and isinstance(a.value, str) else [e.value for e in getattr(a, "elts", []) if isinstance(e, ast.Constant) and isinstance(e.value, str)])]
+            if not direct:                                                   # an f-string or a concatenation: its constant parts
+                direct = [v for a in node.args[:1] if isinstance(a, (ast.JoinedStr, ast.BinOp)) for v in _strings(a)]
+            toks = {t for v in direct for t in re.split(r"[\s;|&]+", v)}
             toks |= {t.rsplit("/", 1)[-1] for t in list(toks)}
             if toks & _SHELL_WRITERS or ("git" in toks and "push" in toks):
                 return True
-            if any(_REDIRECT.search(v) for a in node.args[:1] for v in _strings(a)):                  # a literal shell redirect (V3-G-W2)
+            if any(_REDIRECT.search(v) for a in node.args[:1] for v in _strings(a)):                  # a literal shell redirect (V3-G-W2), also with a variable target (V4-S4)
                 return True
+            if "git" in toks and toks & {"add", "commit", "rm", "mv", "tag", "stash"}:                  # git add / commit puts data into the history (V4-S6)
+                return True
+        if attr in _ACQUIRE_CALLS or name in _ACQUIRE_CALLS:
+            return True
+        if canon in ("logging.basicConfig",) and any(k.arg in ("filename",) for k in node.keywords):                  # V4-S2
+            return True
+        if canon in ("logging.config.dictConfig", "logging.config.fileConfig") and (canon.endswith("fileConfig") or any("FileHandler" in v or "filename" in v for a in node.args for v in _strings(a))):
+            return True
+        if canon == "requests.request" and node.args and isinstance(node.args[0], ast.Constant) and str(node.args[0].value).upper() in _UPLOAD_METHODS:                  # V4-S5
+            return True
+        if isinstance(node.func, ast.Attribute) and node.func.attr in ("request", "putrequest") and node.args and isinstance(node.args[0], ast.Constant) and str(node.args[0].value).upper() in _UPLOAD_METHODS:
+            return True                                                                                                  # http.client connection.request('POST', ...)
+        if isinstance(node.func, ast.Attribute) and node.func.attr in ("sendall", "storbinary", "storlines", "sendto") and canon.split(".")[0] not in ("self",):
+            return True
         if canon in ("urllib.request.urlopen", "urllib.request.Request") and any(k.arg == "data" for k in node.keywords):
             return True
     return False
@@ -591,13 +705,16 @@ class _WriterScan:
 
     @staticmethod
     def search(text: str):
-        return _WRITER_RE.search(text) or ast_writes(text) or None
+        return _WRITER_RE.search(text) or ast_writes(text) or (_WORKFLOW_PUBLISH.search(text) if "upload" in text or "publish" in text or "release" in text or "deploy" in text else None) or None
 
 
 _WRITER = _WriterScan()
 
 
 SCAN_ROOTS = (("src", "**/*.py"), ("scripts", "**/*.py"), ("experiments", "**/*.py"), ("benchmarks", "**/*.py"), ("examples", "**/*.py"), ("", "*.py"))     # V2-G-S1: every Python tree that can write (tests/ is not one)
+
+
+_WORKFLOW_PUBLISH = re.compile(r"upload-artifact|upload-pages-artifact|gh-release|action-gh-release|docker/build-push|twine upload|pypi-publish|deploy-pages")
 
 
 def scan(root: str | Path | None = None) -> set:
@@ -612,6 +729,11 @@ def scan(root: str | Path | None = None) -> set:
             text = p.read_text(encoding="utf-8", errors="ignore")
             if _WRITER.search(text):
                 out.add("file:" + rel)
+    wf = root / ".github" / "workflows"
+    if wf.is_dir():
+        for p in sorted(wf.glob("*.y*ml")):
+            if _WORKFLOW_PUBLISH.search(p.read_text(encoding="utf-8", errors="ignore")):
+                out.add("file:" + p.relative_to(root).as_posix())                                                    # a CI workflow that publishes files (V4-S8)
     for p in sorted((root / "src" / "webapp").rglob("*.py")):
         if "__pycache__" in p.parts:
             continue

@@ -385,6 +385,9 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
                 if isinstance(getattr(error, "code", None), str) and hasattr(error, "http_status"):      # a refusal of the authorisation machinery names its reason (no_credential, bad_credential, role, ...), so the page can ask for the operator key rather than show a raw error
                     body["code"] = error.code
                 self._json(getattr(error, "http_status", HTTPStatus.BAD_REQUEST), body)
+            except licence_gate.LicenceError as error:                                  # the licence gate (enforce mode): a refusal, not a server fault
+                self._error_kind = "licence_refused"
+                self._json(HTTPStatus.FORBIDDEN, {"error": str(error)[:500], "code": "licence_refused"})
             except (OverflowError, TypeError, ValueError, KeyError) as error:
                 # What Python raises for a value of the wrong type or size that a legacy handler did not check (a number with 400 digits, a ticker given as a number, a missing key) is the caller's to fix: HTTP 400
                 # with the reason, not 500. The traceback is logged all the same (with the request id), so that a genuine bug that happens to raise one of these is not hidden from the log, only from the status code.
@@ -438,8 +441,9 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
                     self._call(app.job, path[len("/api/job/"):])
                 elif path in app.extra_get:
                     def run():
+                        licence_gate.route_precheck(path)                                         # enforce mode only (a validated activation record): a refused export never runs
                         result = app.extra_get[path](self._query())
-                        licence_gate.shadow_route(path, shadow_log)                             # shadow-only licence evaluation of an export route AFTER the request was accepted (a rejected request is not an export attempt); never enforced, never raises
+                        licence_gate.route_guard(path, shadow_log)                             # shadow-only licence evaluation of an export route AFTER the request was accepted (a rejected request is not an export attempt); never enforced, never raises
                         return result
                     self._call(run)
                 else:
@@ -466,8 +470,9 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
                 body = self._body()
                 if body is not None:
                     def run(b):
+                        licence_gate.route_precheck(path)
                         result = app.with_request(path, routes[path], b)
-                        licence_gate.shadow_route(path, shadow_log)                             # shadow-only, after the body and the handler accepted the request (see the GET routes)
+                        licence_gate.route_guard(path, shadow_log)                             # shadow-only, after the body and the handler accepted the request (see the GET routes)
                         return result
                     self._call(run, body)
             elif path == "/api/reload":

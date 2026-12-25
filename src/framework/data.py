@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from ..data.acquisition import working_dir
 from ..data.macro import MacroSeriesSpec
 from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp, read_csv_times
 
@@ -144,7 +145,7 @@ def load_default_bundle(config, with_macro: bool = True, download: bool = False)
     if (processed / "prices_adjusted.csv").exists():
         market = MarketData.from_processed(processed, config.path("metadata"), config.asset_class_map, config.group_map)
     else:
-        market, _, cleaned = MarketData.build(config.path("raw"), config.tickers, config.data, config.path("metadata"), config.asset_class_map, config.group_map)
+        market, _, cleaned = MarketData.build(working_dir(config.root, (), [f"{t.upper()}.csv" for t in config.tickers]), config.tickers, config.data, config.path("metadata"), config.asset_class_map, config.group_map)
         cleaned.write(processed)
     macro = load_macro_levels(config, market.prices.index, download=download) if with_macro else None
     return bundle_from_market(market, macro, data_origin="stored_history")
@@ -171,7 +172,7 @@ def load_macro_levels(config, index: pd.DatetimeIndex, download: bool = False) -
     extra = [MacroSeriesSpec.from_config(s) for s in (config.get("framework.extra_series", []) or [])] + list(TIMING_SERIES)
     meta.update({s.id: {"release_lag_days": s.release_lag_days, "source": s.source, "frequency": s.frequency} for s in extra})
     if extra:
-        raw_dir = config.root / "data" / "raw" / "framework"
+        raw_dir = working_dir(config.root, "framework", [f"{s.id}.csv" for s in extra])                 # missing series are downloaded into the ignored data/acquired, never into the tracked data/raw
         missing = [s for s in extra if not (raw_dir / f"{s.id}.csv").exists()]
         if missing:
             class _Downloader(MacroDownloader):
@@ -204,7 +205,7 @@ def _with_positioning(config, levels: pd.DataFrame, index: pd.DatetimeIndex, met
     from ..data.altdata import cftc_series
     from ..data.macro import asof_series
 
-    path = config.root / "data" / "raw" / "altdata" / "cftc_positioning.csv"
+    path = working_dir(config.root, "altdata", ["cftc_positioning.csv"]) / "cftc_positioning.csv"
     if not path.exists():
         return levels
     table = read_csv_times(path, time_columns=["date"])

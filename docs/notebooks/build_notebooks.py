@@ -8,12 +8,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import nbformat
+import sys
+
 from nbclient import NotebookClient
 from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts.notebook_io import write_notebook  # noqa: E402
 
 SETUP = """import logging, sys
 from pathlib import Path
@@ -86,7 +89,7 @@ def build() -> list[Path]:
         nb = new_notebook(cells=cells, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}})
         NotebookClient(nb, timeout=600, kernel_name="python3", resources={"metadata": {"path": str(HERE)}}).execute()
         path = HERE / name
-        nbformat.write(nb, path)
+        write_notebook(nb, path)
         paths.append(path)
     return paths
 

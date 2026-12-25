@@ -42,6 +42,7 @@ from src.utils.plotting import PALETTE, new_axes, plot_heatmap, save_figure
 from src.validation.forecast_tests import benjamini_hochberg, diebold_mariano
 from src.validation.robustness import paired_sharpe_test
 from experiments.context import build_context
+from src.data.acquisition import working_dir
 from experiments.strategies import transform_config
 
 STAGE = "stage15_macro"
@@ -262,10 +263,11 @@ def main(argv: list[str] | None = None) -> int:
     logger.info("=" * 72)
 
     specs = load_specs(cfg)
-    raw_dir = cfg.root / "data" / "raw" / "macro"
+    names = [f"{s.id}.csv" for s in specs]
+    raw_dir = working_dir(cfg.root, "macro", names, refresh=args.download or args.force)        # downloads and forced refreshes go to the ignored data/acquired, never over the tracked data/raw
     metadata_dir = cfg.path("metadata")
     downloader = MacroDownloader(raw_dir, metadata_dir)
-    if args.download or args.force or not all((raw_dir / f"{s.id}.csv").exists() for s in specs):
+    if args.download or args.force or not all((raw_dir / n).exists() for n in names):
         manifest = downloader.download_all(specs, force=args.force)
         failed = [k for k, v in manifest["series"].items() if v["status"] == "failed"]
         if failed:

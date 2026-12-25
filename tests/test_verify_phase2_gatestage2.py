@@ -82,6 +82,8 @@ def tree(tmp_path_factory):
     for f in ROOT.glob("*.py"):
         shutil.copy(f, root / f.name)
     shutil.copy(ROOT / "pyproject.toml", root / "pyproject.toml")
+    shutil.copytree(ROOT / ".github" / "workflows", root / ".github" / "workflows")                    # round 4: the CI workflows that publish files are inventoried, so the scratch tree needs them
+    shutil.copytree(ROOT / "docs" / "notebooks", root / "docs" / "notebooks", ignore=ign) if (ROOT / "docs" / "notebooks").is_dir() else None
     (root / "data" / "raw").mkdir(parents=True)
     (root / "data" / "metadata").mkdir(parents=True)
     for p in (ROOT / "data" / "raw").iterdir():
@@ -152,6 +154,8 @@ def _rec(**kw):
     return rec
 
 
+# RETIRED (gate stage round 4, Dec 25): superseded premise, assertion left untouched. the round-4 validator refuses docs/data_raw_inventory.md as a report (the implementer's own script generates it, V4-A3).
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_a_complete_record_with_a_real_date_commit_and_report_is_accepted():
     assert S.validate_activation_record(_rec(), root=ROOT)["mode"] == "enforce"
 
@@ -210,12 +214,16 @@ WEBAPP = ROOT / "src" / "webapp"
 
 
 def _module_aliases(tree) -> dict:
+    """Module aliases (``research_controls as RC`` -> ``rc``) and from-imported functions (``from ..ml.research_controls import freeze_plan`` -> ``freeze_plan`` = ``rc.freeze_plan``)."""
     out = {}
     for n in ast.walk(tree):
         if isinstance(n, ast.ImportFrom):
+            base = (n.module or "").rsplit(".", 1)[-1]
             for a in n.names:
                 if a.name in MODULE_ALIAS:
                     out[a.asname or a.name] = MODULE_ALIAS[a.name]
+                elif base in MODULE_ALIAS:
+                    out[a.asname or a.name] = MODULE_ALIAS[base] + "." + a.name               # a bare function imported from a store module
         elif isinstance(n, ast.Import):
             for a in n.names:
                 base = a.name.rsplit(".", 1)[-1]
@@ -225,29 +233,50 @@ def _module_aliases(tree) -> dict:
 
 
 def _calls(path: Path):
-    """(file, function, canonical store-writer, guarded). Resolves module aliases (``research_controls as RC``) and local aliases (``reg = self.registry``); a call is guarded only when it sits inside a ``with ...privileged(...)`` block
-    (or the function uses the signal route's own authenticated write)."""
+    """(file, function, canonical store-writer, guarded). A store writer is found as a CALL or as a REFERENCE (an attribute alias ``self.w = self.registry.promote``, a dict of callables, ``functools.partial(self.registry.promote, ...)``),
+    through ``getattr(obj, 'name')`` with a literal name, through local aliases (``reg = self.registry``), module aliases (``research_controls as RC``) and bare from-imports. Guarded only when the node sits inside a
+    ``with ...privileged(...)`` block (or the function uses the signal route's own authenticated write)."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     mod_alias = _module_aliases(tree)
     for fn in ast.walk(tree):
         if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
-        local = {t.id: ast.unparse(n.value).replace("self.", "") for n in ast.walk(fn) if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) for t in n.targets}
+        local = {}
+        for n in ast.walk(fn):
+            if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], (ast.Name, ast.Attribute)):
+                local[ast.unparse(n.targets[0]).replace("self.", "")] = ast.unparse(n.value).replace("self.", "")
         whole = ast.unparse(fn)
         fn_guarded = "privileged_write" in whole or "ledger_write" in whole or "_authenticate" in whole
         spans = [(w.lineno, w.end_lineno) for w in ast.walk(fn) if isinstance(w, ast.With) and any("privileged" in ast.unparse(i.context_expr) for i in w.items)]
-        for n in ast.walk(fn):
-            if not isinstance(n, ast.Call):
-                continue
-            name = ast.unparse(n.func).replace("self.", "")
-            head, _, rest = name.partition(".")
+
+        def resolve(text: str) -> str:
+            text = text.replace("self.", "")
+            head, _, rest = text.partition(".")
             if head in mod_alias:
-                name = mod_alias[head] + "." + rest
-            elif head in local and rest:
-                name = local[head] + "." + rest
+                return mod_alias[head] + ("." + rest if rest else "")
+            if text in local:
+                return local[text]
+            if head in local and rest:
+                return local[head] + "." + rest
+            return text
+
+        def match(name: str):
             for w in STORE_WRITERS:
                 if name == w or name.endswith("." + w) and w.count(".") == 1:
-                    yield path.name, fn.name, w, fn_guarded or any(a <= n.lineno <= b for a, b in spans)
+                    return w
+            return None
+
+        for n in ast.walk(fn):
+            name = None
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "getattr" and len(n.args) >= 2 and isinstance(n.args[1], ast.Constant) and isinstance(n.args[1].value, str):
+                name = resolve(ast.unparse(n.args[0])) + "." + n.args[1].value                  # getattr(self.registry, 'promote')
+            elif isinstance(n, ast.Attribute):
+                name = resolve(ast.unparse(n))
+            elif isinstance(n, ast.Name) and n.id in mod_alias and "." in mod_alias[n.id] and isinstance(getattr(n, "ctx", None), ast.Load):
+                name = mod_alias[n.id]                                                          # a bare imported store function
+            w = match(name) if name else None
+            if w:
+                yield path.name, fn.name, w, fn_guarded or any(a <= n.lineno <= b for a, b in spans)
 
 
 def test_every_function_that_writes_a_ledger_stage_approval_or_freeze_store_is_privileged_or_exempt_with_a_reason():
@@ -322,6 +351,8 @@ def test_the_guard_resolves_aliases_and_sees_void_plan_and_unguarded_calls_next_
     assert got == {("a", "registry.promote", False), ("b", "rc.void_plan", False), ("c", "registry.promote", True), ("c", "registry.delete_experiment", False)}
 
 
+# RETIRED (gate stage round 4, Dec 25): superseded premise, assertion left untouched. the round-4 validator requires a git-tracked report with a 'Verifier:' line naming the recorded verifier (V4-A4..A6); corrected in test_verify_phase2_gatestage4.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_a_commit_that_is_not_an_ancestor_of_head_is_refused_in_a_scratch_repository(tmp_path):
     """V3-A5 proven here, because the independent pin skips when every local branch is an ancestor of HEAD."""
     run = lambda *a: subprocess.run(a, cwd=tmp_path, capture_output=True, text=True, check=True).stdout.strip()
@@ -342,6 +373,8 @@ def test_a_commit_that_is_not_an_ancestor_of_head_is_refused_in_a_scratch_reposi
         S.validate_activation_record({**rec, "commit": other}, root=tmp_path)
 
 
+# RETIRED (gate stage round 4, Dec 25): superseded premise, assertion left untouched. same: the report must carry the Verifier line (V4-A4); corrected in test_verify_phase2_gatestage4.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_a_report_that_does_not_cite_the_digest_and_a_symlinked_directory_are_refused(tmp_path):
     run = lambda *a: subprocess.run(a, cwd=tmp_path, capture_output=True, text=True, check=True).stdout.strip()
     run("git", "init", "-q", "-b", "main")

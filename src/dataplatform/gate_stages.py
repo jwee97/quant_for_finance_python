@@ -97,7 +97,10 @@ def mapping_verification() -> dict:
 
 def mapping_digest() -> str:
     """SHA-256 of the canonical mapping: an activation record must name the digest the independent verifier checked."""
-    blob = json.dumps({"ops": {k: list(v) for k, v in sorted(PATH_OWNER_OPERATIONS.items())}, "class": dict(sorted(GATE_CLASS.items()))}, sort_keys=True, separators=(",", ":"))
+    inventory = {i: {"operations": list(p.operations), "datasets": list(p.datasets), "locators": list(p.locators), "kind": p.kind} for i, p in sorted(gate._BY_ID.items())}
+    blob = json.dumps({"ops": {k: list(v) for k, v in sorted(PATH_OWNER_OPERATIONS.items())}, "class": dict(sorted(GATE_CLASS.items())),
+                       "owner_to_registry": {k: list(v) for k, v in sorted(registry.OWNER_OPERATION_MAP.items())},                       # what each owner operation requires of a dataset (V4-A2)
+                       "inventory": inventory}, sort_keys=True, separators=(",", ":"))                                                      # what each path declares (V4-A2b)
     return hashlib.sha256(blob.encode()).hexdigest()
 
 
@@ -163,11 +166,24 @@ ACTIVATION_SCHEMA = {
 }
 
 
+_CONFUSABLE = {                       # an explicit table of lookalikes (Cyrillic and Greek) that fold onto the Latin letter they imitate
+    "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0443": "y", "\u0445": "x", "\u0456": "i", "\u0457": "i", "\u04cf": "l", "\u0458": "j", "\u0442": "t", "\u043a": "k",
+    "\u043c": "m", "\u043d": "h", "\u0432": "b", "\u0455": "s", "\u0501": "d", "\u051b": "q", "\u051d": "w", "\u04bb": "h", "\u0491": "r",
+    "\u03bf": "o", "\u03b9": "i", "\u03b1": "a", "\u03bd": "v", "\u03c1": "p", "\u03c4": "t", "\u03ba": "k", "\u03c5": "u", "\u03c7": "x", "\u03b5": "e", "\u03b2": "b", "\u03b7": "n", "\u03c9": "w", "\u03b3": "y",
+    "\u0131": "i", "\u0269": "i", "\u026a": "i", "\u0251": "a", "\u01c0": "l", "\u0399": "i",
+}
+
+
 def _norm_identity(v: str) -> str:
-    """NFKC-fold (fullwidth, ligature, mathematical-bold and compatibility forms become plain letters), drop format characters (zero-width and joiners, category Cf) and combining marks, case-fold, then keep letters and digits only."""
+    """The skeleton of an identity: NFKC-fold (fullwidth, ligature, mathematical-bold forms), drop format characters and combining marks, case-fold, fold the Cyrillic and Greek lookalikes in :data:`_CONFUSABLE` onto
+    Latin, keep letters and digits only. A name that mixes Latin letters with Cyrillic or Greek letters is refused outright (a confusable-script spoof), not merely compared."""
     t = unicodedata.normalize("NFKC", str(v))
     t = "".join(c for c in unicodedata.normalize("NFKD", t) if unicodedata.category(c) not in ("Cf", "Mn", "Me", "Cc"))
     t = unicodedata.normalize("NFKC", t).casefold()
+    scripts = {("latin" if c.isascii() else unicodedata.name(c, "x").split(" ")[0].lower()) for c in t if c.isalpha()}
+    if "latin" in scripts and scripts - {"latin"}:
+        raise GateStageError(f"the identity {v!r} mixes scripts (Latin with {sorted(scripts - {'latin'})}): refused as a possible lookalike")
+    t = "".join(_CONFUSABLE.get(c, c) for c in t)
     return re.sub(r"[^a-z0-9]", "", t)
 
 
@@ -185,6 +201,15 @@ def _commit_exists(commit: str, root: Path) -> bool:
 def _commit_is_ancestor_of_head(commit: str, root: Path) -> bool:
     """The commit at which enforcement became the default must be part of the history that is checked out, not a commit of another branch (V3-A5)."""
     return _git(root, "merge-base", "--is-ancestor", commit, "HEAD") == 0
+
+
+def _generated_by_scripts(root: Path) -> set:
+    """Repository paths that a script under ``scripts/`` names as something it WRITES or generates: such a file is the implementer's own output (V4-A3)."""
+    out = set()
+    for f in sorted((root / "scripts").glob("*.py")) if (root / "scripts").is_dir() else []:
+        text = f.read_text(encoding="utf-8", errors="ignore")
+        out |= {m.group(0) for m in re.finditer(r"(?:docs|reports|tracking|reports/[a-z_]+)/[A-Za-z0-9_./\-]+\.(?:md|json|csv|txt)", text)}
+    return out
 
 
 def validate_activation_record(rec: dict, implementers=("gate-stage-implementer",), root=None, today=None) -> dict:
@@ -233,11 +258,26 @@ def validate_activation_record(rec: dict, implementers=("gate-stage-implementer"
     if target.is_symlink() or any(q.is_symlink() for q in target.parents if q != root and root in q.parents) or not inside or not target.is_file():
         raise GateStageError("verification_report must be an existing regular file inside the repository (no symlink)")
     try:
-        text = target.read_text(encoding="utf-8", errors="ignore")
+        working = target.read_text(encoding="utf-8", errors="ignore")
     except OSError:
         raise GateStageError("verification_report cannot be read") from None
+    if rec["mapping_digest"] not in working:
+        raise GateStageError("verification_report does not cite the mapping digest it verified")
+    if _git(root, "ls-files", "--error-unmatch", "--", rp) != 0:
+        raise GateStageError("verification_report is not tracked by git: an untracked file is part of no recorded history")                  # V4-A6
+    if _git(root, "cat-file", "-e", f"{rec['commit']}:{rp}") != 0:
+        raise GateStageError("the activation commit does not contain the verification report: the report must be committed at or before the activation commit")   # V4-A5
+    if rp.replace("\\", "/") in _generated_by_scripts(root):
+        raise GateStageError("verification_report is generated by a script of the repository (the implementer's own tooling), so it is not an independent verification")   # V4-A3
+    try:
+        text = subprocess.run(["git", "show", f"{rec['commit']}:{rp}"], cwd=root, capture_output=True, timeout=30, check=True).stdout.decode("utf-8", errors="ignore")
+    except (OSError, subprocess.SubprocessError):
+        raise GateStageError("verification_report cannot be read at the activation commit") from None
     if rec["mapping_digest"] not in text:
         raise GateStageError("verification_report does not cite the mapping digest it verified")
+    named = [m.group(1) for m in re.finditer(r"(?im)^\s*verifier\s*:\s*(.+?)\s*$", text)]                                                       # V4-A4: the report names its verifier
+    if not named or any(_norm_identity(n) != _norm_identity(ver) for n in named):
+        raise GateStageError("verification_report must carry a 'Verifier: <name>' line that names the recorded independent_verifier (and nobody else)")
     return dict(rec)
 
 

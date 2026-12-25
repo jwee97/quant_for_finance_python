@@ -152,9 +152,11 @@
   },
   "experiments/library_survey.py": {
    "kind": "experiment",
-   "downloads": false,
+   "downloads": true,
+   "acquisition": "load_default_bundle with macro on (the default): ensure_macro_raw and the framework FRED downloader download a missing series into data/acquired (round 4); a complete committed set is read in place",
    "data_read": [
-    "yahoo/equity_etf_daily"
+    "yahoo/equity_etf_daily",
+    "fred/macro_series_csv"
    ],
    "synthetic": false,
    "writes": [
@@ -162,7 +164,6 @@
     "tables/*.csv"
    ],
    "note": "runs the rule-based library on the ETF panel and writes derived tables and docs",
-   "acquisition": "none",
    "implementer_reviewed": true,
    "independently_verified": false,
    "reviewed_on": "2026-12-25"
@@ -200,9 +201,13 @@
   "experiments/run_all.py": {
    "kind": "experiment",
    "downloads": true,
-   "acquisition": "stage 1 --download only, through experiments/stage01_data.py (now into data/acquired)",
+   "acquisition": "stage1 --download through experiments/stage01_data.py; stage15 (--download/--force) macro, stage16 and the default bundle (FRED), stage23 (altdata, CFTC), stage28 (Federal Reserve texts) and stage32 (Deribit crypto) through their ensure_* helpers; all now write into the ignored data/acquired (round 4: stage15, stage28 and src/framework/data.py were pointed at the tracked data/raw before)",
    "data_read": [
-    "yahoo/equity_etf_daily"
+    "yahoo/equity_etf_daily",
+    "fred/macro_series_csv",
+    "cftc/commitments_of_traders",
+    "deribit/perpetual_daily_funding",
+    "federal_reserve/fomc_statements"
    ],
    "synthetic": false,
    "writes": [
@@ -248,6 +253,24 @@
    "independently_verified": false,
    "reviewed_on": "2026-12-25"
   },
+  "experiments/stage15_macro.py": {
+   "kind": "experiment",
+   "downloads": true,
+   "acquisition": "--download / --force go to data/acquired through working_dir(refresh=...) (round 4; they overwrote the tracked data/raw/macro before); a missing series is downloaded there",
+   "data_read": [
+    "yahoo/equity_etf_daily",
+    "fred/macro_series_csv"
+   ],
+   "synthetic": false,
+   "writes": [
+    "tables",
+    "figures"
+   ],
+   "note": "macro features; derived tables",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
   "experiments/stage16_regimes.py": {
    "kind": "experiment",
    "downloads": true,
@@ -285,6 +308,24 @@
    "independently_verified": false,
    "reviewed_on": "2026-12-25"
   },
+  "experiments/stage19_probabilistic.py": {
+   "kind": "experiment",
+   "downloads": true,
+   "acquisition": "ensure_macro_raw: a missing macro series is downloaded into data/acquired",
+   "data_read": [
+    "yahoo/equity_etf_daily",
+    "fred/macro_series_csv"
+   ],
+   "synthetic": false,
+   "writes": [
+    "tables",
+    "figures"
+   ],
+   "note": "probabilistic forecasts on ETF and macro data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
   "experiments/stage21_bayesian.py": {
    "kind": "experiment",
    "downloads": false,
@@ -299,6 +340,25 @@
    ],
    "note": "derived portfolio books",
    "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/stage23_altdata.py": {
+   "kind": "experiment",
+   "downloads": true,
+   "acquisition": "ensure_macro_raw and ensure_alt_raw: missing series (FRED, Yahoo indices, CFTC zip files) are downloaded into data/acquired",
+   "data_read": [
+    "yahoo/equity_etf_daily",
+    "fred/macro_series_csv",
+    "cftc/commitments_of_traders"
+   ],
+   "synthetic": false,
+   "writes": [
+    "tables",
+    "figures"
+   ],
+   "note": "non-price data tested against price features",
    "implementer_reviewed": true,
    "independently_verified": false,
    "reviewed_on": "2026-12-25"
@@ -338,11 +398,32 @@
    "independently_verified": false,
    "reviewed_on": "2026-12-25"
   },
+  "experiments/stage28_text.py": {
+   "kind": "experiment",
+   "downloads": true,
+   "acquisition": "a missing FOMC corpus is downloaded into data/acquired/text/fomc through working_dir (round 4; it was data/raw/text/fomc before)",
+   "data_read": [
+    "yahoo/equity_etf_daily",
+    "fred/macro_series_csv",
+    "federal_reserve/fomc_statements"
+   ],
+   "synthetic": false,
+   "writes": [
+    "tables",
+    "figures"
+   ],
+   "note": "FOMC statement text features",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
   "experiments/stage30_library.py": {
    "kind": "experiment",
-   "downloads": false,
+   "downloads": true,
+   "acquisition": "load_default_bundle with macro on (the default): ensure_macro_raw and the framework FRED downloader download a missing series into data/acquired (round 4); a complete committed set is read in place",
    "data_read": [
-    "yahoo/equity_etf_daily"
+    "yahoo/equity_etf_daily",
+    "fred/macro_series_csv"
    ],
    "synthetic": false,
    "writes": [
@@ -351,7 +432,6 @@
     "tables"
    ],
    "note": "library search on the ETF bundle",
-   "acquisition": "none",
    "implementer_reviewed": true,
    "independently_verified": false,
    "reviewed_on": "2026-12-25"
@@ -392,14 +472,694 @@
   },
   "experiments/timing_world.py": {
    "kind": "experiment",
-   "downloads": false,
-   "data_read": [],
-   "synthetic": true,
+   "downloads": true,
+   "acquisition": "load_default_bundle with macro on (the default): ensure_macro_raw and the framework FRED downloader download a missing series into data/acquired (round 4); a complete committed set is read in place",
+   "data_read": [
+    "yahoo/equity_etf_daily",
+    "fred/macro_series_csv"
+   ],
+   "synthetic": false,
    "writes": [
     "a CSV inside a temporary directory"
    ],
-   "note": "simulated worlds with a known truth; no provider data",
+   "note": "CORRECTED in round 4: the simulated worlds are synthetic, but etf_table() calls load_default_bundle on the platform's 15 real ETFs and the point-in-time FRED macro series",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/allocator_robustness_study.py": {
+   "kind": "script",
+   "downloads": true,
+   "acquisition": "yahoo_fetch through TickerStore into /tmp/study/prices (outside the repository, not data/raw and not data/acquired)",
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "/tmp/study/robustness.json"
+   ],
+   "note": "Yahoo daily adjusted closes of a larger universe fetched through the platform's TickerStore (yahoo_fetch) into /tmp/study/prices, outside the repository; the result JSON stays in /tmp. Run only on request: it downloads market data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/alpha_ml_studies_doc.py": {
+   "kind": "script",
+   "downloads": false,
    "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "docs/alpha_ml_lab.md numbers block"
+   ],
+   "note": "regenerates a docs block from reports/alpha_ml_studies.json; no provider data read directly",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/audit_api_consistency.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "--json path"
+   ],
+   "note": "static AST audit of src/webapp; reads source only",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/audit_engineering.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "--out JSON path"
+   ],
+   "note": "static audit of src; reads source only",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/baseline_environment.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "baseline environment record JSON"
+   ],
+   "note": "records git commit and package versions; no provider data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/benchmark_gradient_monitoring.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "--out JSON"
+   ],
+   "note": "times a synthetic training run; child processes of itself",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/benchmark_methods.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "docs/benchmark section",
+    "--out JSON"
+   ],
+   "note": "times the expensive methods on synthetic inputs",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/benchmark_reference.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [],
+   "note": "pre-optimisation reference implementations used for timing; a module, writes nothing",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/benchmark_training.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "--out JSON"
+   ],
+   "note": "checkpoint cost on synthetic training",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/build_distributional_tracker_update.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "tracking/updates/distributional.json"
+   ],
+   "note": "writes a tracker update; no data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/calibrate_network_costs.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [],
+   "note": "times the network building blocks on synthetic inputs and prints constants; writes nothing",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/causal_forest_coverage.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "--out JSON (committed numbers)"
+   ],
+   "note": "simulated data coverage study",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/check_architecture.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "--json path",
+    "architecture baseline JSON"
+   ],
+   "note": "import-graph check of src; reads source only",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/count_guard_audit.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [],
+   "note": "static audit of count parameters in the source; prints JSON; reads source only",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/data_raw_inventory.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [
+    "yahoo/equity_etf_daily",
+    "fred/macro_series_csv",
+    "cftc/commitments_of_traders",
+    "deribit/perpetual_daily_funding",
+    "federal_reserve/fomc_statements"
+   ],
+   "synthetic": false,
+   "writes": [
+    "reports/data_raw_inventory.json",
+    "docs/data_raw_inventory.md"
+   ],
+   "note": "reads and HASHES every tracked file under data/ (provider data: contents are hashed, not republished); writes the inventory. Rights stay UNKNOWN where unknown",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/dataplatform_identity_demo.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [],
+   "note": "prints dataset-identity observations for synthetic frames; writes nothing",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/dependency_compat.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "docs/dependency_compatibility.md",
+    "constraints-py313.txt"
+   ],
+   "note": "reads installed package metadata",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/dependency_registry.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [],
+   "note": "a registry of approved packages (data in code); writes nothing, downloads nothing (no model weights)",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/engineering_dependencies.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "docs/engineering_dependencies.md",
+    "JSON reports"
+   ],
+   "note": "imports each optional package in a child process; reads metadata",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/frontend_conformance_report.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "docs report",
+    "report JSON"
+   ],
+   "note": "runs browser probes against synthetic-data apps",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/measure_network_diagnostics.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "--out JSON"
+   ],
+   "note": "SYNTHETIC measured size and power",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/notebook_io.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "docs/notebooks/*.ipynb (executed tutorial notebooks)"
+   ],
+   "note": "writes an executed nbformat notebook; the tutorial code runs on the committed ETF bundle, so the notebook outputs are derived results",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/nvda_mu_allocation_study.py": {
+   "kind": "script",
+   "downloads": true,
+   "acquisition": "yahoo_fetch through TickerStore into /tmp/study/prices (outside the repository); consumed holdout: do not run",
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "/tmp/study/{develop,plan,final}.json"
+   ],
+   "note": "THE CONSUMED NVDA/MU STUDY: Yahoo adjusted closes 2008-2026 through yahoo_fetch into /tmp/study/prices; its holdout is permanently consumed and the window is protected. It must NOT be run to produce a claim; the record exists so that the gate knows it downloads and what it writes (outside the repository)",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/observatory_report.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "docs/research_observatory.md section"
+   ],
+   "note": "reads the registry and test counts; rewrites a docs section",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/openmp_runtimes.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [],
+   "note": "lists OpenMP runtimes from /proc/self/maps; writes nothing",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/options_studies_doc.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "docs/options_vol_lab.md numbers block"
+   ],
+   "note": "regenerates a docs block from reports/options_studies.json",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/phase2_consolidate.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "tracking/phase_ii_requirements.csv",
+    "PHASE_II_*.md"
+   ],
+   "note": "merges planning documents; no data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/phase2_readiness.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "PHASE_II_WAVE1_READINESS.md blocks"
+   ],
+   "note": "measurements on synthetic frames and code structure; no provider data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/phase2_tracker.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "tracking/phase_ii_requirements.csv",
+    "PHASE_II_IMPLEMENTATION_TRACKER.md"
+   ],
+   "note": "tracker; no data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/preregistration_freeze.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "a freeze record JSON"
+   ],
+   "note": "computes digests of an owner-approved plan and writes the freeze record. PROTECTED-HOLDOUT-ADJACENT: never run by an agent; the owner's separate approval is required",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/preregistration_power.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "--out JSON"
+   ],
+   "note": "power arithmetic and Monte Carlo on simulated data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/preregistration_verify.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [],
+   "note": "verifies a pre-registration plan (digests); read-only; PROTECTED-HOLDOUT-ADJACENT: run by the owner only against a plan, never against holdout data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/requirement_dependencies.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "reports/requirement_dependencies.json",
+    ".md"
+   ],
+   "note": "reads the tracker and git log",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_alpha_ml_studies.py": {
+   "kind": "script",
+   "downloads": true,
+   "acquisition": "load_default_bundle with macro on (the default): ensure_macro_raw and the framework FRED downloader download a missing series into data/acquired (round 4); a complete committed set is read in place",
+   "data_read": [
+    "yahoo/equity_etf_daily",
+    "fred/macro_series_csv"
+   ],
+   "synthetic": false,
+   "writes": [
+    "--out JSON"
+   ],
+   "note": "seeded studies; the real-data part calls load_default_bundle with macro on, which reads ETF and FRED data and may download a missing series into data/acquired",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_baseline.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "baseline status and log files under reports/baseline"
+   ],
+   "note": "runs the test suite in chunks; writes logs",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_distributional_studies.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "--out JSON"
+   ],
+   "note": "synthetic worlds plus the historical walk-forward on data/raw/{ticker}.csv (yahoo ETF): the committed JSON quotes derived numbers",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_execution_realism_studies.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "--out JSON"
+   ],
+   "note": "seeded synthetic execution studies",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_fundamentals_studies.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [
+    "federal_reserve/fomc_statements"
+   ],
+   "synthetic": false,
+   "writes": [
+    "--out JSON"
+   ],
+   "note": "seeded studies on simulated fundamentals; reads the committed FOMC corpus data/raw/text/fomc (federal_reserve/fomc_statements: rights unknown) for one study",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_inference_simulations.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "reports/phase2_inference_simulations.json",
+    "docs section"
+   ],
+   "note": "Monte Carlo size, power and coverage of the Phase II inference foundations; synthetic",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_microstructure_studies.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "reports/microstructure_hawkes_studies.json"
+   ],
+   "note": "synthetic Hawkes studies",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_network_illustration.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "--out JSON"
+   ],
+   "note": "ETF panel through load_default_bundle(with_macro=False): reads the committed ETF CSVs, no macro and no download",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_options_studies.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "--out JSON"
+   ],
+   "note": "seeded synthetic options studies",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_portfolio_studies.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "--out JSON",
+    "docs/portfolio_engine.md tables"
+   ],
+   "note": "seeded studies plus a real-data section reading data/raw/{ticker}.csv (yahoo ETF); the document quotes derived numbers",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_regime_studies.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "reports/regime_studies.json"
+   ],
+   "note": "synthetic truth studies",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_research_architecture_studies.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "reports/research_architecture_studies.json"
+   ],
+   "note": "seeded simulated studies",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_sequential_simulations.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "reports/sequential_simulations.json",
+    "docs section"
+   ],
+   "note": "Monte Carlo evidence; synthetic",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_systemic_studies.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "reports/systemic_studies.json"
+   ],
+   "note": "seeded synthetic worlds",
    "implementer_reviewed": true,
    "independently_verified": false,
    "reviewed_on": "2026-12-25"
@@ -430,6 +1190,149 @@
    ],
    "note": "Wave 4 time-series simulations: synthetic only",
    "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/stress_blas_context.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [],
+   "note": "stress test of a thread context manager in a fresh process; writes nothing",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/test_order_smoke.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "summary.json under a scratch output directory"
+   ],
+   "note": "runs test files in shuffled orders",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/tracker.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "tracking/requirements.csv",
+    "IMPLEMENTATION_TRACKER.md",
+    "tracking meta"
+   ],
+   "note": "requirements tracker; no data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/tracker_seed_audit.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "tracking/requirements.csv"
+   ],
+   "note": "seeds the requirements tracker; no provider data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/vendor_libs.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "src/webapp/static/vendor/*.js and licences"
+   ],
+   "note": "copies front-end libraries OUT of installed pip packages (third-party code with its licence file); no network, no provider data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/verification_coverage.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "--json path",
+    "tracking/verification_coverage baseline"
+   ],
+   "note": "reads tests and the tracker",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/verification_queue.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "reports/verification_queue.json"
+   ],
+   "note": "reads the tracker",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/verify_exchanges.py": {
+   "kind": "script",
+   "downloads": true,
+   "acquisition": "live public GETs; the trimmed responses are written into the tracked tests/fixtures/exchanges (not data/acquired): a documented gap",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "tests/fixtures/exchanges/*.json (trimmed live responses, COMMITTED)",
+    "docs/exchange_capabilities.md",
+    "exchange_capabilities.json"
+   ],
+   "note": "sends read-only public GET requests to exchange APIs and COMMITS trimmed copies of the responses as fixtures: a retention and repository-bundling concern whose rights are per venue and not verified",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/verify_wave4e_simulations.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "reports/verify_wave4e_simulations.json"
+   ],
+   "note": "an independent verifier's Monte Carlo (Wave 4e rows); synthetic",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/verify_windows_recovery.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "temporary files in a scratch directory"
+   ],
+   "note": "checkpoint-recovery probe on the local operating system",
    "implementer_reviewed": true,
    "independently_verified": false,
    "reviewed_on": "2026-12-25"
@@ -1062,6 +1965,7 @@
      "experiments/run_all.py",
      "experiments/stage01_data.py",
      "experiments/stage15_macro.py",
+     "experiments/stage28_text.py",
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
@@ -1078,8 +1982,7 @@
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py"
+     "src/portfolio/engine/factors.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1138,6 +2041,7 @@
      "experiments/run_all.py",
      "experiments/stage01_data.py",
      "experiments/stage15_macro.py",
+     "experiments/stage28_text.py",
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
@@ -1154,8 +2058,7 @@
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py"
+     "src/portfolio/engine/factors.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1214,6 +2117,7 @@
      "experiments/run_all.py",
      "experiments/stage01_data.py",
      "experiments/stage15_macro.py",
+     "experiments/stage28_text.py",
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
@@ -1230,8 +2134,7 @@
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py"
+     "src/portfolio/engine/factors.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1290,6 +2193,7 @@
      "experiments/run_all.py",
      "experiments/stage01_data.py",
      "experiments/stage15_macro.py",
+     "experiments/stage28_text.py",
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
@@ -1306,8 +2210,7 @@
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py"
+     "src/portfolio/engine/factors.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1366,6 +2269,7 @@
      "experiments/run_all.py",
      "experiments/stage01_data.py",
      "experiments/stage15_macro.py",
+     "experiments/stage28_text.py",
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
@@ -1382,8 +2286,7 @@
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py"
+     "src/portfolio/engine/factors.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1442,6 +2345,7 @@
      "experiments/run_all.py",
      "experiments/stage01_data.py",
      "experiments/stage15_macro.py",
+     "experiments/stage28_text.py",
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
@@ -1458,8 +2362,7 @@
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py"
+     "src/portfolio/engine/factors.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1518,6 +2421,7 @@
      "experiments/run_all.py",
      "experiments/stage01_data.py",
      "experiments/stage15_macro.py",
+     "experiments/stage28_text.py",
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
@@ -1534,8 +2438,7 @@
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py"
+     "src/portfolio/engine/factors.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1594,6 +2497,7 @@
      "experiments/run_all.py",
      "experiments/stage01_data.py",
      "experiments/stage15_macro.py",
+     "experiments/stage28_text.py",
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
@@ -1610,8 +2514,7 @@
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py"
+     "src/portfolio/engine/factors.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1670,6 +2573,7 @@
      "experiments/run_all.py",
      "experiments/stage01_data.py",
      "experiments/stage15_macro.py",
+     "experiments/stage28_text.py",
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
@@ -1686,8 +2590,7 @@
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py"
+     "src/portfolio/engine/factors.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1746,6 +2649,7 @@
      "experiments/run_all.py",
      "experiments/stage01_data.py",
      "experiments/stage15_macro.py",
+     "experiments/stage28_text.py",
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
@@ -1762,8 +2666,7 @@
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py"
+     "src/portfolio/engine/factors.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1822,6 +2725,7 @@
      "experiments/run_all.py",
      "experiments/stage01_data.py",
      "experiments/stage15_macro.py",
+     "experiments/stage28_text.py",
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
@@ -1838,8 +2742,7 @@
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py"
+     "src/portfolio/engine/factors.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1898,6 +2801,7 @@
      "experiments/run_all.py",
      "experiments/stage01_data.py",
      "experiments/stage15_macro.py",
+     "experiments/stage28_text.py",
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
@@ -1914,8 +2818,7 @@
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py"
+     "src/portfolio/engine/factors.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1974,6 +2877,7 @@
      "experiments/run_all.py",
      "experiments/stage01_data.py",
      "experiments/stage15_macro.py",
+     "experiments/stage28_text.py",
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
@@ -1990,8 +2894,7 @@
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py"
+     "src/portfolio/engine/factors.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -2050,6 +2953,7 @@
      "experiments/run_all.py",
      "experiments/stage01_data.py",
      "experiments/stage15_macro.py",
+     "experiments/stage28_text.py",
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
@@ -2066,8 +2970,7 @@
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py"
+     "src/portfolio/engine/factors.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -2126,6 +3029,7 @@
      "experiments/run_all.py",
      "experiments/stage01_data.py",
      "experiments/stage15_macro.py",
+     "experiments/stage28_text.py",
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
@@ -2142,8 +3046,7 @@
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py"
+     "src/portfolio/engine/factors.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -2517,9 +3420,7 @@
    "redistribution_status": "NOT PERMITTED UNTIL CONFIRMED: cftc/commitments_of_traders: unknown",
    "retention": "kept; no deletion and no history rewrite (owner directive)",
    "research_dependencies": {
-    "direct_references": [
-     "src/framework/data.py"
-    ],
+    "direct_references": [],
     "group_loader_references": [
      "src/data/altdata.py",
      "src/framework/data.py",
@@ -3404,6 +4305,7 @@
      "experiments/stage28_text.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py"
     ],
@@ -3464,6 +4366,7 @@
      "experiments/stage28_text.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py"
     ],
@@ -3524,6 +4427,7 @@
      "experiments/stage28_text.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py"
     ],
@@ -3584,6 +4488,7 @@
      "experiments/stage28_text.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py"
     ],
@@ -3644,6 +4549,7 @@
      "experiments/stage28_text.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py"
     ],
@@ -3704,6 +4610,7 @@
      "experiments/stage28_text.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py"
     ],
@@ -3764,6 +4671,7 @@
      "experiments/stage28_text.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py"
     ],
@@ -3824,6 +4732,7 @@
      "experiments/stage28_text.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py"
     ],
@@ -3884,6 +4793,7 @@
      "experiments/stage28_text.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py"
     ],
@@ -3938,6 +4848,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -3991,6 +4903,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4044,6 +4958,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4097,6 +5013,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4150,6 +5068,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4203,6 +5123,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4256,6 +5178,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4309,6 +5233,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4362,6 +5288,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4415,6 +5343,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4468,6 +5398,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4521,6 +5453,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4574,6 +5508,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4627,6 +5563,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4680,6 +5618,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4733,6 +5673,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4786,6 +5728,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4839,6 +5783,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4892,6 +5838,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4945,6 +5893,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -4998,6 +5948,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5051,6 +6003,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5104,6 +6058,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5157,6 +6113,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5210,6 +6168,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5263,6 +6223,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5316,6 +6278,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5369,6 +6333,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5422,6 +6388,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5475,6 +6443,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5528,6 +6498,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5581,6 +6553,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5634,6 +6608,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5687,6 +6663,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5740,6 +6718,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5793,6 +6773,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5846,6 +6828,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5899,6 +6883,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -5952,6 +6938,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6005,6 +6993,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6058,6 +7048,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6111,6 +7103,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6164,6 +7158,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6217,6 +7213,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6270,6 +7268,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6323,6 +7323,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6376,6 +7378,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6429,6 +7433,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6482,6 +7488,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6535,6 +7543,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6588,6 +7598,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6641,6 +7653,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6694,6 +7708,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6747,6 +7763,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6800,6 +7818,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6853,6 +7873,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6906,6 +7928,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -6959,6 +7983,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7012,6 +8038,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7065,6 +8093,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7118,6 +8148,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7171,6 +8203,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7224,6 +8258,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7277,6 +8313,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7330,6 +8368,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7383,6 +8423,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7436,6 +8478,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7489,6 +8533,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7542,6 +8588,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7595,6 +8643,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7648,6 +8698,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7701,6 +8753,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7754,6 +8808,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7807,6 +8863,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7860,6 +8918,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7913,6 +8973,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -7966,6 +9028,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8019,6 +9083,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8072,6 +9138,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8125,6 +9193,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8178,6 +9248,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8231,6 +9303,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8284,6 +9358,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8337,6 +9413,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8390,6 +9468,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8443,6 +9523,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8496,6 +9578,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8549,6 +9633,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8602,6 +9688,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8655,6 +9743,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8708,6 +9798,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8761,6 +9853,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8814,6 +9908,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8867,6 +9963,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8920,6 +10018,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -8973,6 +10073,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9026,6 +10128,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9079,6 +10183,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9132,6 +10238,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9185,6 +10293,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9238,6 +10348,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9291,6 +10403,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9344,6 +10458,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9397,6 +10513,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9450,6 +10568,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9503,6 +10623,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9556,6 +10678,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9609,6 +10733,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9662,6 +10788,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9715,6 +10843,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9768,6 +10898,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9821,6 +10953,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9874,6 +11008,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9927,6 +11063,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -9980,6 +11118,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10033,6 +11173,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10086,6 +11228,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10139,6 +11283,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10192,6 +11338,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10245,6 +11393,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10298,6 +11448,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10351,6 +11503,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10404,6 +11558,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10457,6 +11613,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10510,6 +11668,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10563,6 +11723,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10616,6 +11778,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10669,6 +11833,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10722,6 +11888,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10775,6 +11943,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10828,6 +11998,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10881,6 +12053,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10934,6 +12108,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -10987,6 +12163,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11040,6 +12218,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11093,6 +12273,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11146,6 +12328,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11199,6 +12383,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11252,6 +12438,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11305,6 +12493,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11358,6 +12548,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11411,6 +12603,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11464,6 +12658,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11517,6 +12713,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11570,6 +12768,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11623,6 +12823,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11676,6 +12878,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11729,6 +12933,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11782,6 +12988,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11835,6 +13043,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11888,6 +13098,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11941,6 +13153,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -11994,6 +13208,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12047,6 +13263,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12100,6 +13318,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12153,6 +13373,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12206,6 +13428,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12259,6 +13483,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12312,6 +13538,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12365,6 +13593,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12418,6 +13648,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12471,6 +13703,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12524,6 +13758,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12577,6 +13813,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12630,6 +13868,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12683,6 +13923,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12736,6 +13978,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12789,6 +14033,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12842,6 +14088,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12895,6 +14143,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12948,6 +14198,8 @@
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
@@ -12997,12 +14249,16 @@
    "retention": "kept; no deletion and no history rewrite (owner directive)",
    "research_dependencies": {
     "direct_references": [
-     "src/assistant/documents.py"
+     "experiments/stage28_text.py",
+     "src/assistant/documents.py",
+     "src/dataplatform/gate_scripts.py"
     ],
     "group_loader_references": [
      "config/assistant.yaml",
      "experiments/stage28_text.py",
      "src/assistant/documents.py",
+     "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/fundamentals/lab/textlab.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"

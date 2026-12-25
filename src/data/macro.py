@@ -33,7 +33,7 @@ import pandas as pd
 
 from ..utils.logging import get_logger
 from ..utils.timeparse import from_epoch, read_csv_times, time_index
-from .acquisition import working_dir
+from .acquisition import atomic_to_csv, working_dir
 from .licence import licence_block
 
 LOGGER = get_logger(__name__)
@@ -148,7 +148,7 @@ class MacroDownloader:
             if frame is None or len(frame) == 0:
                 return {"id": spec.id, "status": "failed", "message": message,
                         "attempts": attempts, "observation_count": 0}
-            frame.sort_values("date").to_csv(path, index=False)
+            atomic_to_csv(frame.sort_values("date"), path, index=False)
 
         return {
             **asdict(spec),
@@ -190,6 +190,8 @@ def load_macro_raw(raw_dir: str | Path, specs: list[MacroSeriesSpec]) -> dict[st
         if not path.exists():
             raise FileNotFoundError(f"macro series {spec.id} missing: run stage 15 first")
         frame = read_csv_times(path, time_columns=["date"])
+        if frame.empty or "value" not in frame.columns:
+            raise ValueError(f"macro series {spec.id}: {path} is empty or truncated (no 'value' rows); delete it and download again")        # validate on read (V4-Q4)
         out[spec.id] = frame.set_index("date")["value"].sort_index()
     return out
 

@@ -330,3 +330,11 @@ What was implemented, without weakening the default and without editing MASTER_S
 - Date strings: month-name and unambiguous numeric forms are still accepted; only ambiguous numeric dates are refused.
 - Tip code merged before round 16 that this round did not fix: `src/forecast/causality.py::LeakyCentredSmoother` is allowlisted (a deliberately leaky smoother) which raises the time-parse allowlist to 8 (the round-14 pin caps it at 7); `forecast.compare_report:comparison_report` and `forecast.evaluate:evaluate_fair` are two new autoprobe skips above the recorded skipped maximum.
 - `tests/test_section5_round16_*`, a RETIRED skip in `test_verify_phase2_section5r16_controls.py` (the fixed n_draws defect) and a RETIRED skip in `..._r16_replacements.py` (single-slash-only premise).
+
+## Gate stage round 4 (Dec 25; Implemented, unverified)
+
+* Enforcement code exists but is NOT active: no `config/gate_activation.json` is committed, stage 4 (independent gate verification) FAILED in round 4 and must be repeated on this code, and stage 5 (activation) has not happened. Under an activation record every inventoried export route refuses (26 of 39 paths would refuse today: their datasets are undeclared or have unknown rights); that is the intended fail-closed behaviour and needs the stage-3 remediation to be verified first.
+* The environment variable `QL_DATAPLATFORM_GATE_MODE=enforce` still only affects library-level `gate.guard` calls, never web routes.
+* `docs/notebooks/build_notebooks.py` is outside the scan roots; it writes through `scripts/notebook_io.py`, which the scan does not recognise as a writer (`nbformat.write` is a documented residual).
+* The 86 per-script records are the implementer's review; none is independently verified. `scripts/verify_exchanges.py` commits trimmed live exchange responses into the tracked `tests/fixtures/exchanges` (rights per venue not verified).
+* Pre-existing red tests unrelated to this work: `tests/test_verify_phase2_wave1b_identity.py` (two tests: `src/framework/experiments.py` changed since the pre-Phase-II commit by S14.0.27 work; `src/experiment/identity_v2.py` and `src/dataplatform/identity_v3.py` exist).
