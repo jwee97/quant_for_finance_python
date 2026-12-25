@@ -23,7 +23,7 @@ UTC = dt.timezone.utc
 M5 = dt.timezone(dt.timedelta(hours=-5))
 
 SCALARS = [
-    "2020-01-02", "2020-01-02 10:30:00", "2020-01-02T10:30:00+01:00", "20200102", "01/02/2020", "NaT", " 2020-01-02 ",
+    "2020-01-02", "2020-01-02 10:30:00", "2020-01-02T10:30:00+01:00", "20200102", pytest.param("01/02/2020", marks=pytest.mark.skip(reason="RETIRED (round 16): the ambiguous slash date is refused since round 15, where pandas reads it month-first; see tests/test_verify_phase2_section5r16_replacements.py")), "NaT", " 2020-01-02 ",
     dt.datetime(2020, 1, 2, 3), dt.date(2020, 1, 2), pd.Timestamp("2020-01-02"), pd.Timestamp("2020-01-02", tz=M5), pd.NaT, None,
     np.datetime64("2020-01-02"), np.datetime64("2020-01-02T01", "h"), np.datetime64("2020-01-02", "s"), np.datetime64("2020-01-02", "ms"), np.datetime64("2020-01", "M"),
     dt.datetime(2020, 1, 2, tzinfo=UTC),
@@ -181,6 +181,8 @@ def test_timezone_is_kept_by_the_drop_ins_and_removed_by_the_strict_family():
     assert tp.parse_time(aware) == pd.Timestamp("2020-01-02 15:00") and tp.parse_time(aware).tz is None
 
 
+# RETIRED (round 16, independent verifier): the third assertion (as_datetime64('01/02/2020') reads month-first) is refused since round 15; replacement tests with the same intent and the new behaviour are in tests/test_verify_phase2_section5r16_replacements.py. The assertions below are untouched.
+@pytest.mark.skip(reason="RETIRED: ambiguous slash date refused since round 15 (third assertion)")
 def test_numpy_reads_a_yyyymmdd_string_as_a_year_the_drop_in_as_a_date():
     assert str(np.datetime64("20200102", "D")).startswith("20200102-")      # the pre-rewrite call: year 20,200,102
     assert str(tp.as_datetime64("20200102", "D")) == "2020-01-02"
