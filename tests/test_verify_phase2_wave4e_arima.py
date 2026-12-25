@@ -324,8 +324,6 @@ def test_input_validation_probes():
 
 
 # ---------------------------------------------------------------------------------------------------------------------- pins
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02: fit_arima compresses interior NaN with dropna() and treats the survivors as contiguous, so the reported likelihood is NOT the exact marginal likelihood of "
-                   "the series with gaps (the filter itself handles gaps, the fit API does not expose it). Fails under --runxfail until gaps are marginalised or refused.")
 def test_pin_fit_arima_marginalises_or_refuses_interior_gaps():
     rng = np.random.default_rng(101)
     w = simulate(np.array([0.7]), np.array([]), 1.0, 120, rng)
@@ -341,14 +339,11 @@ def test_pin_fit_arima_marginalises_or_refuses_interior_gaps():
     assert m.loglik == pytest.approx(marg, abs=1e-6)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02: fit_arima accepts a constant series (zero variance) and returns a degenerate fit instead of refusing it (fit_garch was fixed for the same case).")
 def test_pin_constant_series_is_refused():
     with pytest.raises(ValueError):
         fit_arima(pd.Series(np.ones(200)), (1, 0, 0))
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02: StateSpace.smooth inverts the one-step predicted covariance with np.linalg.inv; for every ARMA state space with dimension >= 2 (any MA term, AR order >= 2) that "
-                   "matrix is singular, so the RTS smoother raises LinAlgError (only AR(1) was exercised by the implementer). Fails under --runxfail with 'Singular matrix'.")
 def test_pin_smoother_works_for_arma_with_state_dimension_two():
     rng = np.random.default_rng(6)
     ar, ma, s2 = np.array([0.6]), np.array([0.3]), 1.0
@@ -364,8 +359,6 @@ def test_pin_smoother_works_for_arma_with_state_dimension_two():
     assert np.allclose(sm[miss], cond, atol=1e-7)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02 (ordering / point-in-time hardening): rolling_forecasts, fit_arima, fit_garch and fit_var treat POSITION as time and never check that the index is monotone increasing: "
-                   "a descending (or duplicated) DatetimeIndex is accepted, and the forecast labelled for an earlier date is computed from rows that are LATER in calendar time. Fails under --runxfail: no exception.")
 def test_pin_rolling_forecasts_refuse_a_non_monotone_time_index():
     rng = np.random.default_rng(111)
     y = pd.Series(rng.standard_normal(220), index=pd.bdate_range("2020-01-01", periods=220))

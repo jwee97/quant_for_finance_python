@@ -526,6 +526,33 @@ class _LocalEvidence:
         return hashlib.sha256(json.dumps(spec, sort_keys=True, default=str, separators=(",", ":")).encode()).hexdigest()[:16]
 
 
+def _required_classes() -> dict:
+    from .ts_baselines import ARBic, DriftMean                                      # noqa: PLC0415
+    return {"random_walk": type(METHODS["random_walk"]), "drift": DriftMean, "ar_bic": ARBic}
+
+
+def model_identity(m) -> dict:
+    """A model's identity for the evidence record: its class and every simple (scalar / string / tuple) public attribute: hyperparameters, windows, minimum history and the declared tuning budget.
+    Two models with the same name but different settings therefore carry different evidence identities."""
+    def simple(v):
+        if isinstance(v, (bool, int, float, str, type(None))):
+            return v
+        if isinstance(v, (tuple, list)) and all(isinstance(x, (bool, int, float, str, type(None))) for x in v):
+            return list(v)
+        return None
+    attrs = {}
+    for k in sorted(set(dir(m))):
+        if k.startswith("_") or callable(getattr(type(m), k, None)) and not isinstance(getattr(type(m), k, None), property):
+            continue
+        try:
+            v = simple(getattr(m, k))
+        except Exception:                                                           # noqa: BLE001
+            continue
+        if v is not None or k in getattr(m, "__dict__", {}):
+            attrs[k] = v
+    return {"class": f"{type(m).__module__}.{type(m).__qualname__}", "params": attrs}
+
+
 def default_baselines() -> dict:
     from .ts_baselines import TS_BASELINES
     return {"random_walk": METHODS["random_walk"], **{k: c() for k, c in TS_BASELINES.items()}}
@@ -553,6 +580,9 @@ def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origi
         missing = [b for b in REQUIRED_BASELINES if b not in baselines]
         if missing:
             raise ProtocolError(f"the formal tier requires the baselines {list(REQUIRED_BASELINES)}; missing {missing}: refused (fail closed)")
+        wrong = {b: type(baselines[b]).__name__ for b, c in _required_classes().items() if type(baselines[b]) is not c}
+        if wrong:
+            raise ProtocolError(f"baseline slots must hold the baseline model itself, not another model under its name: {wrong} (expected {[c.__name__ for c in _required_classes().values()]}); refused (fail closed)")
     overlap = set(baselines) & set(candidates)
     if overlap:
         raise ProtocolError(f"a model cannot be both candidate and baseline: {sorted(overlap)}")
@@ -575,29 +605,49 @@ def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origi
     realised = np.array([[math.log(close[i + hz] / close[i]) for hz in hs] for i in origins])
     loss = {k: np.full((len(origins), len(hs)), np.nan) for k in models}
     fails = {k: 0 for k in models}
-    states, fitted_at = {}, {}
+    states, fit_calls, stale_used = {}, {k: 0 for k in models}, {k: 0 for k in models}
+    sched_last = None                                   # ONE refit schedule for every model: a refit is attempted at an origin by all models alike, whatever failed before
     for oi, i in enumerate(origins):
         past = history.upto(i)
+        refit = sched_last is None or i - sched_last >= int(refit_days)
+        if refit:
+            sched_last = i
         for name, m in models.items():
             try:
                 with np.errstate(all="ignore"), warnings.catch_warnings():
                     warnings.simplefilter("ignore")
-                    if name not in states or i - fitted_at[name] >= int(refit_days):
-                        states[name] = m.fit(past.tail(m.window), hs)
-                        fitted_at[name] = i
+                    if refit:
+                        fit_calls[name] += 1
+                        try:
+                            states[name] = m.fit(past.tail(m.window), hs)
+                        except (ForecastError, np.linalg.LinAlgError, FloatingPointError, ValueError):
+                            fails[name] += 1                                  # the failed fit is counted and the schedule is NOT changed
+                            if name in states:
+                                stale_used[name] += 1                         # explicit: the last good fit is reused until the next scheduled refit
+                            else:
+                                continue
+                        used = getattr(m, "tuning_trials_used", None)
+                        if used is not None and int(used) > budgets[name]:
+                            raise ProtocolError(f"{name} used {int(used)} tuning trials but declared a budget of {budgets[name]}")
+                    if name not in states:
+                        continue
                     fc = m.predict(states[name], past.tail(m.lookback), hs, int(n_paths), _rng(seed, name, i))
                 for jj, hz in enumerate(hs):
                     loss[name][oi, jj] = horizon_loss(primary_metric, fc.at(hz), realised[oi, jj])
+            except ProtocolError:
+                raise
             except (ForecastError, np.linalg.LinAlgError, FloatingPointError, ValueError):
                 fails[name] += 1
-                states.pop(name, None)
         if progress is not None:
             progress(f"origin {oi + 1} of {len(origins)}")
     names = list(models)
     L = np.column_stack([loss[k][:, j] for k in names])
     complete = np.isfinite(L).all(axis=1)
     spec = {"kind": "ts_fair_protocol", "horizon": horizon, "horizons": list(hs), "origins": [int(o) for o in origins], "refit_days": int(refit_days), "n_paths": int(n_paths), "seed": int(seed),
-            "primary_metric": primary_metric, "models": names, "baselines": sorted(baselines), "tuning_budget": budgets, "data": bp.array_hash(close), "tier": tier}
+            "primary_metric": primary_metric, "models": names, "baselines": sorted(baselines), "tuning_budget": budgets, "data": bp.array_hash(close), "tier": tier,
+            "step": int(step), "model_identity": {k: model_identity(models[k]) for k in names}, "refit_schedule": "single common schedule",
+            "dates": bp.array_hash(np.asarray(history.index.asi8 if history.index is not None else np.arange(history.n), dtype=np.float64)), "origin_dates": [str(history.index[i]) if history.index is not None else int(i) for i in origins],
+            "high_low": bp.array_hash(history.high, history.low) if history.high is not None else None}
     exploratory = tier == "exploratory"
     status = {"tier": tier, "validation_status": bp.UNVALIDATED if exploratory else "protocol_complete_no_policy_verdict", "promotion_eligible": False,
               "promotion_blockers": (["exploratory tier: no benchmark was required"] if exploratory else []) + ["no task-family benchmark policy for time-series forecasting is registered in benchmarks.policy (owner decision pending)"],
@@ -605,5 +655,7 @@ def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origi
     return {"models": names, "baselines": sorted(baselines), "candidates": sorted(candidates), "horizon": horizon, "origins": origins, "origin_dates": [str(history.index[i].date()) if history.index is not None else i for i in origins],
             "loss": L, "loss_matrix_shape": list(L.shape), "n_complete_origins": int(complete.sum()), "failures": fails, "mean_loss": {k: _f(np.nanmean(L[:, a])) for a, k in enumerate(names)}, "mean_crps": {k: _f(np.nanmean(L[:, a])) for a, k in enumerate(names)} if primary_metric == "crps" else {},
             "primary_metric": primary_metric, "tuning_budget": budgets, "identity": {"spec": spec, "hash": bp.identity_hash(spec)}, "status": status,
+            "step": int(step), "overlapping_targets": bool(int(step) < horizon), "fit_calls": fit_calls, "stale_state_reused": stale_used,
+            "overlap_note": ("origins are spaced " + str(int(step)) + " days apart for a " + str(horizon) + "-day target: the targets OVERLAP; the run is accepted but every test on it must use the overlap-aware HAC lag (the comparison report derives it from this step); origin spacing is not a purge") if int(step) < horizon else "targets do not overlap (origin spacing >= horizon)",
             "seasonal_naive": "not applicable to daily returns (no seasonal period claimed)", "evidence_class": "retrospective (bundled/user history) or synthetic: never prospective",
             "negative_results": "retained: every model's loss and every failed fit is reported; none dropped"}

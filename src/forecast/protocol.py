@@ -65,21 +65,36 @@ def spec_of(f: Forecaster) -> ProtocolSpec:
     return ProtocolSpec(f.name, min_history=int(f.min_history), assumptions=f.assumes, information_set="own price history" + (" (high/low where present)" if f.needs_range else "") + " dated <= as_of")
 
 
+def _utc_naive(index: pd.DatetimeIndex) -> pd.DatetimeIndex:
+    """The index as naive UTC timestamps: the one convention every origin comparison uses (a tz-aware index is converted, a naive one is taken as UTC, the platform's documented timestamp policy)."""
+    return index.tz_convert("UTC").tz_localize(None) if index.tz is not None else index
+
+
+def check_index(data: History) -> None:
+    """A dated history must be non-decreasing: a descending or shuffled index makes 'the rows up to the origin' mean something other than 'the bars dated up to the origin', so it is refused (never silently
+    sorted). Tied dates are allowed here (both rows of the same date are visible together and nothing later is: the masking is by date, so ties cannot leak); the econometric fitters are stricter."""
+    if data.index is None:
+        return
+    ix = data.index
+    if len(ix) and (ix.isna().any() or not ix.is_monotonic_increasing):
+        raise LookaheadError("the history index must be non-decreasing (an unsorted index would expose bars dated after the origin)")
+
+
 def _position(data: History, origin) -> tuple[int, object]:
-    """Position (inclusive) of the last observation visible at ``origin`` and the as_of key (timestamp or integer)."""
+    """Position (inclusive) of the last observation visible at ``origin`` and the as_of key (naive-UTC timestamp for dated data, integer otherwise)."""
+    check_index(data)
     if isinstance(origin, (int, np.integer)) and not isinstance(origin, bool):
         pos = int(origin)
         if not 0 <= pos < data.n:
             raise LookaheadError("origin outside the data")
-        return pos, pos
+        return pos, (as_timestamp(_utc_naive(data.index)[pos], name="origin") if data.index is not None else pos)
     if data.index is None:
         raise LookaheadError("a timestamp origin needs dated data")
     try:
         t = parse_time(origin, "as_of")
     except TimeInputError as exc:
         raise LookaheadError(str(exc)) from None
-    idx = data.index.tz_convert("UTC").tz_localize(None) if data.index.tz is not None else data.index
-    pos = int(idx.searchsorted(t, side="right")) - 1
+    pos = int(_utc_naive(data.index).searchsorted(t, side="right")) - 1
     if pos < 0:
         raise LookaheadError("no observation on or before as_of")
     return pos, t
@@ -143,11 +158,14 @@ def forecast_at(model: Forecaster, data: History, origin, horizons: tuple[int, .
     spec = spec_of(model)
     if past.n < spec.min_history:
         raise ForecastError(f"{model.name} needs {spec.min_history} days, {past.n} visible at the origin")
-    cutoff = past.index[-1] if past.index is not None else pos
     if past.n - 1 > pos:
         raise LookaheadError("fit cut-off after as_of")
-    if isinstance(as_of, pd.Timestamp) and as_timestamp(cutoff, name="cutoff") > as_of:
-        raise LookaheadError("fit cut-off after as_of")
+    if past.index is not None:
+        cutoff = as_timestamp(_utc_naive(past.index)[-1], name="cutoff")
+        if cutoff > as_timestamp(as_of, name="as_of") or (_utc_naive(past.index) > as_timestamp(as_of, name="as_of")).any():          # the check runs on BOTH the integer and the timestamp path
+            raise LookaheadError("fit cut-off after as_of")
+    else:
+        cutoff = pos
     hs = tuple(int(h) for h in horizons)
     rng = np.random.default_rng(int(seed))
     state = model.fit(past.tail(model.window), hs)
@@ -182,12 +200,15 @@ class PanelForecaster(Forecaster):
         """Target (as return or log level) joined with the panel, restricted to dates <= the history's last date."""
         if h.index is None:
             raise ForecastError("a panel model needs dated history")
-        last = h.index[-1]
-        pan = self.panel.loc[self.panel.index <= last]
+        check_index(h)
+        hix = _utc_naive(h.index)
+        last = hix[-1]
+        pix = _utc_naive(self.panel.index)                                          # one convention (naive UTC) for the target and the panel, whatever tz either carries
+        pan = self.panel.set_axis(pix).loc[pix <= last]
         if self.kind == "returns":
-            tgt = pd.Series(h.r, index=h.index[1:], name="target")
+            tgt = pd.Series(h.r, index=hix[1:], name="target")
         else:
-            tgt = pd.Series(np.log(h.close), index=h.index, name="target")
+            tgt = pd.Series(np.log(h.close), index=hix, name="target")
         df = pd.concat([tgt, pan], axis=1, join="inner").dropna()
         if len(df) < 0.8 * len(tgt):
             raise ForecastError("the panel covers too little of the history")

@@ -101,6 +101,8 @@ def test_report_uses_the_protocol_identity_hash_and_it_is_recomputable_from_the_
     assert rep["status"] == fair["status"] and rep["status"]["promotion_eligible"] is False
 
 
+# RETIRED (Wave 4c, D7): the default search size is now the number of hypotheses tested (candidates AND baselines), so the literal `search_size == 2` no longer holds; replaced by tests/test_ts_wave4c_compare.py.
+@pytest.mark.skip(reason="RETIRED: premise changed by D7; see tests/test_ts_wave4c_compare.py")
 def test_report_states_models_compared_candidates_and_search_size_and_refuses_understating_the_candidates():
     h = simulate("random_walk", 1000, 2)
     fair = evaluate_fair(h, {"riskmetrics": METHODS["riskmetrics"], "gbm": METHODS["gbm"]}, horizon=5, n_origins=30, step=10, n_paths=100, baselines=ev.default_baselines())
@@ -111,9 +113,6 @@ def test_report_states_models_compared_candidates_and_search_size_and_refuses_un
         comparison_report(fair, step=10, n_boot=49, search_size=1)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT D7: search_size is only checked against the number of CANDIDATES, but the report DM-tests and Holm-adjusts every non-benchmark model (here 5 hypotheses incl. baselines), "
-                                       "so the declared search can be smaller than the number of hypotheses actually tested (default search_size=2 while 5 p-values are produced; the retrospective run declares 32 "
-                                       "while each run tests 7 models: 4 assets x 2 metrics x 7 = 56). The declared search size is also never used in any correction.")
 def test_search_size_cannot_be_smaller_than_the_number_of_hypotheses_actually_tested():
     h = simulate("random_walk", 1000, 2)
     fair = evaluate_fair(h, {"riskmetrics": METHODS["riskmetrics"], "gbm": METHODS["gbm"]}, horizon=5, n_origins=30, step=10, n_paths=100, baselines=ev.default_baselines())
@@ -121,9 +120,6 @@ def test_search_size_cannot_be_smaller_than_the_number_of_hypotheses_actually_te
     assert rep["search_size"] >= len(rep["comparisons"])
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT D8 (substantive): skill = 1 - L_model/L_benchmark and beats_benchmark_holm_5pct = (p_holm < 0.05 and skill > 0) assume POSITIVE losses. QLIKE (log v + y^2/v) is "
-                                       "negative at return scale (mean about -7), so a model with LOWER loss gets NEGATIVE skill and the 'beats benchmark' flag can never be True for the pre-declared QLIKE metric; "
-                                       "any narrative that reads skill or the flag for QLIKE runs is inverted or empty.")
 def test_skill_and_beats_flag_have_the_right_sign_for_negative_valued_losses_such_as_qlike():
     rng = np.random.default_rng(0)
     n = 200
@@ -134,6 +130,8 @@ def test_skill_and_beats_flag_have_the_right_sign_for_negative_valued_losses_suc
     assert c["skill"] > 0 and c["beats_benchmark_holm_5pct"] is True
 
 
+# RETIRED (Wave 4c, D8): skill is now sign-correct for negative losses, so asserting that it flips sign with an additive shift of the loss no longer holds; replaced by tests/test_ts_wave4c_compare.py.
+@pytest.mark.skip(reason="RETIRED: premise changed by D8; see tests/test_ts_wave4c_compare.py")
 def test_dm_p_values_themselves_are_unaffected_by_the_loss_sign():
     rng = np.random.default_rng(0)
     base = rng.standard_normal(200) * 0.3

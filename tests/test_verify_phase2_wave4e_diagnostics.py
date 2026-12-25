@@ -366,8 +366,6 @@ def test_granger_equals_fresh_f_test_and_has_size():
 
 
 # ----------------------------------------------------------------------------------------------------------------------------- pins
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.05: kpss_test on a constant series returns statistic NaN together with p-value 0.01 (i.e. 'reject stationarity') instead of refusing the input. "
-                   "Fails under --runxfail: the p-value is finite while the statistic is NaN.")
 def test_pin_kpss_on_a_constant_series_never_reports_a_rejection_from_a_nan_statistic():
     try:
         r = ts.kpss_test(np.ones(100), "c")
@@ -376,14 +374,11 @@ def test_pin_kpss_on_a_constant_series_never_reports_a_rejection_from_a_nan_stat
     assert np.isfinite(r.statistic) or np.isnan(r.pvalue)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.05: phillips_perron accepts 5 observations with a 6-lag Newey-West window and returns statistic -7.6 with p-value 0.0 (no minimum-sample or lags < n check). "
-                   "Fails under --runxfail: no exception raised.")
 def test_pin_phillips_perron_refuses_samples_shorter_than_its_bandwidth():
     with pytest.raises(ValueError):
         ts.phillips_perron(np.random.default_rng(0).standard_normal(5), "c")
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.05: ljung_box(model_df >= lags) returns a NaN p-value silently (chi-square with non-positive degrees of freedom) instead of raising. Fails under --runxfail: no exception.")
 def test_pin_ljung_box_rejects_nonpositive_degrees_of_freedom():
     with pytest.raises(ValueError):
         ts.ljung_box(np.random.default_rng(0).standard_normal(200), 3, model_df=3)

@@ -23,6 +23,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 from scipy import optimize, special
+from .validate import check_time_index
 
 SQRT2PI = math.sqrt(2.0 / math.pi)
 MODELS = ("garch", "gjr", "tgarch", "egarch")
@@ -248,6 +249,7 @@ def fit_garch(returns: pd.Series, model: str = "garch", dist: str = "normal", me
     """
     if model not in MODELS or dist not in ("normal", "t") or mean not in ("constant", "zero"):
         raise ValueError("model in {garch, gjr, tgarch, egarch}, dist in {normal, t}, mean in {constant, zero}")
+    check_time_index(returns, "returns")
     r = returns.dropna().astype(float)
     if len(r) < 100 or not np.all(np.isfinite(r.to_numpy())):
         raise ValueError(f"a GARCH fit needs at least 100 finite returns, got {len(r)}")

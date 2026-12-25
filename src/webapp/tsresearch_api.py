@@ -20,6 +20,7 @@ from ..forecast import causality as cz
 from ..forecast import evaluate as ev
 from ..forecast import protocol as pr
 from ..forecast.base import ForecastError, History
+from ..research import ts_deep                      # noqa: F401  (registers the deep-net adapter with the causality harness)
 from ..research.ts_forecast import comparison_report, evaluate_fair
 from ..forecast.registry import METHODS
 from ..stats import timeseries as ts
@@ -110,7 +111,7 @@ class TsResearchApi:
             rep = comparison_report(fair, step=10, n_boot=199, seed=seed) if tier == "formal" else None
         except (ForecastError, InferenceError) as exc:
             raise ApiError(str(exc)) from None
-        out = {k: fair[k] for k in ("models", "baselines", "candidates", "horizon", "origin_dates", "mean_loss", "mean_crps", "failures", "tuning_budget", "identity", "status", "primary_metric", "seasonal_naive", "negative_results")}
+        out = {k: fair[k] for k in ("models", "baselines", "candidates", "horizon", "origin_dates", "mean_loss", "mean_crps", "failures", "step", "overlapping_targets", "overlap_note", "fit_calls", "stale_state_reused", "tuning_budget", "identity", "status", "primary_metric", "seasonal_naive", "negative_results")}
         return clean({**out, "n_origins": len(fair["origins"]), "report": rep, "dgp": dgp, "source": "simulated", "evidence_class": EVIDENCE, "references": REFERENCES})
 
     def causality(self, body: dict) -> dict:

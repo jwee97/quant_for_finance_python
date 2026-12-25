@@ -446,6 +446,7 @@ def test_bitemporal_as_of_boundaries_revisions_and_append_only():
     assert s.snapshot("px", "2030-01-04")["sha256"] == snap["sha256"]
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 def test_bitemporal_sub_millisecond_knowledge_order_is_respected():
     s = dl.BitemporalStore()
     s.append("px", "A", "2030-01-02", pd.Timestamp("2030-01-02 12:00:00.000900"), 1.0)

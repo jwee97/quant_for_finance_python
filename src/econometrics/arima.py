@@ -24,6 +24,7 @@ from scipy import optimize, signal, stats as sps
 
 from ..stats.timeseries import ljung_box
 from .statespace import StateSpace
+from .validate import check_time_index, refuse_interior_gaps
 
 
 def pacf_to_ar(pacf: np.ndarray) -> np.ndarray:
@@ -186,6 +187,8 @@ class ARIMAResult:
 def fit_arima(y: pd.Series, order=(1, 0, 0), trend: str = "c") -> ARIMAResult:
     """Exact ML estimate of an ARIMA(p, d, q). ``trend='c'`` includes a mean (only meaningful when ``d = 0``), ``'n'`` none."""
     p, d, q = order
+    check_time_index(y, "series")
+    refuse_interior_gaps(y, "series")
     yy = y.dropna().astype(float)
     w = yy.to_numpy()
     for _ in range(d):
@@ -194,6 +197,8 @@ def fit_arima(y: pd.Series, order=(1, 0, 0), trend: str = "c") -> ARIMAResult:
     n = len(w)
     if not np.all(np.isfinite(w)) or n < max(10, 3 * (p + q + 1)):
         raise ValueError(f"ARIMA{order} needs at least {max(10, 3 * (p + q + 1))} finite observations after differencing, got {n}")
+    if not float(np.var(w)) > 0.0:
+        raise ValueError("the (differenced) series is constant (zero variance): an ARIMA fit is undefined")
 
     def nll(theta):
         mu, ar, ma, s2 = _unpack(theta, p, q, mean)
@@ -267,6 +272,7 @@ def rolling_forecasts(y: pd.Series, order=(1, 0, 0), min_train: int = 500, refit
 
     The forecast stored at date ``t`` is for ``y_{t+1}`` and is indexed by ``t + 1`` (the day it applies to). Returns ``forecast``, ``actual`` and ``se``.
     """
+    check_time_index(y, "series")
     yy = y.dropna()
     n = len(yy)
     rows = {}

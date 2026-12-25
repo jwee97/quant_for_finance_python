@@ -7,7 +7,7 @@ Status: PROPOSAL for owner decision (OD-16 requires the exact policy id, ladder,
 * Eligible architectures: econometric (ARIMA, GARCH family, VAR/BVAR/VECM, DFM, HAR, state space), regime models, `forecast.protocol.NetForecaster` nets.
 * Required baselines (formal tier): `random_walk`, `drift` (historical mean), `ar_bic`; recommended `ridge_ar`. Volatility tasks additionally `har`. Seasonal naive is not applicable to daily returns.
 * Metrics: CRPS (primary, pre-declared), pinball at 5/25/50/75/95, PIT calibration, QLIKE for variance targets.
-* Statistical acceptance: one-sided HLN Diebold-Mariano of candidate vs best baseline on per-origin CRPS, lag from target overlap; Holm over candidates; MCS reported. No universal outperformance threshold.
+* Statistical acceptance (as implemented, Wave 4c): one-sided HLN Diebold-Mariano of EVERY non-benchmark model (candidates and the other baselines) against ONE benchmark, the random walk, on per-origin loss in the pre-declared metric; the lag comes from the run's origin spacing (`ceil(horizon/step)`); Holm over all those tests, plus a Bonferroni-over-the-declared-search p-value; MCS reported. It is NOT a test against the best baseline: a candidate that beats the random walk but not the best baseline is not distinguished by this report (the MCS shows it). No universal outperformance threshold.
 * Economic acceptance: none (a forecast is not a strategy).
 * Failure behaviour: fail closed under the formal tier when a required baseline or an equal tuning budget is missing (`evaluate.evaluate_fair`, already implemented); a loss is preserved as a negative result.
 * Promotion: platform history only; simulated evidence never promotion-eligible; until this policy is registered `evaluate_fair` returns `promotion_eligible: false` with the blocker "no task-family policy registered".
@@ -20,11 +20,11 @@ Status: PROPOSAL for owner decision (OD-16 requires the exact policy id, ladder,
 | architectures | `econometric_ts`, `garch_family`, `var_family`, `dfm`, `har`, `regime_forecaster`, `net_forecaster` |
 | task_family | `ts_distributional_forecast` |
 | targets | `cum_log_return_h`, `realised_variance_h` |
-| dataset_compat | platform price history, no look-ahead (`forecast.protocol.forecast_at` masks at the origin); h-day target overlap handled by origin spacing >= horizon |
+| dataset_compat | platform price history, no look-ahead (`forecast.protocol.forecast_at` masks at the origin); h-day target overlap is NOT prevented: runs with step < horizon are accepted, labelled `overlapping_targets: true`, and every test on them takes its HAC lag from the run's step |
 | baselines_required | `random_walk`, `drift`, `ar_bic` |
 | baselines_optional | `ridge_ar`, `har` (variance targets) |
 | metrics / primary_metric | `crps`, `pinball`, `qlike`, `squared_error`, PIT / `crps` or `qlike` (pre-declared per run; `evaluate.FAIR_METRICS`) |
-| statistical | one-sided HLN Diebold-Mariano vs each baseline, Holm over candidates, MCS reported, search-size refusal (`research.ts_forecast.comparison_report`) |
+| statistical | one-sided HLN Diebold-Mariano of each non-benchmark model vs the random-walk benchmark, Holm over all tested models, Bonferroni over the declared search, MCS reported; search size below the number tested is refused (`research.ts_forecast.comparison_report`) |
 | economic | none |
 | evidence_required | identity hash of the fair-protocol spec (data hash, origins, seed, tuning budgets, metric), loss matrix, failures |
 | failure | fail closed (formal tier): missing baseline or unequal tuning budget refuses the run; exploratory tier stamps UNVALIDATED |
@@ -36,7 +36,7 @@ Status: PROPOSAL for owner decision (OD-16 requires the exact policy id, ladder,
 ## MASTER_SPEC conflict analysis
 * S14 (mandatory meaningful, task-appropriate benchmarks before formal experiment, promotion or strategy eligibility for complex neural architectures; MASTER_SPEC.md line 296): the proposal ADDS a task family for time-series forecasting and requires a ladder (random walk, drift, AR-BIC) for every candidate under the formal tier, fail closed. It weakens nothing and removes no existing policy. Neural `NetForecaster` candidates inherit the formal-tier requirement; the existing ML Lab neural policies are unchanged.
 * The exploratory tier in `evaluate_fair` corresponds to the explicitly requested research mode already allowed by S14 for complex neural architectures: outputs are stamped UNVALIDATED, are never promotion-eligible and cannot enter formal selection. For classical econometric models (ARIMA, GARCH) S14 does not mandate a benchmark; the exploratory tier is a convenience, not a bypass of any mandatory requirement. Whether S14.0.27's amended wording (separate owner action) changes this is for the owner.
-* P29.1.02 requires same information sets, partitions, horizons and tuning budget, walk-forward with purge/embargo, and a baseline ladder: implemented; "purge/embargo" is realised as origin spacing >= horizon (no overlapping targets) and is stated, not claimed as a separate CV purge.
+* P29.1.02 requires same information sets, partitions, horizons and tuning budget, walk-forward with purge/embargo, and a baseline ladder. Implemented: identical origins, horizons, refit schedule (one common schedule, a failed fit does not shift it), loss and declared tuning budget (counted where the model exposes `tuning_trials_used`); baseline slots must hold the baseline class itself. NOT implemented as a purge or embargo: origin spacing is not forced to be >= the horizon. A run with step < horizon (for example horizon 21, step 10, which the API allows) is accepted, labelled overlapping, and its tests use an overlap-aware lag; an end-to-end null size of 0.074 was measured by the verifier at that setting, so overlapping runs are less reliable. A strict purge/embargo (refusing overlap) is a possible tightening that would need the owner to accept the loss of the overlapping runs the Forecast Lab allows.
 * No universal outperformance threshold is introduced (consistent with the owner rule against universal thresholds).
 * Until the owner registers this record, `evaluate_fair` returns `promotion_eligible: false`.
 

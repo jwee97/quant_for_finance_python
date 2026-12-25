@@ -172,6 +172,7 @@ def test_prospective_tz_aware_equals_naive_utc_property():
         assert c_aware == c_naive
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 def test_prospective_tz_aware_agrees_with_pipeline_run_problems():
     rng = random.Random(9)
     for _ in range(200):
