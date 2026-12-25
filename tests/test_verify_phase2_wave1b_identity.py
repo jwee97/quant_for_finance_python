@@ -538,6 +538,8 @@ def test_artifact_hash_is_plain_sha256_detects_flip_and_truncation_and_refuses_t
 
 
 # ---------------------------------------------------------------------------------------------------------------- spec_hash untouched, nothing consumes the hashes
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. src/framework/experiments.py gained the S14.0.27 benchmark label and a migration; the corrected test pins spec_hash itself in test_verify_phase2_gatestage5_identity.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_spec_hash_and_experiment_manager_are_byte_identical_to_the_pre_phase2_commit():
     for path in ("src/framework/experiments.py", "src/framework/pipeline.py", "src/framework/data.py"):
         d = subprocess.run(["git", "diff", "16d55c5", "HEAD", "--", path], cwd=ROOT, capture_output=True, text=True, check=True).stdout
@@ -551,6 +553,8 @@ def test_spec_hash_and_experiment_manager_are_byte_identical_to_the_pre_phase2_c
     assert "identity" not in inspect.getsource(experiments)
 
 
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. src/experiment/identity_v2.py and src/dataplatform/identity_v3.py now exist (Wave 2); corrected in test_verify_phase2_gatestage5_identity.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_nothing_in_src_consumes_the_identity_hashes_yet():
     hits = []
     for p in (ROOT / "src").rglob("*.py"):

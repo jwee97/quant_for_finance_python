@@ -441,9 +441,10 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
                     self._call(app.job, path[len("/api/job/"):])
                 elif path in app.extra_get:
                     def run():
-                        licence_gate.route_precheck(path)                                         # enforce mode only (a validated activation record): a refused export never runs
-                        result = app.extra_get[path](self._query())
-                        licence_gate.route_guard(path, shadow_log)                             # shadow-only licence evaluation of an export route AFTER the request was accepted (a rejected request is not an export attempt); never enforced, never raises
+                        query = self._query()
+                        licence_gate.route_precheck(path, request=query)                          # under an activation record (valid or not): a refused export never runs
+                        result = app.extra_get[path](query)
+                        licence_gate.route_guard(path, shadow_log, request=query)                             # shadow-only licence evaluation of an export route AFTER the request was accepted (a rejected request is not an export attempt); never enforced, never raises
                         return result
                     self._call(run)
                 else:
@@ -470,9 +471,9 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
                 body = self._body()
                 if body is not None:
                     def run(b):
-                        licence_gate.route_precheck(path)
+                        licence_gate.route_precheck(path, request=b)
                         result = app.with_request(path, routes[path], b)
-                        licence_gate.route_guard(path, shadow_log)                             # shadow-only, after the body and the handler accepted the request (see the GET routes)
+                        licence_gate.route_guard(path, shadow_log, request=b)                             # shadow-only, after the body and the handler accepted the request (see the GET routes)
                         return result
                     self._call(run, body)
             elif path == "/api/reload":
@@ -512,6 +513,10 @@ def start(app: App, host: str = "127.0.0.1", port: int = 8765, access_code: str 
     speaks HTTPS."""
     token = secrets.token_urlsafe(16)
     holder: list = []
+    if licence_gate.enforcing():                    # a handler that looks like an export and is in no inventory entry is refused at START under an activation record (V5-R1)
+        offenders = licence_gate.check_registered_routes([*app.extra_get, *app.extra_post])
+        if offenders:
+            raise licence_gate.GateError("routes registered without a licence-gate class (not in the inventory): " + ", ".join(offenders))
     httpd = QuantServer((host, port), make_handler(app, token, holder, access_code or None, tls))
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()

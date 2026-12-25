@@ -86,7 +86,7 @@ _SCRIPT_FILES = (
     "scripts/engineering_dependencies.py", "scripts/frontend_conformance_report.py", "scripts/measure_network_diagnostics.py", "scripts/nvda_mu_allocation_study.py", "scripts/observatory_report.py",
     "scripts/phase2_consolidate.py", "scripts/phase2_readiness.py", "scripts/phase2_tracker.py", "scripts/preregistration_freeze.py", "scripts/preregistration_power.py",
     "scripts/requirement_dependencies.py", "scripts/run_alpha_ml_studies.py", "scripts/run_baseline.py", "scripts/run_distributional_studies.py", "scripts/run_execution_realism_studies.py",
-    "scripts/run_fundamentals_studies.py", "scripts/run_inference_simulations.py", "scripts/verify_wave4e_simulations.py", "experiments/stage15_macro.py", "experiments/stage19_probabilistic.py", "experiments/stage23_altdata.py", "experiments/stage28_text.py", "scripts/run_ts_simulations.py", "scripts/run_ts_retrospective.py",
+    "scripts/run_fundamentals_studies.py", "scripts/run_inference_simulations.py", "scripts/verify_wave4e_simulations.py", "scripts/gen_johansen_tables.py", "experiments/stage15_macro.py", "experiments/stage19_probabilistic.py", "experiments/stage23_altdata.py", "experiments/stage28_text.py", "scripts/run_ts_simulations.py", "scripts/run_ts_retrospective.py",
     # V2-G-S1 (round 2): experiment and benchmark scripts, found once the scan covered experiments/ and benchmarks/. Same proposed mapping as scripts/: they write reports, figures and logs that may be committed.
     "benchmarks/fundamentals_importer/generate.py", "benchmarks/fundamentals_importer/harness.py", "benchmarks/fundamentals_importer/real_structures.py", "benchmarks/fundamentals_importer/report.py", "benchmarks/fundamentals_perf.py", "experiments/context.py", "experiments/forecast_study.py", "experiments/institutional_findings.py", "experiments/library_survey.py", "experiments/live_feed_smoke.py", "experiments/plant_bugs.py", "experiments/run_all.py", "experiments/stage01_data.py", "experiments/stage12_results.py", "experiments/stage16_regimes.py", "experiments/stage17_dynamic_covariance.py", "experiments/stage21_bayesian.py", "experiments/stage24_combination.py", "experiments/stage26_distributed.py", "experiments/stage30_library.py", "experiments/stage34_foundation.py", "experiments/strategies.py", "experiments/timing_world.py",
     "scripts/run_microstructure_studies.py", "scripts/run_network_illustration.py", "scripts/run_options_studies.py", "scripts/run_portfolio_studies.py",
@@ -214,46 +214,76 @@ def get_path(path_id: str) -> ExportPath:
 # ------------------------------------------------------------------------------------------------------------------------ mode
 AUDIT_ENV = "QUANT_GATE_AUDIT_LOG"            # optional path of an append-only JSON-lines audit file of gate decisions (decisions only: never a key, a token or a request body)
 _ACTIVATION_CACHE: dict = {}
+_LAST_GOOD: dict = {}
 ACTIVATION_TTL_SECONDS = 20.0
+_SCRATCH_TREE = None                         # set ONLY by src/dataplatform/gate_testing.py (never imported by production code): the tree whose activation record is read
+ENFORCING_SOURCES = ("activation_record", "activation_record_invalid")
+
+
+def _repo_root() -> Path:
+    return Path(_SCRATCH_TREE) if _SCRATCH_TREE is not None else ROOT
 
 
 def _activation(root=None) -> dict:
-    """The validated activation record, or ``{"active": False}``. Any failure to validate is 'not active' (shadow stays); a record is validated by :func:`gate_stages.validate_activation_record` (git-verified report, digest, verifier).
-    Cached for a few seconds per (root, file stat), so a route does not run git on every request."""
-    base = Path(root) if root is not None else Path(__file__).resolve().parents[2]
-    f = base / "config" / "gate_activation.json"
-    try:
-        st = f.stat()
-    except OSError:
-        return {"active": False, "reason": "no activation record"}
-    key = (str(base), st.st_mtime_ns, st.st_size)
+    """The state of the activation record of THIS repository (V5-W1: callers cannot choose the tree). ``active``: a valid record. ``present`` and not ``active``: a record that does not validate (damaged, emptied, future-dated,
+    stale digest, deleted report, unknown field, garbage): the gate FAILS CLOSED, see :func:`current_mode`. Absent file: shadow. A failure of git itself (transient) keeps the last validated decision of an UNCHANGED record, else
+    fails closed. Cached for a few seconds per (root, file stat)."""
     import time
-    hit = _ACTIVATION_CACHE.get(key)
-    if hit is not None and time.monotonic() - hit[0] < ACTIVATION_TTL_SECONDS:
-        return hit[1]
+    base = Path(root) if root is not None else _repo_root()
+    f = base / "config" / "gate_activation.json"
+    if not os.path.lexists(f):
+        _ACTIVATION_CACHE.pop(str(base), None)
+        return {"active": False, "present": False, "reason": "no activation record"}
+    try:
+        st = os.lstat(f)
+        key = (st.st_mtime_ns, st.st_size, st.st_ino)
+    except OSError:
+        key = None
+    hit = _ACTIVATION_CACHE.get(str(base))
+    if hit is not None and hit[0] == key and time.monotonic() - hit[1] < ACTIVATION_TTL_SECONDS:
+        return hit[2]
     try:
         from . import gate_stages                           # lazy: gate_stages imports this module
         state = gate_stages.activation_state(base)
-    except Exception as error:                              # never enforce on an unvalidated record, never raise from a mode lookup
-        state = {"active": False, "reason": f"activation record could not be validated: {type(error).__name__}"}
-    _ACTIVATION_CACHE.clear()
-    _ACTIVATION_CACHE[key] = (time.monotonic(), state)
+        if state.get("transient"):
+            good = _LAST_GOOD.get(str(base))
+            if good is not None and good[0] == key:         # git failed once: keep the decision validated for this very file
+                state = {**good[1], "stale": True, "reason": state["reason"]}
+    except Exception as error:                              # never raise from a mode lookup; a present record that cannot be evaluated fails closed
+        state = {"active": False, "present": True, "reason": f"activation record could not be evaluated: {type(error).__name__}"}
+    if state.get("active") and not state.get("stale"):
+        _LAST_GOOD[str(base)] = (key, state)
+    elif not state.get("active"):
+        _audit({"event": "activation_record_invalid", "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "reason": str(state.get("reason", ""))[:300],
+                "message": "the licence gate is FAILING CLOSED: every export is refused until the record is repaired. After any change to the mapping (inventory, OWNER_OPERATION_MAP) re-verify (stage 4) and re-activate (stage 5)."})
+    _ACTIVATION_CACHE[str(base)] = (key, time.monotonic(), state)
     return state
 
 
 def current_mode(environ=None, root=None) -> dict:
-    """The mode. A VALIDATED activation record (``config/gate_activation.json`` checked by ``gate_stages.validate_activation_record``) makes it ``enforce``, and nothing in the environment can then lower it. Without one
-    the default is ``shadow``; ``enforce`` can still be asked for explicitly through :data:`MODE_ENV` (stricter only). Any other value of the variable is an error (never read as shadow, never as enforce)."""
+    """The mode. A present activation record makes it ``enforce`` and nothing in the environment or an argument can lower it: a VALID record gives ``source: activation_record``; a present record that does not validate gives
+    ``source: activation_record_invalid`` (fail closed: exports are refused, internal workflows continue). Only an ABSENT record leaves the default ``shadow``; ``enforce`` can still be requested through :data:`MODE_ENV` (stricter
+    only, library-level). Any other value of the variable is an error."""
     raw = (environ if environ is not None else os.environ).get(MODE_ENV)
     if raw not in (None, "") and raw not in MODES:
         raise GateError(f"{MODE_ENV} must be one of {MODES}, not {raw!r}")
-    act = _activation(root)
+    act = _activation()                                       # ``root`` is accepted for compatibility and ignored
     if act.get("active"):
         rec = act["record"]
         return {"mode": "enforce", "source": "activation_record", "env": MODE_ENV, "activated_on": rec["activated_on"], "commit": rec["commit"]}
+    if act.get("present"):
+        return {"mode": "enforce", "source": "activation_record_invalid", "env": MODE_ENV, "reason": act.get("reason", ""), "refuse_exports": True}
     if raw in (None, ""):
         return {"mode": DEFAULT_MODE, "source": "default", "env": MODE_ENV}
     return {"mode": raw, "source": "environment", "env": MODE_ENV}
+
+
+def _effective_mode(mode: str | None) -> str:
+    """The mode a decision is evaluated in. Under any activation record (valid or not) it is enforce whatever ``mode`` says (V5-W1)."""
+    act = _activation()
+    if act.get("active") or act.get("present"):
+        return "enforce"
+    return mode or current_mode()["mode"]
 
 
 # ------------------------------------------------------------------------------------------------------------------------ decisions
@@ -310,7 +340,7 @@ def floor_datasets(p: "ExportPath", extra=None) -> tuple:
 
 def check_path(path_id: str, datasets=None, mode: str | None = None, root=None) -> GateDecision:
     """Evaluate a path. ``datasets`` are ``provider/dataset`` keys the content carries IN ADDITION to those the inventory declares (the declared ones are a floor and cannot be removed). Pure: records nothing, raises nothing for a refusal."""
-    mode = mode or current_mode(root=root)["mode"]
+    mode = _effective_mode(mode)                          # ``root`` is accepted for compatibility and ignored (V5-W5)
     p = _BY_ID.get(path_id)
     if p is None:
         return _evaluate(path_id, (), (), mode, False)
@@ -327,7 +357,7 @@ def _audit(entry: dict) -> None:
     path = os.environ.get(AUDIT_ENV)
     if not path:
         return
-    keep = {k: entry.get(k) for k in ("at", "path_id", "mode", "operations", "datasets", "would_refuse", "refusals", "export_class", "enforced", "staged_class") if k in entry}
+    keep = {k: entry.get(k) for k in ("at", "path_id", "mode", "operations", "datasets", "would_refuse", "refusals", "export_class", "enforced", "staged_class", "event", "reason", "message") if k in entry}
     try:
         with open(path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(keep, sort_keys=True, default=str) + "\n")
@@ -362,15 +392,20 @@ LOG = ShadowLog()
 
 
 def guard(path_id: str, datasets=None, mode: str | None = None, log: ShadowLog | None = None, root=None) -> GateDecision:
-    """The call an export, publication or bundling path makes. Shadow: records the decision (and audits a would-refuse) and returns it, NEVER raises. Enforce (a validated activation record, or an explicit mode): the
-    owner-operation decision of :func:`gate_stages.staged_decision` is applied as well (an UNKNOWN-rights or undeclared-scope export is refused), and a refusal raises :class:`LicenceError` (fail closed). There is no override
-    parameter: a caller can add datasets to the declared floor, never remove one, and nothing manufactures a missing redistribution right."""
-    d = check_path(path_id, datasets, mode, root)
-    if d.mode == "enforce" and _activation(root).get("active"):                  # once a validated activation record exists, the stage-5 (owner-operation) decision IS the decision
+    """The call an export, publication or bundling path makes. Shadow (no activation record): records the decision (and audits a would-refuse) and returns it, NEVER raises. Under an activation record the mode is enforce
+    WHATEVER ``mode`` or ``root`` say (both are ignored: V5-W1/W5); the stage-5 owner-operation decision of :func:`gate_stages.staged_decision` is the decision, a refusal raises :class:`LicenceError`, and so does any failure to
+    compute it. A record that is present but invalid refuses every export-class path. There is no override parameter: a caller can add datasets to the declared floor, never remove one, and nothing manufactures a missing right."""
+    cur = current_mode()
+    d = check_path(path_id, datasets, mode)
+    if cur["source"] in ENFORCING_SOURCES:
         try:
             from . import gate_stages
             sd = gate_stages.staged_decision(path_id, datasets)
-            d = replace(d, would_refuse=sd.would_refuse, effective_allowed=not sd.would_refuse, refusals=tuple(sd.refusals), note=(d.note + " | stage-5 decision: " + sd.gate_class).strip(" |"))
+            refusals, would = tuple(sd.refusals), sd.would_refuse
+            if cur["source"] == "activation_record_invalid" and sd.gate_class in ("export", "unknown"):
+                refusals += ({"dataset": "", "operation": "", "reason": "the activation record is present but does not validate (" + str(cur.get("reason", ""))[:200] + "): every export is refused; re-verify (stage 4) and re-activate (stage 5)"},)
+                would = True
+            d = replace(d, would_refuse=would, effective_allowed=not would, refusals=refusals, note=(d.note + " | stage-5 decision: " + sd.gate_class).strip(" |"))
         except Exception as error:                           # enforce is fail closed: a decision that cannot be computed refuses
             d = replace(d, would_refuse=True, effective_allowed=False, refusals=({"dataset": "", "operation": "", "reason": f"the stage-5 decision could not be computed ({type(error).__name__}): denied"},))
     (log if log is not None else LOG).record(d)
@@ -437,23 +472,95 @@ def shadow_route(route: str, log: ShadowLog | None = None) -> GateDecision | Non
         return None
 
 
-def route_precheck(route: str, root=None) -> None:
-    """Enforce mode only: refuse an inventoried export route BEFORE its handler runs (no side effect of a refused export). Shadow: does nothing. Raises :class:`LicenceError`."""
-    path_id = _route_index().get(route)
-    if path_id is None or current_mode(root=root)["source"] != "activation_record":
-        return                                                                       # only a validated activation record enforces a route; the environment variable never does
-    guard(path_id, None, "enforce", None, root)
+_ROUTE_DATASETS: dict = {}
+INTERNAL_ROUTE_URLS = {
+    "/api/ml/reports": "a LISTING of the reports built for one experiment (internal display: no data is exported)",
+    "/api/storage/backup": "a local zip of the user databases into the gitignored data/user/backups (retention; nothing is served or leaves the working tree)",
+    "/api/training/archive": "moves a training run inside the gitignored data/user/training (housekeeping; nothing leaves the working tree)",
+}
+DYNAMIC_ROUTE_PREFIXES = {"/api/execsim/": "route.lab_dynamic", "/api/fundlab/": "route.lab_dynamic", "/api/optionslab/": "route.lab_dynamic", "/api/systemic/": "route.lab_dynamic"}
+_EXPORTISH = re.compile(r"(?i)^/api/[A-Za-z0-9_/\-]*(?:export|download|backup|bundle|publish|zip|report|dump|archive|share|csv|snapshot|pdf|html)")
+_EXPORTISH_EXEMPT = ("/api/docs/", "/api/job/")
 
 
-def route_guard(route: str, log: ShadowLog | None = None, root=None) -> GateDecision | None:
-    """What the web server calls for an inventoried export, bundle or backup route after the request was accepted. Shadow (the default): the old shadow evaluation, would-refuse decisions go to the audit file, never raises.
-    Enforce: :func:`guard` with the route's inventory entry; a refusal raises :class:`LicenceError` (the server answers 403), and so does any failure to evaluate."""
-    path_id = _route_index().get(route)
-    if path_id is None:
+def register_route_datasets(route: str, resolver) -> None:
+    """A SERVER-SIDE function ``resolver(request) -> iterable of 'provider/dataset'`` that says which datasets the route's result carries, derived from the artifact lineage (never from a client claim). A route with no resolver, or
+    whose resolver fails or returns nothing, has an undeterminable scope: unknown is denied."""
+    _ROUTE_DATASETS[route] = resolver
+
+
+def route_datasets(route: str, request=None):
+    fn = _ROUTE_DATASETS.get(route)
+    if fn is None:
         return None
-    if current_mode(root=root)["source"] != "activation_record":
+    try:
+        out = fn(request)
+        out = tuple(str(x) for x in out) if out else None
+    except Exception:
+        return None
+    return out
+
+
+@lru_cache(maxsize=1)
+def _all_route_index() -> dict:
+    return {loc[len("route:"):]: p.id for p in PATHS for loc in p.locators if loc.startswith("route:") and not loc.startswith("route:dynamic:")}
+
+
+def route_path_id(route: str):
+    """The inventory path of a URL path: an inventoried route, or a dynamic lab route; None when the URL is not inventoried."""
+    pid = _all_route_index().get(route)
+    if pid is None:
+        for pref, target in DYNAMIC_ROUTE_PREFIXES.items():
+            if route.startswith(pref):
+                return target
+    return pid
+
+
+def is_uninventoried_export_route(route: str) -> bool:
+    """A URL that LOOKS like an export (the scan's verbs, plus pdf and html) and is in no inventory entry (V5-R1). Under an activation record such a route is refused at run time."""
+    return bool(_EXPORTISH.match(route)) and not route.startswith(_EXPORTISH_EXEMPT) and route_path_id(route) is None
+
+
+def check_registered_routes(routes) -> list:
+    """The registered URL paths the gate would refuse for being uninventoried export-like routes (the server checks them at start under an activation record, and a test checks the real application)."""
+    return sorted(r for r in routes if is_uninventoried_export_route(r))
+
+
+def enforcing() -> bool:
+    """True under an activation record, valid or not (the gate fails closed)."""
+    return current_mode()["source"] in ENFORCING_SOURCES
+
+
+def _enforcing() -> bool:
+    return current_mode()["source"] in ENFORCING_SOURCES
+
+
+def route_precheck(route: str, datasets=None, root=None, request=None) -> None:
+    """Under an activation record only: refuse an export route BEFORE its handler runs (no side effect of a refused export). ``datasets`` are the datasets the route's result carries as determined by the SERVER; None means
+    'could not be determined' and an export is then refused (unknown is denied). A URL that is not inventoried but looks like an export is refused. Shadow: does nothing. Raises :class:`LicenceError`."""
+    if not _enforcing() or route in INTERNAL_ROUTE_URLS:
+        return
+    pid = route_path_id(route)
+    if pid is None:
+        if is_uninventoried_export_route(route):
+            LOG.record(_evaluate(route, (), (), "enforce", False))
+            raise LicenceError(f"{route}: refused by the licence gate: the route is not in the gate inventory and looks like an export: unknown is denied")
+        return
+    guard(pid, datasets if datasets is not None else route_datasets(route, request), "enforce", None)
+
+
+def route_guard(route: str, log: ShadowLog | None = None, root=None, datasets=None, request=None) -> GateDecision | None:
+    """What the web server calls for an inventoried export, bundle or backup route after the request was accepted. Shadow (the default): the old shadow evaluation, would-refuse decisions go to the audit file, never raises.
+    Under an activation record: :func:`guard` with the route's inventory entry; a refusal raises :class:`LicenceError` (the server answers 403), and so does any failure to evaluate."""
+    if not _enforcing():
         return shadow_route(route, log)
-    return guard(path_id, None, "enforce", log, root)
+    if route in INTERNAL_ROUTE_URLS:
+        return None
+    pid = route_path_id(route)
+    if pid is None:
+        route_precheck(route)
+        return None
+    return guard(pid, datasets if datasets is not None else route_datasets(route, request), "enforce", log)
 
 
 # ------------------------------------------------------------------------------------------------------------------------ scan
@@ -518,10 +625,17 @@ _CANON_WRITERS = {
     "xml.etree.ElementTree.ElementTree.write", "zipfile.ZipFile", "tarfile.TarFile", "gzip.GzipFile", "bz2.BZ2File", "lzma.LZMAFile",
     "smtplib.SMTP", "smtplib.SMTP_SSL", "ftplib.FTP", "paramiko.SSHClient", "boto3.client", "boto3.resource", "google.cloud.storage.Client", "azure.storage.blob.BlobServiceClient",
     "requests.post", "requests.put", "requests.patch", "httpx.post", "httpx.put", "httpx.patch", "urllib.request.urlopen_data",
+    # round 5 (V5-S3): serialisers and image / model / array writers reached through a module-level function
+    "scipy.io.savemat", "scipy.sparse.save_npz", "scipy.io.wavfile.write", "cv2.imwrite", "cv2.imwritemulti", "imageio.imwrite", "imageio.imsave", "imageio.mimwrite", "imageio.mimsave", "imageio.v2.imwrite", "imageio.v3.imwrite",
+    "skimage.io.imsave", "torch.jit.save", "torch.onnx.export", "torch.save", "onnx.save", "onnx.save_model", "safetensors.torch.save_file", "safetensors.numpy.save_file", "safetensors.save_file", "safetensors.torch.save_model",
+    "os.pwrite", "os.copy_file_range", "pickle.Pickler", "dill.Pickler", "cloudpickle.Pickler", "pyarrow.output_stream", "pyarrow.OSFile_write", "numpy.save", "numpy.savez", "numpy.savez_compressed", "numpy.savetxt",
 }
+# constructors that write only when opened with a writing mode (a missing mode is the library default: read for h5py / netCDF4 / tables, append for zarr)
+_MODE_OPENERS = {"h5py.File": False, "netCDF4.Dataset": False, "tables.open_file": False, "tables.openFile": False, "zarr.open_group": True, "zarr.open": True, "zarr.open_array": True, "pyarrow.OSFile": False, "h5netcdf.File": False}
 _WRITER_METHODS = {"write_csv", "write_parquet", "write_ipc", "write_ndjson", "write_json", "write_avro", "write_excel", "write_delta", "write_database", "write_image", "write_html",
                    "sink_parquet", "sink_csv", "sink_ipc", "sink_ndjson", "tofile", "to_orc", "to_gbq", "to_clipboard", "symlink_to", "hardlink_to", "touch", "sendmail", "send_message", "upload_file", "upload_fileobj",
-                   "put_object", "upload_blob", "upload_from_filename", "upload_from_file", "upload_from_string", "write_to_dataset", "write_feather", "savefig", "to_parquet", "to_csv"}
+                   "put_object", "upload_blob", "upload_from_filename", "upload_from_file", "upload_from_string", "write_to_dataset", "write_feather", "savefig", "to_parquet", "to_csv",
+                   "to_netcdf", "to_zarr", "savemat", "save_npz", "save_model", "to_hdf", "to_pickle", "to_feather", "to_excel", "to_json"}
 _SHELL_WRITERS = {"curl", "wget", "cp", "mv", "rsync", "scp", "sftp", "tee", "dd", "tar", "zip", "unzip", "ftp", "aws", "gsutil", "gcloud", "az", "install", "ln"}
 _SUBPROC_LEAVES = ("run", "call", "check_call", "check_output", "Popen", "system", "popen", "getoutput", "getstatusoutput", "spawnl", "execv")
 _SUBPROC = {"subprocess.run", "subprocess.call", "subprocess.check_call", "subprocess.check_output", "subprocess.Popen", "subprocess.getoutput", "subprocess.getstatusoutput", "os.system", "os.popen", "os.spawnl", "os.execv"}
@@ -550,7 +664,7 @@ RESIDUAL_BLIND_SPOTS = (
 
 def _build_candidate() -> "re.Pattern":
     """The cheap text pre-filter is BUILT from the writer tables, so an entry of ``_CANON_WRITERS`` can never be unreachable because its text is missing from a hand-kept list (V4-S1)."""
-    leaves = {c.rpartition(".")[2] for c in _CANON_WRITERS} | set(_WRITER_METHODS) | set(_SUBPROC_LEAVES) | set(_ACQUIRE_CALLS) | {"nbformat", "getoutput", "getstatusoutput", "basicConfig", "dictConfig", "FileHandler", "socket", "request", "sendall"}
+    leaves = {c.rpartition(".")[2] for c in _CANON_WRITERS} | set(_WRITER_METHODS) | set(_SUBPROC_LEAVES) | set(_ACQUIRE_CALLS) | {"fileinput", "urlopen", "post", "put", "patch", "File", "Dataset", "open_file", "open_group", "OSFile", "output_stream", "Pickler", "write", "nbformat", "getoutput", "getstatusoutput", "basicConfig", "dictConfig", "FileHandler", "socket", "request", "sendall"}
     return re.compile(_CANDIDATE_EXTRA + "|" + "|".join(sorted(re.escape(x) for x in leaves if x)))
 
 
@@ -695,8 +809,21 @@ def ast_writes(text: str) -> bool:
             return True                                                                                                  # http.client connection.request('POST', ...)
         if isinstance(node.func, ast.Attribute) and node.func.attr in ("sendall", "storbinary", "storlines", "sendto") and canon.split(".")[0] not in ("self",):
             return True
-        if canon in ("urllib.request.urlopen", "urllib.request.Request") and any(k.arg == "data" for k in node.keywords):
+        if canon in ("urllib.request.urlopen", "urllib.request.Request") and (any(k.arg == "data" for k in node.keywords) or len(node.args) >= 2):        # a body given by keyword or positionally is a POST
             return True
+        if canon in _MODE_OPENERS or canon.rpartition(".")[2] in ("OSFile",) and canon.startswith("pyarrow"):
+            mode = next((k.value for k in node.keywords if k.arg == "mode"), node.args[1] if len(node.args) > 1 else None)
+            lits = list(_mode_literals(mode)) if mode is not None else []
+            if (mode is None and _MODE_OPENERS.get(canon, False)) or any(_writes_mode(v) for v in lits) or (mode is not None and not lits):
+                return True
+        if isinstance(node.func, ast.Attribute) and node.func.attr == "dump" and node.args and not _canonical(node.func.value, aliases).split(".")[0] in ("yaml", "ruamel", "json", "toml", "tomli_w", "plistlib", "pprint"):
+            return True                                                                                                    # ndarray.dump(path), Pickler(fh).dump(obj); yaml / json dumps to a string are not writes
+        if canon == "fileinput.input" and any(k.arg == "inplace" and not (isinstance(k.value, ast.Constant) and k.value.value is False) for k in node.keywords):
+            return True                                                                                                    # fileinput.input(inplace=True) rewrites the file
+        if isinstance(node.func, ast.Attribute) and node.func.attr in ("post", "put", "patch") and any(k.arg in ("data", "json", "content", "files", "body") for k in node.keywords):
+            return True                                                                                                    # a Session / Client / ClientSession upload (the receiver type is not tracked)
+        if isinstance(node.func, ast.Attribute) and node.func.attr == "write" and isinstance(node.func.value, ast.Call) and _canonical(node.func.value.func, aliases).endswith("ElementTree"):
+            return True                                                                                                    # ElementTree(root).write(path)
     return False
 
 

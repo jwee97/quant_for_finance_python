@@ -351,6 +351,21 @@ def boosters_without_openmp(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(str(tmp_path))
 
 
+@pytest.fixture(autouse=True)
+def _gate_global_state_isolation():
+    """The licence gate keeps a process-wide shadow log and an activation cache; clear them around every test so a decision recorded by one test cannot appear in another (the order-dependent browser failures of gate stage round 4/5)."""
+    import sys
+    gate = sys.modules.get("src.dataplatform.gate")
+    if gate is not None:
+        gate.LOG.clear()
+        gate._ACTIVATION_CACHE.clear()
+    yield
+    gate = sys.modules.get("src.dataplatform.gate")
+    if gate is not None:
+        gate.LOG.clear()
+        gate._ACTIVATION_CACHE.clear()
+
+
 def pytest_collection_modifyitems(config, items):
     """Skip the OLD tests listed in tests/retired_round17.txt (premise legitimately changed by the strict scalar-time gate; the unchanged bodies run under the explicit legacy policy in tests/test_section5_round16_legacy_policy.py)."""
     path = os.path.join(os.path.dirname(__file__), "retired_round17.txt")

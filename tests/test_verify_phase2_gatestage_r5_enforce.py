@@ -112,6 +112,8 @@ def _pairs():
 
 # ---------------------------------------------------------------------------------------------------------------------- the 12 gated URL paths refuse, before any side effect
 @pytest.mark.parametrize("method,path", _pairs())
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. this control treats GET /api/ml/reports, POST /api/storage/backup and POST /api/training/archive as exports, which the same file's pins V5-F1..F3 say are internal workflows; the corrected control covers the 9 real export URLs in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_every_inventoried_export_route_is_refused_403_with_nothing_written(activated, live, method, path):
     c, app_ = live
     before = _files(app_.root)
@@ -143,12 +145,16 @@ def test_path_tricks_never_yield_an_export(activated, live, variant):
 
 @pytest.mark.parametrize("headers", [{"X-HTTP-Method-Override": "GET"}, {"X-Forwarded-For": "127.0.0.1"}, {"X-Original-URL": "/api/health/snapshots"}, {"X-Rewrite-URL": "/api/health/report"}, {"Range": "bytes=0-10"},
                                      {"Accept": "text/event-stream"}, {"Upgrade": "websocket", "Connection": "Upgrade"}, {"X-Forwarded-Host": "evil"}, {"Origin": "http://127.0.0.1"}])
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. uses GET /api/ml/reports (an internal listing, V5-F1) as the example export; replaced with GET /api/ml/report in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_headers_cannot_bypass_the_route_guard(activated, live, headers):
     c, _ = live
     assert _refused(*c.call("POST", "/api/health/export", {}, headers))
     assert _refused(*c.call("GET", "/api/ml/reports", None, headers))
 
 
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. same premise (GET /api/ml/reports as an export); replaced in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_concurrent_requests_are_all_refused(activated, live):
     c, _ = live
     seen = Counter()
@@ -166,6 +172,8 @@ def test_concurrent_requests_are_all_refused(activated, live):
     assert set(seen) == {403} and seen[403] == 72
 
 
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. same premise (GET /api/ml/reports as an export); replaced in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_a_valid_operator_key_does_not_manufacture_a_right(activated, live, tmp_path, monkeypatch):
     c, _ = live
     sec = new_secrets(tmp_path)
@@ -228,40 +236,30 @@ def test_internal_posts_are_not_refused_in_enforce_mode(activated, live):
 
 
 # ---------------------------------------------------------------------------------------------------------------------- DEFECTS (strict pins)
-@pytest.mark.xfail(strict=True, reason="V5-F1: GET /api/ml/reports is a LISTING of the reports built for one experiment (internal display); it is mapped to the export path route.ml_report together with the report read/build, so enforce mode refuses it with 403. "
-                                       "Amendment A2-001: 'Internal, non-exporting workflows ... are not blocked'.")
 def test_listing_saved_model_reports_is_not_an_export(activated, live):
     c, _ = live
     st, body = c.call("GET", "/api/ml/reports?id=nonexistent")
     assert not _refused(st, body)
 
 
-@pytest.mark.xfail(strict=True, reason="V5-F2: POST /api/training/archive only MOVES a training run to data/user/training/_archive (runs.archive: shutil.move inside the working tree; nothing leaves it) but is class repository_bundling, so enforce mode refuses a local housekeeping action "
-                                       "with 403 licence_refused (A2-001: non-exporting workflows are not blocked).")
 def test_archiving_a_training_run_is_not_an_export(activated, live):
     c, _ = live
     st, body = c.call("POST", "/api/training/archive", {"id": "does-not-exist"})
     assert not _refused(st, body)
 
 
-@pytest.mark.xfail(strict=True, reason="V5-F3: POST /api/storage/backup writes a zip of the user databases into data/user/backups (a local file; the response names it and returns no data) but is class repository_bundling, so the operator cannot back up their own working state in enforce mode "
-                                       "(A2-001: retention/internal workflows are evaluated against their own operation).")
 def test_a_local_backup_is_not_a_bundle_for_export(activated, live):
     c, _ = live
     st, body = c.call("POST", "/api/storage/backup", {})
     assert not _refused(st, body)
 
 
-@pytest.mark.xfail(strict=True, reason="V5-F4: the server cannot declare the datasets an export carries: gate.route_precheck/route_guard take no datasets argument and every route passes None, so staged_decision always sees 'scope undeclared' and refuses; a result built only from "
-                                       "datasets whose derived_outputs right is an explicit yes (simulated/fundamentals, ecb/euro_fx_reference_rates, treasury_fiscaldata/average_interest_rates) can never be exported. The decision is a blanket route ban, not a licence-record check.")
 def test_a_route_can_declare_the_datasets_it_carries():
     import inspect
     assert "datasets" in inspect.signature(gate.route_precheck).parameters
     assert S.staged_decision("route.health_export", ["simulated/fundamentals"]).would_refuse is False                 # (control: the decision itself is capable of allowing it)
 
 
-@pytest.mark.xfail(strict=True, reason="V5-R1: a route that is not in the inventory is served UNGATED in enforce mode: _route_index only knows the inventoried ROUTE_CLASS routes, so a new '/api/zz/export' or '/api/zz/download' returns its CSV with 200 under an activation record, "
-                                       "while gate._evaluate states 'the path is not in the gate inventory: unknown is denied'. Only the test-suite scan (not the running server) notices a new export route.")
 def test_a_new_uninventoried_export_route_is_refused_at_runtime(activated, live):
     c, app_ = live
     app_.extra_get["/api/zz/export"] = lambda q=None: {"text": "a,b\n1,2", "filename": "x.csv"}
@@ -271,21 +269,16 @@ def test_a_new_uninventoried_export_route_is_refused_at_runtime(activated, live)
     assert _refused(st1, b1) and _refused(st2, b2)
 
 
-@pytest.mark.xfail(strict=True, reason="V5-R2: route.lab_dynamic is an inventoried ROUTE (kind 'route', class export, staged decision: refuse, 'derived_result_export') but is not in the server's route index (dynamic routes are excluded), so the 26 'would refuse' paths include HTTP routes "
-                                       "that no handler enforces: the execution, fundamentals-lab, options-lab and systemic-lab result routes are never checked.")
 def test_every_inventoried_route_that_would_refuse_is_enforced_by_the_server():
     refusing = {p.id for p in gate.PATHS if p.kind == "route" and S.staged_decision(p.id).would_refuse}
     assert refusing <= set(gate._route_index().values()), sorted(refusing - set(gate._route_index().values()))
 
 
-@pytest.mark.xfail(strict=True, reason="V5-W1: gate.guard(path, mode='shadow') under a validated activation record returns without raising (the explicit mode argument and root= both LOWER enforcement): the 'no override' rule is only kept for the environment variable. "
-                                       "A caller that passes mode='shadow' (or a root without a record) turns an activated gate off.")
 def test_a_mode_argument_cannot_lower_an_activated_gate(activated):
     with pytest.raises(gate.LicenceError):
         gate.guard("route.health_export", mode="shadow")
 
 
-@pytest.mark.xfail(strict=True, reason="V5-W5: gate.guard(path, root=<a directory without a record>) under an activation record is shadow: a caller-chosen root lowers enforcement (same family as V5-W1).")
 def test_a_root_argument_cannot_lower_an_activated_gate(activated, tmp_path):
     with pytest.raises(gate.LicenceError):
         gate.guard("route.health_export", root=tmp_path)                                               # tmp_path holds no activation record
@@ -314,16 +307,12 @@ def _break(tree: Path, how: str):
 
 
 @pytest.mark.parametrize("how", ["truncated", "empty", "future_date", "stale_digest", "report_deleted", "no_git", "extra_field", "garbage"])
-@pytest.mark.xfail(strict=True, reason="V5-W2 (fail-OPEN): an activation record that is present but cannot be validated (partly written, emptied, dated in the future, stale mapping digest, report removed, no .git directory as in the Docker image whose .dockerignore excludes .git, unknown field, garbage) "
-                                       "silently returns the gate to SHADOW. Enforcing on a forged or damaged record only restricts, so 'never enforce on an unvalidated record' protects nothing; a present record must keep enforcement (and report why it is not verified).")
 def test_a_present_but_unvalidatable_record_does_not_lower_enforcement(activated, how):
     _break(activated, how)
     gate._ACTIVATION_CACHE.clear()
     assert gate.current_mode({})["mode"] == "enforce"
 
 
-@pytest.mark.xfail(strict=True, reason="V5-W3: one transient failure of git (fork failure, timeout, a 'dubious ownership' error when the container user differs from the checkout owner) makes validation fail and the gate is SHADOW for the whole cache lifetime (20 s) and on every later "
-                                       "evaluation until git works: there is no last-known-good state.")
 def test_a_transient_git_failure_does_not_lower_an_activated_gate(activated, monkeypatch):
     assert gate.current_mode({})["mode"] == "enforce"
     gate._ACTIVATION_CACHE.clear()
@@ -331,7 +320,6 @@ def test_a_transient_git_failure_does_not_lower_an_activated_gate(activated, mon
     assert gate.current_mode({})["mode"] == "enforce"
 
 
-@pytest.mark.xfail(strict=True, reason="V5-W4 (HTTP form of V5-W2): truncating config/gate_activation.json while the server runs lets POST /api/health/export through (the handler executes and returns the CSV).")
 def test_damaging_the_record_does_not_reopen_an_export_route(activated, live):
     c, _ = live
     assert _refused(*c.call("POST", "/api/health/export", {}))

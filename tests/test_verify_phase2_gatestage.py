@@ -38,6 +38,8 @@ def test_gaps_between_the_legacy_entry_and_the_owner_operations_are_listed_and_t
     assert set(S.required_registry_operations("writer.ingest")) == {"access", "retention"}
 
 
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. round 5 classifies route.lab_dynamic, route.storage_backup and route.training_archive as internal workflows (V5-F1..F3, amendment A2-001): 23 of 39 paths refuse; corrected in test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_export_paths_with_undeclared_scope_are_denied():
     for pid in ("route.viz_export", "route.research_export", "writer.reports", "writer.scripts", "client.download", "route.lab_dynamic"):
         d = S.staged_decision(pid)

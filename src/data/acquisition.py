@@ -73,39 +73,117 @@ def working_dir(root: str | Path, group, names: Iterable[str], refresh: bool = F
     return acquired
 
 
-def atomic_write_bytes(path: str | Path, data: bytes) -> None:
-    """Write ``data`` to ``path`` so that the file either has all of it or does not exist (temporary file in the same directory, fsync, ``os.replace``)."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(prefix="." + path.name + ".", suffix=".part", dir=path.parent)
+_BEFORE_OPEN_HOOK = None          # test seam only: called between the first validation and the descriptor walk (a swap race is simulated there). Always None in production.
+
+
+def _anchor(path: Path):
+    """(``.../data/acquired``, the components below it) for a path under the ignored acquisition directory, else (None, None)."""
+    parts = Path(os.path.abspath(path)).parts
+    for i in range(len(parts) - 1):
+        if parts[i] == "data" and parts[i + 1] == "acquired":
+            return Path(*parts[: i + 2]), parts[i + 2:]
+    return None, None
+
+
+def _guard_target(path: Path) -> None:
+    """Validate the TARGET of a write (V5-Q1): no symlink among the directories below ``data/acquired`` and nothing resolving into ``data/raw``. Called by the atomic writers themselves, so a caller that composes the path, or a swap after
+    :func:`acquisition_dir`, is caught."""
+    base, rest = _anchor(path)
+    if base is not None:
+        cur = base
+        for part in rest[:-1]:
+            cur = cur / part
+            if cur.is_symlink():
+                raise OSError(f"{cur} is a symlink: refused (acquisitions never follow a link)")
+        if cur.exists() and not cur.resolve().is_relative_to(base.resolve()):
+            raise OSError(f"{path} resolves outside data/acquired: refused")
+    parent = Path(os.path.abspath(path)).parent
+    if parent.exists():
+        rp = parent.resolve().parts
+        if any(rp[i] == "data" and rp[i + 1] == "raw" for i in range(len(rp) - 1)):
+            raise ValueError(f"{path} resolves into the tracked data/raw: new acquisitions never write there")
+
+
+def _open_parent(path: Path):
+    """A directory descriptor for the target's parent, opened component by component with O_NOFOLLOW below ``data/acquired`` (None when the target is not under it or the platform has no O_NOFOLLOW). The write and the rename then go
+    through this descriptor, so a swap of a directory for a symlink after the check cannot redirect them."""
+    base, rest = _anchor(path)
+    if base is None or not hasattr(os, "O_NOFOLLOW") or os.name == "nt":
+        return None
+    fd = os.open(base, os.O_RDONLY | os.O_DIRECTORY)
     try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, path)
+        for part in rest[:-1]:
+            nxt = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)       # raises OSError (ELOOP / ENOTDIR) for a symlink
+            os.close(fd)
+            fd = nxt
     except BaseException:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
+        os.close(fd)
         raise
+    return fd
+
+
+def _prepare(path: str | Path):
+    path = Path(os.path.abspath(path))
+    _guard_target(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if _BEFORE_OPEN_HOOK is not None:
+        _BEFORE_OPEN_HOOK(path)
+    _guard_target(path)
+    return path, _open_parent(path)
+
+
+def atomic_write_bytes(path: str | Path, data: bytes) -> None:
+    """Write ``data`` to ``path`` so that the file either has all of it or does not exist (temporary file in the same directory, fsync, rename). The target is validated here (V5-Q1) and, below ``data/acquired``, written and renamed
+    through a no-follow directory descriptor."""
+    path, dfd = _prepare(path)
+    tmpname = f".{path.name}.{os.getpid()}.{os.urandom(4).hex()}.part"
+    try:
+        if dfd is not None:
+            fd = os.open(tmpname, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=dfd)
+        else:
+            fd = os.open(path.parent / tmpname, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(data)
+                handle.flush()
+                os.fsync(handle.fileno())
+            if dfd is not None:
+                os.replace(tmpname, path.name, src_dir_fd=dfd, dst_dir_fd=dfd)
+            else:
+                _guard_target(path)
+                os.replace(path.parent / tmpname, path)
+        except BaseException:
+            try:
+                os.unlink(tmpname, dir_fd=dfd) if dfd is not None else os.unlink(path.parent / tmpname)
+            except OSError:
+                pass
+            raise
+    finally:
+        if dfd is not None:
+            os.close(dfd)
 
 
 def atomic_to_csv(frame, path: str | Path, **kwargs) -> None:
-    """``frame.to_csv(path, **kwargs)`` through a temporary file and ``os.replace``: a write that fails half-way leaves no file at ``path``."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(prefix="." + path.name + ".", suffix=".part", dir=path.parent)
-    os.close(fd)
+    """``frame.to_csv(path, **kwargs)`` through a temporary file and a rename: a write that fails half-way leaves no file at ``path``. Validated like :func:`atomic_write_bytes`."""
+    path, dfd = _prepare(path)
+    tmpname = f".{path.name}.{os.getpid()}.{os.urandom(4).hex()}.part"
+    via = f"/proc/self/fd/{dfd}/{tmpname}" if dfd is not None and os.path.isdir("/proc/self/fd") else str(path.parent / tmpname)
     try:
-        frame.to_csv(tmp, **kwargs)
-        with open(tmp, "rb") as handle:
-            os.fsync(handle.fileno())
-        os.replace(tmp, path)
-    except BaseException:
         try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        raise
+            frame.to_csv(via, **kwargs)
+            with open(via, "rb") as handle:
+                os.fsync(handle.fileno())
+            if dfd is not None:
+                os.replace(tmpname, path.name, src_dir_fd=dfd, dst_dir_fd=dfd)
+            else:
+                _guard_target(path)
+                os.replace(path.parent / tmpname, path)
+        except BaseException:
+            try:
+                os.unlink(tmpname, dir_fd=dfd) if dfd is not None else os.unlink(path.parent / tmpname)
+            except OSError:
+                pass
+            raise
+    finally:
+        if dfd is not None:
+            os.close(dfd)

@@ -125,3 +125,53 @@ There is no override anywhere (amendment A2-001, `docs/phase_ii/amendments.md`):
 * **Per-script records**: 86 (`gate_scripts.py`), including every `scripts/*.py`; `timing_world`, `library_survey`, `stage30_library` and `run_all` records corrected. Still the implementer's review.
 * **Operator-key guard** (the AST sweep in `tests/test_verify_phase2_gatestage2.py::_calls`) now also sees `getattr(obj, 'name')`, attribute aliases, dicts of callables, `functools.partial` and bare from-imports.
 
+### 5g. Gate stage, round 5 (implementer, not independent; nothing is activated)
+
+* **Fail closed (V5-W2).** If `config/gate_activation.json` EXISTS and does not validate (truncated, empty, future-dated, stale digest, report deleted, unknown field, garbage), `gate.current_mode()` is `enforce` with `source: activation_record_invalid`: every export-class path is refused (even a dataset with a derived-output right), internal workflows continue, and an `activation_record_invalid` row (decision data only) goes to the audit file with the text "re-verify (stage 4) and re-activate (stage 5)". Only an ABSENT file leaves shadow. Editing the inventory or `registry.OWNER_OPERATION_MAP` after activation changes the mapping digest and therefore fails closed in the same way. A failure of git itself (transient) keeps the last decision validated for the unchanged file, never shadow.
+* **No lowering (V5-W1/W5).** Under any activation record `gate.guard(mode='shadow')` and `gate.guard(root=...)` are ignored; the tree whose record is read is fixed (`gate.ROOT`). Tests reach a scratch tree only through `src/dataplatform/gate_testing.use_root`, which no production module imports.
+* **Docker image.** `.dockerignore` excludes `.git`. Without `.git` the validator cannot check the commit ancestry or that the report is tracked; it then requires the 40-hex recorded commit, the report as a regular file inside the tree that cites the mapping digest, and the `Verifier:` line. This weaker check is the defensible choice (the alternative, shipping `.git`, ships history); it is a limitation to state in the stage-5 report.
+* **Routes.** Under an activation record the server refuses an export-like URL (export, download, backup, bundle, publish, zip, report, dump, archive, share, csv, snapshot, pdf, html) that is in no inventory entry (V5-R1), and refuses to START when a registered route is one. The dynamic lab prefixes are inventoried. `/api/ml/reports` (listing), `/api/storage/backup` and `/api/training/archive` (writes into the gitignored `data/user`) are internal workflows (V5-F1..F3), as are the four lab result routes (internal display). A route's datasets come from a SERVER-SIDE resolver (`gate.register_route_datasets`), never from the request; a route without one has an undeterminable scope and an export is refused (unknown is denied).
+* **Where each path is enforced (V5-R2).** `runtime` = the server or the library function refuses; `commit_time` = no request exists to refuse (a script output, a tracked file, a packaged file); the stage-5 verification report must name these paths (`tests/test_verify_phase2_gatestage5.py` checks it once a record exists); `none` = not enforceable at run time or not an export.
+
+| path | layer | stage-5 decision | why |
+|---|---|---|---|
+| `route.health_export` | runtime | refuses | the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix) |
+| `route.health_report` | runtime | allows | the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix) |
+| `route.research_export` | runtime | refuses | the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix) |
+| `route.fund_pit_export` | runtime | refuses | the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix) |
+| `route.storage_backup` | runtime | allows | the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix) |
+| `route.storage_backups_list` | runtime | allows | the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix) |
+| `route.ml_report` | runtime | refuses | the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix) |
+| `route.ml_report_html` | runtime | refuses | the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix) |
+| `route.ml_delay_report` | runtime | refuses | the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix) |
+| `route.health_verify_backup` | runtime | allows | the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix) |
+| `client.download` | none | refuses | a browser-side download of data already shown to the operator, or an API (check_bundle) that no code calls: no server hook exists |
+| `bundle.rawstore_export` | runtime | refuses | RawStore.export_bundle calls registry.licence_gate('redistribution') for every selected record |
+| `bundle.any` | none | refuses | a browser-side download of data already shown to the operator, or an API (check_bundle) that no code calls: no server hook exists |
+| `writer.reports` | commit_time | refuses | a file written by a script or tracked in the repository: there is no request to refuse; the check is the stage-5 report naming it and the data_raw_inventory guard |
+| `writer.route_modules` | none | allows | class internal: not an export, so the gate has nothing to refuse (internal use must work, amendment A2-001) |
+| `writer.ingest` | none | allows | class ingest: not an export, so the gate has nothing to refuse (internal use must work, amendment A2-001) |
+| `writer.state` | none | allows | class internal: not an export, so the gate has nothing to refuse (internal use must work, amendment A2-001) |
+| `writer.scripts` | commit_time | refuses | a file written by a script or tracked in the repository: there is no request to refuse; the check is the stage-5 report naming it and the data_raw_inventory guard |
+| `writer.append_logs` | none | allows | class internal: not an export, so the gate has nothing to refuse (internal use must work, amendment A2-001) |
+| `writer.model_serialisation` | none | allows | class internal: not an export, so the gate has nothing to refuse (internal use must work, amendment A2-001) |
+| `writer.markdown_renderers` | commit_time | refuses | a file written by a script or tracked in the repository: there is no request to refuse; the check is the stage-5 report naming it and the data_raw_inventory guard |
+| `client.vendor_echarts` | none | allows | class not_provider_data: not an export, so the gate has nothing to refuse (internal use must work, amendment A2-001) |
+| `data.committed_etf_csv` | commit_time | refuses | a file written by a script or tracked in the repository: there is no request to refuse; the check is the stage-5 report naming it and the data_raw_inventory guard |
+| `data.committed_macro` | commit_time | refuses | a file written by a script or tracked in the repository: there is no request to refuse; the check is the stage-5 report naming it and the data_raw_inventory guard |
+| `data.committed_framework` | commit_time | refuses | a file written by a script or tracked in the repository: there is no request to refuse; the check is the stage-5 report naming it and the data_raw_inventory guard |
+| `data.committed_altdata` | commit_time | refuses | a file written by a script or tracked in the repository: there is no request to refuse; the check is the stage-5 report naming it and the data_raw_inventory guard |
+| `data.committed_crypto` | commit_time | refuses | a file written by a script or tracked in the repository: there is no request to refuse; the check is the stage-5 report naming it and the data_raw_inventory guard |
+| `data.committed_factors` | commit_time | refuses | a file written by a script or tracked in the repository: there is no request to refuse; the check is the stage-5 report naming it and the data_raw_inventory guard |
+| `data.committed_fomc_text` | commit_time | refuses | a file written by a script or tracked in the repository: there is no request to refuse; the check is the stage-5 report naming it and the data_raw_inventory guard |
+| `data.committed_manifests` | commit_time | refuses | a file written by a script or tracked in the repository: there is no request to refuse; the check is the stage-5 report naming it and the data_raw_inventory guard |
+| `package.free_data_csv` | commit_time | refuses | a file written by a script or tracked in the repository: there is no request to refuse; the check is the stage-5 report naming it and the data_raw_inventory guard |
+| `package.webapp_static` | none | allows | class not_provider_data: not an export, so the gate has nothing to refuse (internal use must work, amendment A2-001) |
+| `writer.signalroute_user_records` | none | allows | class internal: not an export, so the gate has nothing to refuse (internal use must work, amendment A2-001) |
+| `writer.experiment_cache` | none | allows | class internal: not an export, so the gate has nothing to refuse (internal use must work, amendment A2-001) |
+| `route.health_snapshots` | runtime | allows | the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix) |
+| `route.options_snapshot` | runtime | refuses | the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix) |
+| `route.training_archive` | runtime | allows | the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix) |
+| `route.lab_dynamic` | runtime | allows | the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix) |
+| `route.viz_export` | runtime | refuses | the web server calls route_precheck before the handler and route_guard after it (inventoried URL, or a dynamic lab prefix) |
+

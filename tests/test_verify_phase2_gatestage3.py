@@ -36,6 +36,8 @@ def test_the_inventory_is_total_at_the_tip_including_the_wave4_writers():
     assert {"file:scripts/run_ts_simulations.py", "file:scripts/run_ts_retrospective.py"} <= seen
 
 
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. round 5 refuses every non-ASCII verifier name (V5-A1) instead of folding it; ASCII spellings still fold: see test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_unicode_folding_of_the_implementer_identity():
     for v in ("\uff47\uff41\uff54\uff45-stage-implementer", "\uff27ate-stage-implementer", "\U0001d420ate-stage-implementer", "gate\u200b-stage-implementer", "GATE stage Implementer", "ga\u0301te-stage-implementer"):
         assert S._norm_identity(v) == S._norm_identity("gate-stage-implementer"), v
@@ -99,6 +101,8 @@ def test_plant_bugs_refuses_a_real_checkout_and_a_record_inside_a_tracked_tree(t
     pb.refuse_tracked_out(tmp_path / "ok.json")
 
 
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. the inventory now lists 87 script records (every scripts/*.py), not 25; see test_verify_phase2_gatestage5.py.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_the_gate_scripts_and_stages_report_lists_the_script_records():
     inv = json.loads((ROOT / "reports" / "data_raw_inventory.json").read_text())
     assert len(inv["script_mappings"]) == 25 and all(v["independently_verified"] is False for v in inv["script_mappings"].values())

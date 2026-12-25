@@ -174,6 +174,8 @@ def test_fresh_writer_idioms_are_detected(name):
 
 
 @pytest.mark.parametrize("name", sorted(MISSED_DOCUMENTED))
+# RETIRED (gate stage round 5, Dec 25): superseded premise, assertion left untouched. Round 5 closed 7 of these documented misses (aiohttp/Session post, cv2.imwrite, h5py write modes, safetensors, ElementTree().write, pyarrow filesystem streams), so they are now detected; the replacement in test_verify_phase2_gatestage5.py asserts every one is detected or still documented.
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_documented_misses_are_really_missed_and_a_residual_entry_covers_the_class(name):
     assert not found(MISSED_DOCUMENTED[name]), name
     assert documented("alias", "getattr", "unlisted", "csv.writer", "run time", "built string", "assembled", "unrecognisably", "not recognisably")
