@@ -1,0 +1,63 @@
+[
+ {
+  "section": "S14.0.27",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "KNOWN_LIMITATIONS.md",
+   "docs/spec_amendments.md",
+   "src/assets/strategy_runs.py",
+   "src/benchmarks/policy.py",
+   "src/benchmarks/validation_status.py",
+   "src/cli.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/verdict.py",
+   "src/framework/experiments.py",
+   "src/ml/champion.py",
+   "src/ml/cli.py",
+   "src/ml/comparison.py",
+   "src/ml/ensembles.py",
+   "src/ml/model_selection.py",
+   "src/ml/registry.py",
+   "src/mllab/gate.py",
+   "src/ops/store.py",
+   "src/research/extract.py",
+   "src/utils/torch_threads.py",
+   "src/webapp/ml_advanced_api.py",
+   "src/webapp/ml_api.py",
+   "src/webapp/static/app.js"
+  ],
+  "tests": [
+   "tests/test_benchmark_policy.py",
+   "tests/test_benchmark_policy_routes.py",
+   "tests/test_benchmark_targets_gate.py",
+   "tests/test_s14027_fixer_rebaseline.py",
+   "tests/test_s14027_fixer_round3.py",
+   "tests/test_s14027_fixer_surfaces.py",
+   "tests/test_verify_benchmark_policy_policy.py",
+   "tests/test_verify_benchmark_policy_targets.py",
+   "tests/test_verify_mllab_gate_round9_api.py",
+   "tests/test_verify_phase2_temporal_v2r2_tiers.py",
+   "tests/test_verify_s14027_amended_downstream.py",
+   "tests/test_verify_s14027_amended_floor_and_policies.py",
+   "tests/test_verify_s14027_amended_stats_and_coverage.py",
+   "tests/test_verify_s14027_r2_attacks.py",
+   "tests/test_verify_s14027_r2_surfaces.py",
+   "tests/test_verify_s14027_r3_surfaces.py",
+   "tests/test_verify_s14027_r4_browser.py",
+   "tests/test_verify_s14027_r4_surfaces.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest <16 gate files incl. test_s14027_fixer_surfaces, test_verify_s14027_amended_downstream, test_mllab_api first, in that order> -q -o addopts='' -n 0: 546 passed, 9 skipped (RETIRED), 0 failed, 0 errors (order-dependent teardown errors confirmed gone). ROUND-3 PINS: at fa6e271 in a temp worktree --runxfail: 5 failed (R3-1..R3-5); at 4186319 the diff of tests/test_verify_s14027_r3_surfaces.py is the five xfail decorator lines removed plus RETIRED comments/skips on two old tests, and all 5 pass. THE 4 SKIPPED OLD TESTS JUDGED: reading-note peers, em unvalidated-never-above (r:n:u order), registry leaderboard (legacy,recorded,plain order) and combine-selects-unvalidated are legitimate premise changes (owner reading Dec 24-25: ONE order; combine now refuses); the invariant 'unvalidated last' is re-asserted in test_s14027_fixer_round3.py: not loosening. THREADS: single_thread restores after RuntimeError/KeyboardInterrupt/SystemExit/GeneratorExit and nesting; no other set_num_threads / set_num_interop_threads in src outside torch_threads, resources, deep/trainer (restores); an overlapping-thread leak was probed and NOT demonstrated (torch/OpenMP thread count is per calling thread), no pin. ROUND-4 re-attack (tests/test_verify_s14027_r4_surfaces.py + r4_browser.py, all 10 pins strict xfail and each fails under --runxfail for the stated reason): R4-1 research workspace save/compare/export (ml_experiment study of an unvalidated run: no status, no refusal, in artifact, comparison, CSV, Markdown); R4-2/R4-3 LAUNDERING: a child (parent_id) logged under the default enforce gate, incl. a real xp.rebacktest of a real unvalidated LSTM, is stored gate_mode enforce and reads benchmark_recorded (same root for meta-label, improvement arms); R4-4 POST /api/ml/select / ms.select_saved selects an unvalidated LSTM with no refusal/label; R4-5 improvement/comparison card publishes candidate-over-baseline verdicts for an unvalidated arm with no label; R4-6 `quant ml-forward` commits an unvalidated experiment to the prospective ledger (HTTP refuses); R4-7 `quant sweep` board drops the validation column; R4-8 vs.rank/weakest raise TypeError on an unhashable status; R4-10 browser: the Compare runs row lost its 'N tickers: ... period' line (the round-3 chip edit put a // comment on the same line as the h('small') call); R4-11 browser: ML Lab Compare headline 'Best on validation' names the unvalidated run. CONTROLS PASSING: forged benchmark_status.json strings never become benchmark_passed, corrupt/non-object records are unvalidated, unrecognised strings rank last, acknowledge flag is the JSON boolean true only on the routes, exploratory pair has its own id and only exploratory_* verdicts, formal re-register of an exploratory declaration is refused; browser (one at a time): Backtest Compare runs chip, ML Lab models table Benchmark column, ML Lab compare table Benchmark cells, ML Lab combine refusal shown, experiment page chip + red banner (and none for ridge), Recent experiments Benchmark column, Overview ML block Benchmark column, Strategy Explorer picker label: all render the right status.",
+  "limitations": "Round 4 verdict: not Verified; first unmet criterion: A-001 'must not ... launder downstream eligibility / produce formal evidence of superiority / enter a formal strategy-selection pipeline': R4-2/R4-3 status is not inherited by derived experiments (one acknowledged re-backtest, meta-label or improvement arm yields a benchmark_recorded child), R4-4 model selection, R4-5 improvement cards, R4-1 research workspace comparison/export, R4-6 CLI forward ledger entry carry no status or refusal. Display/regression defects: R4-7, R4-10, R4-11; R4-8 fail-closed gap. Residual NOT pinned: Strategy Explorer detail routes (/api/ml/strategy, decisions, trades, window, how, replay) and governance version/approve are status-blind (the picker is labelled; promotion re-checks the benchmark block); library callers treat any truthy acknowledge value as acknowledgement (routes require JSON true); status is a file next to the experiment (policy control, not a security boundary: an edited benchmark_status.json with neural_kinds [] or {} reads not_applicable); legacy neural experiments (unknown/legacy) and benchmark_recorded challengers are accepted by champion register as formal and can reach challenger_better although the returned validation label says formal_evidence false (owner reading needed). No empirical alpha claim; synthetic only; no protected holdout touched.",
+  "layers": {
+   "backend": "no",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
