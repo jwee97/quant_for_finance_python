@@ -228,6 +228,8 @@ def coint_data():
     return pd.DataFrame({"x": w + rng.normal(size=n) * 0.5, "y": 1.5 * w + rng.normal(size=n) * 0.5, "z": np.cumsum(rng.normal(size=n))}, index=pd.bdate_range("2019", periods=n))
 
 
+# RETIRED (Wave 4c): det_order=0 critical values now follow the drift test (driftless data use the simulated table); replaced by tests/test_ts_wave4c_econometrics.py (drift='present' equals statsmodels).
+@pytest.mark.skip(reason="RETIRED: det_order=0 critical values now follow the drift test (driftless data use the simulated table)")
 @pytest.mark.parametrize("det", [-1, 0])
 def test_johansen_matches_statsmodels_and_finds_one_relation(coint_data, det):
     j, cj = johansen(coint_data, 1, det), coint_johansen(coint_data, det, 1)

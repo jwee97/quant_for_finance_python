@@ -129,6 +129,8 @@ def phillips_perron(x, regression: str = "c", lags: int | None = None, test_type
         raise ValueError("regression must be n, c or ct")
     n_total = len(y)
     lags = int(np.ceil(12.0 * (n_total / 100.0) ** 0.25)) if lags is None else lags
+    if n_total < max(10, lags + 3):
+        raise ValueError(f"Phillips-Perron needs at least max(10, lags + 3) = {max(10, lags + 3)} finite observations for a Newey-West window of {lags} lags, got {n_total}")
     dep = y[1:]
     cols = [y[:-1]]
     n = len(dep)
@@ -178,6 +180,8 @@ def kpss_test(x, regression: str = "c", lags: int | None = None) -> UnitRootResu
     lags = int(np.ceil(12.0 * (n / 100.0) ** 0.25)) if lags is None else lags
     lags = min(lags, n - 1)
     s2 = float(resid @ resid) / n
+    if n < 10 or not s2 > 0.0:
+        raise ValueError("KPSS needs at least 10 finite observations and a non-constant series (the long-run variance of the residuals is zero)")
     for j in range(1, lags + 1):
         s2 += 2.0 * (1.0 - j / (lags + 1.0)) * float(resid[j:] @ resid[:-j]) / n
     S = np.cumsum(resid)
@@ -292,6 +296,8 @@ def acf(x, nlags: int = 20) -> np.ndarray:
 @checked_counts(positive=('lags',), whole=('lags',))
 def ljung_box(x, lags: int = 10, model_df: int = 0) -> dict:
     """Ljung-Box Q: are the first ``lags`` autocorrelations jointly zero? ``model_df`` subtracts fitted ARMA parameters."""
+    if int(model_df) >= int(lags):
+        raise ValueError(f"model_df ({model_df}) must be smaller than lags ({lags}): the chi-square would have non-positive degrees of freedom")
     r = acf(x, lags)[1:]
     n = int(np.isfinite(np.asarray(x, dtype=float)).sum())
     q = n * (n + 2) * float(np.sum(r ** 2 / (n - np.arange(1, lags + 1))))

@@ -132,8 +132,6 @@ def test_default_prior_scale_is_not_the_banbura_giannone_reichlin_choice():
     assert np.abs(a - b).max() > 1e-3
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.3.02: fit_bvar(theta=...) -- the documented cross-variable tightness -- has NO effect: the dummy block is multiplied elementwise by a matrix with a unit diagonal, "
-                   "so the off-diagonal prior entries it was meant to create are zero and every theta gives the same posterior. Fails under --runxfail: posteriors are identical.")
 def test_pin_cross_variable_tightness_theta_changes_the_posterior():
     Y = rw_panel(80, 3, 15)
     a = coef_matrix(fit_bvar(pd.DataFrame(Y), 2, lam=0.2, theta=1.0))

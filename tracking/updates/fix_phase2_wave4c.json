@@ -1,0 +1,250 @@
+[
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.01$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/forecast/protocol.py",
+   "src/forecast/causality.py",
+   "src/research/ts_deep.py",
+   "src/forecast/ts_baselines.py"
+  ],
+  "tests": [
+   "tests/test_ts_protocol.py",
+   "tests/test_ts_causality_optin.py",
+   "tests/test_ts_deep.py",
+   "tests/test_ts_har_qlike.py",
+   "tests/test_verify_phase2_wave4p_leakage.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def, Wave 4c fixes for the independent verifier's findings; D1 (unsorted index refused, cut-off check on both paths) and D2 (tz-aware history, one naive-UTC convention for target and panel) fixed with the verifier's pins flipped; real ml.deep wrapper (research/ts_deep.py) driven through forecast_at and the harness; quantiles and mean_variance output kinds (summarise, samples_from_quantiles, samples_from_mean_variance).",
+  "limitations": "Adapters simulate Gaussian shocks. The deep net is mechanism evidence, exploratory, UNVALIDATED. Tied dates in a history index are allowed in forecast_at (masking is by date); the econometric fitters refuse them. Not independently re-verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.10\\.02$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/forecast/causality.py",
+   "src/research/ts_deep.py"
+  ],
+  "tests": [
+   "tests/test_ts_causality_optin.py",
+   "tests/test_ts_protocol.py",
+   "tests/test_ts_deep.py",
+   "tests/test_verify_phase2_wave4p_leakage.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def, Wave 4c fixes for the independent verifier's findings; D3: registration is an explicit opt-in (no auto-fill from METHODS/ADAPTERS); uncovered() scans every Forecaster subclass under src and lists any not registered by class or exempt with a reason; a planted class fails until registered; baselines (drift, ar_bic, ridge_ar), NetForecaster and the deep net are registered; the old misnamed/obsolete loop test is RETIRED and replaced. The class scan found GarchLevy (unregistered base class of GarchVG/GarchNIG), exempted with a stated reason and checked to pass.",
+  "limitations": "A pass is necessary not sufficient; the harness tests forecast_at, not model internals; leaks through closures or globals are invisible by construction. Transfer entropy is not part of this row's harness. Not independently re-verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.03$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/ts_forecast.py",
+   "src/webapp/tsresearch_api.py",
+   "src/webapp/static/ts_research.js",
+   "docs/phase_ii/ts_retrospective_results.md"
+  ],
+  "tests": [
+   "tests/test_ts_wave4c_compare.py",
+   "tests/test_ts_wave4c_api.py",
+   "tests/test_ts_fair_protocol.py",
+   "tests/test_verify_phase2_wave4p_compare.py",
+   "tests/test_webapp_ts_research_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def, Wave 4c fixes for the independent verifier's findings; D7: search_size defaults to and is refused below the number of hypotheses actually tested (baselines included), Bonferroni-over-search p reported; D8: skill = (L_b - L_m)/|L_b| is sign-correct for negative losses, flags use the loss difference (tests with positive, negative and shifted losses); report takes the run's origin spacing and refuses a larger step; Forecast Lab card shows hypotheses tested, step, loss difference and search-adjusted p. Retrospective re-run (56-hypothesis search): the single within-run Holm win (SPY CRPS GARCH, Holm 0.032) has search-adjusted p 0.255; erratum recorded for the first results note and the protocol.",
+  "limitations": "Evidence is retrospective/synthetic. The comparison is each model against ONE benchmark (random walk), not against the best baseline (stated in the policy proposal). CPA instruments are (1, lagged loss differential). Not independently re-verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.02$",
+  "status": "In progress",
+  "files": [
+   "src/forecast/evaluate.py",
+   "src/research/ts_forecast.py",
+   "docs/phase_ii/ts_forecast_policy_proposal.md"
+  ],
+  "tests": [
+   "tests/test_ts_wave4c_compare.py",
+   "tests/test_ts_har_qlike.py",
+   "tests/test_ts_fair_protocol.py",
+   "tests/test_verify_phase2_wave4p_fairness.py",
+   "tests/test_ts_layering.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def, Wave 4c fixes for the independent verifier's findings; D4 one common refit schedule (failed fit keeps the schedule; last-good reuse counted in stale_state_reused; fit_calls reported); D5 baseline slots checked by class; D6 evidence identity hashes every model's class and settings, dates, origins, step, seed, refit days, paths, metric (each field mutated in a test); tuning budget enforced where the model reports tuning_trials_used; overlap labelled (overlapping_targets, HAC lag from the run's step); policy proposal corrected (overlap is not purged; test is against one benchmark).",
+  "limitations": "STILL IN PROGRESS: no task-family benchmark policy is registered (owner decision, exact record in docs/phase_ii/ts_forecast_policy_proposal.md), so no policy verdict and promotion_eligible stays false; purge/embargo is NOT enforced (overlapping runs are accepted and labelled); seasonal naive not applicable to daily returns.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.02$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/econometrics/arima.py",
+   "src/econometrics/statespace.py",
+   "src/econometrics/validate.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4e_arima.py",
+   "tests/test_ts_econometrics_arima.py",
+   "tests/test_ts_wave4c_econometrics.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def, Wave 4c fixes for the independent verifier's findings; Smoother uses the Moore-Penrose inverse (exact conditional expectation for ARMA state dimension >= 2, checked against the Gaussian conditional mean, atol 1e-7); fit_arima refuses interior NaN gaps and constant (or constant after differencing) series; one shared strictly-increasing time-index validator in fit_arima, rolling_forecasts, fit_garch and fit_var; 4 verifier pins flipped and pass under pytest.",
+  "limitations": "Interior gaps are refused, not marginalised. Not independently re-verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.03$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/econometrics/var.py",
+   "src/econometrics/johansen_nodrift.json",
+   "scripts/gen_johansen_tables.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4e_var_johansen.py",
+   "tests/test_ts_econometrics_var.py",
+   "tests/test_ts_wave4c_econometrics.py",
+   "tests/test_econometrics.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def, Wave 4c fixes for the independent verifier's findings; IRF bands: bootstrap-after-bootstrap bias correction as default; the verifier's coverage pin (T=100, 200 replications, 299 draws, >= 0.90 - 2 SE) passes; own pooled coverage 0.88 (T=100) and 0.87 (T=250) vs plain 0.84/0.855 (reports/ts_wave4_simulations.json). Johansen: det_order=0 now has drift='auto'|'present'|'absent' with a simulated driftless table; driftless null false-positive rate 0.063 (drift table gave 0.097), with drift 0.06; fit_var refuses underdetermined samples.",
+  "limitations": "IRF coverage is improved but still below nominal (0.87-0.88 pooled vs 0.90 in the project's own measure); the 'auto' drift pre-test makes size not exactly nominal for small non-zero drift; no driftless table beyond 8 variables. The bias-correction reference was not verified and is not cited. Not independently re-verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.04$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/econometrics/garch.py",
+   "src/econometrics/validate.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4e_garch.py",
+   "tests/test_ts_econometrics_garch.py",
+   "tests/test_ts_wave4c_econometrics.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def, Wave 4c fixes for the independent verifier's findings; fit_garch refuses a non-increasing/duplicated time index (shared validator).",
+  "limitations": "Verified on its literal criteria by the verifier; this round only adds the input guard. Not independently re-verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.3\\.02$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/econometrics/factor.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4e_bvar_dfm.py",
+   "tests/test_ts_econometrics_bvar_dfm.py",
+   "tests/test_ts_wave4c_econometrics.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def, Wave 4c fixes for the independent verifier's findings; theta is effective: cross-variable shrinkage solved per equation (theta=1 identical to the joint solve; cross coefficients shrink as theta falls; theta<=0 refused); the default scale='legacy' is documented as NOT the BGR scale (scale='ar_residual' is); verifier pin flipped and passes.",
+  "limitations": "The default prior scale remains the legacy one (documented honestly, not changed, to keep backward compatibility). Not independently re-verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.4\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/econometrics/factor.py",
+   "docs/phase_ii/ts_econometrics_dossier.md"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4e_bvar_dfm.py",
+   "tests/test_ts_econometrics_bvar_dfm.py",
+   "tests/test_ts_wave4c_econometrics.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def, Wave 4c fixes for the independent verifier's findings; select_n_factors (default IC2; IC3 documented as not recommended). IC1 and IC2 select the planted r in 200/200 at N=100, T=200 (r=3); IC3 in about 0.86 (its penalty is fixed by definition).",
+  "limitations": "UNMET as literally written: the criterion 'Bai-Ng IC selects the true r in at least 95 percent of 200 replications' cannot be met by IC3 whose penalty is fixed; the verifier's strict pin test_pin_every_returned_bai_ng_criterion_selects_the_true_r_at_adequate_n_t is therefore still xfail. Proposed minimal amendment text for the owner (CSV not edited): 'Bai-Ng IC1 and IC2 select the true r in at least 95 percent of 200 replications for adequate N, T; IC3 is reported with its measured rate'.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

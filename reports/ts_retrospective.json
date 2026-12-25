@@ -1,7 +1,9 @@
 {
  "protocol": "docs/phase_ii/ts_retrospective_protocol.md",
  "evidence_class": "retrospective, descriptive, development sample (not prospective, not a holdout, no alpha claim)",
- "search_size": 32,
+ "search_size": 56,
+ "hypotheses_per_run": 7,
+ "code_version": "Wave 4c (sign-correct skill, full-search size, common refit schedule, full evidence identity)",
  "runs": [
   {
    "asset": "SPY",
@@ -28,7 +30,7 @@
     "riskmetrics": 0,
     "historical": 0
    },
-   "identity": "c51ed943657a725a",
+   "identity": "6f8471e5269a8a16",
    "report": {
     "benchmark": "random_walk",
     "horizon": 5,
@@ -37,7 +39,10 @@
     "models_compared": 8,
     "models_without_forecasts": [],
     "candidates_compared": 4,
-    "search_size": 32,
+    "hypotheses_tested": 7,
+    "search_size": 56,
+    "step": 10,
+    "skill_definition": "skill = (L_benchmark - L_model) / |L_benchmark|: positive when the model has the LOWER loss, for positive and for negative-valued losses (QLIKE drops a constant and is negative at return scale); for signed losses skill is not invariant to an additive constant, so loss_difference (benchmark minus model, invariant) is also reported and drives the flags",
     "multiplicity": "Holm over the model-versus-benchmark DM p-values; MCS controls its own family-wise level; search_size is reported, not corrected beyond the Holm family",
     "dm_effective_horizon": 1,
     "comparisons": [
@@ -45,7 +50,8 @@
       "model": "drift",
       "mean_loss": 0.012624635176149571,
       "mean_loss_benchmark": 0.012746118939482945,
-      "skill": 0.009531039519571793,
+      "skill": 0.00953103951957178,
+      "loss_difference": 0.0001214837633333743,
       "dm_statistic": -0.5559355681430069,
       "dm_p_one_sided": 0.28964933829853406,
       "hln_factor": 0.9958246164193104,
@@ -53,13 +59,16 @@
       "gw_p": 0.22227686453851528,
       "is_candidate": false,
       "dm_p_holm": 0.8689480148956021,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ar_bic",
       "mean_loss": 0.01281845393712083,
       "mean_loss_benchmark": 0.012746118939482945,
-      "skill": -0.005675060618947736,
+      "skill": -0.005675060618947776,
+      "loss_difference": -7.233499763788405e-05,
       "dm_statistic": 0.34454298344669726,
       "dm_p_one_sided": 0.6344769368722665,
       "hln_factor": 0.9958246164193104,
@@ -67,13 +76,16 @@
       "gw_p": 0.6542656381991077,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ridge_ar",
       "mean_loss": 0.012430207965252347,
       "mean_loss_benchmark": 0.012746118939482945,
-      "skill": 0.02478487575163124,
+      "skill": 0.024784875751631203,
+      "loss_difference": 0.0003159109742305981,
       "dm_statistic": -1.6954606599203554,
       "dm_p_one_sided": 0.046301517598458686,
       "hln_factor": 0.9958246164193104,
@@ -81,13 +93,16 @@
       "gw_p": 0.04467091204155641,
       "is_candidate": false,
       "dm_p_holm": 0.2778091055907521,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "har",
       "mean_loss": 0.014052758599730198,
       "mean_loss_benchmark": 0.012746118939482945,
-      "skill": -0.10251274654277287,
+      "skill": -0.10251274654277293,
+      "loss_difference": -0.0013066396602472528,
       "dm_statistic": 4.083179249293696,
       "dm_p_one_sided": 0.9999595788999014,
       "hln_factor": 0.9958246164193104,
@@ -95,13 +110,16 @@
       "gw_p": 0.0007151486003719781,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "garch",
       "mean_loss": 0.012233582555074788,
       "mean_loss_benchmark": 0.012746118939482945,
-      "skill": 0.04021117226675974,
+      "skill": 0.04021117226675971,
+      "loss_difference": 0.0005125363844081573,
       "dm_statistic": -2.651607853026303,
       "dm_p_one_sided": 0.004551149482705859,
       "hln_factor": 0.9958246164193104,
@@ -109,13 +127,16 @@
       "gw_p": 0.018069288312712584,
       "is_candidate": true,
       "dm_p_holm": 0.03185804637894101,
-      "beats_benchmark_holm_5pct": true
+      "dm_p_search_adjusted": 0.2548643710315281,
+      "beats_benchmark_holm_5pct": true,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "riskmetrics",
       "mean_loss": 0.012616296217758494,
       "mean_loss_benchmark": 0.012746118939482945,
-      "skill": 0.010185274618951357,
+      "skill": 0.010185274618951367,
+      "loss_difference": 0.00012982272172445096,
       "dm_statistic": -0.8050034295011208,
       "dm_p_one_sided": 0.21121158736072904,
       "hln_factor": 0.9958246164193104,
@@ -123,13 +144,16 @@
       "gw_p": 0.5338578709646559,
       "is_candidate": true,
       "dm_p_holm": 0.8448463494429161,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "historical",
       "mean_loss": 0.012491681185577365,
       "mean_loss_benchmark": 0.012746118939482945,
-      "skill": 0.019961978631583444,
+      "skill": 0.01996197863158348,
+      "loss_difference": 0.00025443775390558004,
       "dm_statistic": -1.0207664167744464,
       "dm_p_one_sided": 0.15471791905388968,
       "hln_factor": 0.9958246164193104,
@@ -137,7 +161,9 @@
       "gw_p": 0.5156862639734703,
       "is_candidate": true,
       "dm_p_holm": 0.7735895952694484,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      }
     ],
     "model_confidence_set": {
@@ -163,7 +189,7 @@
      "n_boot": 199,
      "mean_block": 2.136473269509409
     },
-    "evidence_hash": "c51ed943657a725a",
+    "evidence_hash": "6f8471e5269a8a16",
     "status": {
      "tier": "formal",
      "validation_status": "protocol_complete_no_policy_verdict",
@@ -203,7 +229,7 @@
     "riskmetrics": 0,
     "historical": 0
    },
-   "identity": "8c7e4cd17fde42ca",
+   "identity": "0d7573163bc7a540",
    "report": {
     "benchmark": "random_walk",
     "horizon": 5,
@@ -212,7 +238,10 @@
     "models_compared": 8,
     "models_without_forecasts": [],
     "candidates_compared": 4,
-    "search_size": 32,
+    "hypotheses_tested": 7,
+    "search_size": 56,
+    "step": 10,
+    "skill_definition": "skill = (L_benchmark - L_model) / |L_benchmark|: positive when the model has the LOWER loss, for positive and for negative-valued losses (QLIKE drops a constant and is negative at return scale); for signed losses skill is not invariant to an additive constant, so loss_difference (benchmark minus model, invariant) is also reported and drives the flags",
     "multiplicity": "Holm over the model-versus-benchmark DM p-values; MCS controls its own family-wise level; search_size is reported, not corrected beyond the Holm family",
     "dm_effective_horizon": 1,
     "comparisons": [
@@ -220,7 +249,8 @@
       "model": "drift",
       "mean_loss": -6.422530580731904,
       "mean_loss_benchmark": -6.44230010764173,
-      "skill": 0.003068706297363444,
+      "skill": -0.003068706297363426,
+      "loss_difference": -0.019769526909825252,
       "dm_statistic": 0.4069919837483901,
       "dm_p_one_sided": 0.6576275023514866,
       "hln_factor": 0.9958246164193104,
@@ -228,13 +258,16 @@
       "gw_p": 0.7253146859931932,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ar_bic",
       "mean_loss": -6.495380803361712,
       "mean_loss_benchmark": -6.44230010764173,
-      "skill": -0.008239401274867442,
+      "skill": 0.008239401274867535,
+      "loss_difference": 0.05308069571998253,
       "dm_statistic": -0.5029980882339171,
       "dm_p_one_sided": 0.3079476581620956,
       "hln_factor": 0.9958246164193104,
@@ -242,13 +275,16 @@
       "gw_p": 0.19976067932176772,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ridge_ar",
       "mean_loss": -6.482774431390282,
       "mean_loss_benchmark": -6.44230010764173,
-      "skill": -0.0062825889934159385,
+      "skill": 0.006282588993415914,
+      "loss_difference": 0.04047432374855209,
       "dm_statistic": -0.4031135155505796,
       "dm_p_one_sided": 0.34379402821643457,
       "hln_factor": 0.9958246164193104,
@@ -256,13 +292,16 @@
       "gw_p": 0.1685867316486347,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "har",
       "mean_loss": -6.500757182082836,
       "mean_loss_benchmark": -6.44230010764173,
-      "skill": -0.009073944626045272,
+      "skill": 0.009073944626045244,
+      "loss_difference": 0.05845707444110637,
       "dm_statistic": -0.45180127705023515,
       "dm_p_one_sided": 0.3261172729533688,
       "hln_factor": 0.9958246164193104,
@@ -270,13 +309,16 @@
       "gw_p": 0.10730435577456347,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "garch",
       "mean_loss": -6.761173014835673,
       "mean_loss_benchmark": -6.44230010764173,
-      "skill": -0.04949674834547091,
+      "skill": 0.049496748345470916,
+      "loss_difference": 0.3188729071939429,
       "dm_statistic": -2.104746690714071,
       "dm_p_one_sided": 0.018708691099220617,
       "hln_factor": 0.9958246164193104,
@@ -284,13 +326,16 @@
       "gw_p": 0.037486109779579266,
       "is_candidate": true,
       "dm_p_holm": 0.1309608376945443,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "riskmetrics",
       "mean_loss": -6.625570249427333,
       "mean_loss_benchmark": -6.44230010764173,
-      "skill": -0.028447936097887094,
+      "skill": 0.028447936097887094,
+      "loss_difference": 0.18327014178560308,
       "dm_statistic": -1.6524573512088152,
       "dm_p_one_sided": 0.05053874673464236,
       "hln_factor": 0.9958246164193104,
@@ -298,13 +343,16 @@
       "gw_p": 0.25541193273686263,
       "is_candidate": true,
       "dm_p_holm": 0.30323248040785417,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "historical",
       "mean_loss": -6.492360389301679,
       "mean_loss_benchmark": -6.44230010764173,
-      "skill": -0.007770560331482823,
+      "skill": 0.007770560331482912,
+      "loss_difference": 0.05006028165994891,
       "dm_statistic": -0.47241638478957854,
       "dm_p_one_sided": 0.31874741912077287,
       "hln_factor": 0.9958246164193104,
@@ -312,7 +360,9 @@
       "gw_p": 0.23667537153661292,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      }
     ],
     "model_confidence_set": {
@@ -335,7 +385,7 @@
      "n_boot": 199,
      "mean_block": 2.5774963128989423
     },
-    "evidence_hash": "8c7e4cd17fde42ca",
+    "evidence_hash": "0d7573163bc7a540",
     "status": {
      "tier": "formal",
      "validation_status": "protocol_complete_no_policy_verdict",
@@ -375,7 +425,7 @@
     "riskmetrics": 0,
     "historical": 0
    },
-   "identity": "c5a8c4e7e9f06666",
+   "identity": "19fd5c5cbeaa7ac3",
    "report": {
     "benchmark": "random_walk",
     "horizon": 5,
@@ -384,7 +434,10 @@
     "models_compared": 8,
     "models_without_forecasts": [],
     "candidates_compared": 4,
-    "search_size": 32,
+    "hypotheses_tested": 7,
+    "search_size": 56,
+    "step": 10,
+    "skill_definition": "skill = (L_benchmark - L_model) / |L_benchmark|: positive when the model has the LOWER loss, for positive and for negative-valued losses (QLIKE drops a constant and is negative at return scale); for signed losses skill is not invariant to an additive constant, so loss_difference (benchmark minus model, invariant) is also reported and drives the flags",
     "multiplicity": "Holm over the model-versus-benchmark DM p-values; MCS controls its own family-wise level; search_size is reported, not corrected beyond the Holm family",
     "dm_effective_horizon": 1,
     "comparisons": [
@@ -392,7 +445,8 @@
       "model": "drift",
       "mean_loss": 0.010649050641294172,
       "mean_loss_benchmark": 0.010501263433806965,
-      "skill": -0.014073278745815765,
+      "skill": -0.01407327874581577,
+      "loss_difference": -0.0001477872074872079,
       "dm_statistic": 0.82498079460287,
       "dm_p_one_sided": 0.7944834174761362,
       "hln_factor": 0.9958246164193104,
@@ -400,13 +454,16 @@
       "gw_p": 0.6980565819123726,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ar_bic",
       "mean_loss": 0.01079413364913086,
       "mean_loss_benchmark": 0.010501263433806965,
-      "skill": -0.027889045653406885,
+      "skill": -0.027889045653406882,
+      "loss_difference": -0.00029287021532389476,
       "dm_statistic": 1.8263953137709135,
       "dm_p_one_sided": 0.9648512830980082,
       "hln_factor": 0.9958246164193104,
@@ -414,13 +471,16 @@
       "gw_p": 0.14027046465989673,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ridge_ar",
       "mean_loss": 0.010530931436535907,
       "mean_loss_benchmark": 0.010501263433806965,
-      "skill": -0.0028251841234103736,
+      "skill": -0.0028251841234104486,
+      "loss_difference": -2.9668002728942128e-05,
       "dm_statistic": 0.2211917254158147,
       "dm_p_one_sided": 0.5873388778867603,
       "hln_factor": 0.9958246164193104,
@@ -428,13 +488,16 @@
       "gw_p": 0.9684631484914399,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "har",
       "mean_loss": 0.011480217483482831,
       "mean_loss_benchmark": 0.010501263433806965,
-      "skill": -0.0932225018300461,
+      "skill": -0.09322250183004616,
+      "loss_difference": -0.0009789540496758665,
       "dm_statistic": 3.4040489241608207,
       "dm_p_one_sided": 0.9995472639386546,
       "hln_factor": 0.9958246164193104,
@@ -442,13 +505,16 @@
       "gw_p": 0.0028793635597793516,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "garch",
       "mean_loss": 0.01035275840526342,
       "mean_loss_benchmark": 0.010501263433806965,
-      "skill": 0.014141634430906547,
+      "skill": 0.014141634430906542,
+      "loss_difference": 0.00014850502854354443,
       "dm_statistic": -1.2029094384719865,
       "dm_p_one_sided": 0.11569960139243399,
       "hln_factor": 0.9958246164193104,
@@ -456,13 +522,16 @@
       "gw_p": 0.48792677110187,
       "is_candidate": true,
       "dm_p_holm": 0.8098972097470379,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "riskmetrics",
       "mean_loss": 0.010430657514480269,
       "mean_loss_benchmark": 0.010501263433806965,
-      "skill": 0.0067235642426979325,
+      "skill": 0.00672356424269795,
+      "loss_difference": 7.060591932669599e-05,
       "dm_statistic": -0.5621266017537071,
       "dm_p_one_sided": 0.28754353462507803,
       "hln_factor": 0.9958246164193104,
@@ -470,13 +539,16 @@
       "gw_p": 0.531636053250511,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "historical",
       "mean_loss": 0.010635403577307086,
       "mean_loss_benchmark": 0.010501263433806965,
-      "skill": -0.012773714738769426,
+      "skill": -0.012773714738769489,
+      "loss_difference": -0.00013414014350012111,
       "dm_statistic": 0.8335364402744766,
       "dm_p_one_sided": 0.7968938948044848,
       "hln_factor": 0.9958246164193104,
@@ -484,7 +556,9 @@
       "gw_p": 0.4866467568388405,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      }
     ],
     "model_confidence_set": {
@@ -511,7 +585,7 @@
      "n_boot": 199,
      "mean_block": 4.302388680806694
     },
-    "evidence_hash": "c5a8c4e7e9f06666",
+    "evidence_hash": "19fd5c5cbeaa7ac3",
     "status": {
      "tier": "formal",
      "validation_status": "protocol_complete_no_policy_verdict",
@@ -551,7 +625,7 @@
     "riskmetrics": 0,
     "historical": 0
    },
-   "identity": "f63f7541a5a33fc2",
+   "identity": "6faa428bb93aac9e",
    "report": {
     "benchmark": "random_walk",
     "horizon": 5,
@@ -560,7 +634,10 @@
     "models_compared": 8,
     "models_without_forecasts": [],
     "candidates_compared": 4,
-    "search_size": 32,
+    "hypotheses_tested": 7,
+    "search_size": 56,
+    "step": 10,
+    "skill_definition": "skill = (L_benchmark - L_model) / |L_benchmark|: positive when the model has the LOWER loss, for positive and for negative-valued losses (QLIKE drops a constant and is negative at return scale); for signed losses skill is not invariant to an additive constant, so loss_difference (benchmark minus model, invariant) is also reported and drives the flags",
     "multiplicity": "Holm over the model-versus-benchmark DM p-values; MCS controls its own family-wise level; search_size is reported, not corrected beyond the Holm family",
     "dm_effective_horizon": 1,
     "comparisons": [
@@ -568,7 +645,8 @@
       "model": "drift",
       "mean_loss": -6.964005678648014,
       "mean_loss_benchmark": -6.991434359594444,
-      "skill": 0.003923183646684647,
+      "skill": -0.003923183646684689,
+      "loss_difference": -0.02742868094643036,
       "dm_statistic": 2.036468220422773,
       "dm_p_one_sided": 0.9780386354520084,
       "hln_factor": 0.9958246164193104,
@@ -576,13 +654,16 @@
       "gw_p": 0.12489273377081221,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ar_bic",
       "mean_loss": -6.866776127811867,
       "mean_loss_benchmark": -6.991434359594444,
-      "skill": 0.017830136903381977,
+      "skill": -0.017830136903381928,
+      "loss_difference": -0.12465823178257729,
       "dm_statistic": 2.567943600079211,
       "dm_p_one_sided": 0.9942660002748465,
       "hln_factor": 0.9958246164193104,
@@ -590,13 +671,16 @@
       "gw_p": 0.03979847547738763,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ridge_ar",
       "mean_loss": -6.903844685013576,
       "mean_loss_benchmark": -6.991434359594444,
-      "skill": 0.012528140875794347,
+      "skill": -0.01252814087579431,
+      "loss_difference": -0.08758967458086797,
       "dm_statistic": 2.1833774547400755,
       "dm_p_one_sided": 0.9845147201934915,
       "hln_factor": 0.9958246164193104,
@@ -604,13 +688,16 @@
       "gw_p": 0.09377787751255504,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "har",
       "mean_loss": -6.789632654933146,
       "mean_loss_benchmark": -6.991434359594444,
-      "skill": 0.028864134923095253,
+      "skill": -0.028864134923095225,
+      "loss_difference": -0.20180170466129788,
       "dm_statistic": 2.521451128978675,
       "dm_p_one_sided": 0.9934953396538072,
       "hln_factor": 0.9958246164193104,
@@ -618,13 +705,16 @@
       "gw_p": 0.045983189001303444,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "garch",
       "mean_loss": -6.971864943992093,
       "mean_loss_benchmark": -6.991434359594444,
-      "skill": 0.002799055901239411,
+      "skill": -0.002799055901239364,
+      "loss_difference": -0.01956941560235048,
       "dm_statistic": 0.6143984874581563,
       "dm_p_one_sided": 0.7299375275454671,
       "hln_factor": 0.9958246164193104,
@@ -632,13 +722,16 @@
       "gw_p": 0.4966698396951842,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "riskmetrics",
       "mean_loss": -6.996650099295403,
       "mean_loss_benchmark": -6.991434359594444,
-      "skill": -0.0007460185467951241,
+      "skill": 0.0007460185467952318,
+      "loss_difference": 0.005215739700958899,
       "dm_statistic": -0.12800263934168182,
       "dm_p_one_sided": 0.44918147503708467,
       "hln_factor": 0.9958246164193104,
@@ -646,13 +739,16 @@
       "gw_p": 0.5227420340623432,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "historical",
       "mean_loss": -6.877912880430691,
       "mean_loss_benchmark": -6.991434359594444,
-      "skill": 0.01623722305394537,
+      "skill": -0.016237223053945364,
+      "loss_difference": -0.11352147916375266,
       "dm_statistic": 2.123109850210452,
       "dm_p_one_sided": 0.9820918286356026,
       "hln_factor": 0.9958246164193104,
@@ -660,7 +756,9 @@
       "gw_p": 0.10113641117627932,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      }
     ],
     "model_confidence_set": {
@@ -688,7 +786,7 @@
      "n_boot": 199,
      "mean_block": 4.863734656868565
     },
-    "evidence_hash": "f63f7541a5a33fc2",
+    "evidence_hash": "6faa428bb93aac9e",
     "status": {
      "tier": "formal",
      "validation_status": "protocol_complete_no_policy_verdict",
@@ -728,7 +826,7 @@
     "riskmetrics": 0,
     "historical": 0
    },
-   "identity": "503eb3a621bec1a2",
+   "identity": "f9e595661fe9a28a",
    "report": {
     "benchmark": "random_walk",
     "horizon": 5,
@@ -737,7 +835,10 @@
     "models_compared": 8,
     "models_without_forecasts": [],
     "candidates_compared": 4,
-    "search_size": 32,
+    "hypotheses_tested": 7,
+    "search_size": 56,
+    "step": 10,
+    "skill_definition": "skill = (L_benchmark - L_model) / |L_benchmark|: positive when the model has the LOWER loss, for positive and for negative-valued losses (QLIKE drops a constant and is negative at return scale); for signed losses skill is not invariant to an additive constant, so loss_difference (benchmark minus model, invariant) is also reported and drives the flags",
     "multiplicity": "Holm over the model-versus-benchmark DM p-values; MCS controls its own family-wise level; search_size is reported, not corrected beyond the Holm family",
     "dm_effective_horizon": 1,
     "comparisons": [
@@ -745,7 +846,8 @@
       "model": "drift",
       "mean_loss": 0.014124124575687165,
       "mean_loss_benchmark": 0.014139690744646405,
-      "skill": 0.0011008846827244012,
+      "skill": 0.0011008846827243537,
+      "loss_difference": 1.556616895924054e-05,
       "dm_statistic": -0.04394396612851325,
       "dm_p_one_sided": 0.48251136099834724,
       "hln_factor": 0.9958246164193104,
@@ -753,13 +855,16 @@
       "gw_p": 0.6896450178607276,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ar_bic",
       "mean_loss": 0.014079938910422595,
       "mean_loss_benchmark": 0.014139690744646405,
-      "skill": 0.00422582327314569,
+      "skill": 0.004225823273145731,
+      "loss_difference": 5.975183422381007e-05,
       "dm_statistic": -0.251437017656793,
       "dm_p_one_sided": 0.400954967965213,
       "hln_factor": 0.9958246164193104,
@@ -767,13 +872,16 @@
       "gw_p": 0.9113227522857942,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ridge_ar",
       "mean_loss": 0.013959386038131532,
       "mean_loss_benchmark": 0.014139690744646405,
-      "skill": 0.012751672562792193,
+      "skill": 0.012751672562792143,
+      "loss_difference": 0.00018030470651487357,
       "dm_statistic": -0.8278602478558486,
       "dm_p_one_sided": 0.204703408125048,
       "hln_factor": 0.9958246164193104,
@@ -781,13 +889,16 @@
       "gw_p": 0.6131498975485913,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "har",
       "mean_loss": 0.0160749222244558,
       "mean_loss_benchmark": 0.014139690744646405,
-      "skill": -0.1368651913792467,
+      "skill": -0.13686519137924677,
+      "loss_difference": -0.0019352314798093944,
       "dm_statistic": 6.011958195644135,
       "dm_p_one_sided": 0.9999999896763818,
       "hln_factor": 0.9958246164193104,
@@ -795,13 +906,16 @@
       "gw_p": 1.2372647634291325e-06,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "garch",
       "mean_loss": 0.014234887145240257,
       "mean_loss_benchmark": 0.014139690744646405,
-      "skill": -0.006732565960107406,
+      "skill": -0.0067325659601073975,
+      "loss_difference": -9.519640059385201e-05,
       "dm_statistic": 0.628767021073467,
       "dm_p_one_sided": 0.7346466693638762,
       "hln_factor": 0.9958246164193104,
@@ -809,13 +923,16 @@
       "gw_p": 0.6354246275984345,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "riskmetrics",
       "mean_loss": 0.01438397605643943,
       "mean_loss_benchmark": 0.014139690744646405,
-      "skill": -0.01727656680790668,
+      "skill": -0.017276566807906728,
+      "loss_difference": -0.000244285311793024,
       "dm_statistic": 1.5740700329263944,
       "dm_p_one_sided": 0.9409368889126329,
       "hln_factor": 0.9958246164193104,
@@ -823,13 +940,16 @@
       "gw_p": 0.11282527021061392,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "historical",
       "mean_loss": 0.014061529562147564,
       "mean_loss_benchmark": 0.014139690744646405,
-      "skill": 0.005527785855460432,
+      "skill": 0.005527785855460412,
+      "loss_difference": 7.81611824988409e-05,
       "dm_statistic": -0.34589330551212594,
       "dm_p_one_sided": 0.3650168283541232,
       "hln_factor": 0.9958246164193104,
@@ -837,7 +957,9 @@
       "gw_p": 0.8595542716267184,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      }
     ],
     "model_confidence_set": {
@@ -864,7 +986,7 @@
      "n_boot": 199,
      "mean_block": 7.477930165757909
     },
-    "evidence_hash": "503eb3a621bec1a2",
+    "evidence_hash": "f9e595661fe9a28a",
     "status": {
      "tier": "formal",
      "validation_status": "protocol_complete_no_policy_verdict",
@@ -904,7 +1026,7 @@
     "riskmetrics": 0,
     "historical": 0
    },
-   "identity": "739546ee4db76a6c",
+   "identity": "4e2f2d26ecb72c44",
    "report": {
     "benchmark": "random_walk",
     "horizon": 5,
@@ -913,7 +1035,10 @@
     "models_compared": 8,
     "models_without_forecasts": [],
     "candidates_compared": 4,
-    "search_size": 32,
+    "hypotheses_tested": 7,
+    "search_size": 56,
+    "step": 10,
+    "skill_definition": "skill = (L_benchmark - L_model) / |L_benchmark|: positive when the model has the LOWER loss, for positive and for negative-valued losses (QLIKE drops a constant and is negative at return scale); for signed losses skill is not invariant to an additive constant, so loss_difference (benchmark minus model, invariant) is also reported and drives the flags",
     "multiplicity": "Holm over the model-versus-benchmark DM p-values; MCS controls its own family-wise level; search_size is reported, not corrected beyond the Holm family",
     "dm_effective_horizon": 1,
     "comparisons": [
@@ -921,7 +1046,8 @@
       "model": "drift",
       "mean_loss": -6.259341243116783,
       "mean_loss_benchmark": -6.305002960023241,
-      "skill": 0.007242140439263189,
+      "skill": -0.007242140439263216,
+      "loss_difference": -0.045661716906458594,
       "dm_statistic": 1.1973276726166708,
       "dm_p_one_sided": 0.8832207538608832,
       "hln_factor": 0.9958246164193104,
@@ -929,13 +1055,16 @@
       "gw_p": 0.4373680888256466,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ar_bic",
       "mean_loss": -6.201313958009075,
       "mean_loss_benchmark": -6.305002960023241,
-      "skill": 0.016445512027766673,
+      "skill": -0.016445512027766684,
+      "loss_difference": -0.10368900201416675,
       "dm_statistic": 0.7693144607749508,
       "dm_p_one_sided": 0.7783845183195566,
       "hln_factor": 0.9958246164193104,
@@ -943,13 +1072,16 @@
       "gw_p": 0.5431513854072144,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ridge_ar",
       "mean_loss": -6.169800936582598,
       "mean_loss_benchmark": -6.305002960023241,
-      "skill": 0.021443609828241117,
+      "skill": -0.021443609828241113,
+      "loss_difference": -0.1352020234406437,
       "dm_statistic": 1.0144427512924428,
       "dm_p_one_sided": 0.8437851636420378,
       "hln_factor": 0.9958246164193104,
@@ -957,13 +1089,16 @@
       "gw_p": 0.49476014802497137,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "har",
       "mean_loss": -6.005639302954762,
       "mean_loss_benchmark": -6.305002960023241,
-      "skill": 0.04748033569002097,
+      "skill": -0.04748033569002095,
+      "loss_difference": -0.2993636570684792,
       "dm_statistic": 1.8084256043952136,
       "dm_p_one_sided": 0.9634672480845184,
       "hln_factor": 0.9958246164193104,
@@ -971,13 +1106,16 @@
       "gw_p": 0.12005610653171954,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "garch",
       "mean_loss": -6.336910029977516,
       "mean_loss_benchmark": -6.305002960023241,
-      "skill": -0.0050605955550824255,
+      "skill": 0.005060595555082358,
+      "loss_difference": 0.031907069954274725,
       "dm_statistic": -0.396152281177628,
       "dm_p_one_sided": 0.3463510558044515,
       "hln_factor": 0.9958246164193104,
@@ -985,13 +1123,16 @@
       "gw_p": 0.7667890555300051,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "riskmetrics",
       "mean_loss": -6.2272136371142555,
       "mean_loss_benchmark": -6.305002960023241,
-      "skill": 0.012337713939582162,
+      "skill": -0.012337713939582216,
+      "loss_difference": -0.07778932290898588,
       "dm_statistic": 0.6638057820721097,
       "dm_p_one_sided": 0.7459506709012038,
       "hln_factor": 0.9958246164193104,
@@ -999,13 +1140,16 @@
       "gw_p": 0.7898949435930571,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "historical",
       "mean_loss": -6.180288827729729,
       "mean_loss_benchmark": -6.305002960023241,
-      "skill": 0.01978018616077737,
+      "skill": -0.01978018616077738,
+      "loss_difference": -0.12471413229351214,
       "dm_statistic": 0.8984101807524302,
       "dm_p_one_sided": 0.8146094435190252,
       "hln_factor": 0.9958246164193104,
@@ -1013,7 +1157,9 @@
       "gw_p": 0.487595198006486,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      }
     ],
     "model_confidence_set": {
@@ -1041,7 +1187,7 @@
      "n_boot": 199,
      "mean_block": 6.300105345004752
     },
-    "evidence_hash": "739546ee4db76a6c",
+    "evidence_hash": "4e2f2d26ecb72c44",
     "status": {
      "tier": "formal",
      "validation_status": "protocol_complete_no_policy_verdict",
@@ -1081,7 +1227,7 @@
     "riskmetrics": 0,
     "historical": 0
    },
-   "identity": "f384f69609e01ede",
+   "identity": "3447a13bcbdd87f6",
    "report": {
     "benchmark": "random_walk",
     "horizon": 5,
@@ -1090,7 +1236,10 @@
     "models_compared": 8,
     "models_without_forecasts": [],
     "candidates_compared": 4,
-    "search_size": 32,
+    "hypotheses_tested": 7,
+    "search_size": 56,
+    "step": 10,
+    "skill_definition": "skill = (L_benchmark - L_model) / |L_benchmark|: positive when the model has the LOWER loss, for positive and for negative-valued losses (QLIKE drops a constant and is negative at return scale); for signed losses skill is not invariant to an additive constant, so loss_difference (benchmark minus model, invariant) is also reported and drives the flags",
     "multiplicity": "Holm over the model-versus-benchmark DM p-values; MCS controls its own family-wise level; search_size is reported, not corrected beyond the Holm family",
     "dm_effective_horizon": 1,
     "comparisons": [
@@ -1098,7 +1247,8 @@
       "model": "drift",
       "mean_loss": 0.015220674805496642,
       "mean_loss_benchmark": 0.015322928864004909,
-      "skill": 0.006673271109968515,
+      "skill": 0.006673271109968553,
+      "loss_difference": 0.00010225405850826721,
       "dm_statistic": -0.3627049643107993,
       "dm_p_one_sided": 0.35873434760042294,
       "hln_factor": 0.9958246164193104,
@@ -1106,13 +1256,16 @@
       "gw_p": 0.8737486187682387,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ar_bic",
       "mean_loss": 0.015638769031837703,
       "mean_loss_benchmark": 0.015322928864004909,
-      "skill": -0.02061225831144675,
+      "skill": -0.020612258311446852,
+      "loss_difference": -0.00031584016783279406,
       "dm_statistic": 2.239674096160362,
       "dm_p_one_sided": 0.9865153034357738,
       "hln_factor": 0.9958246164193104,
@@ -1120,13 +1273,16 @@
       "gw_p": 0.050569357974658335,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ridge_ar",
       "mean_loss": 0.015335429888051337,
       "mean_loss_benchmark": 0.015322928864004909,
-      "skill": -0.0008158377655720361,
+      "skill": -0.0008158377655719612,
+      "loss_difference": -1.2501024046427875e-05,
       "dm_statistic": 0.08122017238191191,
       "dm_p_one_sided": 0.532298348988107,
       "hln_factor": 0.9958246164193104,
@@ -1134,13 +1290,16 @@
       "gw_p": 0.5490531375739542,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "har",
       "mean_loss": 0.017103769426366964,
       "mean_loss_benchmark": 0.015322928864004909,
-      "skill": -0.11622063759268819,
+      "skill": -0.11622063759268814,
+      "loss_difference": -0.001780840562362055,
       "dm_statistic": 5.487295385552656,
       "dm_p_one_sided": 0.9999998831186926,
       "hln_factor": 0.9958246164193104,
@@ -1148,13 +1307,16 @@
       "gw_p": 8.929288094491025e-06,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "garch",
       "mean_loss": 0.015226781843246133,
       "mean_loss_benchmark": 0.015322928864004909,
-      "skill": 0.006274715598571734,
+      "skill": 0.006274715598571704,
+      "loss_difference": 9.61470207587762e-05,
       "dm_statistic": -0.5499258833772318,
       "dm_p_one_sided": 0.2917004435701683,
       "hln_factor": 0.9958246164193104,
@@ -1162,13 +1324,16 @@
       "gw_p": 0.6473668044657358,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "riskmetrics",
       "mean_loss": 0.015557941130425818,
       "mean_loss_benchmark": 0.015322928864004909,
-      "skill": -0.01533729409740836,
+      "skill": -0.015337294097408274,
+      "loss_difference": -0.00023501226642090936,
       "dm_statistic": 1.1863663672525537,
       "dm_p_one_sided": 0.8810795738260581,
       "hln_factor": 0.9958246164193104,
@@ -1176,13 +1341,16 @@
       "gw_p": 0.5449752778629059,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "historical",
       "mean_loss": 0.015329667238794871,
       "mean_loss_benchmark": 0.015322928864004909,
-      "skill": -0.000439757624000503,
+      "skill": -0.0004397576240004128,
+      "loss_difference": -6.738374789962143e-06,
       "dm_statistic": 0.042869568231825056,
       "dm_p_one_sided": 0.5170613219243152,
       "hln_factor": 0.9958246164193104,
@@ -1190,7 +1358,9 @@
       "gw_p": 0.8588637205772502,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      }
     ],
     "model_confidence_set": {
@@ -1215,7 +1385,7 @@
      "n_boot": 199,
      "mean_block": 30.509311002327944
     },
-    "evidence_hash": "f384f69609e01ede",
+    "evidence_hash": "3447a13bcbdd87f6",
     "status": {
      "tier": "formal",
      "validation_status": "protocol_complete_no_policy_verdict",
@@ -1255,7 +1425,7 @@
     "riskmetrics": 0,
     "historical": 0
    },
-   "identity": "fefab74978d42771",
+   "identity": "d95c08b7a63299fe",
    "report": {
     "benchmark": "random_walk",
     "horizon": 5,
@@ -1264,7 +1434,10 @@
     "models_compared": 8,
     "models_without_forecasts": [],
     "candidates_compared": 4,
-    "search_size": 32,
+    "hypotheses_tested": 7,
+    "search_size": 56,
+    "step": 10,
+    "skill_definition": "skill = (L_benchmark - L_model) / |L_benchmark|: positive when the model has the LOWER loss, for positive and for negative-valued losses (QLIKE drops a constant and is negative at return scale); for signed losses skill is not invariant to an additive constant, so loss_difference (benchmark minus model, invariant) is also reported and drives the flags",
     "multiplicity": "Holm over the model-versus-benchmark DM p-values; MCS controls its own family-wise level; search_size is reported, not corrected beyond the Holm family",
     "dm_effective_horizon": 1,
     "comparisons": [
@@ -1272,7 +1445,8 @@
       "model": "drift",
       "mean_loss": -6.154611279127308,
       "mean_loss_benchmark": -6.155649499780505,
-      "skill": 0.00016866143097238329,
+      "skill": -0.00016866143097237488,
+      "loss_difference": -0.0010382206531973637,
       "dm_statistic": 0.03383253802400708,
       "dm_p_one_sided": 0.513466313797803,
       "hln_factor": 0.9958246164193104,
@@ -1280,13 +1454,16 @@
       "gw_p": 0.5890736231192527,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ar_bic",
       "mean_loss": -6.141970101469856,
       "mean_loss_benchmark": -6.155649499780505,
-      "skill": 0.002222251008790699,
+      "skill": -0.002222251008790689,
+      "loss_difference": -0.013679398310649127,
       "dm_statistic": 0.2612154994940013,
       "dm_p_one_sided": 0.6028110667553053,
       "hln_factor": 0.9958246164193104,
@@ -1294,13 +1471,16 @@
       "gw_p": 0.6873010215394431,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "ridge_ar",
       "mean_loss": -6.141259757438223,
       "mean_loss_benchmark": -6.155649499780505,
-      "skill": 0.0023376480975395575,
+      "skill": -0.0023376480975395688,
+      "loss_difference": -0.014389742342282297,
       "dm_statistic": 0.24061490330539934,
       "dm_p_one_sided": 0.5948661792589526,
       "hln_factor": 0.9958246164193104,
@@ -1308,13 +1488,16 @@
       "gw_p": 0.6906530937007034,
       "is_candidate": false,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "har",
       "mean_loss": -5.333712172121365,
       "mean_loss_benchmark": -6.155649499780505,
-      "skill": 0.1335256868813678,
+      "skill": -0.1335256868813678,
+      "loss_difference": -0.82193732765914,
       "dm_statistic": 5.226551006145135,
       "dm_p_one_sided": 0.9999996265418624,
       "hln_factor": 0.9958246164193104,
@@ -1322,13 +1505,16 @@
       "gw_p": 1.6097768380267245e-05,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "garch",
       "mean_loss": -6.172246845639891,
       "mean_loss_benchmark": -6.155649499780505,
-      "skill": -0.0026962785746618145,
+      "skill": 0.0026962785746617586,
+      "loss_difference": 0.01659734585938555,
       "dm_statistic": -0.26783270994113634,
       "dm_p_one_sided": 0.39464588691149555,
       "hln_factor": 0.9958246164193104,
@@ -1336,13 +1522,16 @@
       "gw_p": 0.2799521844318887,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "riskmetrics",
       "mean_loss": -6.115797256960422,
       "mean_loss_benchmark": -6.155649499780505,
-      "skill": 0.006474092266218867,
+      "skill": -0.006474092266218854,
+      "loss_difference": -0.03985224282008293,
       "dm_statistic": 0.5624207749939216,
       "dm_p_one_sided": 0.7125563420973122,
       "hln_factor": 0.9958246164193104,
@@ -1350,13 +1539,16 @@
       "gw_p": 0.1911808945845263,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      },
      {
       "model": "historical",
       "mean_loss": -6.155136727085043,
       "mean_loss_benchmark": -6.155649499780505,
-      "skill": 8.33011521336191e-05,
+      "skill": -8.33011521336745e-05,
+      "loss_difference": -0.0005127726954627931,
       "dm_statistic": 0.009166463959776317,
       "dm_p_one_sided": 0.5036491641152803,
       "hln_factor": 0.9958246164193104,
@@ -1364,7 +1556,9 @@
       "gw_p": 0.6692497194054801,
       "is_candidate": true,
       "dm_p_holm": 1.0,
-      "beats_benchmark_holm_5pct": false
+      "dm_p_search_adjusted": 1.0,
+      "beats_benchmark_holm_5pct": false,
+      "beats_benchmark_search_adjusted_5pct": false
      }
     ],
     "model_confidence_set": {
@@ -1391,7 +1585,7 @@
      "n_boot": 199,
      "mean_block": 2.728285268898225
     },
-    "evidence_hash": "fefab74978d42771",
+    "evidence_hash": "d95c08b7a63299fe",
     "status": {
      "tier": "formal",
      "validation_status": "protocol_complete_no_policy_verdict",

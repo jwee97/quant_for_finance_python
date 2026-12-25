@@ -120,7 +120,9 @@ class StateSpace:
         sa, sP = f.filtered_state.copy(), f.filtered_cov.copy()
         for t in range(n - 2, -1, -1):
             Pp = f.predicted_cov[t + 1]
-            J = f.filtered_cov[t] @ self.T.T @ np.linalg.inv(Pp)
+            # Moore-Penrose inverse: for ARMA with state dimension >= 2 the one-step predicted covariance is singular (the state is a deterministic function of past states and fewer shocks);
+            # null(Pp) is contained in null(T P_f T') because Pp = T P_f T' + R Q R' >= T P_f T', so the pseudo-inverse gives the exact RTS gain
+            J = f.filtered_cov[t] @ self.T.T @ np.linalg.pinv(Pp, hermitian=True, rcond=1e-12)
             sa[t] = f.filtered_state[t] + J @ (sa[t + 1] - f.predicted_state[t + 1])
             sP[t] = f.filtered_cov[t] + J @ (sP[t + 1] - Pp) @ J.T
         return {"smoothed_state": sa, "smoothed_cov": sP, "filter": f}
