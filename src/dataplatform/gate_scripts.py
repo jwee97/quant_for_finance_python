@@ -46,6 +46,8 @@ SCRIPTS: dict = {
         note="CORRECTED in round 4: the simulated worlds are synthetic, but etf_table() calls load_default_bundle on the platform's 15 real ETFs and the point-in-time FRED macro series"),
     "scripts/run_ts_simulations.py": dict(kind="script", downloads=False, data_read=(), synthetic=True, writes=("reports/ts_simulations.json",), note="Wave 4 time-series simulations: synthetic only"),
     "scripts/run_ts_retrospective.py": dict(kind="script", downloads=False, data_read=_ETF, synthetic=False, writes=("reports/ts_retrospective.json",), note="Wave 4 pre-registered retrospective study: reads data/raw/{SPY,TLT,GLD,EEM}.csv (yahoo, redistribution 'no') and commits a derived JSON; evidence class retrospective, not prospective"),
+    "scripts/verify_wave4r_simulations.py": dict(kind="script", downloads=False, data_read=(), synthetic=True, writes=("reports/verify_wave4r_simulations.json",), note="Independent-verifier simulations for the Wave 4 econometrics rows (smoother oracle, Johansen table, IRF coverage, DFM selection rates): synthetic only, no data read, writes a derived report"),
+    "scripts/measure_bai_ng_rates.py": dict(kind="script", downloads=False, data_read=(), synthetic=True, writes=("reports/ts_bai_ng_rates.json",), note="Wave 4 measurement of Bai-Ng IC1/IC2/IC3 selection rates on simulated factor panels: synthetic only, no data read, writes a derived report"),
 }
 
 # ---------------------------------------------------------------------------------------------------------------------------------- scripts/*.py (round 4, V4: the scripts that map to writer.scripts)

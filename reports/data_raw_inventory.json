@@ -785,6 +785,20 @@
    "independently_verified": false,
    "reviewed_on": "2026-12-25"
   },
+  "scripts/measure_bai_ng_rates.py": {
+   "kind": "script",
+   "downloads": false,
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "reports/ts_bai_ng_rates.json"
+   ],
+   "note": "Wave 4 measurement of Bai-Ng IC1/IC2/IC3 selection rates on simulated factor panels: synthetic only, no data read, writes a derived report",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
   "scripts/measure_network_diagnostics.py": {
    "kind": "script",
    "downloads": false,
@@ -1335,6 +1349,20 @@
     "reports/verify_wave4e_simulations.json"
    ],
    "note": "an independent verifier's Monte Carlo (Wave 4e rows); synthetic",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/verify_wave4r_simulations.py": {
+   "kind": "script",
+   "downloads": false,
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "reports/verify_wave4r_simulations.json"
+   ],
+   "note": "Independent-verifier simulations for the Wave 4 econometrics rows (smoother oracle, Johansen table, IRF coverage, DFM selection rates): synthetic only, no data read, writes a derived report",
+   "acquisition": "none",
    "implementer_reviewed": true,
    "independently_verified": false,
    "reviewed_on": "2026-12-25"
