@@ -27,6 +27,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from .validate import check_time_index
 from scipy import linalg, optimize
 
 
@@ -202,6 +203,7 @@ class UCResult:
 def local_level(y: pd.Series) -> UCResult:
     """Local level model ``y_t = mu_t + eps_t``, ``mu_{t+1} = mu_t + eta_t``. Estimates ``sigma_eps^2`` and ``sigma_eta^2`` by ML; the filtered level is an adaptive
     exponential smoother whose smoothing constant is implied by ``q = sigma_eta^2 / sigma_eps^2``."""
+    check_time_index(y, "y")
     yv = y.dropna()
     v = float(yv.var())
 
@@ -220,6 +222,7 @@ def local_level(y: pd.Series) -> UCResult:
 
 def local_linear_trend(y: pd.Series) -> UCResult:
     """Local linear trend: level ``mu_t`` and slope ``beta_t``, both random walks. ``filtered['slope']`` is a causal trend estimate in units of ``y`` per step."""
+    check_time_index(y, "y")
     yv = y.dropna()
     v = float(yv.diff().var())
     T = [[1.0, 1.0], [0.0, 1.0]]
@@ -244,6 +247,8 @@ def time_varying_regression(y: pd.Series, X: pd.DataFrame, q: float | None = Non
     one-step-ahead prediction errors ``v_t`` (standardised, which should be white if the model is right). Because ``beta_t`` at date ``t`` multiplies ``x_t`` already
     known at ``t - 1`` in a forecasting regression, pass lagged regressors if the coefficient is to predict the next return.
     """
+    check_time_index(y, "y")
+    check_time_index(X, "X")
     frame = pd.concat([y.rename("__y__"), X], axis=1).dropna()
     yv = frame["__y__"].to_numpy()
     Xv = frame[list(X.columns)].to_numpy()
@@ -277,6 +282,8 @@ def time_varying_regression(y: pd.Series, X: pd.DataFrame, q: float | None = Non
 def kalman_hedge_ratio(y: pd.Series, x: pd.Series, q: float | None = None) -> dict:
     """Time-varying hedge ratio of ``y`` on ``x`` (with an intercept): returns ``beta`` (filtered, causal), the ``spread = y - alpha_t - beta_t x`` computed
     from the PREVIOUS date's coefficients (the spread you could have known at the time) and its standardised version."""
+    check_time_index(y, "y")
+    check_time_index(x, "x")
     res = time_varying_regression(y, x.to_frame("x"), q=q, fit_q=q is None)
     f = res["filtered"]
     yy, xx = y.reindex(f.index), x.reindex(f.index)

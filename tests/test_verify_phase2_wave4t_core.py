@@ -164,9 +164,6 @@ def test_index_validator_accepts_ascending_unique_indexes_of_every_type(make):
     assert np.isfinite(fit_garch(s * 0.01, "garch", "normal").loglik)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.03/P29.3.02 (ordering hardening): johansen, fit_vecm, select_var_order and fit_bvar do not call check_time_index (only fit_var, fit_arima, rolling_forecasts and fit_garch "
-                   "do), so a descending, duplicated, shuffled, NaT or tz-aware-shuffled calendar index is accepted by all four and later rows silently inform earlier dates. Library-level only: the API panels "
-                   "are ascending. Fails under --runxfail: no exception raised.")
 def test_pin_remaining_multivariate_entry_points_refuse_bad_calendar_indexes():
     accepted = []
     for name in ("datetime-desc", "period-desc", "timedelta-dup", "tz-aware-shuffled", "datetime-NaT"):
@@ -205,8 +202,6 @@ def test_var_family_refuses_interior_nan_rows_and_trims_leading_and_trailing_one
     assert np.allclose(RUN[fn](pad), RUN[fn](d.iloc[3:-2]), atol=1e-12)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.3.02 (gap hardening): fit_bvar drops NaN rows with dropna() and builds lags across the hole, silently, while fit_var / select_var_order / johansen / fit_vecm now refuse the same "
-                   "input (Wave 4d). Library-level only (the /bvar route uses a gap-free simulated panel). Fails under --runxfail: no exception raised.")
 def test_pin_fit_bvar_refuses_interior_missing_rows():
     d = _panel()
     d.iloc[150, 0] = np.nan
