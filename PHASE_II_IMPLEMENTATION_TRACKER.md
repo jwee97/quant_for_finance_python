@@ -8,7 +8,6 @@ denominator here, and are verified only through their original id.
 
 | Status | Requirements |
 |---|---|
-| Not started | 214 |
 | Not started | 203 |
 | Existing — unverified | 0 |
 | Existing — verified | 0 |
@@ -71,8 +70,7 @@ recovery is not empirical market validation: the `empirical` layer is `yes` only
 | P24.12.01 | Dataset lineage is a graph (derived-from edges across datasets, code hash and parameters)  | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.05.01 |  |
 | P24.13.01 | A point-in-time dataset builder assembles a research panel (prices, fundamentals, macro, u | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.05.02, P24.08.01, P24.04.02 |  |
 | P24.13.02 | Each PIT panel states its information regime per column (first-release, latest-vintage, es | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.13.01, P24.08.02 |  |
-| P24.14.01 | A data-use gate checks the licence record before a dataset is exported, bundled into the r | MISSING | P1 | In progress | · | · | · | ✓ | ✓ | – | – | · |  | P24.01.02 | Gate-stage round 2 fix (implementer Dec 25, NOT independent): 18 of the 19 independent strict pins flipped (decorator-only edit): V2-G-W1..W7 (widened AST scan  |
-| P24.14.01 | A data-use gate checks the licence record before a dataset is exported, bundled into the r | MISSING | P1 | In progress | · | · | · | ✓ | ✓ | – | – | · |  | P24.01.02 | Independent verification round 2 at tip 71c8082 (Dec 24; Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, no network, no protected holdout). New fil |
+| P24.14.01 | A data-use gate checks the licence record before a dataset is exported, bundled into the r | MISSING | P1 | In progress | · | · | · | ✓ | ✓ | – | – | · |  | P24.01.02 | Gate-stage round 3 fix (implementer Dec 25, NOT independent). Before (captured, --runxfail at merge d55c425): 19 failed cases of the 14 strict pins in tests/tes |
 | P24.14.02 | Dataset provenance labels distinguish actual historical data, live observations, user-prov | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.05.01, P31.1.01 |  |
 | P24.15.01 | API routes (list/commit/verify/lineage/catalogue) and one Data-infrastructure workspace ex | IMPLEMENTED_DISCONNECTED | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.05.01, P24.12.01 |  |
 

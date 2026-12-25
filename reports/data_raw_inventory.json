@@ -29,6 +29,412 @@
   "status": "PROPOSED and git-ignored for the new path only; nothing is moved, no existing file changes, no history is rewritten"
  },
  "classification": "inventory by static search of the repository and manifests; rights are the registry's, UNKNOWN stays UNKNOWN; not legal advice",
+ "script_mappings": {
+  "benchmarks/fundamentals_importer/generate.py": {
+   "kind": "benchmark",
+   "downloads": false,
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "benchmarks/fundamentals_importer/data/*.pdf|html|xlsx|truth.json",
+    "manifest.json",
+    "heldout.lock"
+   ],
+   "note": "deterministic synthetic documents and their ground truth; deletes and rebuilds its own data directory (shutil.rmtree on that directory only)",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "benchmarks/fundamentals_importer/harness.py": {
+   "kind": "benchmark",
+   "downloads": false,
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "results/*.json"
+   ],
+   "note": "reads the synthetic documents, writes the scored report",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "benchmarks/fundamentals_importer/real_structures.py": {
+   "kind": "benchmark",
+   "downloads": false,
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "--out JSON"
+   ],
+   "note": "synthetic look-alikes of seven real report layouts; no real filing text is read or stored",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "benchmarks/fundamentals_importer/report.py": {
+   "kind": "benchmark",
+   "downloads": false,
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "docs/importer_benchmark_report.md"
+   ],
+   "note": "renders results/*.json",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "benchmarks/fundamentals_perf.py": {
+   "kind": "benchmark",
+   "downloads": false,
+   "data_read": [],
+   "synthetic": true,
+   "writes": [],
+   "note": "timing on a simulated world; the service lives in a temporary directory; prints only (the writer pattern is the tempfile.mkdtemp)",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/context.py": {
+   "kind": "experiment",
+   "downloads": false,
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "tables/*.csv via write_table",
+    "processed panels via cleaned.write"
+   ],
+   "note": "shared context: reads the committed ETF panel through MarketData.build (data/raw or data/acquired) and writes derived tables",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/forecast_study.py": {
+   "kind": "experiment",
+   "downloads": false,
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "results folder JSON"
+   ],
+   "note": "forecast comparison on the platform's ETFs; the tables quoted in docs/forecasting.md are derived from yahoo data",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/institutional_findings.py": {
+   "kind": "experiment",
+   "downloads": false,
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": true,
+   "writes": [
+    "docs/institutional_findings.md",
+    "tables/institutional_*.csv"
+   ],
+   "note": "real ETF panel plus synthetic markets; publishes derived tables into docs/",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/library_survey.py": {
+   "kind": "experiment",
+   "downloads": false,
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "docs/strategy_survey.md",
+    "tables/*.csv"
+   ],
+   "note": "runs the rule-based library on the ETF panel and writes derived tables and docs",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/live_feed_smoke.py": {
+   "kind": "experiment",
+   "downloads": true,
+   "acquisition": "network read of public feeds for a smoke check; NOTHING is retained (a temporary directory is read back and deleted); the only writes are --json and the GITHUB step summary",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "--json path",
+    "step summary file (append)"
+   ],
+   "note": "does not write to data/raw or data/acquired; the fetched content is checked for shape and discarded",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/plant_bugs.py": {
+   "kind": "experiment",
+   "downloads": false,
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "a temporary COPY of the repository (never the checkout)",
+    "--out record outside the tracked trees"
+   ],
+   "note": "mutation testing tool: plants one bug at a time in a SCRATCH copy; since round 3 audit() refuses a real checkout and main() refuses an --out inside a tracked tree",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/run_all.py": {
+   "kind": "experiment",
+   "downloads": true,
+   "acquisition": "stage 1 --download only, through experiments/stage01_data.py (now into data/acquired)",
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "--fresh removes generated outputs only (shutil.rmtree on output directories); raw data left untouched"
+   ],
+   "note": "orchestrates the numbered stages; the --fresh deletion is of generated outputs, and the log line says the raw data is left untouched",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/stage01_data.py": {
+   "kind": "experiment",
+   "downloads": true,
+   "acquisition": "YahooDownloader writes into data/acquired (ignored by git) since round 3; a complete committed set in data/raw is read in place and never rewritten",
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "data/acquired/*.csv (new downloads)",
+    "data/metadata manifest (tracked)",
+    "tables, figures and processed panels"
+   ],
+   "note": "the only experiment that downloads market data. The metadata manifest it updates is still tracked (documented limitation)",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/stage12_results.py": {
+   "kind": "experiment",
+   "downloads": false,
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "figures",
+    "tables"
+   ],
+   "note": "assembles results from earlier stages",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/stage16_regimes.py": {
+   "kind": "experiment",
+   "downloads": true,
+   "acquisition": "ensure_macro_raw: a missing macro series is downloaded into data/acquired/macro (round 3); a complete committed set is read in place",
+   "data_read": [
+    "yahoo/equity_etf_daily",
+    "fred/macro_series_csv"
+   ],
+   "synthetic": false,
+   "writes": [
+    "cache pickles under the stage cache directory",
+    "figures",
+    "tables"
+   ],
+   "note": "regime study on ETF and macro data; the cache pickles hold derived values",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/stage17_dynamic_covariance.py": {
+   "kind": "experiment",
+   "downloads": false,
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "cache pickles",
+    "figures",
+    "tables"
+   ],
+   "note": "derived covariance forecasts",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/stage21_bayesian.py": {
+   "kind": "experiment",
+   "downloads": false,
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "cached books CSV",
+    "figures",
+    "tables"
+   ],
+   "note": "derived portfolio books",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/stage24_combination.py": {
+   "kind": "experiment",
+   "downloads": false,
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "saved run CSVs (gross returns, trades)",
+    "figures"
+   ],
+   "note": "derived returns and trades",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/stage26_distributed.py": {
+   "kind": "experiment",
+   "downloads": false,
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "processed/stage26_grid_returns.npy",
+    "figures",
+    "tables"
+   ],
+   "note": "grid search; the .npy holds derived strategy returns",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/stage30_library.py": {
+   "kind": "experiment",
+   "downloads": false,
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "processed/stage30_returns.csv",
+    "figures",
+    "tables"
+   ],
+   "note": "library search on the ETF bundle",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/stage34_foundation.py": {
+   "kind": "experiment",
+   "downloads": true,
+   "acquisition": "MODEL WEIGHTS only: a Hugging Face hub download at run time when the optional chronos package is installed (cached outside the repository); stage34_model.json records the model name and hub revision",
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "tables/stage34_model.json",
+    "figures",
+    "tables"
+   ],
+   "note": "a weights download is not provider data, but the owner's rule applies: record identity, checksum and training cutoff BEFORE a download; only the revision is recorded here, so the stage must not be run until that record exists (limitation)",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/strategies.py": {
+   "kind": "experiment",
+   "downloads": false,
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "cached weight CSVs with a stamp file"
+   ],
+   "note": "model ladder weight builders; the cache is keyed by the data, so a re-downloaded dataset invalidates it",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "experiments/timing_world.py": {
+   "kind": "experiment",
+   "downloads": false,
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "a CSV inside a temporary directory"
+   ],
+   "note": "simulated worlds with a known truth; no provider data",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_ts_retrospective.py": {
+   "kind": "script",
+   "downloads": false,
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
+   "synthetic": false,
+   "writes": [
+    "reports/ts_retrospective.json"
+   ],
+   "note": "Wave 4 pre-registered retrospective study: reads data/raw/{SPY,TLT,GLD,EEM}.csv (yahoo, redistribution 'no') and commits a derived JSON; evidence class retrospective, not prospective",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/run_ts_simulations.py": {
+   "kind": "script",
+   "downloads": false,
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "reports/ts_simulations.json"
+   ],
+   "note": "Wave 4 time-series simulations: synthetic only",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  }
+ },
  "entries": [
   {
    "path": "data/README.md",
@@ -161,6 +567,7 @@
      "src/data/licence.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py",
      "src/ml/execution.py",
@@ -224,6 +631,7 @@
      "src/data/licence.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py",
      "src/ml/execution.py",
@@ -305,6 +713,7 @@
      "src/data/licence.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py",
      "src/ml/execution.py",
@@ -368,6 +777,7 @@
      "src/data/licence.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py",
      "src/ml/execution.py",
@@ -431,6 +841,7 @@
      "src/data/licence.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py",
      "src/ml/execution.py",
@@ -494,6 +905,7 @@
      "src/data/licence.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py",
      "src/ml/execution.py",
@@ -557,6 +969,7 @@
      "src/data/licence.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
      "src/framework/data.py",
      "src/ml/execution.py",
@@ -652,20 +1065,21 @@
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
+     "src/data/acquisition.py",
      "src/data/altdata.py",
+     "src/data/crypto.py",
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
+     "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
      "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/portfolio_engine_kinds.py",
-     "src/webapp/regimes_api.py"
+     "src/webapp/asset_api.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -727,20 +1141,21 @@
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
+     "src/data/acquisition.py",
      "src/data/altdata.py",
+     "src/data/crypto.py",
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
+     "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
      "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/portfolio_engine_kinds.py",
-     "src/webapp/regimes_api.py"
+     "src/webapp/asset_api.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -802,20 +1217,21 @@
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
+     "src/data/acquisition.py",
      "src/data/altdata.py",
+     "src/data/crypto.py",
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
+     "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
      "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/portfolio_engine_kinds.py",
-     "src/webapp/regimes_api.py"
+     "src/webapp/asset_api.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -877,20 +1293,21 @@
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
+     "src/data/acquisition.py",
      "src/data/altdata.py",
+     "src/data/crypto.py",
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
+     "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
      "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/portfolio_engine_kinds.py",
-     "src/webapp/regimes_api.py"
+     "src/webapp/asset_api.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -952,20 +1369,21 @@
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
+     "src/data/acquisition.py",
      "src/data/altdata.py",
+     "src/data/crypto.py",
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
+     "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
      "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/portfolio_engine_kinds.py",
-     "src/webapp/regimes_api.py"
+     "src/webapp/asset_api.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1027,20 +1445,21 @@
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
+     "src/data/acquisition.py",
      "src/data/altdata.py",
+     "src/data/crypto.py",
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
+     "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
      "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/portfolio_engine_kinds.py",
-     "src/webapp/regimes_api.py"
+     "src/webapp/asset_api.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1102,20 +1521,21 @@
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
+     "src/data/acquisition.py",
      "src/data/altdata.py",
+     "src/data/crypto.py",
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
+     "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
      "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/portfolio_engine_kinds.py",
-     "src/webapp/regimes_api.py"
+     "src/webapp/asset_api.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1177,20 +1597,21 @@
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
+     "src/data/acquisition.py",
      "src/data/altdata.py",
+     "src/data/crypto.py",
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
+     "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
      "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/portfolio_engine_kinds.py",
-     "src/webapp/regimes_api.py"
+     "src/webapp/asset_api.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1252,20 +1673,21 @@
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
+     "src/data/acquisition.py",
      "src/data/altdata.py",
+     "src/data/crypto.py",
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
+     "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
      "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/portfolio_engine_kinds.py",
-     "src/webapp/regimes_api.py"
+     "src/webapp/asset_api.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1327,20 +1749,21 @@
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
+     "src/data/acquisition.py",
      "src/data/altdata.py",
+     "src/data/crypto.py",
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
+     "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
      "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/portfolio_engine_kinds.py",
-     "src/webapp/regimes_api.py"
+     "src/webapp/asset_api.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1402,20 +1825,21 @@
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
+     "src/data/acquisition.py",
      "src/data/altdata.py",
+     "src/data/crypto.py",
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
+     "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
      "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/portfolio_engine_kinds.py",
-     "src/webapp/regimes_api.py"
+     "src/webapp/asset_api.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1477,20 +1901,21 @@
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
+     "src/data/acquisition.py",
      "src/data/altdata.py",
+     "src/data/crypto.py",
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
+     "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
      "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/portfolio_engine_kinds.py",
-     "src/webapp/regimes_api.py"
+     "src/webapp/asset_api.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1552,20 +1977,21 @@
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
+     "src/data/acquisition.py",
      "src/data/altdata.py",
+     "src/data/crypto.py",
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
+     "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
      "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/portfolio_engine_kinds.py",
-     "src/webapp/regimes_api.py"
+     "src/webapp/asset_api.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1627,20 +2053,21 @@
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
+     "src/data/acquisition.py",
      "src/data/altdata.py",
+     "src/data/crypto.py",
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
+     "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
      "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/portfolio_engine_kinds.py",
-     "src/webapp/regimes_api.py"
+     "src/webapp/asset_api.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -1702,20 +2129,21 @@
      "experiments/stage40_factors.py",
      "scripts/run_distributional_studies.py",
      "src/assets/crypto_analytics.py",
+     "src/data/acquisition.py",
      "src/data/altdata.py",
+     "src/data/crypto.py",
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
      "src/dataplatform/gate.py",
+     "src/dataplatform/gate_scripts.py",
+     "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
      "src/portfolio/cov_realised.py",
      "src/portfolio/engine/factors.py",
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/portfolio_engine_kinds.py",
-     "src/webapp/regimes_api.py"
+     "src/webapp/asset_api.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },

@@ -50,6 +50,8 @@ def test_committed_data_with_declared_datasets_is_denied_because_redistribution_
         assert d.would_refuse and any("redistribution" in r["operation"] or r["operation"] in ("repository_bundling", "redistribution") for r in d.refusals), pid
 
 
+# RETIRED (gate stage round 3, Dec 25): writer.ingest is no longer class 'internal' (V3-G-C1: ingest into the tracked data/raw is not 'nothing leaves the tree'); the other six internal paths are re-asserted in the new file. Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage3.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_internal_workflows_with_unknown_scope_are_not_blocked_and_say_so():
     for pid in ("writer.state", "writer.ingest", "writer.append_logs", "writer.experiment_cache", "route.health_snapshots", "route.health_report", "writer.model_serialisation"):
         d = S.staged_decision(pid)

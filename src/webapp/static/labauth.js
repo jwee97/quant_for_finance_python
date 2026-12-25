@@ -11,10 +11,14 @@
     (path, body) => path === "/api/ml/promote" && body && (body.stage === "staging" || body.stage === "production") ? "ml.promote" : null,
     (path, body) => path === "/api/ml/champion/commit" ? "ml.champion.commit" : null,
     (path, body) => path === "/api/ml/governance/action" && body && body.action === "approve" ? "ml.governance.approve" : null,
+    (path, body) => path === "/api/ml/governance/action" && body && body.action === "rollback" ? "ml.governance.rollback" : null,
+    (path, body) => path === "/api/ml/governance/action" && body && body.action === "resume" ? "ml.governance.resume" : null,
+    (path, body) => path === "/api/ml/champion/look" ? "ml.champion.look" : null,
+    (path, body) => path === "/api/ml/evaluate" ? "ml.evaluate" : null,
     (path, body) => path === "/api/ml/evaluation-plan/freeze" ? "ml.evaluation_plan.freeze" : null,
     (path, body) => /^\/api\/(alphaexp|mllab)\/[A-Za-z_]+$/.test(path) && body && body.kind === "prospective" && (body.action === "commit" || body.action === "settle_due") ? "ledger" : null,
   ];
-  const WHAT = { "trials.reset": "reset the recorded trial counts", "ml.delete": "delete a saved experiment", "ml.promote": "promote a model to staging or production", "ledger": "commit or settle a record in the prospective ledger", "ml.champion.commit": "commit a champion and challenger forecast pair to the prospective ledger", "ml.governance.approve": "record a deployment approval", "ml.evaluation_plan.freeze": "freeze an evaluation plan" };
+  const WHAT = { "trials.reset": "reset the recorded trial counts", "ml.delete": "delete a saved experiment", "ml.promote": "promote a model to staging or production", "ledger": "commit or settle a record in the prospective ledger", "ml.champion.commit": "commit a champion and challenger forecast pair to the prospective ledger", "ml.governance.approve": "record a deployment approval", "ml.governance.rollback": "roll a version back (irreversible)", "ml.governance.resume": "lift a safety halt", "ml.champion.look": "spend a predeclared look of a champion comparison", "ml.evaluate": "evaluate a frozen plan (consumes its reserved holdout)", "ml.evaluation_plan.freeze": "freeze an evaluation plan" };
   let key = "";                                   // memory only
   let remember = false;
   let statusPromise = null, statusValue = null;

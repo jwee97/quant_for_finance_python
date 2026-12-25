@@ -142,6 +142,8 @@ def test_internal_unscoped_path_with_declared_unknown_rights_is_refused_for_acqu
     assert not gs.staged_decision("writer.ingest", ("simulated/fundamentals",)).would_refuse
 
 
+# RETIRED (gate stage round 3, Dec 25): it asserts writer.ingest.internal_unscoped, which V3-G-C1 reclassified; the no-acquisition-refusal and no-product-caller parts are re-asserted in the new file. Assertion left untouched; corrected test in tests/test_verify_phase2_gatestage3.py
+@pytest.mark.skip(reason="RETIRED: superseded premise (see the comment above)")
 def test_acquisition_is_not_evaluated_unless_the_caller_declares_a_dataset_limitation():
     assert gs.staged_decision("writer.ingest").internal_unscoped and not any("acquisition" in str(x) for x in gs.staged_decision("writer.ingest").refusals)
     callers = [p for p in (ROOT / "src").rglob("*.py") if "staged_decision" in p.read_text(errors="ignore") and p.name != "gate_stages.py"]

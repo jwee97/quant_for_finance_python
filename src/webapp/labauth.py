@@ -35,6 +35,10 @@ PRIVILEGED = {
     "trials.reset": "ledger_mutation", "ml.promote": "promotion", "ml.delete": "formal_experiment",
     "ml.champion.commit": "ledger_mutation",                # /api/ml/champion/commit: both forecasts of a pair to the prospective ledger (V2-L1)
     "ml.governance.approve": "promotion",                   # /api/ml/governance/action action=approve: the separate human deployment approval that feeds promotion (V2-L3)
+    "ml.champion.look": "ledger_mutation",                  # /api/ml/champion/look: spends one of the pair's predeclared alpha-spending looks (irreversible use of the evidence budget) and records the verdict (V3-L)
+    "ml.governance.rollback": "ledger_mutation",            # action=rollback: takes a version out of service for good (V3-L1)
+    "ml.governance.resume": "ledger_mutation",              # action=resume: lifts a safety halt (V3-L2); halting stays open by design
+    "ml.evaluate": "formal_experiment",                     # /api/ml/evaluate: consumes the frozen plan's reserved holdout (V3-L3). NEVER run by agents on a real plan
     "ml.evaluation_plan.freeze": "formal_experiment",       # /api/ml/evaluation-plan/freeze: the immutable transition after which a plan (and its reserved holdout) can be evaluated (V2-L4). NEVER run by agents
 }
 

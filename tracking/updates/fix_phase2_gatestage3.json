@@ -1,0 +1,45 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "files": [
+   "KNOWN_LIMITATIONS.md",
+   "docs/data_platform.md",
+   "docs/data_raw_inventory.md",
+   "experiments/plant_bugs.py",
+   "experiments/stage01_data.py",
+   "reports/data_raw_inventory.json",
+   "scripts/data_raw_inventory.py",
+   "scripts/run_ts_simulations.py",
+   "src/data/acquisition.py",
+   "src/data/altdata.py",
+   "src/data/crypto.py",
+   "src/data/macro.py",
+   "src/dataplatform/gate.py",
+   "src/dataplatform/gate_scripts.py",
+   "src/dataplatform/gate_stages.py",
+   "src/webapp/labauth.py",
+   "src/webapp/ml_advanced_api.py",
+   "src/webapp/ml_api.py",
+   "src/webapp/static/labauth.js"
+  ],
+  "tests": [
+   "tests/test_data_raw_inventory.py",
+   "tests/test_verify_phase2_gatestage.py",
+   "tests/test_verify_phase2_gatestage2.py",
+   "tests/test_verify_phase2_gatestage3.py",
+   "tests/test_verify_phase2_gatestage_r2_inventory.py",
+   "tests/test_verify_phase2_gatestage_r2_scan.py",
+   "tests/test_verify_phase2_gatestage_r2_viz.py",
+   "tests/test_verify_phase2_gatestage_r3_browser.py",
+   "tests/test_verify_phase2_gatestage_r3_labauth.py",
+   "tests/test_verify_phase2_gatestage_r3_scan.py",
+   "tests/test_verify_phase2_labauth.py",
+   "tests/test_verify_phase2_labauth_r2_adversarial.py",
+   "tests/test_verify_signedtoken_http.py"
+  ],
+  "evidence": "Gate-stage round 3 fix (implementer Dec 25, NOT independent). Before (captured, --runxfail at merge d55c425): 19 failed cases of the 14 strict pins in tests/test_verify_phase2_gatestage_r3_scan.py and ..._r3_labauth.py (V3-G-W1..W3, V3-G-C1, V3-G-R1, V3-A1..A5, V3-L1..L4) plus test_negative_control_a_valid_record_is_accepted. After: all pass under --runxfail; decorators flipped (10 in scan, 4 in labauth). Fixed: D1 run_ts_simulations.py and run_ts_retrospective.py mapped (inventory total, 39 paths); D2 no free-text date parser in gate_stages (calendar validation by ASCII regex + date()); V3-G-W1..3 detected (literal dynamic imports, literal shell redirects, HDFStore, memmap) and the non-literal cases documented; V3-G-C1 ingest is its own class and downloaders write to ignored data/acquired through src/data/acquisition.py; V3-A1..A5 validator (NFKC, resolved report inside the repository and not a symlink, report must cite the mapping digest, owner reference non-blank, commit an ancestor of HEAD; proven in a scratch repository because the independent pin skips); V3-L1..L4 rollback, resume, evaluate and the champion look need the operator key, the privileged-sync AST guard resolves aliases and sees void_plan, with a planted case. Retired (RETIRED comment + skip, assertions untouched): test_duplicate_json_keys_cannot_smuggle_different_parameters (premise changed to 400; faithful replacement in tests/test_verify_phase2_gatestage3.py), two ingest-as-internal tests, and the round-2 tests listed in the file. Per-script records: src/dataplatform/gate_scripts.py (25 scripts, implementer_reviewed, independently_verified false); plant_bugs.py refuses a real checkout and a record inside a tracked tree. Commands: python -m pytest tests/test_verify_phase2_gatestage2.py tests/test_verify_phase2_gatestage3.py tests/test_verify_phase2_gatestage_r2_scan.py tests/test_verify_phase2_gatestage_r2_inventory.py tests/test_verify_phase2_gatestage_r3_scan.py tests/test_verify_phase2_gatestage_r3_labauth.py tests/test_verify_phase2_gatestage_r3_browser.py -q -o addopts=\"\"; python scripts/data_raw_inventory.py --check.",
+  "limitations": "stage 4 (independent gate verification) and stage 5 (activation) NOT done; shadow stays the default; the activation validator cannot prove the independence of a verifier, only reject the implementer's identity after normalisation; per-script records are the implementer's review, not independently verified; downloader metadata manifests are still tracked; the scan is static with a documented residual blind-spot list; halt, recovery and register_version keep a client-typed actor; /api/ml/evaluate was never run (protected-holdout-adjacent): the tests only exercise the refusal and the guard."
+ }
+]

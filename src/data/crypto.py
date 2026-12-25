@@ -21,6 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..utils.timeparse import parse_time, read_csv_times
+from .acquisition import working_dir
 from .licence import licence_block
 
 DERIBIT = "https://www.deribit.com/api/v2/public"
@@ -72,7 +73,8 @@ def fetch_stablecoin_supply() -> pd.DataFrame:
 
 
 def ensure_crypto_raw(config, force: bool = False) -> Path:
-    directory = config.root / "data" / "raw" / "crypto"
+    names = [f"{a}_funding.csv.gz" for a in INSTRUMENTS] + [f"{a}_perp_daily.csv" for a in INSTRUMENTS] + ["stablecoin_supply.csv"]
+    directory = working_dir(config.root, "crypto", names, refresh=force)                  # new downloads go to the ignored data/acquired, never into tracked data/raw
     directory.mkdir(parents=True, exist_ok=True)
     manifest_path = config.path("metadata") / "crypto_manifest.json"
     needed = [directory / f"{a}_funding.csv.gz" for a in INSTRUMENTS] + [directory / f"{a}_perp_daily.csv" for a in INSTRUMENTS] + [directory / "stablecoin_supply.csv"]

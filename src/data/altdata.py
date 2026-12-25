@@ -34,6 +34,7 @@ import pandas as pd
 
 from ..utils.logging import get_logger
 from ..utils.timeparse import read_csv_times, time_index
+from .acquisition import working_dir
 from .licence import licence_block
 from .macro import MacroDownloader, MacroSeriesSpec, asof_panel
 
@@ -149,9 +150,9 @@ def cftc_series(positioning: pd.DataFrame, lag_days: int) -> tuple[dict[str, pd.
 
 def ensure_alt_raw(config, force: bool = False):
     """Everything this stage needs on disk: (specs, raw series by id, cftc positioning table)."""
-    raw_dir = config.root / "data" / "raw" / "altdata"
     meta = config.path("metadata")
     specs = load_alt_specs(config)
+    raw_dir = working_dir(config.root, "altdata", [f"{s.id}.csv" for s in specs] + ["cftc_positioning.csv"], refresh=force)        # new downloads go to the ignored data/acquired
     if force or not all((raw_dir / f"{s.id}.csv").exists() for s in specs):
         manifest = AltDownloader(raw_dir, meta).download_all(specs, force=force)
         failed = [k for k, v in manifest["series"].items() if v["status"] == "failed"]

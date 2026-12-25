@@ -1330,18 +1330,21 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         if not rc.ID.match(key):
             raise ApiError("idempotency_key is required: 1 to 80 letters, digits, '.', '_', ':' or '-'. A retry with the same key returns the same result")
         allow_reuse, resume = bool(body.get("allow_reuse", False)), bool(body.get("resume", False))
+        who = ["api"]                                                                                   # replaced by the authenticated operator before the job is submitted
 
         def work(progress):
             with _user_errors():
                 try:
-                    out = fe.evaluate_plan(self.registry, plan_id, idempotency_key=key, actor="api", entry_point="api", allow_reuse=allow_reuse, resume=resume, config=self.app.config,
+                    out = fe.evaluate_plan(self.registry, plan_id, idempotency_key=key, actor=who[0], entry_point="api", allow_reuse=allow_reuse, resume=resume, config=self.app.config,
                                            builder=self.app.builder, progress=progress)
                 except rc.ControlError as exc:
                     raise ValueError(str(exc)) from None
             out.pop("_experiments", None)
             return clean(out)
 
-        return self._submit(f"ml: evaluate {plan_id[-8:]}", work)
+        with LA.privileged(self.app, "ml.evaluate", ["plan:" + plan_id], "evaluate a frozen plan (consumes its reserved holdout)", "api") as auth:                  # authenticated and audited BEFORE the job is accepted
+            who[0] = auth.actor
+            return self._submit(f"ml: evaluate {plan_id[-8:]}", work)
 
     def statistical_diagnostics(self, q: dict) -> dict:
         """``GET /api/ml/statistical-diagnostics?id=<experiment>`` (or ``?study=``): the selection-bias evidence recorded for the study, procedure by procedure, with its status (``applied``,
@@ -1781,9 +1784,14 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             if action == "halt":
                 out = gv.halt(self.registry, version, str(body.get("reason") or "")[:500], actor)
             elif action == "resume":
-                out = gv.resume(self.registry, version, str(body.get("note") or "")[:500], actor)
+                with LA.privileged(self.app, "ml.governance.resume", ["governance:" + version], "lift a safety halt", actor) as auth:                  # relaxing a safety halt: an authenticated operator
+                    out = gv.resume(self.registry, version, str(body.get("note") or "")[:500], auth.actor)
+                out = {**out, **auth.label()} if isinstance(out, dict) else out
             elif action == "rollback":
-                out = gv.rollback(self.registry, version, _id(body, "to"), str(body.get("reason") or "")[:500], actor)
+                to = _id(body, "to")
+                with LA.privileged(self.app, "ml.governance.rollback", ["governance:" + version], f"roll back to {to}", actor) as auth:                  # irreversible: an authenticated operator
+                    out = gv.rollback(self.registry, version, to, str(body.get("reason") or "")[:500], auth.actor)
+                out = {**out, **auth.label()} if isinstance(out, dict) else out
             elif action == "recovery":
                 out = {"event_seq": gv.document_recovery(self.registry, version, str(body.get("procedure") or "")[:4000], actor), "version_id": version}
             elif action == "approve":

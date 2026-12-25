@@ -316,3 +316,11 @@ What was implemented, without weakening the default and without editing MASTER_S
 * The activation validator checks date, commit, report file and verifier identity; nothing is activated.
 * Operator key now also covers champion commit, deployment approval, evaluation-plan freeze and the promotion actor. Still with a client-typed actor: champion look, governance halt/resume/rollback/recovery/register_version, and the `/api/ml/evaluate` job (exemptions with reasons in `tests/test_verify_phase2_gatestage2.py`).
 * The strict pin `test_scan_covers_every_python_tree_that_can_write` is defective (absolute vs relative paths) and stays xfail; its claim is tested in `tests/test_verify_phase2_gatestage2.py`.
+
+## Gate stage round 3 (Dec 25; Implemented, unverified)
+
+* New downloads go to the ignored `data/acquired`; the committed `data/raw` (218 files, rights unknown) is not moved or deleted. The downloaders' metadata manifests under `data/metadata` are still tracked. Code that reads `data/raw` directly (not through `working_dir`) does not see a freshly downloaded set in `data/acquired`.
+* The per-script records of the 25 experiment, benchmark and Wave 4 scripts are the implementer's review of every write, download and data-read site (extracted by AST and text, then read with context), not a line-by-line reading of about 6,000 lines; none is independently verified.
+* `experiments/stage34_foundation.py` downloads model weights from a hub when the optional package is installed; only the hub revision is recorded. Do not run it before identity, checksum and training cutoff are recorded (owner rule).
+* The scan still misses non-literal dynamic imports, redirects assembled from variables and writes through helpers in other modules (`gate.RESIDUAL_BLIND_SPOTS`).
+* Operator key: governance halt, recovery and register_version still take a client-typed actor; `/api/ml/evaluate` needs the key but its job runs asynchronously after the authenticated submission.

@@ -33,6 +33,7 @@ import pandas as pd
 
 from ..utils.logging import get_logger
 from ..utils.timeparse import from_epoch, read_csv_times, time_index
+from .acquisition import working_dir
 from .licence import licence_block
 
 LOGGER = get_logger(__name__)
@@ -260,7 +261,7 @@ def ensure_macro_raw(config, force: bool = False) -> tuple[list[MacroSeriesSpec]
     deliberate refresh goes through ``MacroDownloader.download_all(force=True)``.
     """
     specs = load_specs(config)
-    raw_dir = config.root / "data" / "raw" / "macro"
+    raw_dir = working_dir(config.root, "macro", [f"{spec.id}.csv" for spec in specs], refresh=force)          # new downloads go to the ignored data/acquired, never into tracked data/raw
     if force or not all((raw_dir / f"{spec.id}.csv").exists() for spec in specs):
         manifest = MacroDownloader(raw_dir, config.path("metadata")).download_all(specs, force=force)
         failed = [k for k, v in manifest["series"].items() if v["status"] == "failed"]

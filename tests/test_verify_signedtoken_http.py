@@ -134,6 +134,8 @@ def test_every_parameter_field_is_bound_and_type_juggling_is_refused(rt):
     assert len(committed(app, "bound")) == 1 and committed(app, "bound2") == []
 
 
+# RETIRED (gate stage round 3, Dec 25): the premise changed: the wave1d duplicate-key rejection now answers 400 BEFORE the token is considered, instead of 'last value wins'. Assertion left untouched; faithful replacement in tests/test_verify_phase2_gatestage3.py
+@pytest.mark.skip(reason="RETIRED: duplicate JSON keys are rejected with 400 (see the comment above)")
 def test_duplicate_json_keys_cannot_smuggle_different_parameters(rt):
     http, app, env, _ = rt
     k = env["keys"]["alice"]

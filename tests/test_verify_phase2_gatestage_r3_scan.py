@@ -78,19 +78,16 @@ def _documented(*words) -> bool:
     return any(w.lower() in s.lower() for s in gate.RESIDUAL_BLIND_SPOTS for w in words)
 
 
-@pytest.mark.xfail(strict=True, reason="V3-G-W1: a dynamic import (__import__('os').rename, importlib.import_module('shutil').copy) is neither detected nor named in RESIDUAL_BLIND_SPOTS (which lists only getattr/eval/exec)")
 @pytest.mark.parametrize("snippet", ["__import__('os').rename(a,b)\n", "__import__('shutil').copy(a,b)\n", "import importlib\nimportlib.import_module('shutil').copy(a,b)\n"])
 def test_dynamic_import_writers_are_detected_or_documented(snippet):
     assert found(snippet) or _documented("__import__", "importlib", "dynamic import")
 
 
-@pytest.mark.xfail(strict=True, reason="V3-G-W2: a literal shell redirect (os.system('echo hi > x'), subprocess.run('...>x', shell=True)) is a writer with the target visible in the literal: neither detected nor documented")
 @pytest.mark.parametrize("snippet", ["import os\nos.system('echo hi > x')\n", "import subprocess\nsubprocess.run('cat a >> b', shell=True)\n"])
 def test_literal_shell_redirects_are_detected_or_documented(snippet):
     assert found(snippet) or _documented("redirect")
 
 
-@pytest.mark.xfail(strict=True, reason="V3-G-W3: pandas.HDFStore('x.h5') (append mode by default) and numpy.memmap(..., mode='w+') write files and are neither detected nor documented")
 @pytest.mark.parametrize("snippet", ["import pandas as pd\npd.HDFStore('x.h5')\n", "import numpy as np\nnp.memmap('x', mode='w+', shape=(2,))\n"])
 def test_hdfstore_and_memmap_writers_are_detected_or_documented(snippet):
     assert found(snippet) or _documented("HDFStore", "memmap")
@@ -102,14 +99,12 @@ def test_scan_over_the_real_tree_every_experiment_and_benchmark_writer_is_in_the
     assert len(tops) >= 20 and tops <= seen
 
 
-@pytest.mark.xfail(strict=True, reason="V3-G-R1: scripts/run_ts_simulations.py (Wave 4, bce0556) is a writer with no inventory entry at tip 517d981, so the inventory is not total and tests/test_verify_phase2_gatestage_r2_scan.py::test_the_repository_scan_and_inventory_agree_today is red")
 def test_real_tree_has_no_unmapped_writer_or_route_or_data_locator():
     """Control for the claim 'the inventory is total'. The merged Wave 4 script scripts/run_ts_simulations.py (bce0556) is a writer with no inventory entry: this test is RED at tip 517d981 for that reason (a real regression, not a pin)."""
     assert gate.unrouted() == [] and gate.stale() == []
 
 
 # ----------------------------------------------------------------------------------------------------------- stage-3 class of ingest
-@pytest.mark.xfail(strict=True, reason="V3-G-C1: writer.ingest is classed 'internal' (allowed unscoped: 'nothing leaves the working tree') but src/data/download.py, macro.py, crypto.py and altdata.py write into data/raw, which is git-TRACKED (218 files); only data/acquired is ignored and no module writes there")
 def test_ingest_into_a_tracked_directory_is_not_classed_as_leaving_nothing_in_the_tree():
     ingest_targets_tracked = any(("data" in t and "raw" in t) for f in ("src/data/download.py", "src/data/macro.py", "src/data/crypto.py", "src/data/altdata.py") for t in [(ROOT / f).read_text()])
     tracked = subprocess.run(["git", "ls-files", "data/raw"], cwd=ROOT, capture_output=True, text=True).stdout.strip() != ""
@@ -196,14 +191,12 @@ def test_forged_records_are_refused(bad):
         S.validate_activation_record(rec(**bad), root=ROOT, today=__import__("datetime").date(2026, 12, 25))
 
 
-@pytest.mark.xfail(strict=True, reason="V3-A1: the implementer comparison strips non-ASCII instead of normalising it: fullwidth and ligature spellings of the implementer's own identity pass as 'independent' (NFKC fold missing)")
 @pytest.mark.parametrize("v", ["\uff47\uff41\uff54\uff45-stage-implementer", "\uff27ate-stage-implementer", "\U0001d420ate-stage-implementer"])
 def test_unicode_variants_of_the_implementer_are_not_independent(v):
     with pytest.raises(S.GateStageError):
         S.validate_activation_record(rec(independent_verifier=v), root=ROOT)
 
 
-@pytest.mark.xfail(strict=True, reason="V3-A2: a symlink inside the repository that points outside it is accepted as the verification report (is_file() follows the link; the path is never resolved against the root)")
 def test_a_symlinked_report_that_escapes_the_repository_is_refused():
     link = ROOT / "docs" / "zz_r3_link.md"
     link.symlink_to("/etc/hostname")
@@ -214,19 +207,16 @@ def test_a_symlinked_report_that_escapes_the_repository_is_refused():
         link.unlink()
 
 
-@pytest.mark.xfail(strict=True, reason="V3-A3: any existing repository file is accepted as the stage-4 verification report (README.md validates): the report is not required to name the mapping digest it verified")
 def test_the_report_must_bind_the_mapping_digest_it_verified():
     with pytest.raises(S.GateStageError):
         S.validate_activation_record(rec(verification_report="README.md"), root=ROOT)
 
 
-@pytest.mark.xfail(strict=True, reason="V3-A4: owner_approval_ref is only checked for truthiness: a single space (or any string) is an accepted owner approval reference")
 def test_a_blank_owner_approval_reference_is_refused():
     with pytest.raises(S.GateStageError):
         S.validate_activation_record(rec(owner_approval_ref="   "), root=ROOT)
 
 
-@pytest.mark.xfail(strict=True, reason="V3-A5: the commit only has to EXIST in the object store: a commit that is not an ancestor of HEAD (another branch's tip) is accepted as the commit at which enforcement became the default")
 def test_the_activation_commit_must_be_an_ancestor_of_head():
     out = subprocess.run("git for-each-ref --format='%(objectname)' refs/heads", shell=True, cwd=ROOT, capture_output=True, text=True).stdout.split()
     other = next((c for c in out if subprocess.run(["git", "merge-base", "--is-ancestor", c, "HEAD"], cwd=ROOT).returncode != 0), None)

@@ -22,6 +22,7 @@ import hashlib
 import json
 import re
 import subprocess
+import unicodedata
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -31,7 +32,7 @@ from .registry import LicenceError
 
 ROOT = Path(__file__).resolve().parents[2]
 ACTIVATION_FILE = Path("config") / "gate_activation.json"
-GATE_CLASSES = ("export", "internal", "not_provider_data")
+GATE_CLASSES = ("export", "internal", "ingest", "not_provider_data")
 
 
 class GateStageError(ValueError):
@@ -63,9 +64,10 @@ PATH_OWNER_OPERATIONS = {
     "package.free_data_csv": ("repository_bundling",), "package.webapp_static": (),
 }
 _INTERNAL = {"route.health_report", "route.health_snapshots", "route.storage_backups_list", "route.health_verify_backup", "writer.route_modules", "writer.state", "writer.append_logs", "writer.model_serialisation",
-             "writer.signalroute_user_records", "writer.experiment_cache", "writer.ingest"}
+             "writer.signalroute_user_records", "writer.experiment_cache"}
+_INGEST = {"writer.ingest"}                    # downloaders: they write provider data into the working tree, and historically into the git-TRACKED data/raw (V3-G-C1)
 _NOT_PROVIDER = {"client.vendor_echarts", "package.webapp_static"}
-GATE_CLASS = {p.id: ("not_provider_data" if p.id in _NOT_PROVIDER else "internal" if p.id in _INTERNAL else "export") for p in gate.PATHS}
+GATE_CLASS = {p.id: ("not_provider_data" if p.id in _NOT_PROVIDER else "internal" if p.id in _INTERNAL else "ingest" if p.id in _INGEST else "export") for p in gate.PATHS}
 
 
 def required_registry_operations(path_id: str) -> tuple:
@@ -130,6 +132,10 @@ def staged_decision(path_id: str, datasets=None) -> StagedDecision:
     if not ds:
         if cls == "export":
             refusals.append({"dataset": "", "operation": ",".join(oops), "reason": "the datasets this export carries were not declared: scope unknown, so denied"})
+        elif cls == "ingest":
+            return StagedDecision(path_id, cls, oops, rops, ds, (), False, internal_unscoped=False,
+                                  note="acquisition: allowed for local working use but NOT 'nothing leaves the tree': downloaders historically wrote into the git-tracked data/raw (repository bundling and redistribution concern). "
+                                       "New acquisitions go to the ignored data/acquired (src/data/acquisition.py); a caller that names its datasets is evaluated for acquisition and retention")
         else:
             return StagedDecision(path_id, cls, oops, rops, ds, (), False, internal_unscoped=True,
                                   note="internal working state: datasets not declared, nothing leaves the working tree; PROPOSED stage-3 remediation awaiting independent verification (stage 4)")
@@ -144,7 +150,7 @@ def staged_decision(path_id: str, datasets=None) -> StagedDecision:
 
 
 _COMMIT = re.compile(r"[0-9a-f]{40}")
-_DATE = re.compile(r"\d{4}-\d{2}-\d{2}\Z")
+_DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})\Z")                                   # ASCII digits only
 ACTIVATION_FIELDS = ("activated_on", "commit", "mode", "mapping_digest", "independent_verifier", "verification_report", "owner_approval_ref")
 ACTIVATION_SCHEMA = {
     "activated_on": "ISO date the gate was ACTUALLY switched to enforce (never a planned date)",
@@ -158,30 +164,45 @@ ACTIVATION_SCHEMA = {
 
 
 def _norm_identity(v: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", str(v).casefold())
+    """NFKC-fold (fullwidth, ligature, mathematical-bold and compatibility forms become plain letters), drop format characters (zero-width and joiners, category Cf) and combining marks, case-fold, then keep letters and digits only."""
+    t = unicodedata.normalize("NFKC", str(v))
+    t = "".join(c for c in unicodedata.normalize("NFKD", t) if unicodedata.category(c) not in ("Cf", "Mn", "Me", "Cc"))
+    t = unicodedata.normalize("NFKC", t).casefold()
+    return re.sub(r"[^a-z0-9]", "", t)
+
+
+def _git(root: Path, *args: str) -> int:
+    try:
+        return subprocess.run(["git", *args], cwd=root, capture_output=True, timeout=30).returncode
+    except (OSError, subprocess.SubprocessError):
+        return 1
 
 
 def _commit_exists(commit: str, root: Path) -> bool:
-    try:
-        return subprocess.run(["git", "cat-file", "-e", commit + "^{commit}"], cwd=root, capture_output=True, timeout=30).returncode == 0
-    except (OSError, subprocess.SubprocessError):
-        return False
+    return _git(root, "cat-file", "-e", commit + "^{commit}") == 0
+
+
+def _commit_is_ancestor_of_head(commit: str, root: Path) -> bool:
+    """The commit at which enforcement became the default must be part of the history that is checked out, not a commit of another branch (V3-A5)."""
+    return _git(root, "merge-base", "--is-ancestor", commit, "HEAD") == 0
 
 
 def validate_activation_record(rec: dict, implementers=("gate-stage-implementer",), root=None, today=None) -> dict:
-    """Schema and consistency check of a stage-5 record. It validates; it does not activate anything. ``activated_on`` must be a real calendar date that is not in the future (the record holds the ACTUAL date), ``commit``
-    must be a commit of the repository at ``root``, ``verification_report`` an existing repository file, and the verifier must be a non-empty identity that differs from every implementer after case, whitespace and
-    punctuation are removed."""
+    """Schema and consistency check of a stage-5 record. It validates; it does not activate anything. ``activated_on`` must be a real ASCII calendar date that is not in the future (the record holds the ACTUAL
+    date), ``commit`` must be a commit of the repository at ``root`` AND an ancestor of its HEAD, ``verification_report`` an existing regular file inside the repository (a symlink is refused, the resolved path must stay
+    inside ``root``) that CITES the mapping digest it verified, ``owner_approval_ref`` a non-blank reference, and the verifier a non-empty identity that differs from every implementer after Unicode compatibility folding,
+    case, whitespace, format characters and punctuation are removed."""
     root = Path(root or ROOT)
     if not isinstance(rec, dict):
         raise GateStageError("an activation record is a JSON object")
     extra, missing = set(rec) - set(ACTIVATION_FIELDS), [f for f in ACTIVATION_FIELDS if not rec.get(f)]
     if extra or missing:
         raise GateStageError(f"activation record fields: missing {missing}, unexpected {sorted(extra)}")
-    if not isinstance(rec["activated_on"], str) or not _DATE.match(rec["activated_on"]):
+    m = _DATE.match(rec["activated_on"]) if isinstance(rec["activated_on"], str) else None
+    if not m:
         raise GateStageError("activated_on must be an ISO date")
     try:
-        day = date.fromisoformat(rec["activated_on"])
+        day = date(int(m.group(1)), int(m.group(2)), int(m.group(3)))                                  # calendar-validated without a free-text parser
     except ValueError:
         raise GateStageError("activated_on is not a real calendar date") from None
     if day > (today or datetime.now(timezone.utc).date()):
@@ -192,14 +213,31 @@ def validate_activation_record(rec: dict, implementers=("gate-stage-implementer"
         raise GateStageError("mode must be 'enforce'")
     if rec["mapping_digest"] != mapping_digest():
         raise GateStageError("mapping_digest does not match the current mapping: the mapping changed after verification")
+    if not isinstance(rec["owner_approval_ref"], str) or not re.search(r"[A-Za-z0-9]", rec["owner_approval_ref"]):
+        raise GateStageError("owner_approval_ref must be a non-blank reference to the owner's approval")
     ver = rec["independent_verifier"]
     if not isinstance(ver, str) or not _norm_identity(ver) or _norm_identity(ver) in {_norm_identity(i) for i in implementers}:
         raise GateStageError("the verifier must be a non-empty identity independent of the implementer")
     if not _commit_exists(rec["commit"], root):
         raise GateStageError("commit is not a commit of this repository")
+    if not _commit_is_ancestor_of_head(rec["commit"], root):
+        raise GateStageError("commit is not an ancestor of HEAD: it must be part of the checked-out history")
     rp = rec["verification_report"]
-    if not isinstance(rp, str) or Path(rp).is_absolute() or ".." in Path(rp).parts or not (root / rp).is_file():
-        raise GateStageError("verification_report must name an existing file inside the repository")
+    if not isinstance(rp, str) or Path(rp).is_absolute() or ".." in Path(rp).parts or "\\" in rp:
+        raise GateStageError("verification_report must be a relative path inside the repository")
+    target = root / rp
+    try:
+        inside = target.resolve(strict=True).is_relative_to(root.resolve())
+    except (OSError, RuntimeError):
+        inside = False
+    if target.is_symlink() or any(q.is_symlink() for q in target.parents if q != root and root in q.parents) or not inside or not target.is_file():
+        raise GateStageError("verification_report must be an existing regular file inside the repository (no symlink)")
+    try:
+        text = target.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        raise GateStageError("verification_report cannot be read") from None
+    if rec["mapping_digest"] not in text:
+        raise GateStageError("verification_report does not cite the mapping digest it verified")
     return dict(rec)
 
 

@@ -21,6 +21,7 @@ from src.data.loader import MarketData, load_raw_panel
 from src.data.validation import investigate_jumps, validate_panel, write_report
 from src.utils.plotting import ASSET_CLASS_COLOURS, new_axes, save_figure
 from experiments.context import build_context
+from src.data.acquisition import acquisition_dir, working_dir
 
 STAGE = "stage01_data"
 
@@ -28,7 +29,7 @@ STAGE = "stage01_data"
 def download(context, logger, force: bool = False) -> dict:
     cfg = context.config
     downloader = YahooDownloader(
-        cfg.path("raw"), cfg.path("metadata"),
+        acquisition_dir(cfg.root), cfg.path("metadata"),                                  # new downloads go to the ignored data/acquired, never into the tracked data/raw
         max_retries=cfg.get("data.download.max_retries", 4),
         backoff_seconds=cfg.get("data.download.backoff_seconds", 2.0),
     )
@@ -325,15 +326,17 @@ def main(argv: list[str] | None = None) -> int:
     logger.info("STAGE 1 | financial data infrastructure (Ch. 7)")
     logger.info("=" * 72)
 
-    if args.download or not any(cfg.path("raw").glob("*.csv")):
+    names = [f"{t.upper()}.csv" for t in cfg.tickers]
+    if args.download or args.force or working_dir(cfg.root, (), names) == acquisition_dir(cfg.root):
         download(context, logger, force=args.force)
+    raw_dir = working_dir(cfg.root, (), names)                                          # the complete set: acquired if present, else the committed one (untouched)
 
-    panel = load_raw_panel(cfg.path("raw"), cfg.tickers)
+    panel = load_raw_panel(raw_dir, cfg.tickers)
     report = validate_panel(panel, cfg.get("data.validation", {}))
     write_report(report, context.tables, prefix="stage01_data_quality")
 
     market, _, cleaned = MarketData.build(
-        cfg.path("raw"), cfg.tickers, cfg.data, cfg.path("metadata"), cfg.asset_class_map, cfg.group_map
+        raw_dir, cfg.tickers, cfg.data, cfg.path("metadata"), cfg.asset_class_map, cfg.group_map
     )
     written = cleaned.write(context.processed)
     logger.info("processed panels written: %s", ", ".join(sorted(p.name for p in written.values())))

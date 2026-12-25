@@ -156,7 +156,6 @@ def _seed_two(app, a, b):
     return reg
 
 
-@pytest.mark.xfail(strict=True, reason="V3-L1: governance 'rollback' takes a strategy version out of service FOR GOOD (a rolled-back version cannot be resumed; its evidence starts again) on the page token alone with a client-typed actor: an irreversible change of authoritative state that ml.delete-level privilege should cover")
 def test_governance_rollback_needs_an_operator(rt):
     from src.ml import governance as gv
 
@@ -166,7 +165,6 @@ def test_governance_rollback_needs_an_operator(rt):
     assert c in (401, 403) and gv.state(reg, "sv-r3-rb-a")["state"] != "rolled_back", (c, str(r)[:160])
 
 
-@pytest.mark.xfail(strict=True, reason="V3-L2: governance 'resume' lifts a safety halt (returns a halted version to service so that privileged ledger commits are accepted again) on the page token alone with a client-typed actor: halting stays open by design, relaxing it should not")
 def test_governance_resume_of_a_halted_version_needs_an_operator(rt):
     from src.ml import governance as gv
 
@@ -178,14 +176,12 @@ def test_governance_resume_of_a_halted_version_needs_an_operator(rt):
     assert c in (401, 403) and gv.state(reg, "sv-r3-rs")["state"] == "halted", (c, str(r)[:160])
 
 
-@pytest.mark.xfail(strict=True, reason="V3-L3: /api/ml/evaluate (the one evaluation event that CONSUMES a frozen plan's reserved holdout, irreversible and recorded as the plan's look) runs on the page token alone: only the freeze is privileged, the consumption is not")
 def test_evaluate_a_frozen_plan_needs_an_operator(rt):
     running, app, env = rt
     c, r = Http(running).post("/api/ml/evaluate", {"plan_id": "zz_r3_none", "idempotency_key": "r3-probe"})
     assert c in (401, 403), (c, str(r)[:160])
 
 
-@pytest.mark.xfail(strict=True, reason="V3-L4: the privileged-sync AST guard keys on literal call names (STORE_WRITERS): a planted action that aliases the registry (reg = self.registry; reg.promote(...)) or calls research_controls.void_plan is not seen, so a new unguarded store writer passes the guard")
 def test_the_privileged_sync_guard_sees_a_planted_unguarded_store_writer(tmp_path):
     plant = tmp_path / "zz_plant_api.py"
     plant.write_text("class Api:\n    def evil(self, body):\n        reg = self.registry\n        reg.promote(body['m'], 'production', actor='x')\n    def evil2(self, body):\n        rc.void_plan(self.registry, body['p'], 'r', 'x')\n"

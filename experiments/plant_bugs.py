@@ -102,8 +102,27 @@ def run_tests(repo: Path, tests: list[str], timeout: int) -> tuple[bool, str]:
     return done.returncode == 0, (tail[-1] if tail else "")[:160]
 
 
+PROTECTED = ("src", "tests", "config", "data", "scripts", "experiments", "benchmarks", "docs", "tracking", "reports")        # tracked trees: a record is never written into them
+
+
+def refuse_real_checkout(repo: Path) -> None:
+    """``audit`` rewrites the module on disk, one planted change at a time, and puts it back in a ``finally``. A process that is killed in between would leave a planted bug in a REAL checkout, so it only ever works on a
+    scratch copy made by :func:`prepare` (no ``.git``, not this repository)."""
+    if repo.resolve() == ROOT.resolve() or (repo / ".git").exists():
+        raise SystemExit(f"refusing to plant bugs in a repository checkout ({repo}): work on the scratch copy that prepare() makes")
+
+
+def refuse_tracked_out(out: Path) -> None:
+    """The record goes outside the tracked trees (it is a record of someone's tests, not a repository file)."""
+    resolved = out.resolve()
+    for name in PROTECTED:
+        if resolved.is_relative_to((ROOT / name).resolve()):
+            raise SystemExit(f"refusing to write the record into the tracked tree {name}/: choose a path outside the repository or under a scratch directory")
+
+
 def audit(repo: Path, module: str, tests: list[str], chosen: list[tuple[str, int, int]], timeout: int, out: Path | None = None, say=print) -> list[dict]:
     """Make each change in turn in ``repo/module``, run ``tests`` and put the file back; the record of every change, written to ``out`` as it goes."""
+    refuse_real_checkout(repo)
     path = repo / module
     original = path.read_text()
     tree = ast.parse(original)
@@ -158,6 +177,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--repo", default=str(ROOT), help="the repository to copy (default: this one)")
     ap.add_argument("--out", required=True, help="where to write the record (JSON)")
     a = ap.parse_args(argv)
+    refuse_tracked_out(Path(a.out))
     work = prepare(Path(a.repo))
     try:
         ok, why = run_tests(work, a.tests, a.timeout)

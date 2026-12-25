@@ -82,7 +82,7 @@ _SCRIPT_FILES = (
     "scripts/engineering_dependencies.py", "scripts/frontend_conformance_report.py", "scripts/measure_network_diagnostics.py", "scripts/nvda_mu_allocation_study.py", "scripts/observatory_report.py",
     "scripts/phase2_consolidate.py", "scripts/phase2_readiness.py", "scripts/phase2_tracker.py", "scripts/preregistration_freeze.py", "scripts/preregistration_power.py",
     "scripts/requirement_dependencies.py", "scripts/run_alpha_ml_studies.py", "scripts/run_baseline.py", "scripts/run_distributional_studies.py", "scripts/run_execution_realism_studies.py",
-    "scripts/run_fundamentals_studies.py", "scripts/run_inference_simulations.py",
+    "scripts/run_fundamentals_studies.py", "scripts/run_inference_simulations.py", "scripts/run_ts_simulations.py", "scripts/run_ts_retrospective.py",
     # V2-G-S1 (round 2): experiment and benchmark scripts, found once the scan covered experiments/ and benchmarks/. Same proposed mapping as scripts/: they write reports, figures and logs that may be committed.
     "benchmarks/fundamentals_importer/generate.py", "benchmarks/fundamentals_importer/harness.py", "benchmarks/fundamentals_importer/real_structures.py", "benchmarks/fundamentals_importer/report.py", "benchmarks/fundamentals_perf.py", "experiments/context.py", "experiments/forecast_study.py", "experiments/institutional_findings.py", "experiments/library_survey.py", "experiments/live_feed_smoke.py", "experiments/plant_bugs.py", "experiments/run_all.py", "experiments/stage01_data.py", "experiments/stage12_results.py", "experiments/stage16_regimes.py", "experiments/stage17_dynamic_covariance.py", "experiments/stage21_bayesian.py", "experiments/stage24_combination.py", "experiments/stage26_distributed.py", "experiments/stage30_library.py", "experiments/stage34_foundation.py", "experiments/strategies.py", "experiments/timing_world.py",
     "scripts/run_microstructure_studies.py", "scripts/run_network_illustration.py", "scripts/run_options_studies.py", "scripts/run_portfolio_studies.py",
@@ -424,14 +424,14 @@ def _writes_mode(value: str) -> bool:
 
 
 _CANDIDATE = re.compile(r"open|replace|rename|move|urlretrieve|\.save|yaml|write|sink_|tofile|to_orc|to_gbq|touch|link|FileHandler|shelve|duckdb|copy|subprocess|system|popen|requests|httpx|urllib|sendmail|send_message|upload|put_object|"
-                        r"mkstemp|mkdtemp|Temporary|dump|FileIO|COPY|EXPORT|ATTACH|aiohttp|smtplib|boto|ipc|new_file|new_stream|csv\.|sqlite")
+                        r"mkstemp|mkdtemp|Temporary|dump|FileIO|COPY|EXPORT|ATTACH|aiohttp|smtplib|boto|ipc|new_file|new_stream|csv\.|sqlite|memmap|HDFStore|__import__|import_module")
 # Widened in gate stage round 2 (V2-G-W1..W7). Calls are resolved through the module's import aliases (``import shutil as sh``, ``from shutil import copyfile``) to a canonical dotted name.
 _CANON_WRITERS = {
     "shutil.copy", "shutil.copy2", "shutil.copyfile", "shutil.copyfileobj", "shutil.copytree", "shutil.move", "shutil.make_archive", "shutil.unpack_archive",
     "os.replace", "os.rename", "os.renames", "os.symlink", "os.link", "os.write", "os.mkfifo", "os.truncate", "os.sendfile",
     "json.dump", "pickle.dump", "marshal.dump", "joblib.dump", "toml.dump", "tomli_w.dump", "plistlib.dump", "cloudpickle.dump", "dill.dump",
     "pyarrow.parquet.write_table", "pyarrow.parquet.write_to_dataset", "pyarrow.parquet.write_metadata", "pyarrow.parquet.ParquetWriter", "pyarrow.csv.write_csv", "pyarrow.csv.CSVWriter", "pyarrow.feather.write_feather",
-    "pyarrow.ipc.new_file", "pyarrow.ipc.new_stream", "pyarrow.dataset.write_dataset", "pyarrow.orc.write_table",
+    "pyarrow.ipc.new_file", "pyarrow.ipc.new_stream", "pyarrow.dataset.write_dataset", "pyarrow.orc.write_table", "pandas.HDFStore", "pandas.io.pytables.HDFStore",
     "logging.FileHandler", "logging.handlers.RotatingFileHandler", "logging.handlers.TimedRotatingFileHandler", "logging.handlers.WatchedFileHandler", "logging.basicConfig_file",
     "shelve.open", "dbm.open", "sqlite3.connect", "tempfile.mkstemp", "tempfile.mkdtemp", "tempfile.NamedTemporaryFile", "tempfile.SpooledTemporaryFile",
     "xml.etree.ElementTree.ElementTree.write", "zipfile.ZipFile", "tarfile.TarFile", "gzip.GzipFile", "bz2.BZ2File", "lzma.LZMAFile",
@@ -443,6 +443,7 @@ _WRITER_METHODS = {"write_csv", "write_parquet", "write_ipc", "write_ndjson", "w
                    "put_object", "upload_blob", "upload_from_filename", "upload_from_file", "upload_from_string", "write_to_dataset", "write_feather", "savefig", "to_parquet", "to_csv"}
 _SHELL_WRITERS = {"curl", "wget", "cp", "mv", "rsync", "scp", "sftp", "tee", "dd", "tar", "zip", "unzip", "ftp", "aws", "gsutil", "gcloud", "az", "install", "ln"}
 _SUBPROC = {"subprocess.run", "subprocess.call", "subprocess.check_call", "subprocess.check_output", "subprocess.Popen", "os.system", "os.popen", "os.spawnl", "os.execv"}
+_REDIRECT = re.compile(r"(?:^|[^<>=|&\-0-9a-zA-Z_])[0-9]?>>?[ \t]*(?!&|/dev/null\b)[^\s>&|]")
 _SQL_WRITE = re.compile(r"(?is)\bCOPY\b.+\bTO\b|\bEXPORT\s+DATABASE\b|\bATTACH\b|\bINTO\s+OUTFILE\b")
 RESIDUAL_BLIND_SPOTS = (
     "a writer reached through a helper in another module (the helper's module is found; its callers are not)",
@@ -452,11 +453,27 @@ RESIDUAL_BLIND_SPOTS = (
     "a third-party client that writes inside a method with an unlisted name (store.save(), db.insert(), client.put())",
     "Path.rename / Path.replace on a receiver that is not recognisably a Path (a name assigned elsewhere, an attribute, a function result) and csv.writer onto an unseen file object",
     "a mode taken from a variable is flagged as a possible write (read-only uses are false positives)",
+    "a dynamic import whose module name is not a literal (__import__(name), importlib.import_module(variable)); literal names ARE resolved",
+    "a shell redirect or pipe that is assembled from variables, or lives in a script file or an environment variable that is run by name (a literal redirect in os.system / subprocess strings IS detected)",
+    "numpy.memmap or open_memmap with a mode held in a variable is flagged as possibly writing; a memmap whose mode is the default 'r+' on a function parameter is not seen",
     "files outside src/, scripts/, experiments/, benchmarks/, examples/ and the top level (tests/ is deliberately not scanned)",
 )
 
 
+def _dynamic_module(node: ast.AST) -> str:
+    """``__import__('os')`` and ``importlib.import_module('shutil')`` with a LITERAL module name resolve to that module (V3-G-W1)."""
+    if isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+        f = _dotted(node.func)
+        if f in ("__import__", "importlib.import_module", "import_module"):
+            return node.args[0].value
+    return ""
+
+
 def _canonical(node: ast.AST, aliases: dict) -> str:
+    if isinstance(node, ast.Attribute):
+        mod = _dynamic_module(node.value)
+        if mod:
+            return mod + "." + node.attr
     name = _dotted(node)
     if not name:
         return ""
@@ -547,6 +564,12 @@ def ast_writes(text: str) -> bool:
                 return True
             if node.func.attr in ("execute", "sql", "executescript") and any(_SQL_WRITE.search(v) for a in node.args for v in _strings(a)):
                 return True
+        if canon in ("numpy.memmap", "numpy.lib.format.open_memmap", "numpy.lib.stride_tricks.memmap") or name in ("np.memmap",) or canon.endswith(".open_memmap"):
+            mode = next((k.value for k in node.keywords if k.arg == "mode"), None)
+            if mode is None and not canon.endswith("open_memmap") and len(node.args) > 2:
+                mode = node.args[2]
+            if not (isinstance(mode, ast.Constant) and mode.value == "r"):                       # numpy's default mode is 'r+' (writes), open_memmap's is 'r+'; only an explicit 'r' is a read
+                return True
         if canon == "duckdb.connect":
             target = node.args[0] if node.args else next((k.value for k in node.keywords if k.arg == "database"), None)
             if target is not None and not (isinstance(target, ast.Constant) and target.value in (":memory:", "")):
@@ -555,6 +578,8 @@ def ast_writes(text: str) -> bool:
             toks = {t for a in node.args[:1] for v in _strings(a) for t in re.split(r"[\s;|&]+", v)}
             toks |= {t.rsplit("/", 1)[-1] for t in list(toks)}
             if toks & _SHELL_WRITERS or ("git" in toks and "push" in toks):
+                return True
+            if any(_REDIRECT.search(v) for a in node.args[:1] for v in _strings(a)):                  # a literal shell redirect (V3-G-W2)
                 return True
         if canon in ("urllib.request.urlopen", "urllib.request.Request") and any(k.arg == "data" for k in node.keywords):
             return True

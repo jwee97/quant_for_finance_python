@@ -257,11 +257,14 @@ class AdvancedRoutes:
         h._only(body, {"pair", "actor"}, "/api/ml/champion/look")
         from ..ml import champion as ch
 
-        with h._user_errors():
-            try:
-                out = ch.look(self.registry, h._id(body, "pair"), actor=_actor(body))
-            except ch.ChampionError as exc:
-                raise ApiError(str(exc)) from None
+        pair_id = h._id(body, "pair")
+        with LA.privileged(self.app, "ml.champion.look", ["ledger:champion:" + pair_id], f"pair {pair_id}", _actor(body)) as auth:                  # a look SPENDS one predeclared look of the schedule: an authenticated operator
+            with h._user_errors():
+                try:
+                    out = ch.look(self.registry, pair_id, actor=auth.actor)
+                except ch.ChampionError as exc:
+                    raise ApiError(str(exc)) from None
+        out = {**out, **auth.label()} if isinstance(out, dict) else out
         return clean(common.envelope("ml_champion_look", out, {"registry": "platform"}, [], None, ["A look is a statement about the evidence at that look. It promotes nothing."]))
 
     # ------------------------------------------------------------------------------------------------------------ P3-11 uncertainty monitor
