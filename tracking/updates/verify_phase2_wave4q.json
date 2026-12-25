@@ -1,0 +1,169 @@
+[
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.01$",
+  "status": "Failed verification",
+  "tests": [
+   "tests/test_verify_phase2_wave4q_leakage.py",
+   "tests/test_verify_phase2_wave4q_fairness.py",
+   "tests/test_verify_phase2_wave4q_compare.py",
+   "tests/test_verify_phase2_wave4q_api.py",
+   "tests/test_verify_phase2_wave4p_forecasters.py",
+   "tests/test_ts_causality_optin.py",
+   "tests/test_ts_wave4c_compare.py",
+   "tests/test_ts_wave4c_api.py"
+  ],
+  "files": [
+   "src/forecast/protocol.py",
+   "src/research/ts_deep.py"
+  ],
+  "evidence": "Independent re-verification at tip 7c9368a (merged with origin 6abe81e: no source change in the forecast/research/webapp files between them), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker per command, synthetic data (bundled ETF csv only in the labelled retrospective re-run), no protected holdout, src/benchmarks/policy.py untouched. PINS: all 10 round-1 strict pins (D1,D2,D3,D4,D5,D6x3,D7,D8) FAILED at d196546 under --runxfail (10 failed in a temp worktree with the 238d5fb test files) and the same tests pass at 7c9368a; git diff 238d5fb..HEAD of the wave4p files shows decorator removal only (plus 3 RETIRED skips). RETIRED tests judged: wave4p compare search_size==2 and api search_size==2 (premise = the defect; replaced by 5 hypotheses, re-tested in wave4q fairness test_d7_*), wave4p loss-sign test (premise = defect; DM-p invariance half re-covered by wave4q test_d8_skill_near_zero_*), test_ts_econometrics_var bias_correct refusal (now implemented, replaced by wave4c econometrics tests), test_ts_protocol registry loop (replaced by test_ts_causality_optin::test_harness_passes_every_registered_model, which passes), test_ts_research_api search_size default (replaced): all legitimate premise changes, none loosen a standing guarantee. NEW wave4q tests: leakage 23 pass + 1 strict xfail pin; fairness 36 pass + 5 xfail (R1 x1, R2 x4); compare 6 pass; api 7 pass (incl. browser). Measured size (R as stated, this tip): loss-matrix null 3 candidates n=200 R=2000 Holm FW 0.0535 (0.0445-0.0642), n=60 0.0445 (0.0363-0.0544); end-to-end null R=1000 each (3 random-walk copies + 3 baselines, 6 hypotheses): RW DGP h5 0.021 (0.0138-0.0319), GARCH DGP h5 0.032 (0.0228-0.0448), QLIKE RW h5 0.031 (0.0219-0.0437), overlap h21 step10 0.074 (0.0594-0.0919: ABOVE nominal, not disclosed in the docs). Power: end-to-end regimes DGP 40 origins R=150: CRPS any-candidate 0.24 (riskmetrics 0.08, garch 0.21), QLIKE any 0.22 (riskmetrics 0.09, garch 0.19); loss-level (0.9x benchmark + noise, about 1% mean gain) n=200 R=1000 0.496. Round-1 table reproduced unchanged where the design did not change. Retrospective: scripts/run_ts_retrospective.py re-run reproduced reports/ts_retrospective.json exactly (dict equality), SPY CRPS GARCH skill +4.02% DM p 0.00455 Holm 0.0319, 56-hypothesis Bonferroni p 0.2549 (0.255), the only Holm-flagged result, none flagged under search adjustment; docs/phase_ii/ts_retrospective_protocol.md is byte-identical to its only commit 42ebcee (never edited), which precedes the script and results commits; erratum file states the 3 corrections. Regression (one worker, 27 min): 33 ts/architecture/policy/forecast test files + wave4q + browser file: 566 passed, 5 skipped (retired), 6 xfailed (the R1,R2x4,R3 pins), 0 failed. upward imports 71 (confirmed).",
+  "evidence_commit": "8de5439",
+  "limitations": "Fixed and independently verified: D1 unsorted/descending/shuffled/NaT index refused (LookaheadError) for integer, timestamp and string origins; ties cannot leak (masking by date; integer origin shows only rows up to that position; panel+ties fails closed). D2 naive=UTC convention verified incl. 1-second boundary, tz-aware origins in any zone, DST index. Residual R3 (strict xfail pin): panel adapters with a TIED target index raise a raw pandas InvalidIndexError instead of a ForecastError (fail-closed, no leak). ts_deep LSTM/GRU wrapper passes the harness, is deterministic and standardises with training data only; a leak through a closure/global in a user regressor is invisible to the harness (characterised). Quantile and mean_variance are summarise/convert helpers, not native adapter outputs. Purge/embargo is NOT enforced: overlapping targets are accepted, labelled overlapping_targets with overlap note, and the report lag follows the run step; the literal rows P29.1.01/P29.1.02 do not mention purge/embargo (only the policy proposal does), so not judged unmet. VAR adapter equals hand VAR(1) OLS. Without OMP_NUM_THREADS=1 the old wave4p test_netforecaster_can_drive... errors at teardown (torch.set_num_threads(1) trips the thread-state guard): test hygiene, passes with the stated environment.",
+  "first_unmet": "Row text requires adapters for econometric, deep/sequence AND foundation models: no foundation-model adapter exists (NetForecaster takes any fit(X,y)/predict(X) regressor and a deep LSTM/GRU wrapper ts_deep was added, but nothing declares a pretrained model's training cutoff or zero-shot causal contract; model-weight downloads are forbidden without identity/checksum/cutoff, so this may need an owner-approved scope note rather than code).",
+  "layer_results": {
+   "backend": "no",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.02$",
+  "status": "In progress",
+  "tests": [
+   "tests/test_verify_phase2_wave4q_leakage.py",
+   "tests/test_verify_phase2_wave4q_fairness.py",
+   "tests/test_verify_phase2_wave4q_compare.py",
+   "tests/test_verify_phase2_wave4q_api.py",
+   "tests/test_verify_phase2_wave4p_forecasters.py",
+   "tests/test_ts_causality_optin.py",
+   "tests/test_ts_wave4c_compare.py",
+   "tests/test_ts_wave4c_api.py"
+  ],
+  "files": [
+   "src/forecast/evaluate.py",
+   "src/forecast/ts_baselines.py",
+   "docs/phase_ii/ts_forecast_policy_proposal.md"
+  ],
+  "evidence": "Independent re-verification at tip 7c9368a (merged with origin 6abe81e: no source change in the forecast/research/webapp files between them), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker per command, synthetic data (bundled ETF csv only in the labelled retrospective re-run), no protected holdout, src/benchmarks/policy.py untouched. PINS: all 10 round-1 strict pins (D1,D2,D3,D4,D5,D6x3,D7,D8) FAILED at d196546 under --runxfail (10 failed in a temp worktree with the 238d5fb test files) and the same tests pass at 7c9368a; git diff 238d5fb..HEAD of the wave4p files shows decorator removal only (plus 3 RETIRED skips). RETIRED tests judged: wave4p compare search_size==2 and api search_size==2 (premise = the defect; replaced by 5 hypotheses, re-tested in wave4q fairness test_d7_*), wave4p loss-sign test (premise = defect; DM-p invariance half re-covered by wave4q test_d8_skill_near_zero_*), test_ts_econometrics_var bias_correct refusal (now implemented, replaced by wave4c econometrics tests), test_ts_protocol registry loop (replaced by test_ts_causality_optin::test_harness_passes_every_registered_model, which passes), test_ts_research_api search_size default (replaced): all legitimate premise changes, none loosen a standing guarantee. NEW wave4q tests: leakage 23 pass + 1 strict xfail pin; fairness 36 pass + 5 xfail (R1 x1, R2 x4); compare 6 pass; api 7 pass (incl. browser). Measured size (R as stated, this tip): loss-matrix null 3 candidates n=200 R=2000 Holm FW 0.0535 (0.0445-0.0642), n=60 0.0445 (0.0363-0.0544); end-to-end null R=1000 each (3 random-walk copies + 3 baselines, 6 hypotheses): RW DGP h5 0.021 (0.0138-0.0319), GARCH DGP h5 0.032 (0.0228-0.0448), QLIKE RW h5 0.031 (0.0219-0.0437), overlap h21 step10 0.074 (0.0594-0.0919: ABOVE nominal, not disclosed in the docs). Power: end-to-end regimes DGP 40 origins R=150: CRPS any-candidate 0.24 (riskmetrics 0.08, garch 0.21), QLIKE any 0.22 (riskmetrics 0.09, garch 0.19); loss-level (0.9x benchmark + noise, about 1% mean gain) n=200 R=1000 0.496. Round-1 table reproduced unchanged where the design did not change. Retrospective: scripts/run_ts_retrospective.py re-run reproduced reports/ts_retrospective.json exactly (dict equality), SPY CRPS GARCH skill +4.02% DM p 0.00455 Holm 0.0319, 56-hypothesis Bonferroni p 0.2549 (0.255), the only Holm-flagged result, none flagged under search adjustment; docs/phase_ii/ts_retrospective_protocol.md is byte-identical to its only commit 42ebcee (never edited), which precedes the script and results commits; erratum file states the 3 corrections. Regression (one worker, 27 min): 33 ts/architecture/policy/forecast test files + wave4q + browser file: 566 passed, 5 skipped (retired), 6 xfailed (the R1,R2x4,R3 pins), 0 failed. upward imports 71 (confirmed).",
+  "evidence_commit": "8de5439",
+  "limitations": "Verified: D4 one common refit schedule (failed first fit leaves NaN until the next scheduled refit, later failed refit reuses last good state and says so in stale_state_reused, failed predicts cost only their origins); D5 required slots class-checked (subclass or other model refused; instance-level method patching of an accepted class is not detected, characterised; ridge_ar slot is not class-checked); D6 hash changes for horizon, n_origins, step, refit_days, n_paths, seed, metric, tier, dates, high/low, data, and drift/ar_bic/ridge_ar/random_walk settings. Residual R1 (strict xfail pin): model_identity records only simple public attributes, so NetForecaster factory settings (deep hidden size), VAR-family options and panel contents do not change the evidence hash. Tuning budget: declared budgets must be equal and models reporting tuning_trials_used above budget are refused; unreported tuning is not detectable (characterised; row text does not list tuning). Baselines random walk, drift, AR(p) BIC, ridge AR match hand derivations (round 1). Purge/embargo not enforced (see P29.1.01). Corrected policy proposal doc is honest that no policy is registered.",
+  "first_unmet": "Registration in the benchmark policy registry: no time-series forecast task family is registered in src/benchmarks/policy.py (owner decision pending; not edited by this verifier). Results correctly say protocol_complete_no_policy_verdict and promotion_eligible is always False (no body field, tier or baseline substitution obtains True).",
+  "layer_results": {
+   "backend": "no",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.03$",
+  "status": "Verified",
+  "tests": [
+   "tests/test_verify_phase2_wave4q_leakage.py",
+   "tests/test_verify_phase2_wave4q_fairness.py",
+   "tests/test_verify_phase2_wave4q_compare.py",
+   "tests/test_verify_phase2_wave4q_api.py",
+   "tests/test_verify_phase2_wave4p_forecasters.py",
+   "tests/test_ts_causality_optin.py",
+   "tests/test_ts_wave4c_compare.py",
+   "tests/test_ts_wave4c_api.py"
+  ],
+  "files": [
+   "src/research/ts_forecast.py",
+   "src/webapp/tsresearch_api.py",
+   "static/ts_research.js"
+  ],
+  "evidence": "Independent re-verification at tip 7c9368a (merged with origin 6abe81e: no source change in the forecast/research/webapp files between them), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker per command, synthetic data (bundled ETF csv only in the labelled retrospective re-run), no protected holdout, src/benchmarks/policy.py untouched. PINS: all 10 round-1 strict pins (D1,D2,D3,D4,D5,D6x3,D7,D8) FAILED at d196546 under --runxfail (10 failed in a temp worktree with the 238d5fb test files) and the same tests pass at 7c9368a; git diff 238d5fb..HEAD of the wave4p files shows decorator removal only (plus 3 RETIRED skips). RETIRED tests judged: wave4p compare search_size==2 and api search_size==2 (premise = the defect; replaced by 5 hypotheses, re-tested in wave4q fairness test_d7_*), wave4p loss-sign test (premise = defect; DM-p invariance half re-covered by wave4q test_d8_skill_near_zero_*), test_ts_econometrics_var bias_correct refusal (now implemented, replaced by wave4c econometrics tests), test_ts_protocol registry loop (replaced by test_ts_causality_optin::test_harness_passes_every_registered_model, which passes), test_ts_research_api search_size default (replaced): all legitimate premise changes, none loosen a standing guarantee. NEW wave4q tests: leakage 23 pass + 1 strict xfail pin; fairness 36 pass + 5 xfail (R1 x1, R2 x4); compare 6 pass; api 7 pass (incl. browser). Measured size (R as stated, this tip): loss-matrix null 3 candidates n=200 R=2000 Holm FW 0.0535 (0.0445-0.0642), n=60 0.0445 (0.0363-0.0544); end-to-end null R=1000 each (3 random-walk copies + 3 baselines, 6 hypotheses): RW DGP h5 0.021 (0.0138-0.0319), GARCH DGP h5 0.032 (0.0228-0.0448), QLIKE RW h5 0.031 (0.0219-0.0437), overlap h21 step10 0.074 (0.0594-0.0919: ABOVE nominal, not disclosed in the docs). Power: end-to-end regimes DGP 40 origins R=150: CRPS any-candidate 0.24 (riskmetrics 0.08, garch 0.21), QLIKE any 0.22 (riskmetrics 0.09, garch 0.19); loss-level (0.9x benchmark + noise, about 1% mean gain) n=200 R=1000 0.496. Round-1 table reproduced unchanged where the design did not change. Retrospective: scripts/run_ts_retrospective.py re-run reproduced reports/ts_retrospective.json exactly (dict equality), SPY CRPS GARCH skill +4.02% DM p 0.00455 Holm 0.0319, 56-hypothesis Bonferroni p 0.2549 (0.255), the only Holm-flagged result, none flagged under search adjustment; docs/phase_ii/ts_retrospective_protocol.md is byte-identical to its only commit 42ebcee (never edited), which precedes the script and results commits; erratum file states the 3 corrections. Regression (one worker, 27 min): 33 ts/architecture/policy/forecast test files + wave4q + browser file: 566 passed, 5 skipped (retired), 6 xfailed (the R1,R2x4,R3 pins), 0 failed. upward imports 71 (confirmed).",
+  "evidence_commit": "8de5439",
+  "limitations": "Residual R2 (strict xfail pin x4): search_size=inf/nan raises a raw OverflowError/ValueError (still refused) and the string '6' is coerced; zero/negative/understated/boolean sizes are refused with InferenceError. D7: search_size defaults to and is refused below the number of tested hypotheses (candidates and baselines); a Bonferroni-over-search p is reported. D8: skill=(Lb-Lm)/|Lb| and flags use the loss difference, verified for positive, negative, zero and near-zero benchmark loss and ties; skill is unbounded near zero benchmark loss (documented; loss_difference reported). Size is nominal-or-conservative for non-overlapping runs (0.021-0.032) but the overlapping h21 step10 end-to-end run measures 0.074 (Wilson 0.059-0.092) with HAC lag 3 at 40 origins: finite-sample over-rejection that the overlap note does not quantify; users must treat overlapping-target results as anti-conservative. Power for modest edges is low (0.2-0.25 any-candidate at 40 origins). The step guard refuses a claimed spacing larger than the run's true spacing.",
+  "first_unmet": "",
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.10\\.02$",
+  "status": "Verified",
+  "tests": [
+   "tests/test_verify_phase2_wave4q_leakage.py",
+   "tests/test_verify_phase2_wave4q_fairness.py",
+   "tests/test_verify_phase2_wave4q_compare.py",
+   "tests/test_verify_phase2_wave4q_api.py",
+   "tests/test_verify_phase2_wave4p_forecasters.py",
+   "tests/test_ts_causality_optin.py",
+   "tests/test_ts_wave4c_compare.py",
+   "tests/test_ts_wave4c_api.py"
+  ],
+  "files": [
+   "src/forecast/causality.py",
+   "src/research/ts_deep.py"
+  ],
+  "evidence": "Independent re-verification at tip 7c9368a (merged with origin 6abe81e: no source change in the forecast/research/webapp files between them), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker per command, synthetic data (bundled ETF csv only in the labelled retrospective re-run), no protected holdout, src/benchmarks/policy.py untouched. PINS: all 10 round-1 strict pins (D1,D2,D3,D4,D5,D6x3,D7,D8) FAILED at d196546 under --runxfail (10 failed in a temp worktree with the 238d5fb test files) and the same tests pass at 7c9368a; git diff 238d5fb..HEAD of the wave4p files shows decorator removal only (plus 3 RETIRED skips). RETIRED tests judged: wave4p compare search_size==2 and api search_size==2 (premise = the defect; replaced by 5 hypotheses, re-tested in wave4q fairness test_d7_*), wave4p loss-sign test (premise = defect; DM-p invariance half re-covered by wave4q test_d8_skill_near_zero_*), test_ts_econometrics_var bias_correct refusal (now implemented, replaced by wave4c econometrics tests), test_ts_protocol registry loop (replaced by test_ts_causality_optin::test_harness_passes_every_registered_model, which passes), test_ts_research_api search_size default (replaced): all legitimate premise changes, none loosen a standing guarantee. NEW wave4q tests: leakage 23 pass + 1 strict xfail pin; fairness 36 pass + 5 xfail (R1 x1, R2 x4); compare 6 pass; api 7 pass (incl. browser). Measured size (R as stated, this tip): loss-matrix null 3 candidates n=200 R=2000 Holm FW 0.0535 (0.0445-0.0642), n=60 0.0445 (0.0363-0.0544); end-to-end null R=1000 each (3 random-walk copies + 3 baselines, 6 hypotheses): RW DGP h5 0.021 (0.0138-0.0319), GARCH DGP h5 0.032 (0.0228-0.0448), QLIKE RW h5 0.031 (0.0219-0.0437), overlap h21 step10 0.074 (0.0594-0.0919: ABOVE nominal, not disclosed in the docs). Power: end-to-end regimes DGP 40 origins R=150: CRPS any-candidate 0.24 (riskmetrics 0.08, garch 0.21), QLIKE any 0.22 (riskmetrics 0.09, garch 0.19); loss-level (0.9x benchmark + noise, about 1% mean gain) n=200 R=1000 0.496. Round-1 table reproduced unchanged where the design did not change. Retrospective: scripts/run_ts_retrospective.py re-run reproduced reports/ts_retrospective.json exactly (dict equality), SPY CRPS GARCH skill +4.02% DM p 0.00455 Holm 0.0319, 56-hypothesis Bonferroni p 0.2549 (0.255), the only Holm-flagged result, none flagged under search adjustment; docs/phase_ii/ts_retrospective_protocol.md is byte-identical to its only commit 42ebcee (never edited), which precedes the script and results commits; erratum file states the 3 corrections. Regression (one worker, 27 min): 33 ts/architecture/policy/forecast test files + wave4q + browser file: 566 passed, 5 skipped (retired), 6 xfailed (the R1,R2x4,R3 pins), 0 failed. upward imports 71 (confirmed).",
+  "evidence_commit": "8de5439",
+  "limitations": "Explicit opt-in registry; uncovered() lists METHODS/adapter names not registered and every Forecaster subclass under the src. prefix not registered-by-class or exempt (EXEMPT needs a non-empty reason; the reason text is not content-checked; register() trusts the declared class). Independently verified: nothing uncovered in a fresh process, after importing every src module (walk_packages), and ts_deep registers net_deep_lstm on import; a planted src-module class, a dynamic type() subclass and a subclass of a registered or exempt class are listed; a class defined in a test module is outside the src. scope by design; discovery requires the module to be imported (a never-imported src module is invisible to a class scan). All 4 baselines/net/adapters/20+ cheap methods pass at a fresh seed/origin; negative controls (centred smoother, leaky variants) fail. Transfer-entropy / Granger tests are not in the row text and were not built. Closure-based leaks in a user regressor are not detectable by a scramble harness.",
+  "first_unmet": "",
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.06$",
+  "status": "Verified",
+  "tests": [
+   "tests/test_verify_phase2_wave4q_leakage.py",
+   "tests/test_verify_phase2_wave4q_fairness.py",
+   "tests/test_verify_phase2_wave4q_compare.py",
+   "tests/test_verify_phase2_wave4q_api.py",
+   "tests/test_verify_phase2_wave4p_forecasters.py",
+   "tests/test_ts_causality_optin.py",
+   "tests/test_ts_wave4c_compare.py",
+   "tests/test_ts_wave4c_api.py"
+  ],
+  "files": [
+   "src/forecast/others.py",
+   "src/forecast/markov.py"
+  ],
+  "evidence": "Independent re-verification at tip 7c9368a (merged with origin 6abe81e: no source change in the forecast/research/webapp files between them), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker per command, synthetic data (bundled ETF csv only in the labelled retrospective re-run), no protected holdout, src/benchmarks/policy.py untouched. PINS: all 10 round-1 strict pins (D1,D2,D3,D4,D5,D6x3,D7,D8) FAILED at d196546 under --runxfail (10 failed in a temp worktree with the 238d5fb test files) and the same tests pass at 7c9368a; git diff 238d5fb..HEAD of the wave4p files shows decorator removal only (plus 3 RETIRED skips). RETIRED tests judged: wave4p compare search_size==2 and api search_size==2 (premise = the defect; replaced by 5 hypotheses, re-tested in wave4q fairness test_d7_*), wave4p loss-sign test (premise = defect; DM-p invariance half re-covered by wave4q test_d8_skill_near_zero_*), test_ts_econometrics_var bias_correct refusal (now implemented, replaced by wave4c econometrics tests), test_ts_protocol registry loop (replaced by test_ts_causality_optin::test_harness_passes_every_registered_model, which passes), test_ts_research_api search_size default (replaced): all legitimate premise changes, none loosen a standing guarantee. NEW wave4q tests: leakage 23 pass + 1 strict xfail pin; fairness 36 pass + 5 xfail (R1 x1, R2 x4); compare 6 pass; api 7 pass (incl. browser). Measured size (R as stated, this tip): loss-matrix null 3 candidates n=200 R=2000 Holm FW 0.0535 (0.0445-0.0642), n=60 0.0445 (0.0363-0.0544); end-to-end null R=1000 each (3 random-walk copies + 3 baselines, 6 hypotheses): RW DGP h5 0.021 (0.0138-0.0319), GARCH DGP h5 0.032 (0.0228-0.0448), QLIKE RW h5 0.031 (0.0219-0.0437), overlap h21 step10 0.074 (0.0594-0.0919: ABOVE nominal, not disclosed in the docs). Power: end-to-end regimes DGP 40 origins R=150: CRPS any-candidate 0.24 (riskmetrics 0.08, garch 0.21), QLIKE any 0.22 (riskmetrics 0.09, garch 0.19); loss-level (0.9x benchmark + noise, about 1% mean gain) n=200 R=1000 0.496. Round-1 table reproduced unchanged where the design did not change. Retrospective: scripts/run_ts_retrospective.py re-run reproduced reports/ts_retrospective.json exactly (dict equality), SPY CRPS GARCH skill +4.02% DM p 0.00455 Holm 0.0319, 56-hypothesis Bonferroni p 0.2549 (0.255), the only Holm-flagged result, none flagged under search adjustment; docs/phase_ii/ts_retrospective_protocol.md is byte-identical to its only commit 42ebcee (never edited), which precedes the script and results commits; erratum file states the 3 corrections. Regression (one worker, 27 min): 33 ts/architecture/policy/forecast test files + wave4q + browser file: 566 passed, 5 skipped (retired), 6 xfailed (the R1,R2x4,R3 pins), 0 failed. upward imports 71 (confirmed).",
+  "evidence_commit": "8de5439",
+  "limitations": "HAR is exposed through /api/tsresearch/compare and the Forecast Lab card; verified over HTTP (loss, skill, p, fit calls equal payload, reproducible, JSON-clean) and in the browser (card row p-values equal payload). markov_volatility: states are terciles of trailing 21-day volatility, not estimated regimes; its stormy-state volatility is biased low (17-30%) on a two-regime DGP and one-step calibration can fail on some seeds. The implementer documented this in the model's fails text, state_level_note and dossier rather than fixing it; the row asks for verification against stated assumptions, and the discrepancy is now stated, so the row is met; the model itself is not repaired. Retrospective HAR result (worse than random walk in 7 of 8 runs) is descriptive only.",
+  "first_unmet": "",
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
