@@ -104,6 +104,7 @@ def _prospective_run_with_pre_recorded_outcome():
     return r
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 def test_pin_a_prospective_run_cannot_record_an_outcome_before_it_was_realised():
     assert _prospective_run_with_pre_recorded_outcome().problems() != []
 

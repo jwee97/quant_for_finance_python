@@ -69,6 +69,7 @@ def mutate_extra(node, rng):
         base.ATOMS = saved
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 @pytest.mark.parametrize("api,route", _routes(), ids=lambda x: x if isinstance(x, str) else "")
 def test_garbage_fuzz_every_route_stays_inside_the_400_contract(api, route):
     good = (GOOD_DC if api is DC else GOOD_DL)[route]

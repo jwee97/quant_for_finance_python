@@ -288,6 +288,7 @@ def _lagged(r):
     return any("business day" in p for p in r.problems())
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 def test_lag_weekdays_weekends_and_month_edges_follow_the_ledger_cap_decision_plus_one_business_day():
     # (decision, recorded, expect_flagged). Round-2 fix: the bound is ``ml.prospective.record_deadline`` = decision + 1 business day (time of day kept, Mon-Fri, NO holiday calendar), exclusive; it was the END of that day
     cases = [("2020-06-01", "2020-06-01 09:00", False), ("2020-06-01", "2020-06-01 23:59:59", False), ("2020-06-01", "2020-06-02 00:00", True), ("2020-06-01", "2020-06-03", True),
@@ -302,6 +303,7 @@ def test_lag_weekdays_weekends_and_month_edges_follow_the_ledger_cap_decision_pl
         assert _lagged(_run(rec, dec)) == want, (dec, rec, want)
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 @pytest.mark.parametrize("decision,recorded", [("2020-06-01", "2020-06-02 12:00"), ("2020-06-01", "2020-06-02 00:00"), ("2020-06-05", "2020-06-08 12:00"), ("2020-06-01 16:00", "2020-06-02 20:00")])
 def test_pipeline_is_never_laxer_than_the_ledger_cap(decision, recorded):
     dts, created = pd.Timestamp(decision), pd.Timestamp(recorded)
@@ -310,6 +312,7 @@ def test_pipeline_is_never_laxer_than_the_ledger_cap(decision, recorded):
     assert _lagged(_run(recorded, decision)), "the ledger says replay, the pipeline accepts it as prospective"
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 def test_pipeline_accepts_exactly_what_the_ledger_classifies_prospective_property():
     """Property (random decisions, weekdays and weekends, random times of day, record times from before the decision to a week after): with the label start the ledger trusts at most (its cap), the pipeline's lag check and
     ``ledger.classify`` give the same verdict. Both come from ``record_deadline``, so they cannot diverge."""
@@ -322,6 +325,7 @@ def test_pipeline_accepts_exactly_what_the_ledger_classifies_prospective_propert
     assert ledger.record_deadline("2020-06-01 16:00") == pd.Timestamp("2020-06-02 16:00") and pl.record_deadline is ledger.record_deadline
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 def test_pipeline_is_never_stricter_than_the_ledger_for_next_day_midnight_boundary_sanity():
     # whenever the ledger accepts (created strictly before decision_ts + 1 BDay) the pipeline accepts too
     rng = random.Random(8)

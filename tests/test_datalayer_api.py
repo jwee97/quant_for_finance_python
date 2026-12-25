@@ -102,6 +102,7 @@ CHAIN = [{"stage": "data", "artifact_id": "d", "as_of": "2030-01-01"}, {"stage":
          {"stage": "forecasts", "artifact_id": "p", "as_of": "2030-01-02", "parents": ["f"]}, {"stage": "outcomes", "artifact_id": "o", "as_of": "2030-01-09", "parents": ["p"]}]
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (its CHAIN fixture feeds the zone-less clock '2030-01-01 12:00'). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_verify_phase2_section5r17_legacy.py; skip is applied by tests/retired_round17.txt.
 def test_pipeline_route_validates_and_names_problems():
     ok = A.pipeline({"decision_time": "2030-01-02", "records": CHAIN})
     assert ok["problems"] == [] and ok["present"] == ["data", "features", "forecasts", "outcomes"] and ok["complete"] is False and "alpha_combination" in ok["skipped"]

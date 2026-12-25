@@ -349,3 +349,16 @@ def boosters_without_openmp(tmp_path, monkeypatch):
     for name in ("lightgbm", "xgboost"):
         monkeypatch.delitem(sys.modules, name, raising=False)
     monkeypatch.syspath_prepend(str(tmp_path))
+
+
+def pytest_collection_modifyitems(config, items):
+    """Skip the OLD tests listed in tests/retired_round17.txt (premise legitimately changed by the strict scalar-time gate; the unchanged bodies run under the explicit legacy policy in tests/test_section5_round16_legacy_policy.py)."""
+    path = os.path.join(os.path.dirname(__file__), "retired_round17.txt")
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as fh:
+        retired = {ln.strip() for ln in fh if ln.strip() and not ln.startswith("#")}
+    skip = pytest.mark.skip(reason="RETIRED round 17: premise changed by the strict scalar-time gate; replacement in tests/test_section5_round16_legacy_policy.py")
+    for item in items:
+        if item.nodeid in retired:
+            item.add_marker(skip)
