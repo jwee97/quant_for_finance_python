@@ -224,9 +224,6 @@ def test_critical_values_correspond_to_the_deterministic_case_they_are_paired_wi
     assert no_drift > c_sjt(k, 0)[1] + 1.3                                                               # WITHOUT drift the true quantile is clearly larger: the det_order=0 test is oversized on zero-drift data
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.03: johansen(det_order=0) pairs the unrestricted-constant statistic with critical values that are valid only when the series have a drift. On driftless "
-                   "random walks the asymptotic rejection rate of the 5 percent trace test is about 0.12-0.14 (independent Monte Carlo, n=2000, k=2), and the result carries no warning or alternative table. "
-                   "Fails under --runxfail: size 0.12 > 0.05 + 3 SE.")
 def test_pin_johansen_size_on_driftless_random_walks_is_nominal_or_flagged():
     rng = np.random.default_rng(60)
     R, n = 300, 2000
@@ -296,6 +293,8 @@ def _true_irf(A, S, steps):
     return np.einsum("hij,jk->hik", phi_via_companion([A], steps), np.linalg.cholesky(S))
 
 
+# RETIRED (Wave 4c): bias_correct=True is now implemented (it was refused); replaced by tests/test_ts_wave4c_econometrics.py.
+@pytest.mark.skip(reason="RETIRED: bias_correct=True is now implemented (it was refused)")
 def test_bootstrap_irf_band_mechanics_seed_order_and_level_monotone():
     rng = np.random.default_rng(80)
     r = fit_var(frame(var_dgp(300, [A1], SIG, rng)), 1)
@@ -324,15 +323,14 @@ def _coverage(R, T, A, level, n_boot, seed):
     return cov.mean(), cov.std(ddof=1) / np.sqrt(R)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.03: criterion 'residual-bootstrap IRF bands cover the truth at nominal rate on a planted VAR (200 replications)' is NOT met. The percentile residual bootstrap "
-                   "without bias correction under-covers: independent Monte Carlo (VAR(1), nominal 0.90, 299 draws, 400 replications): coverage 0.867 at T=250 and 0.842 at T=100, 3.2 and 5.1 replication-level SE below nominal; "
-                   "Kilian bias correction is refused (not implemented). Fails under --runxfail on the coverage assertion.")
 def test_pin_bootstrap_irf_bands_cover_at_the_nominal_rate_200_replications():
     A = np.array([[0.5, 0.1], [0.2, 0.4]])
     cov, se = _coverage(200, 100, A, 0.90, 299, 82)
     assert cov >= 0.90 - 2 * se, (cov, se)
 
 
+# RETIRED (Wave 4c): the bias-corrected default band is no longer below nominal; replaced by tests/test_ts_wave4c_econometrics.py.
+@pytest.mark.skip(reason="RETIRED: the bias-corrected default band is no longer below nominal")
 def test_bootstrap_irf_coverage_is_documented_close_to_but_below_nominal():
     """Not a pass of the nominal-rate criterion: this records the measured coverage band so the pin above cannot silently become vacuous."""
     A = np.array([[0.5, 0.1], [0.2, 0.4]])
@@ -341,8 +339,6 @@ def test_bootstrap_irf_coverage_is_documented_close_to_but_below_nominal():
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- inputs
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.03: fit_var accepts samples with fewer usable observations than regressors (5 rows, 3 variables, p=3: 2 usable rows for 10 coefficients per equation) "
-                   "and returns a minimum-norm least-squares 'fit' with a negative degrees-of-freedom divisor instead of refusing. Fails under --runxfail (no exception raised).")
 def test_pin_fit_var_refuses_underdetermined_samples():
     rng = np.random.default_rng(90)
     with pytest.raises(ValueError):

@@ -97,7 +97,10 @@ class MarkovVolatility(Forecaster):
     family = "Markov"
     text = "Three states by the volatility of the last month. They last for weeks, so the chain says how long a storm tends to last, and the days are drawn from those that followed such months."
     assumes = "What the next days look like depends on how volatile the last month was, and the state changes with fixed probabilities."
-    fails = "The three levels are crude (a storm is more than one state), and the states cannot see a change that has not yet shown up in a month of returns."
+    fails = ("The three levels are crude (a storm is more than one state), and the states cannot see a change that has not yet shown up in a month of returns. The states are TERCILES of the trailing "
+             "21-day volatility, not estimated regimes: when the true storm regime is rarer or commoner than one third of days, or lasts a few weeks, the top tercile mixes in calm days that follow a storm "
+             "and its reported annual volatility is biased low (measured 17-30% on a two-regime synthetic DGP with true storm volatility 0.02/day); calibration of the one-step distribution can therefore "
+             "fail on some samples (one seed in six, KS p 0.004, in the verifier's run).")
     min_history = 500
     mean_signal = True
     K = 3
@@ -125,7 +128,7 @@ class MarkovVolatility(Forecaster):
         sim = _walk(rng, s["P"], np.full(n, now), s["pools"], max(horizons), emit_after_move=False)
         chain: MarkovChain = s["chain"]
         return Forecast(cumulate(sim), {"state_today": now, "states": ["calm", "ordinary", "stormy"], "transition_matrix": s["P"].tolist(), "stationary": chain.stationary().to_numpy().tolist(),
-                                        "expected_days_in_state": chain.expected_duration().to_numpy().tolist(), "state_annual_volatility": s["levels"], "volatility_month_annual": vol * np.sqrt(TRADING_DAYS)})
+                                        "expected_days_in_state": chain.expected_duration().to_numpy().tolist(), "state_annual_volatility": s["levels"], "state_level_note": "RMS return of days whose trailing-month volatility fell in the tercile: not the volatility of an estimated regime; biased low for the stormy tercile when the storm regime is not one third of days", "volatility_month_annual": vol * np.sqrt(TRADING_DAYS)})
 
 
 class HiddenMarkov(Forecaster):

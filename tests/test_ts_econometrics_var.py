@@ -74,6 +74,8 @@ def test_granger_has_power_and_size():
     assert lo <= 0.05 <= hi + 0.01 and rej_alt / R > 0.8
 
 
+# RETIRED (Wave 4c): bias_correct=True is now implemented (it was refused); replaced by tests/test_ts_wave4c_econometrics.py.
+@pytest.mark.skip(reason="RETIRED: bias_correct=True is now implemented (it was refused)")
 def test_bootstrap_irf_bands_contain_the_point_estimate_are_seeded_and_ordered():
     r = fit_var(sim_var(300, 4), 1)
     a, b = irf_bootstrap(r, 6, 199, 0.9, seed=3), irf_bootstrap(r, 6, 199, 0.9, seed=3)

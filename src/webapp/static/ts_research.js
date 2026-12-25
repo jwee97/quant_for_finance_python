@@ -25,12 +25,13 @@
     if (res.status) h("p", "hint", out, res.status.label + (res.status.promotion_blockers.length ? " Promotion blockers: " + res.status.promotion_blockers.join("; ") : ""));
     const rows = res.models.map((m) => ({ m, role: res.baselines.includes(m) ? "baseline" : "candidate", crps: res.mean_loss[m], fail: res.failures[m] }));
     Q.simpleTable(out, [{ label: "Model", get: (x) => x.m }, { label: "Role", get: (x) => x.role }, { label: "Mean " + res.primary_metric, num: true, get: (x) => fmt(x.crps, 5) }, { label: "Failed fits", num: true, get: (x) => String(x.fail) }], rows);
+    if (res.overlap_note) h("p", "hint", out, res.overlap_note);
     const rep = res.report;
     if (rep) {
       h("h4", "", out, "Comparison against " + rep.benchmark);
-      h("p", "hint", out, `Models compared: ${rep.models_compared}; candidates: ${rep.candidates_compared}; search size declared: ${rep.search_size}; origins used: ${rep.n_origins_used}. ${rep.multiplicity}`);
-      Q.simpleTable(out, [{ label: "Model", get: (x) => x.model }, { label: "Skill vs benchmark", num: true, get: (x) => fmt(x.skill, 3) }, { label: "DM-HLN p (one-sided)", num: true, get: (x) => pv(x.dm_p_one_sided) },
-        { label: "Holm-adjusted p", num: true, get: (x) => pv(x.dm_p_holm) }, { label: "GW p", num: true, get: (x) => pv(x.gw_p) }, { label: "Beats benchmark (Holm 5%)", get: (x) => (x.beats_benchmark_holm_5pct ? "yes" : "no") }], rep.comparisons);
+      h("p", "hint", out, `Models compared: ${rep.models_compared}; candidates: ${rep.candidates_compared}; hypotheses tested: ${rep.hypotheses_tested}; search size declared: ${rep.search_size}; origin spacing: ${rep.step} days (horizon ${rep.horizon}); origins used: ${rep.n_origins_used}. ${rep.multiplicity}`);
+      Q.simpleTable(out, [{ label: "Model", get: (x) => x.model }, { label: "Skill vs benchmark (positive = lower loss)", num: true, get: (x) => fmt(x.skill, 3) }, { label: "Loss difference (benchmark - model)", num: true, get: (x) => fmt(x.loss_difference, 5) }, { label: "DM-HLN p (one-sided)", num: true, get: (x) => pv(x.dm_p_one_sided) },
+        { label: "Holm-adjusted p", num: true, get: (x) => pv(x.dm_p_holm) }, { label: "Search-adjusted p", num: true, get: (x) => pv(x.dm_p_search_adjusted) }, { label: "GW p", num: true, get: (x) => pv(x.gw_p) }, { label: "Beats benchmark (Holm 5%)", get: (x) => (x.beats_benchmark_holm_5pct ? "yes" : "no") }], rep.comparisons);
       h("p", "", out, "Model confidence set (alpha " + rep.model_confidence_set.alpha + "): " + rep.model_confidence_set.members.join(", ") + ".");
       h("p", "hint", out, rep.negative_results);
     }

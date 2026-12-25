@@ -1,9 +1,9 @@
 {
- "files": 1003,
+ "files": 1005,
  "annotation": {
-  "fully_annotated_public_functions": 5481,
-  "public_functions": 9421,
-  "fraction": 0.5818,
+  "fully_annotated_public_functions": 5486,
+  "public_functions": 9433,
+  "fraction": 0.5816,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -86,9 +86,9 @@
     "fraction": 0.17
    },
    "econometrics": {
-    "annotated": 54,
-    "public": 76,
-    "fraction": 0.711
+    "annotated": 56,
+    "public": 80,
+    "fraction": 0.7
    },
    "engine": {
     "annotated": 102,
@@ -121,9 +121,9 @@
     "fraction": 0.854
    },
    "forecast": {
-    "annotated": 54,
-    "public": 146,
-    "fraction": 0.37
+    "annotated": 57,
+    "public": 151,
+    "fraction": 0.377
    },
    "framework": {
     "annotated": 103,
@@ -207,8 +207,8 @@
    },
    "research": {
     "annotated": 152,
-    "public": 240,
-    "fraction": 0.633
+    "public": 243,
+    "fraction": 0.626
    },
    "research_db": {
     "annotated": 6,
@@ -346,6 +346,7 @@
   "distributional": 6,
   "dataplatform": 5,
   "network": 5,
+  "research": 3,
   "strategies": 3,
   "alphalab": 1,
   "derivatives": 1,

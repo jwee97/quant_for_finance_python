@@ -50,17 +50,24 @@ def main() -> dict:
     for h in range(1, 4):
         phis[h] = A @ phis[h - 1]
     true_irf = np.einsum("hij,jk->hik", phis, np.linalg.cholesky(S))
-    hit = tot = 0
-    for s in range(200):
-        df = tv.sim_var(250, 7000 + s, A, S, 0.0).iloc[:, :2]
-        b = irf_bootstrap(fit_var(df, 1), 4, 99, 0.90, seed=s)
-        ok = (true_irf >= b["lower"]) & (true_irf <= b["upper"])
-        hit += ok[1:].sum(); tot += ok[1:].size
-    out["var_irf_bootstrap"] = {"replications": 200, "n": 250, "nominal": 0.90, "coverage": hit / tot, "bootstrap_draws": 99}
+    irf_cov = {}
+    for T in (100, 250):
+        for flag in (True, False):
+            hit = tot = 0
+            for s in range(200):
+                df = tv.sim_var(T, 7000 + s, A, S, 0.0).iloc[:, :2]
+                b = irf_bootstrap(fit_var(df, 1), 4, 99, 0.90, seed=s, bias_correct=flag)
+                ok = (true_irf >= b["lower"]) & (true_irf <= b["upper"])
+                hit += ok[1:].sum(); tot += ok[1:].size
+            irf_cov[f"T{T}_{'bias_corrected' if flag else 'plain_percentile'}"] = hit / tot
+    out["var_irf_bootstrap"] = {"replications": 200, "nominal": 0.90, "bootstrap_draws": 99, "coverage": irf_cov, "note": "coverage averaged over horizons 1-3, responses and shocks; Monte Carlo SE about 0.01 on the pooled rate (cells are dependent within a replication)"}
     ranks = [johansen(tv.make_coint(400, s, alpha=-0.2), 1, 0)["rank"] for s in range(150)]
-    null = [johansen(pd.DataFrame(np.cumsum(np.random.default_rng(s).standard_normal((400, 3)), axis=0), columns=list("xyz")), 1, 0)["rank"] for s in range(150)]
-    out["johansen"] = {"replications": 150, "n": 400, "planted_rank": 1, "right_rank_rate": float(np.mean(np.array(ranks) == 1)), "rank_error_rate": float(np.mean(np.array(ranks) != 1)),
-                       "null_rank0_false_positive_rate": float(np.mean(np.array(null) > 0))}
+    nulls = {}
+    for name, drift in (("driftless_auto", 0.0), ("drift0.3_auto", 0.3)):
+        nulls[name] = float(np.mean([johansen(pd.DataFrame(np.cumsum(drift + np.random.default_rng(s).standard_normal((400, 3)), axis=0), columns=list("xyz")), 1, 0)["rank"] > 0 for s in range(300)]))
+    nulls["driftless_statsmodels_drift_table"] = float(np.mean([johansen(pd.DataFrame(np.cumsum(np.random.default_rng(s).standard_normal((400, 3)), axis=0), columns=list("xyz")), 1, 0, drift="present")["rank"] > 0 for s in range(300)]))
+    out["johansen"] = {"replications_null": 300, "replications_rank": 150, "n": 400, "k_null": 3, "planted_rank": 1, "right_rank_rate": float(np.mean(np.array(ranks) == 1)), "rank_error_rate": float(np.mean(np.array(ranks) != 1)),
+                       "null_rank0_false_positive_rate_nominal_0.05": nulls}
     # GARCH recovery
     est = [fit_garch(tg.sim_gjr(1500, 100 + s, ga=0.0, al=0.08, be=0.88, om=1e-6)[0], "garch", "normal").params for s in range(200)]
     a = np.array([e["alpha"] for e in est]); b = np.array([e["beta"] for e in est])

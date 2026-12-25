@@ -115,6 +115,8 @@ def test_panel_rows_after_the_origin_are_never_used():
     assert np.array_equal(a.samples, b.samples)
 
 
+# RETIRED (Wave 4c, defect D3): the registry now also holds non-METHODS entries (baselines, net), so this loop's METHODS[name] lookup no longer applies; replaced by tests/test_ts_causality_optin.py.
+@pytest.mark.skip(reason="RETIRED: replaced by tests/test_ts_causality_optin.py::test_harness_passes_every_registered_model")
 def test_harness_passes_every_registered_model_and_registration_is_complete():
     h, panel, r = make(900, 1)
     assert C.uncovered() == []

@@ -43,6 +43,18 @@ def bai_ng_criteria(data: pd.DataFrame, k_max: int = 8) -> pd.DataFrame:
     return pd.DataFrame(rows).set_index("k")
 
 
+RECOMMENDED_IC = ("ic1", "ic2")
+
+
+def select_n_factors(data: pd.DataFrame, k_max: int = 8, criterion: str = "ic2") -> int:
+    """Number of factors chosen by one Bai-Ng criterion. Default and recommended: ``ic2`` (``ic1`` equally). ``ic3`` is accepted but NOT recommended: its penalty ``k log(C^2)/C^2`` with ``C^2 = min(N, T)``
+    is fixed by the definition and is too small for the panels tested here (it selects the planted r in about 0.86 of replications at N = 100, T = 200, r = 3, against 1.00 for ic1 and ic2, see
+    ``reports/ts_wave4_simulations.json`` and the dossier): the 95 percent selection criterion of the requirement is met by IC1 and IC2 only."""
+    if criterion not in ("ic1", "ic2", "ic3"):
+        raise ValueError("criterion must be ic1, ic2 or ic3")
+    return int(bai_ng_criteria(data, k_max)[criterion].idxmin())
+
+
 @dataclass
 class DynamicFactorResult:
     columns: list
@@ -136,7 +148,8 @@ def nowcast(result: DynamicFactorResult, series: str, data: pd.DataFrame) -> pd.
 # ---------------------------------------------------------------------------------------------------------------------- BVAR
 def fit_bvar(data: pd.DataFrame, p: int = 2, lam: float = 0.2, theta: float = 1.0, decay: float = 1.0, sum_coef_mu: float = 0.0, co_persistence: float = 0.0,
              random_walk_mean: float = 1.0, scale: str = "legacy") -> VARResult:
-    """Minnesota-prior Bayesian VAR(p) with dummy observations (Banbura, Giannone & Reichlin 2010).
+    """Minnesota-prior Bayesian VAR(p) with dummy observations in the style of Banbura, Giannone & Reichlin (2010). NOTE: the DEFAULT ``scale="legacy"`` is NOT the BGR prior scale (see ``scale`` below); pass
+    ``scale="ar_residual"`` for the BGR choice. ``theta`` is effective for ``theta != 1`` (Wave 4c).
 
     ``lam`` overall tightness (smaller = more shrinkage toward the prior; ``lam -> inf`` is OLS), ``theta`` cross-variable tightness (1 = same), ``decay`` lag decay
     exponent, ``sum_coef_mu`` the sum-of-coefficients prior weight (inertia: large = more unit-root-like) and ``co_persistence`` the dummy-initial-observation weight.
@@ -161,7 +174,7 @@ def fit_bvar(data: pd.DataFrame, p: int = 2, lam: float = 0.2, theta: float = 1.
         sig = np.array([np.std(np.diff(Y[:, i])) if random_walk_mean == 1.0 else np.std(Y[:, i]) for i in range(k)])
     sig = np.where(sig > 0, sig, 1.0)
     y, X = Y[p:], np.column_stack([np.ones(n - p)] + [Y[p - j: n - j] for j in range(1, p + 1)])
-    Yd, Xd = [], []
+    Yd, Xd, shrink_rows = [], [], []
     if np.isfinite(lam):
         # shrinkage dummies on the lag coefficients
         for j in range(1, p + 1):
@@ -171,9 +184,7 @@ def fit_bvar(data: pd.DataFrame, p: int = 2, lam: float = 0.2, theta: float = 1.
                 Yd_j = np.diag(sig * random_walk_mean) / lam
             Xd_j = np.zeros((k, 1 + k * p))
             Xd_j[:, 1 + (j - 1) * k: 1 + j * k] = blk
-            if theta != 1.0:
-                off = np.ones((k, k)) * (1 / theta) - (1 / theta - 1) * np.eye(k)
-                Xd_j[:, 1 + (j - 1) * k: 1 + j * k] = blk * off
+            shrink_rows.extend((n - p + sum(len(b) for b in Xd) + i, i) for i in range(k))      # (row of the stacked system, the variable this row shrinks): used for theta
             Yd.append(Yd_j)
             Xd.append(Xd_j)
         # residual-covariance dummies (keep Sigma at its scale)
@@ -194,7 +205,20 @@ def fit_bvar(data: pd.DataFrame, p: int = 2, lam: float = 0.2, theta: float = 1.
         ya, xa = np.vstack([y] + Yd), np.vstack([X] + Xd)
     else:
         ya, xa = y, X
-    B = np.linalg.lstsq(xa, ya, rcond=None)[0]
+    if theta <= 0 or not np.isfinite(theta):
+        raise ValueError("theta must be positive and finite")
+    if theta == 1.0 or not shrink_rows:
+        B = np.linalg.lstsq(xa, ya, rcond=None)[0]
+    else:
+        # Cross-variable tightness: the prior sd of the coefficient on variable i in equation m is lam * theta * (own-variable scale) when i != m, so the shrinkage dummy of variable i enters equation m with
+        # precision multiplied by 1/theta. That differs by equation, so each equation is solved on its own (for theta = 1 the joint solve is identical).
+        B = np.empty((xa.shape[1], k))
+        for m in range(k):
+            xm = xa.copy()
+            for row, i in shrink_rows:
+                if i != m:
+                    xm[row] = xm[row] / theta
+            B[:, m] = np.linalg.lstsq(xm, ya[:, m], rcond=None)[0]
     resid = y - X @ B
     sigma = resid.T @ resid / (len(y) - X.shape[1])
     coefs = np.stack([B[1 + j * k: 1 + (j + 1) * k].T for j in range(p)])

@@ -185,8 +185,6 @@ def test_a_model_that_throws_costs_that_origin_for_everyone_in_the_comparison_bu
     assert rep["n_origins_used"] == 23 and rep["n_origins_dropped"] == 2 and "flaky" in [c["model"] for c in rep["comparisons"]]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT D4: a failed fit/predict does states.pop(name), so only THAT model refits at the next origin: refit schedules desynchronise after any failure although the row requires "
-                                       "an identical refit schedule for every model.")
 def test_refit_schedule_stays_identical_across_models_after_a_failure():
     fits = {}
 
@@ -259,8 +257,6 @@ def test_undeclared_extra_tuning_is_not_detected_characterisation():
     assert f["tuning_budget"]["tuned"] == 0 and Tuned.n_fits >= 50
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT D5: baselines are recognised by dict KEY only. random_walk=<GARCH> (or any model) is accepted and the run is still stamped protocol_complete, so the fail-closed baseline "
-                                       "requirement can be satisfied by relabelling any model. The identity hash holds names, not model identities, so the substitution is invisible in the evidence record.")
 def test_baseline_slot_cannot_be_filled_by_a_different_model():
     b = ev.default_baselines()
     b["random_walk"] = METHODS["garch"]
@@ -364,8 +360,6 @@ def test_identity_hash_changes_with_the_data_and_the_model_set_and_not_with_cosm
     assert run(baselines=dict(sorted(b.items(), key=lambda kv: list(ev.default_baselines()).index(kv[0]))))["identity"]["hash"] == base
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT D6: the identity hash holds model NAMES only. Changing a baseline or candidate hyperparameter (DriftMean(days=120), ARBic(max_p=2), RidgeAR penalty) or the dates of the "
-                                       "series leaves the evidence hash unchanged, so two different experiments carry one evidence identity.")
 @pytest.mark.parametrize("mutate", ["drift_days", "ar_max_p", "dates"])
 def test_identity_hash_must_change_when_model_hyperparameters_or_dates_change(mutate):
     base = run()["identity"]["hash"]

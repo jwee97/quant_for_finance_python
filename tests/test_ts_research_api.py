@@ -31,6 +31,8 @@ def test_plan_lists_cards_registry_and_states_policy_is_unregistered():
     json.dumps(p, allow_nan=False)
 
 
+# RETIRED (Wave 4c, D7): search_size now defaults to the hypotheses tested (5), not the candidate count; replaced by tests/test_ts_wave4c_api.py (reproducibility is kept in the new test_compare_formal_is_reproducible_wave4c).
+@pytest.mark.skip(reason="RETIRED: premise changed by D7")
 def test_compare_formal_is_reproducible_labelled_simulated_and_never_promotion_eligible():
     r = A.compare({"dgp": "random_walk", "methods": ["riskmetrics", "hull_white"], "seed": 3})
     assert r["source"] == "simulated" and "not empirical" in r["evidence_class"]
