@@ -23,7 +23,7 @@ from . import canonical
 from ..utils.timeparse import as_timestamp
 from .errors import FundamentalsError
 from .schema import REGIONS, Database, now_iso
-from src.utils.timeparse import TimeInputError, as_datetime, as_datetime_index, as_timestamp
+from src.utils.timeparse import TimeInputError, UnreadableTimeText, as_datetime, as_datetime_index, as_timestamp
 
 DEFAULT_PATH = Path("data") / "user" / "fundamentals.db"
 RESTATEMENT_TOLERANCE = 1e-6
@@ -83,6 +83,8 @@ def _date(value) -> str | None:
         return None
     try:
         return as_timestamp(value).strftime("%Y-%m-%d")
+    except UnreadableTimeText:
+        return None                                                # a text outside the time grammar is an unknown date (lower pit_quality), as an unreadable string was before
     except TimeInputError:
         raise                                                      # a number (read by pandas as 1970 nanoseconds) or 'now' (the wall clock) is never a filing date: refuse, do not store it as 'filed'
     except (ValueError, TypeError):

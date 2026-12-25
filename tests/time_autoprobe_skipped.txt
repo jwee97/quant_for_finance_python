@@ -285,7 +285,6 @@ forecast.alpha:latest_usable|no-dummy-argument
 forecast.alpha:reliability|no-dummy-argument
 forecast.alpha:usable|no-dummy-argument
 forecast.base:Forecast.at|no-dummy-argument
-forecast.compare_report:comparison_report|other
 forecast.evaluate:evaluate_fair|no-dummy-argument
 forecast.evaluate:evaluate|no-dummy-argument
 forecast.evaluate:forecast_now|no-dummy-argument
@@ -866,6 +865,7 @@ research.prereg:classify_use|no-dummy-argument
 research.prereg:holdout_start_from_freeze|no-dummy-argument
 research.prereg:verify_plan|no-dummy-argument
 research.store:ResearchStore.save_group|no-dummy-argument
+research.ts_forecast:comparison_report|other
 research.units:Conversion.__init__|no-dummy-argument
 research.units:FxRateBook.add|baseline-call-fails
 research.units:FxRateBook.quote_pair|baseline-call-fails

@@ -62,6 +62,7 @@ PLAUSIBLE_YEARS = (1700, 2250)                                              # a 
 _SEP = r"(?:\s*[/.,\-]+\s*|\s+)"
 _AMBIGUOUS_SLASH = re.compile(rf"^\s*(\d{{1,2}}){_SEP}(\d{{1,2}}){_SEP}(\d{{2,4}})(?=$|[T\s]\d{{1,2}}:|\s*[ap]m\b|\s*$)", re.I)
 _EXPLICIT_ORDER: contextvars.ContextVar[bool] = contextvars.ContextVar("timeparse_explicit_order", default=False)
+_COERCE: contextvars.ContextVar[bool] = contextvars.ContextVar("timeparse_coerce", default=False)           # errors="coerce": a text outside the grammar becomes NaT instead of raising
 
 
 @contextlib.contextmanager
@@ -70,9 +71,11 @@ def explicit_order(kw: dict):
     fmt = kw.get("format")
     stated = (isinstance(fmt, str) and fmt.strip().lower() not in ("mixed", "iso8601", "")) or bool(kw.get("dayfirst")) or bool(kw.get("yearfirst"))
     tok = _EXPLICIT_ORDER.set(stated or _EXPLICIT_ORDER.get())
+    tok2 = _COERCE.set(kw.get("errors") == "coerce" or _COERCE.get())
     try:
         yield
     finally:
+        _COERCE.reset(tok2)
         _EXPLICIT_ORDER.reset(tok)
 
 
@@ -160,6 +163,8 @@ def canon_time_text(x: str, name: str = "timestamp", error: type[Exception] | No
         return str(x)
     reason = bad_time_text_reason(t)                                                           # a precise message for the known bad shapes first (no year, interval, ambiguous numeric date)
     if reason is not None:
+        if _COERCE.get():
+            return "NaT"
         raise error(f"{name}: {t!r} {reason}" if reason is INCOMPLETE_TIME_MESSAGE else f"{name}: {reason}")
     try:
         m = _RE_ISO.fullmatch(t)
@@ -186,9 +191,11 @@ def canon_time_text(x: str, name: str = "timestamp", error: type[Exception] | No
         if m:
             mon, d, y, hh, mi, ss, frac, zone = m.groups()
             return _canonical(y, _MONTHS[mon.lower()], d, hh, mi, ss, frac, zone)
-    except ValueError:
-        raise error(f"{name}: {t!r} is not a real calendar date or clock time") from None
-    raise error(f"{name}: {t!r} is not an accepted time text ({GRAMMAR_HELP})")
+    except ValueError:                                                                       # shaped like a date but not a real one ('2030-02-30'): pandas raises (or coerces) with its own error
+        return str(x)
+    if _COERCE.get():
+        return "NaT"
+    raise (UnreadableTimeText if error is TimeInputError else error)(f"{name}: {t!r} is not an accepted time text ({GRAMMAR_HELP})")
 
 
 def refuse_incomplete_time_text(x: object, name: str, error: type[Exception]) -> None:
@@ -228,6 +235,10 @@ def _refuse_incomplete_in(values, name: str, error: type[Exception]) -> None:
 
 class TimeInputError(ValueError):
     """A value that is not an explicit, reproducible point in time."""
+
+
+class UnreadableTimeText(TimeInputError):
+    """A text outside the allowlist grammar (not an ISO date/datetime, a compact date or an unambiguous month-name date)."""
 
 
 def is_numeric_time(x) -> bool:

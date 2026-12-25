@@ -18,6 +18,8 @@ FORMS = ["%Y-%m-%d", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S", "%Y/%m/%d", "%d.%m.%
          "%Y%m%d", "%Y.%m.%d", "%d %m %Y", "%Y-%m", "%Y", "%B %Y"]
 
 
+# RETIRED round 17: the strict boundary now reads ONLY the allowlist grammar of src/utils/timeparse.py (slash/dotted/compact-clock/partial forms are refused, not read as pandas reads them); replacement: tests/test_section5_round17_grammar_fuzz.py
+@pytest.mark.skip(reason="RETIRED round 17: premise changed by the allowlist grammar; replaced by tests/test_section5_round17_grammar_fuzz.py")
 @pytest.mark.parametrize("seed", [8, 9, 16])
 def test_generated_dates_read_as_pandas_reads_them_and_only_ambiguous_numeric_dates_are_refused(seed):
     rng = random.Random(seed)

@@ -1,8 +1,8 @@
 {
  "files": 1005,
  "annotation": {
-  "fully_annotated_public_functions": 5486,
-  "public_functions": 9433,
+  "fully_annotated_public_functions": 5487,
+  "public_functions": 9434,
   "fraction": 0.5816,
   "by_package": {
    "algo": {
@@ -276,9 +276,9 @@
     "fraction": 0.778
    },
    "utils": {
-    "annotated": 71,
-    "public": 115,
-    "fraction": 0.617
+    "annotated": 72,
+    "public": 116,
+    "fraction": 0.621
    },
    "validation": {
     "annotated": 117,
@@ -335,7 +335,7 @@
   "unseeded_default_rng": {
    "count": 1,
    "examples": [
-    "src/fundamentals/store.py:114"
+    "src/fundamentals/store.py:116"
    ]
   }
  },

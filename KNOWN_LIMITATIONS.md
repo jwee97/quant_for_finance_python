@@ -339,3 +339,11 @@ What was implemented, without weakening the default and without editing MASTER_S
 * `docs/notebooks/build_notebooks.py` is outside the scan roots; it writes through `scripts/notebook_io.py`, which the scan does not recognise as a writer (`nbformat.write` is a documented residual).
 * The 86 per-script records are the implementer's review; none is independently verified. `scripts/verify_exchanges.py` commits trimmed live exchange responses into the tracked `tests/fixtures/exchanges` (rights per venue not verified).
 * Pre-existing red tests unrelated to this work: `tests/test_verify_phase2_wave1b_identity.py` (two tests: `src/framework/experiments.py` changed since the pre-Phase-II commit by S14.0.27 work; `src/experiment/identity_v2.py` and `src/dataplatform/identity_v3.py` exist).
+
+## Section 5 round-17 fix (Implemented, unverified)
+
+* The allowlist grammar refuses many forms pandas used to read (slash, dotted, comma, two-digit-year, compact clock, 'at'/'pm'/'h' tails). Callers that need them must state the order (`format=`, `dayfirst=`) or the legacy policy (`naive_clock='utc'` for clock times). Older tests that fed those forms were retired with a RETIRED marker and replaced by tests in new files; none was edited.
+* `RevisionStore.append`, `FxRateBook.add` and the other gated writes refuse a zone-less clock time by default (`naive_clock='refuse'`); vector arguments (`ml.alloc_fx.FxPanel.set_series(available_at)`, `ml.alloc_distribution.from_margins(available_at)`) have no vector strict gate yet and are on the exempt list with that reason.
+* The exempt list (123 entries) is an author's classification of public functions with time-named parameters; most are read-side filters, window bounds or delegations. It is not independently verified.
+* The count-guard audit is a name-based tripwire. The widened audit found 99 older unguarded count parameters (tier 2026-12-26); they are ledgered, not fixed.
+* The `(time-parse allowlist)` file `tests/time_parse_allowlist.txt` holds 8 entries; the older cap test (7) is stale and replaced by `tests/test_section5_round17_allowlist_exact.py`.
