@@ -1,0 +1,96 @@
+{
+ "adf": {
+  "power_ar0.5_n250": 1.0,
+  "power_ar0.9_n250": 0.91,
+  "size_random_walk_n250": 0.05
+ },
+ "arima_ar1": {
+  "ci95_coverage": 0.93,
+  "mean_estimate": 0.5943858532889832,
+  "n": 400,
+  "replications": 200,
+  "true_phi": 0.6
+ },
+ "bai_ng_N100_T200_true_r3": {
+  "ic1": 1.0,
+  "ic2": 1.0,
+  "ic3": 0.615,
+  "replications": 200
+ },
+ "bai_ng_N10_T20_true_r3_ic2": {
+  "rate": 0.016666666666666666,
+  "replications": 60
+ },
+ "bvar_vs_ols_N20_T60": {
+  "bvar_wins": 100.0,
+  "median_msfe_ratio": 0.7337234770202495,
+  "replications": 100
+ },
+ "comparison_report_null_3_candidates_n200": {
+  "familywise_rejection_rate_holm_5pct": 0.06333333333333334,
+  "replications": 300
+ },
+ "dfm_factor_space_max_angle_degrees": {
+  "100x250": 10.808646922219383,
+  "15x40": 29.054292201050504,
+  "40x100": 16.108828508236126
+ },
+ "evidence_class": "simulation recovery under assumed generators; not empirical validation",
+ "garch_normal": {
+  "mean_alpha": 0.07808178426955842,
+  "mean_beta": 0.8763803313004905,
+  "n": 1500,
+  "replications": 200,
+  "sd_alpha": 0.01708205546020342,
+  "sd_beta": 0.029358056207643764,
+  "true": {
+   "alpha": 0.08,
+   "beta": 0.88
+  }
+ },
+ "hurst_rs_white_noise_true_0.5": {
+  "platform_anis_lloyd_corrected": {
+   "100": 0.47514487390138244,
+   "2000": 0.5025472826256495,
+   "400": 0.507491646498633
+  },
+  "uncorrected_textbook": {
+   "100": 0.5620506194431101,
+   "2000": 0.5500928572058141,
+   "400": 0.5737119205727204
+  }
+ },
+ "johansen": {
+  "n": 400,
+  "null_rank0_false_positive_rate": 0.1,
+  "planted_rank": 1,
+  "rank_error_rate": 0.08666666666666667,
+  "replications": 150,
+  "right_rank_rate": 0.9133333333333333
+ },
+ "kpss": {
+  "power_random_walk_n300": 0.77,
+  "size_ar0.3_n300": 0.03
+ },
+ "ljung_box_n500_lag10": {
+  "power_ar0.2": 0.94,
+  "size": 0.065
+ },
+ "phillips_perron": {
+  "power_ar0.5_n250": 1.0,
+  "size_random_walk_n250": 0.04
+ },
+ "source": "synthetic",
+ "var_irf_bootstrap": {
+  "bootstrap_draws": 99,
+  "coverage": 0.8554166666666667,
+  "n": 250,
+  "nominal": 0.9,
+  "replications": 200
+ },
+ "variance_ratio_q5_n1000": {
+  "power_ar+0.15": 0.945,
+  "power_ar-0.15": 0.905,
+  "size_iid": 0.06
+ }
+}
