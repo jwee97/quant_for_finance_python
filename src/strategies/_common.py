@@ -1,7 +1,7 @@
 """Helpers shared by the strategy library. Every function here is causal: the value on date ``t`` uses data through ``t`` only."""
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -32,6 +32,7 @@ def in_classes(data, *classes: str) -> list[str]:
 
 
 @checked_counts(non_negative=('min_periods',), whole=('min_periods',))
+@checked_counts(finite=('min_periods',), maximum={'min_periods': MAX_COUNT})
 def expanding_z(x: pd.Series | pd.DataFrame, min_periods: int = 252, clip: float = 4.0):
     """Z-score against the expanding history through each date (the date itself included, as a feature known at the close is)."""
     z = (x - x.expanding(min_periods=min_periods).mean()) / x.expanding(min_periods=min_periods).std(ddof=1).replace(0.0, np.nan)
@@ -82,6 +83,7 @@ def high_low(data) -> tuple[pd.DataFrame, pd.DataFrame]:
     return (data.high if data.high is not None else close), (data.low if data.low is not None else close)
 
 
+@checked_counts(positive=('n',), maximum={'n': MAX_COUNT})
 def wilder(x: pd.DataFrame, n: int) -> pd.DataFrame:
     """Wilder's smoothing (an exponential average with alpha = 1/n), causal."""
     return x.ewm(alpha=1.0 / n, adjust=False, min_periods=n).mean()

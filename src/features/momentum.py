@@ -24,7 +24,7 @@ prices up to and including ``t``.
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 from src.utils.numeric import positive_int
 
@@ -35,6 +35,7 @@ from .volatility import ewma_volatility, rolling_volatility
 
 
 @checked_counts(non_negative=('skip',), whole=('skip',))
+@checked_counts(finite=('lookback', 'skip'), maximum={'lookback': MAX_COUNT, 'skip': MAX_COUNT})
 def total_return_momentum(prices: pd.DataFrame, lookback: int = 126, skip: int = 0) -> pd.DataFrame:
     """``P_{t-skip} / P_{t-skip-lookback} - 1``."""
     if lookback < 1:
@@ -44,11 +45,13 @@ def total_return_momentum(prices: pd.DataFrame, lookback: int = 126, skip: int =
 
 
 @checked_counts(non_negative=('skip',), positive=('lookback',), whole=('lookback', 'skip'))
+@checked_counts(finite=('lookback', 'skip'), maximum={'lookback': MAX_COUNT, 'skip': MAX_COUNT})
 def log_momentum(prices: pd.DataFrame, lookback: int = 126, skip: int = 0) -> pd.DataFrame:
     base = np.log(prices).shift(skip)
     return base - base.shift(lookback)
 
 
+@checked_counts(finite=('lookback', 'skip', 'vol_lookback'), maximum={'lookback': MAX_COUNT, 'skip': MAX_COUNT, 'vol_lookback': MAX_COUNT})
 def volatility_scaled_momentum(prices: pd.DataFrame, returns: pd.DataFrame, lookback: int = 126,
                                skip: int = 0, vol_lookback: int = 63, vol_method: str = "rolling",
                                halflife: float = 40.0) -> pd.DataFrame:
@@ -73,6 +76,7 @@ def cross_sectional_rank(feature: pd.DataFrame, pct: bool = True) -> pd.DataFram
     return ranked.where(feature.notna())
 
 
+@checked_counts(finite=('lookback', 'skip'), maximum={'lookback': MAX_COUNT, 'skip': MAX_COUNT})
 def ranked_momentum(prices: pd.DataFrame, lookback: int = 126, skip: int = 0,
                     centred: bool = True) -> pd.DataFrame:
     """Cross-sectional percentile rank of momentum, optionally centred on 0."""
@@ -90,12 +94,14 @@ def moving_average_crossover(prices: pd.DataFrame, fast: int = 50, slow: int = 2
     return fast_ma / slow_ma - 1.0
 
 
+@checked_counts(finite=('lookback', 'skip'), maximum={'lookback': MAX_COUNT, 'skip': MAX_COUNT})
 def time_series_momentum_sign(prices: pd.DataFrame, lookback: int = 252, skip: int = 0) -> pd.DataFrame:
     """Sign of trailing return: the canonical time-series (trend) signal."""
     return np.sign(total_return_momentum(prices, lookback, skip))
 
 
 @checked_counts(non_negative=('skip',), positive=('vol_lookback',), whole=('skip', 'vol_lookback'))
+@checked_counts(finite=('skip', 'vol_lookback'), maximum={'skip': MAX_COUNT, 'vol_lookback': MAX_COUNT})
 def momentum_family(prices: pd.DataFrame, returns: pd.DataFrame, lookbacks=(21, 63, 126, 252),
                     skip: int = 1, vol_lookback: int = 63) -> dict[str, pd.DataFrame]:
     """Every (variant, lookback) combination, keyed ``variant_lookback``.

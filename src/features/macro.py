@@ -15,7 +15,7 @@ expanding z-score at date t uses only data up to t.
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -118,6 +118,7 @@ def build_macro_features(levels: pd.DataFrame, change_windows=(63, 126)) -> pd.D
 
 
 @checked_counts(non_negative=('min_periods',), whole=('min_periods',))
+@checked_counts(finite=('min_periods',), maximum={'min_periods': MAX_COUNT})
 def expanding_zscore(frame: pd.DataFrame, min_periods: int = 756, winsorize: float = 4.0) -> pd.DataFrame:
     """Causal standardisation: the mean and deviation at t use data up to t only."""
     mean = frame.expanding(min_periods=min_periods).mean()

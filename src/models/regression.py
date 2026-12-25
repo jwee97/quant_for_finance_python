@@ -114,6 +114,7 @@ def time_series_ic(signal: pd.DataFrame, forward_returns: pd.DataFrame,
     return pd.Series(out, name="time_series_ic")
 
 
+@checked_counts(non_negative=('horizon',), whole=('horizon',))
 def ic_summary(ic: pd.Series, horizon: int = 1, breadth: int | None = None,
                periods_per_year: int = 252) -> dict:
     """Mean IC, its volatility, the information ratio of the IC, and FLAM.
@@ -227,6 +228,7 @@ class RegressionResult:
         )
 
 
+@checked_counts(non_negative=('horizon',), whole=('horizon',))
 def newey_west_lags(horizon: int, n_obs: int | None = None) -> int:
     """Lag truncation for the HAC estimator.
 
@@ -242,6 +244,7 @@ def newey_west_lags(horizon: int, n_obs: int | None = None) -> int:
 
 
 @checked_counts(non_negative=('hac_lags',))
+@checked_counts(non_negative=('horizon',), whole=('horizon',))
 def ols_hac(y: pd.Series, X: pd.DataFrame, hac_lags: int | None = None,
             horizon: int = 1, add_constant: bool = True) -> RegressionResult:
     """OLS with Newey-West heteroskedasticity- and autocorrelation-consistent
@@ -336,6 +339,7 @@ def per_asset_regression(signal: pd.DataFrame, forward_returns: pd.DataFrame,
     return pd.DataFrame(rows).T
 
 
+@checked_counts(non_negative=('horizon',), whole=('horizon',))
 def compare_standard_errors(y: pd.Series, X: pd.DataFrame, horizon: int) -> pd.DataFrame:
     """Naive OLS vs HAC standard errors on the same regression.
 

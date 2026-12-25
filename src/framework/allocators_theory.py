@@ -58,6 +58,7 @@ class TangencyCML(_MonthlyForecastBook):
     problem with ``w >= 0``. Estimation error is the whole difficulty (see the mean-variance guide): the tangency weights are the most error-sensitive portfolio there is, so expect extreme positions unless
     ``long_only`` is on or the forecast is shrunk."""
 
+    @checked_counts(finite=('lookback',))
     def __init__(self, risk_aversion: float = 5.0, risk_free: float = 0.0, long_only: bool = True, max_leverage: float = 1.0, lookback: int = 252):
         if risk_aversion <= 0 or risk_free < -0.05 or max_leverage <= 0 or lookback < 60:
             raise ValueError("risk_aversion > 0, max_leverage > 0, lookback >= 60")
@@ -86,6 +87,7 @@ class MeanVarianceCVaR(_MonthlyForecastBook):
 
     min_assets = 3
 
+    @checked_counts(finite=('window',))
     def __init__(self, cvar_limit: float = 0.05, alpha: float = 0.95, risk_aversion: float = 5.0, max_weight: float = 0.4, fully_invested: bool = False, window: int = 756, scenarios: int = 400):
         if cvar_limit <= 0 or not 0.5 <= alpha < 1 or risk_aversion < 0 or not 0 < max_weight <= 1 or window < 252 or scenarios < 50:
             raise ValueError("cvar_limit > 0, 0.5 <= alpha < 1, risk_aversion >= 0, 0 < max_weight <= 1, window >= 252, scenarios >= 50")
@@ -114,6 +116,7 @@ class QuboSelect(_MonthlyForecastBook):
     the problem a quantum annealer is built for; here it is solved by simulated annealing with single and pair flips from ``restarts`` random starts, which for the sizes of this package matches exhaustive search
     (see the tests). The chosen assets are held in equal weights. The forecast and covariance are for the holding period."""
 
+    @checked_counts(finite=('k', 'lookback'))
     def __init__(self, k: int = 5, risk_aversion: float = 5.0, sweeps: int = 200, restarts: int = 16, lookback: int = 252):
         if k < 1 or risk_aversion < 0 or sweeps < 20 or restarts < 2 or lookback < 60:
             raise ValueError("k >= 1, risk_aversion >= 0, sweeps >= 20, restarts >= 2, lookback >= 60")

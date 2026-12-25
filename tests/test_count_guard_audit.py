@@ -43,11 +43,44 @@ def test_every_direction_parameter_that_reaches_a_sink_is_guarded_or_allowlisted
     assert not set(allowed) - unguarded, f"allowlisted but guarded (or gone) now, remove from tests/count_guard_allowlist.txt: {sorted(set(allowed) - unguarded)[:20]}"
 
 
+def _tiers():
+    """(strict entries, detected entries with their tier headers)."""
+    strict = _lines("count_guard_count_ledger.txt")
+    tiers, cur = [], None
+    for ln in (ROOT / "tests" / "count_guard_count_ledger_detected.txt").read_text(encoding="utf-8").splitlines():
+        ln = ln.strip()
+        if ln.startswith("# TIER "):
+            cur = {"header": ln, "count": int(ln.rsplit(" COUNT ", 1)[1]), "entries": []}
+            tiers.append(cur)
+        elif ln and not ln.startswith("#"):
+            assert cur is not None, "a detected-tier entry needs a dated '# TIER <date> <reason> COUNT <n>' header above it"
+            cur["entries"].append(ln)
+    return strict, tiers
+
+
 def test_the_count_ledger_only_shrinks(rows):
-    ledger = set(_lines("count_guard_count_ledger.txt"))
+    strict, tiers = _tiers()
+    ledger = set(strict) | {e for t in tiers for e in t["entries"]}
     now = set(audit_mod.unguarded(rows, "count"))
     assert not now - ledger, f"a count parameter that reaches a sink is unguarded and not in the ledger (new code must guard it): {sorted(now - ledger)[:20]}"
-    assert not ledger - now, f"guarded (or gone) now: remove these lines from tests/count_guard_count_ledger.txt so the ledger shrinks: {sorted(ledger - now)[:20]}"
+    assert not ledger - now, f"guarded (or gone) now: remove these lines from the ledger tiers so they shrink: {sorted(ledger - now)[:20]}"
+
+
+def test_the_strict_tier_is_literally_shrink_only_and_every_detected_tier_is_dated_and_capped():
+    base = {ln.strip() for ln in (ROOT / "tests" / "count_guard_count_ledger_r13_baseline.txt").read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.startswith("#")}
+    strict, tiers = _tiers()
+    assert len(base) == 1030, "the frozen round-13 baseline must not be edited"
+    assert set(strict) <= base, f"the strict tier may only hold entries of the frozen round-13 baseline: {sorted(set(strict) - base)[:10]}"
+    assert len(strict) == len(set(strict)) <= 1030
+    seen = set()
+    for t in tiers:
+        assert __import__("re").search(r"\d{4}-\d{2}-\d{2}", t["header"]), "a detected tier is dated"
+        assert len(t["entries"]) <= t["count"], f"a detected tier may only shrink: {t['header']} now holds {len(t['entries'])}"
+        assert not (set(t["entries"]) & base), "an entry of the frozen baseline belongs to the strict tier"
+        assert not (set(t["entries"]) & seen), "an entry is in one tier only"
+        seen |= set(t["entries"])
+    assert not (set(strict) & seen)
+
 
 
 def test_the_audit_is_deterministic_and_covers_the_package(rows):

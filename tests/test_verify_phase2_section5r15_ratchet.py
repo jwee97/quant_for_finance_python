@@ -84,7 +84,7 @@ def test_control_the_audit_flags_this_fresh_shape(name):
 UNDOCUMENTED = ["M13_try_except_swallow", "M14_guard_in_dead_while", "M17_call_method_via_variable", "M24_init_validator_named_but_noop", "M25_decorator_named_but_other", "M29_generator_islice_alias", "M30_np_roll_alias"]
 
 
-@pytest.mark.parametrize("name", [pytest.param(n, marks=pytest.mark.xfail(strict=True, reason="AUDIT-MISS (undocumented): count_guard_audit does not flag this unguarded negative-lag path: " + MISSED[n][1])) for n in UNDOCUMENTED])
+@pytest.mark.parametrize("name", UNDOCUMENTED)
 def test_pin_the_audit_misses_this_fresh_evasion(name):
     body, why = MISSED[name]
     assert _flagged(body), why

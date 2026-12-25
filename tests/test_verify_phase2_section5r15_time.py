@@ -83,8 +83,6 @@ def test_control_the_hostile_time_battery_is_refused_at_this_entry(name):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ defects (pins)
-@pytest.mark.xfail(strict=True, reason="AMBIGUOUS-DATE-ORDER: ts('01/02/2020') is read month-first (2020-01-02) while ts('13/02/2020') is read day-first (2020-02-13): the order of a slash date depends on the VALUE, so '03/04/2020' "
-                   "silently becomes March 4 for a day-first writer (a months-off as_of / known_at); an ambiguous slash date must be refused")
 def test_pin_an_ambiguous_slash_date_is_refused_not_guessed():
     a, b = ts("13/02/2020"), None
     assert a == pd.Timestamp("2020-02-13")                          # control: unambiguous day-first is read as such
@@ -92,8 +90,6 @@ def test_pin_an_ambiguous_slash_date_is_refused_not_guessed():
         ts("01/02/2020")
 
 
-@pytest.mark.xfail(strict=True, reason="NAIVE-CLOCK-AT-STRICT-STORE: BitemporalStore.append(known_time='2020-01-01 10:30') and PitUniverse.record(known=...) read a zone-less clock time as UTC (only instruments.master "
-                   "calls refuse_naive_clock_time); the module's own docstring says that can make a datum look known hours earlier than it was")
 @pytest.mark.parametrize("value", ["2020-01-01 10:30", "2021-11-07 01:30"])
 def test_pin_a_zone_less_clock_time_is_refused_as_a_knowledge_time_of_the_bitemporal_store(value):
     with pytest.raises((ValueError, TypeError)):
@@ -108,8 +104,6 @@ def _prospective_run_with_pre_recorded_outcome():
     return r
 
 
-@pytest.mark.xfail(strict=True, reason="PROSPECTIVE-EXEMPTION-TOO-WIDE: the recorded_at < as_of rule is skipped for EVERY stage of a prospective run, so an outcome realised on 2024-03-10 but 'recorded' on 2024-03-02 "
-                   "gives problems() == []: only the stages that describe the decision still to come may be recorded ahead of their as_of")
 def test_pin_a_prospective_run_cannot_record_an_outcome_before_it_was_realised():
     assert _prospective_run_with_pre_recorded_outcome().problems() != []
 
@@ -136,8 +130,6 @@ def test_control_the_mode_and_decision_time_are_fixed_after_construction():
         r.decision_time = pd.Timestamp("2030-01-01")
 
 
-@pytest.mark.xfail(strict=True, reason="LINEAGE-AVAILABILITY-LAUNDERING: DatasetVersions.commit(child, parent=<stamped version>, known_at=None) is accepted and stores known_at=None, so a derived dataset has no availability "
-                   "stamp although its parent was known at 2020-01-10 (the parent/child ordering check only runs when a stamp is given)")
 def test_pin_a_child_of_a_stamped_version_cannot_drop_the_availability_stamp():
     dv = dl.DatasetVersions(tempfile.mkdtemp())
     fr = pd.DataFrame({"a": [1.0, 2.0, 3.0]}, index=pd.date_range("2020-01-01", periods=3))
@@ -168,8 +160,6 @@ _NAT_SCRIPT = textwrap.dedent("""
 """)
 
 
-@pytest.mark.xfail(strict=True, reason="ASSERT-AS-GUARD: PointInTimeStore with a NaT available_at is refused only by an `assert` on sort order (an AssertionError, not a domain error) and is BUILT under `python -O`: "
-                   "a missing availability time must be refused explicitly")
 def test_pin_a_missing_availability_time_is_refused_with_a_domain_error_even_under_python_O():
     outs = []
     for flags in ([], ["-O"]):

@@ -32,7 +32,7 @@ import pandas as pd
 
 from ..utils.timeparse import parse_time, time_list
 
-from .datalayer import BitemporalStore, DataLayerError
+from .datalayer import BitemporalStore, DataLayerError, refuse_zoneless_known
 
 EVENTS = {"add": 1.0, "remove": 0.0, "delist": -1.0}
 _KIND = {v: k for k, v in EVENTS.items()}
@@ -49,6 +49,18 @@ class UniverseHistoryError(ValueError):
 
 def _t(x) -> pd.Timestamp:
     return parse_time(x, "timestamp", UniverseHistoryError)
+
+
+def _tk(x, policy: str = "refuse") -> pd.Timestamp:
+    """A knowledge time: like :func:`_t`, and a zone-less clock TEXT is refused (see ``datalayer.refuse_zoneless_known``)."""
+    try:
+        refuse_zoneless_known(x, "known", policy)
+    except DataLayerError as error:
+        raise UniverseHistoryError(str(error)) from None
+    k = _t(x)
+    if k > _t(FOREVER):
+        raise UniverseHistoryError(f"known {k} is later than the end-of-time sentinel {FOREVER}: a record known that late would be invisible to the final view")
+    return k
 
 
 def _index(dates) -> pd.DatetimeIndex:
@@ -77,8 +89,10 @@ class PitUniverse:
         if not sec or sec.lower() == COVERAGE_KEY:
             raise UniverseHistoryError("a security identifier is required")
         eff = _t(effective)
+        if known is None and eff > _t(FOREVER):
+            raise UniverseHistoryError(f"effective {eff} (also its default known time) is later than the end-of-time sentinel {FOREVER}: the record would be invisible to the final view")
         try:
-            return self.store.append(self.series, sec, eff, eff if known is None else _t(known), EVENTS[kind], source="universe_event", note=note)
+            return self.store.append(self.series, sec, eff, eff if known is None else _tk(known, getattr(self.store, "naive_clock", "refuse")), EVENTS[kind], source="universe_event", note=note)
         except DataLayerError as error:
             raise UniverseHistoryError(str(error)) from None
 
@@ -87,8 +101,10 @@ class PitUniverse:
         if status not in COVERAGE:
             raise UniverseHistoryError(f"status must be one of {list(COVERAGE)}")
         eff = _t(effective)
+        if known is None and eff > _t(FOREVER):
+            raise UniverseHistoryError(f"effective {eff} (also its default known time) is later than the end-of-time sentinel {FOREVER}")
         try:
-            return self.store.append(self.series, COVERAGE_KEY, eff, eff if known is None else _t(known), COVERAGE[status], source="universe_coverage", note=note)
+            return self.store.append(self.series, COVERAGE_KEY, eff, eff if known is None else _tk(known, getattr(self.store, "naive_clock", "refuse")), COVERAGE[status], source="universe_coverage", note=note)
         except DataLayerError as error:
             raise UniverseHistoryError(str(error)) from None
 
@@ -96,7 +112,7 @@ class PitUniverse:
         """A COMPLETE list of the members on ``effective`` (a dated index-constituent file). Securities not yet members are added; securities that were members (as known at ``known``) and are absent from
         the list are removed. The caller asserts the list is complete, which is the only way a list can imply removals."""
         eff = _t(effective)
-        k = eff if known is None else _t(known)
+        k = eff if known is None else _tk(known, getattr(self.store, "naive_clock", "refuse"))
         want = {str(m).strip().upper() for m in members}
         if not want:
             raise UniverseHistoryError("a snapshot lists at least one member")

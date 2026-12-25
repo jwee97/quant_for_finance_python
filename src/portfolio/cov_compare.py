@@ -182,6 +182,7 @@ def diversification_ratio(weights: np.ndarray, cov: np.ndarray) -> float:
     return float(np.abs(weights) @ np.sqrt(np.diag(cov)) / np.sqrt(weights @ cov @ weights))
 
 
+@checked_counts(probability=('level',))
 def cvar(losses: np.ndarray, level: float = 0.95) -> dict:
     """Historical CVaR: the mean of the worst ``1 - level`` share of ``losses`` (positive = loss) and the number of observations in that tail."""
     x = np.sort(np.asarray(losses, float))[::-1]

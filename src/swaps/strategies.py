@@ -99,6 +99,7 @@ class _SwapBook(Strategy):
 class CurveTradeStrategy(_SwapBook):
     name = "curve_trade"
 
+    @checked_counts(positive=('lookback',), whole=('lookback',))
     def __init__(self, short_tenor: float = 2.0, long_tenor: float = 10.0, lookback: int = 60, z_in: float = 1.0, z_out: float = 0.25, mode: str = "mean_reversion", **kwargs):
         super().__init__(**kwargs)
         if mode not in ("mean_reversion", "momentum"):
@@ -198,6 +199,7 @@ class TenorBasisStrategy(_SwapBook):
 
     name = "tenor_basis"
 
+    @checked_counts(positive=('lookback',), whole=('lookback',))
     def __init__(self, tenor_years: float = 5.0, lookback: int = 60, z_in: float = 1.0, z_out: float = 0.25, **kwargs):
         super().__init__(**kwargs)
         self.tenor_years, self.lookback, self.z_in, self.z_out = tenor_years, lookback, z_in, z_out

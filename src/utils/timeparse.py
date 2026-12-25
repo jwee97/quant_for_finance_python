@@ -55,6 +55,9 @@ _NUMBER_GAP_NUMBER = re.compile(r"\d\s+[\d.]")                                  
 PLAUSIBLE_YEARS = (1700, 2250)                                              # a year outside this range written as text or computed from an epoch is almost certainly a misread number
 
 
+_AMBIGUOUS_SLASH = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{2,4})(?!\d)")
+
+
 def bad_time_text_reason(x: object) -> str | None:
     """Why a TEXT is not an explicit instant, or None: no year (a time of day, a date without a year), digit-only text that is not a compact date or a year (``'0930'`` and ``'103000'`` are times of day that pandas reads
     as the year 930 and the date 2000-10-30), or an ISO interval ('a/b'). Digit-only text is accepted only as a 4-digit year, a compact ``YYYYMMDD`` / ``YYYYMMDDHHMM`` / ``YYYYMMDDHHMMSS`` whose year lies in
@@ -72,6 +75,10 @@ def bad_time_text_reason(x: object) -> str | None:
         rest = _DATE_TOKEN.sub(" ", t)
         if len(tokens) >= 2 or _RANGE_MARKS.search(rest) or re.search(r"(^\s*[-,;|])|([-,;|]\s*$)", rest):
             return f"{t!r} is an interval or a list of dates (a/b, a--b, a..b, a - b, a to b, a,b), not one instant: give the start or the end"
+    m = _AMBIGUOUS_SLASH.match(t)
+    if m and int(m.group(1)) <= 12 and int(m.group(2)) <= 12 and m.group(1) != m.group(2):
+        return (f"{t!r} is an ambiguous slash date (day-first or month-first: pandas would read it month-first only while no field exceeds 12, so the order depends on the VALUE): write it as ISO 8601 "
+                "(YYYY-MM-DD) or give an explicit format")
     if _JUMP_WORD_EDGE.search(t):
         return f"{t!r} has a stray word ('and', 'of', 'th', ...) that the parser would skip silently: write the date alone"
     if is_incomplete_time_text(t):

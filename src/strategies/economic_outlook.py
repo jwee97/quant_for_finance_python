@@ -11,7 +11,7 @@ error corrected for the overlap of the monthly windows. States and assets with t
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -25,6 +25,7 @@ CREDIT_STATES = ("recovery", "expansion", "contraction", "late cycle")          
 
 
 @checked_counts(non_negative=('min_obs',), whole=('min_obs',))
+@checked_counts(finite=('horizon',), maximum={'horizon': MAX_COUNT})
 def conditional_tstat(state: pd.Series, returns: pd.DataFrame, horizon: int, min_obs: int = 500) -> pd.DataFrame:
     """For every date and asset: the t-statistic of the asset's mean next-``horizon``-day return in the state the market is in on that date.
 
@@ -104,6 +105,7 @@ class CurveQuadrant(_LearnedStates):
     requires = ("DGS2", "DGS10")
     state_names = CURVE_STATES
 
+    @checked_counts(finite=('window', 'horizon', 'min_obs'))
     def __init__(self, window: int = 63, horizon: int = 21, min_obs: int = 500, tstat: float = 1.5, scale: float = 2.0, assets: tuple = ()):
         super().__init__(horizon, min_obs, tstat, scale, assets)
         if window < 5:
@@ -128,6 +130,7 @@ class CreditCycleRotation(_LearnedStates):
     name = "credit_cycle_rotation"
     state_names = CREDIT_STATES
 
+    @checked_counts(finite=('window', 'horizon', 'min_obs'))
     def __init__(self, window: int = 63, horizon: int = 21, min_obs: int = 500, tstat: float = 1.5, scale: float = 2.0, assets: tuple = ()):
         super().__init__(horizon, min_obs, tstat, scale, assets)
         if window < 5:

@@ -179,6 +179,7 @@ def _mean_ci(values) -> list:
 
 @checked_counts(positive=('n_sims',), whole=('n_sims',))
 @checked_counts(positive=('n_sims',), whole=('n_sims',), maximum={'n_sims': MAX_REPLICATIONS})
+@checked_counts(probability=('alpha',))
 def online_fdr_dependence(n_sims: int = 200, alpha: float = 0.1, seed: int = 16) -> dict:
     """FDR under STRONG dependence, the cases where LORD++ and SAFFRON (independence) are not covered: (a) equicorrelated z-scores with rho = 0.9 (one common factor per stream, 250 tests, 20% non-null,
     effect 3); (b) 'copied nulls': 100 strong signals followed by 300 null p-values that are all the SAME uniform draw. e-LOND and online e-BH (arbitrary dependence) are run on p-values calibrated with kappa = 0.1.
@@ -370,6 +371,7 @@ def render_docs_section(rep: dict) -> str:
 
 @checked_counts(positive=('n_sims',), whole=('n_sims',))
 @checked_counts(positive=('n_sims',), whole=('n_sims',), maximum={'n_sims': MAX_REPLICATIONS})
+@checked_counts(probability=('alpha', 'level'))
 def var_es_backtests(n_sims: int = 300, n: int = 750, level: float = 0.975, alpha: float = 0.05, seed: int = 15) -> dict:
     """Sequential VaR / ES backtests on simulated returns with a correct forecast (type I) and a forecast that understates volatility by 20% and 35% (power); plus a clustered-breach case
     whose long-run breach rate is correct (only the previous-breach bettor can see it)."""

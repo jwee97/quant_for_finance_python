@@ -185,6 +185,7 @@ class CalendarFactorTiming(_FactorTiming):
 
     name, family = "calendar_factor_timing", "seasonal"
 
+    @checked_counts(finite=('min_obs', 'window'))
     def __init__(self, factor: str = "all", state: str = "january", shrink: float = 12.0, min_obs: int = 24, window: int = 0):
         if state not in CALENDAR_STATES:
             raise ValueError(f"state must be one of {', '.join(CALENDAR_STATES)}")
@@ -204,6 +205,7 @@ class MacroFactorTiming(_FactorTiming):
 
     name, family = "macro_factor_timing", "macro"
 
+    @checked_counts(finite=('min_obs', 'window'))
     def __init__(self, factor: str = "all", state: str = "market", shrink: float = 12.0, min_obs: int = 36, window: int = 0, market_months: int = 12, min_history: int = 60, flat_band: float = 0.25):
         if state not in MACRO_STATES:
             raise ValueError(f"state must be one of {', '.join(MACRO_STATES)}")
@@ -260,6 +262,7 @@ class EarningsSeasonPremium(ForecastModel):
     name, family, position_mode = "earnings_season_premium", "event-driven", "cross_sectional"
     min_assets = 8
 
+    @checked_counts(finite=('window', 'min_obs'))
     def __init__(self, source: str = "auto", path: str = "earnings_dates.csv", window: int = 0, min_obs: int = 24, volume_multiple: float = 3.0, shrink: float = 0.0):
         if source not in ("auto", "file", "volume") or min_obs < 6 or window < 0 or volume_multiple <= 1:
             raise ValueError("source in auto, file, volume; min_obs >= 6; window >= 0; volume_multiple > 1")

@@ -8,6 +8,8 @@ The forecast is the combined forecast of the models in the spec, as for the othe
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -27,6 +29,7 @@ class MultiPeriodBook(Allocator):
     exposure fixed and gross exposure at most the book's). The plan is a quadratic programme over ``plan_horizon`` months with the unconstrained value of the rest of the path as the terminal
     reward (Skaf and Boyd's approximate dynamic programming); a month with no solution leaves the book as it was."""
 
+    @checked_counts(finite=('horizon', 'plan_horizon', 'lookback'))
     def __init__(self, book: str = "long_only", risk_aversion: float = 5.0, horizon: int = 6, plan_horizon: int = 3, persistence="auto", cost_bps: float = 10.0, impact: float = 0.0,
                  max_weight: float = 0.10, lookback: int = 252, discount: float = 1.0):
         if book not in PRESETS:

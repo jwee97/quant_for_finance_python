@@ -17,7 +17,7 @@ prices); the lesson is its *size* against rebate and spread, and how latency ero
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -25,6 +25,7 @@ import pandas as pd
 from ..microstructure.market_making import compare_strategies
 
 
+@checked_counts(positive=('k',), finite=('steps',), maximum={'steps': MAX_COUNT})
 def auto_market_making(n_paths: int = 1000, steps: int = 600, informed_fraction: float = 0.2, gamma: float = 0.1, sigma: float = 2.0, k: float = 1.5, A: float = 140.0,
                        max_inventory: int | None = 20, seed: int = 0) -> pd.DataFrame:
     """Avellaneda-Stoikov quotes against symmetric quotes of the same average spread, on the same random numbers: profit, its spread, and the inventory each carried."""

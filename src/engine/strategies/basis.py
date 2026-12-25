@@ -11,6 +11,8 @@ and the legs are held until the z-score is back inside ``exit_z`` (a trade on co
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 
 from ..strategy import Schedule, Signal, Strategy, Target
@@ -20,6 +22,7 @@ class BasisStrategy(Strategy):
     name = "basis"
     schedule = Schedule("daily", "16:30", 4, "WEEKDAY")
 
+    @checked_counts(positive=('lookback',), whole=('lookback',))
     def __init__(self, spot_id: str, deriv_id: str, weight: float = 0.5, entry: float = 0.08, exit: float = 0.02, mode: str = "carry", lookback: int = 60, entry_z: float = 1.5,
                  exit_z: float = 0.3, round_trip_cost: float = 0.001, hold_days: float = 30.0, name: str | None = None):
         if mode not in ("carry", "mean_reversion"):
