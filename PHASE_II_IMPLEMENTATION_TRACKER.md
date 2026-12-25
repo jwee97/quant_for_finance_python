@@ -8,15 +8,13 @@ denominator here, and are verified only through their original id.
 
 | Status | Requirements |
 |---|---|
-| Not started | 214 |
-| Not started | 213 |
+| Not started | 203 |
 | Existing — unverified | 0 |
 | Existing — verified | 0 |
-| In progress | 9 |
-| Implemented — unverified | 13 |
+| In progress | 10 |
+| Implemented — unverified | 23 |
 | Verified | 14 |
 | Blocked | 20 |
-| Blocked | 21 |
 | Failed verification | 0 |
 | **Total (denominator)** | **270** |
 | Excluded, consolidation work items (not counted) | 4 |
@@ -72,7 +70,7 @@ recovery is not empirical market validation: the `empirical` layer is `yes` only
 | P24.12.01 | Dataset lineage is a graph (derived-from edges across datasets, code hash and parameters)  | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.05.01 |  |
 | P24.13.01 | A point-in-time dataset builder assembles a research panel (prices, fundamentals, macro, u | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.05.02, P24.08.01, P24.04.02 |  |
 | P24.13.02 | Each PIT panel states its information regime per column (first-release, latest-vintage, es | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.13.01, P24.08.02 |  |
-| P24.14.01 | A data-use gate checks the licence record before a dataset is exported, bundled into the r | MISSING | P1 | In progress | · | · | · | ✓ | ✓ | – | – | · |  | P24.01.02 | Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3 |
+| P24.14.01 | A data-use gate checks the licence record before a dataset is exported, bundled into the r | MISSING | P1 | In progress | · | · | · | ✓ | ✓ | – | – | · |  | P24.01.02 | Independent verification round 2 at tip 71c8082 (Dec 24; Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, no network, no protected holdout). New fil |
 | P24.14.02 | Dataset provenance labels distinguish actual historical data, live observations, user-prov | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.05.01, P31.1.01 |  |
 | P24.15.01 | API routes (list/commit/verify/lineage/catalogue) and one Data-infrastructure workspace ex | IMPLEMENTED_DISCONNECTED | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.05.01, P24.12.01 |  |
 
@@ -250,21 +248,21 @@ recovery is not empirical market validation: the `empirical` layer is `yes` only
 
 | ID | Requirement | Class | Pri | Status | B | A | U | UT | IT | NV | EV | D | Overlaps | Depends on | Evidence / limitation |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| P29.1.01 | Common time-series forecasting protocol layered on the existing forecast.base.Forecaster ( | PARTIAL | P0 | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| P29.1.02 | Fair benchmark protocol for time-series forecasting: identical rolling origins, horizons,  | PARTIAL | P0 | Not started | · | · | · | · | · | · | · | · |  | P29.1.01, P28.4.01 |  |
-| P29.1.03 | Forecast-comparison report across model classes using pre-declared inference: HAC-DM (P28. | MISSING | P1 | Not started | · | · | · | · | · | · | · | · |  | P29.1.02 |  |
+| P29.1.01 | Common time-series forecasting protocol layered on the existing forecast.base.Forecaster ( | PARTIAL | P0 | Implemented — unverified | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  |  | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_protocol.py -> 13 passed (incl. slow-model harness |
+| P29.1.02 | Fair benchmark protocol for time-series forecasting: identical rolling origins, horizons,  | PARTIAL | P0 | In progress | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  | P29.1.01, P28.4.01 | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_fair_protocol.py -> 11 passed; API 7 passed; brows |
+| P29.1.03 | Forecast-comparison report across model classes using pre-declared inference: HAC-DM (P28. | MISSING | P1 | Implemented — unverified | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  | P29.1.02 | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. null experiment (3 candidates, 300 replications): Holm familywise rejec |
 | P29.1.04 | Real-time (vintage) data handling for macro-driven forecasts: point-in-time vintages, publ | BLOCKED_DATA_OR_DEPENDENCY | P2 | Blocked | · | · | · | · | · | · | · | · |  | P29.1.01 | Blocked: Blocked: real-time macro vintages required for empirical use; mechanism testable on synthetic data |
 | P29.2.01 | Expose the existing econometrics library (ARIMA, state-space/Kalman, VAR/VECM/Johansen, GA | IMPLEMENTED_DISCONNECTED | P1 | Not started | · | · | · | · | · | · | · | · |  | P29.1.01 |  |
-| P29.2.02 | Independent verification of ARIMA / state-space / Kalman: exact likelihood vs statsmodels, | IMPLEMENTED_UNVERIFIED | P1 | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| P29.2.03 | Independent verification of VAR / VECM / Johansen / impulse responses / FEVD / Granger blo | IMPLEMENTED_UNVERIFIED | P1 | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| P29.2.04 | Independent verification of the GARCH family (GARCH, GJR, EGARCH; Normal/Student-t), forec | IMPLEMENTED_UNVERIFIED | P1 | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| P29.2.05 | Independent verification of the time-series test battery in stats.timeseries (ADF, Phillip | IMPLEMENTED_UNVERIFIED | P2 | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| P29.2.06 | Independent verification of HAR volatility and the Markov/HMM, Theta, Kalman-trend and ana | IMPLEMENTED_UNVERIFIED | P2 | Not started | · | · | · | · | · | · | · | · |  | P29.1.01 |  |
+| P29.2.02 | Independent verification of ARIMA / state-space / Kalman: exact likelihood vs statsmodels, | IMPLEMENTED_UNVERIFIED | P1 | Implemented — unverified | ✓ | · | · | ✓ | ✓ | ✓ | – | ✓ |  |  | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_econometrics_arima.py -> 14 passed: likelihood equ |
+| P29.2.03 | Independent verification of VAR / VECM / Johansen / impulse responses / FEVD / Granger blo | IMPLEMENTED_UNVERIFIED | P1 | Implemented — unverified | ✓ | · | · | ✓ | ✓ | ✓ | – | ✓ |  |  | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_econometrics_var.py -> 10 passed: matches statsmod |
+| P29.2.04 | Independent verification of the GARCH family (GARCH, GJR, EGARCH; Normal/Student-t), forec | IMPLEMENTED_UNVERIFIED | P1 | Implemented — unverified | ✓ | · | · | ✓ | ✓ | ✓ | – | ✓ |  |  | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_econometrics_garch.py -> 10 passed: likelihood/par |
+| P29.2.05 | Independent verification of the time-series test battery in stats.timeseries (ADF, Phillip | IMPLEMENTED_UNVERIFIED | P2 | Implemented — unverified | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  |  | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_econometrics_tests.py -> 14 passed: statistics equ |
+| P29.2.06 | Independent verification of HAR volatility and the Markov/HMM, Theta, Kalman-trend and ana | IMPLEMENTED_UNVERIFIED | P2 | Implemented — unverified | ✓ | · | · | ✓ | ✓ | ✓ | – | ✓ |  | P29.1.01 | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_forecasters_dgp.py -> 9 passed: HAR recovers plant |
 | P29.3.01 | Lasso / elastic-net VAR with time-ordered cross-validation and stability (spectral radius) | MISSING | P2 | Not started | · | · | · | · | · | · | · | · |  | P29.2.03 |  |
-| P29.3.02 | Independent verification of the existing Minnesota BVAR (dummy-observation implementation) | IMPLEMENTED_UNVERIFIED | P1 | Not started | · | · | · | · | · | · | · | · |  | P29.2.03 |  |
+| P29.3.02 | Independent verification of the existing Minnesota BVAR (dummy-observation implementation) | IMPLEMENTED_UNVERIFIED | P1 | Implemented — unverified | ✓ | · | · | ✓ | ✓ | ✓ | – | ✓ |  | P29.2.03 | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_econometrics_bvar_dfm.py -> 14 passed: closed-form |
 | P29.3.03 | BVAR hyper-parameter selection by marginal likelihood (Giannone-Lenza-Primiceri style) wit | MISSING | P2 | Not started | · | · | · | · | · | · | · | · |  | P29.3.02 |  |
 | P29.3.04 | Time-varying-parameter stochastic-volatility VAR (Primiceri-type) by own Gibbs sampler (no | MISSING | P3 | Not started | · | · | · | · | · | · | · | · |  | P29.3.03 |  |
-| P29.4.01 | Independent verification of the two-step dynamic factor model (PCA + Kalman, ragged edge)  | IMPLEMENTED_UNVERIFIED | P1 | Not started | · | · | · | · | · | · | · | · |  |  |  |
+| P29.4.01 | Independent verification of the two-step dynamic factor model (PCA + Kalman, ragged edge)  | IMPLEMENTED_UNVERIFIED | P1 | Implemented — unverified | ✓ | · | · | ✓ | ✓ | ✓ | – | ✓ |  |  | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. Bai-Ng IC1/IC2 select r=3 in 200/200 (N=100,T=200), IC3 only 0.615; ang |
 | P29.4.02 | EM (quasi-maximum-likelihood) estimation of the approximate dynamic factor model (Doz-Gian | MISSING | P2 | Not started | · | · | · | · | · | · | · | · |  | P29.4.01 |  |
 | P29.4.03 | MIDAS regression with exponential-Almon and beta lag polynomials estimated by NLS, with pu | MISSING | P2 | Not started | · | · | · | · | · | · | · | · |  | P29.1.04 |  |
 | P29.4.04 | Mixed-frequency VAR in state-space form with Minnesota prior (Schorfheide-Song type), ragg | MISSING | P3 | Not started | · | · | · | · | · | · | · | · |  | P29.3.02 |  |
@@ -285,7 +283,7 @@ recovery is not empirical market validation: the `empirical` layer is `yes` only
 | P29.9.04 | Adapters putting existing deep nets (RNN, TCN, PatchTST, iTransformer, DLinear, N-BEATS, N | IMPLEMENTED_DISCONNECTED | P2 | Not started | · | · | · | · | · | · | · | · |  | P29.1.01 |  |
 | P29.9.05 | Foundation-model (Chronos, TimesFM) zero-shot forecasting under the common protocol with a | BLOCKED_DATA_OR_DEPENDENCY | P3 | Blocked | · | · | · | · | · | · | · | · |  | P29.1.02 | Partially resolved 2026-12-24: chronos-forecasting 3.0.0 (transformers 5.27.1) and timesfm 3.0.2 are installed (batch 10, software only; imports and class resol |
 | P29.10.01 | Extend the Forecast workspace (forecast.js, forecast_api.py) to select Phase II model clas | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P29.1.02, P29.2.01 |  |
-| P29.10.02 | Causality (scramble-future) test applied uniformly to every time-series model in S29 throu | PARTIAL | P0 | Not started | · | · | · | · | · | · | · | · |  | P29.1.01 |  |
+| P29.10.02 | Causality (scramble-future) test applied uniformly to every time-series model in S29 throu | PARTIAL | P0 | Implemented — unverified | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  | P29.1.01 | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. harness passes all 28 registry methods + 4 adapters (slow ones in a 112 |
 | P29.10.03 | A small pre-registered empirical comparison of model classes on daily data the platform ca | BLOCKED_DATA_OR_DEPENDENCY | P3 | Blocked | · | · | · | · | · | · | · | · |  | P29.1.03 | Blocked: Blocked: needs owner approval of the study plan and approved data source; protected holdouts untouched |
 
 ### 30. Additional Mathematical Models

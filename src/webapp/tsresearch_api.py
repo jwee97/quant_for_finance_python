@@ -87,7 +87,7 @@ class TsResearchApi:
                       "references": REFERENCES, "source": "platform", "evidence_class": EVIDENCE})
 
     def compare(self, body: dict) -> dict:
-        only(body, {"dgp", "n", "phi", "horizon", "n_origins", "methods", "tier", "seed", "n_paths"}, "/api/tsresearch/compare")
+        only(body, {"dgp", "n", "phi", "horizon", "n_origins", "methods", "tier", "metric", "seed", "n_paths"}, "/api/tsresearch/compare")
         dgp = choice(body, "dgp", DGPS, "random_walk")
         n = num(body, "n", 1600, 900, MAX_N, integer=True)
         phi = num(body, "phi", 0.0, -0.9, 0.9)

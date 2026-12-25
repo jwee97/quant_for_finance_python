@@ -1,0 +1,119 @@
+[
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.03$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/ts_forecast.py",
+   "src/webapp/tsresearch_api.py",
+   "src/webapp/static/ts_research.js"
+  ],
+  "tests": [
+   "tests/test_ts_fair_protocol.py",
+   "tests/test_ts_research_api.py",
+   "tests/test_webapp_ts_research_browser.py",
+   "tests/test_ts_layering.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. null experiment (3 candidates, 300 replications): Holm familywise rejection 0.063 vs 0.05; power >0.8; reports models compared, search size, evidence hash (benchmarks.policy.identity_hash); UI card shows it. Wave 4b: report moved to src/research/ts_forecast.py (layer 6) so src/forecast imports nothing from validation/benchmarks; python scripts/check_architecture.py: upward imports 71 (baseline), tests/test_architecture.py passed; retrospective run on SPY/TLT/GLD/EEM per pre-declared protocol (docs/phase_ii/ts_retrospective_results.md; retrospective class, one Holm-within-run win that does not survive the pre-declared 32-comparison search).",
+  "limitations": "Origin labels use QL.declareOrigin (class synthetic). CPA instruments are (1, lagged loss differential) only. The identity hash is the protocol's own (policy.identity_hash), no policy record exists. empirical n/a: the acceptance criteria of this row are simulation / analytic only; every result is SYNTHETIC simulation recovery, no claim about real data. NOT independently verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.02$",
+  "status": "In progress",
+  "files": [
+   "src/forecast/evaluate.py",
+   "src/forecast/ts_baselines.py",
+   "docs/phase_ii/ts_forecast_policy_proposal.md",
+   "src/webapp/tsresearch_api.py",
+   "src/research/ts_forecast.py",
+   "docs/phase_ii/ts_forecast_policy_proposal.md",
+   "scripts/run_ts_retrospective.py"
+  ],
+  "tests": [
+   "tests/test_ts_fair_protocol.py",
+   "tests/test_ts_research_api.py",
+   "tests/test_webapp_ts_research_browser.py",
+   "tests/test_ts_har_qlike.py",
+   "tests/test_ts_layering.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_fair_protocol.py -> 11 passed; API 7 passed; browser 4 passed. Wave 4b: primary metrics crps|qlike|pinball|squared_error pre-declared and in the identity hash (tests/test_ts_har_qlike.py, 5 passed); evidence identity injected (forecast has no benchmarks import; hashes pinned equal to benchmarks.policy).",
+  "limitations": "Stays In progress: no task-family benchmark policy is registered (owner decision: docs/phase_ii/ts_forecast_policy_proposal.md has the exact record and MASTER_SPEC conflict analysis), so no policy verdict and promotion_eligible is false; purge/embargo is origin spacing >= horizon, not a separate CV purge. Lacks the acceptance item 'registered as a task-family entry in the benchmark policy registry': src/benchmarks/policy.py was NOT edited (instruction); proposal ts.forecast.protocol written, OWNER DECISION pending. Until then results are protocol_complete_no_policy_verdict and never promotion-eligible. Seasonal naive not applicable to daily returns. HAR volatility baseline for volatility tasks and QLIKE/pinball-based metrics are not in evaluate_fair (CRPS only). empirical n/a: the acceptance criteria of this row are simulation / analytic only; every result is SYNTHETIC simulation recovery, no claim about real data. NOT independently verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.01$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/forecast/protocol.py",
+   "src/forecast/causality.py",
+   "src/webapp/tsresearch_api.py",
+   "src/webapp/static/ts_research.js",
+   "docs/phase_ii/ts_econometrics_dossier.md"
+  ],
+  "tests": [
+   "tests/test_ts_protocol.py",
+   "tests/test_ts_research_api.py",
+   "tests/test_webapp_ts_research_browser.py",
+   "tests/test_ts_har_qlike.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_protocol.py -> 13 passed (incl. slow-model harness 112 s); tests/test_ts_research_api.py 7 passed; tests/test_webapp_ts_research_browser.py 4 passed. Wave 4b: forecast.protocol.summarise / samples_from_quantiles / samples_from_mean_variance add the quantiles and mean_variance output kinds (round-trip and Gaussian-CRPS closed-form tests).",
+  "limitations": "Adapters: VAR, BVAR, VECM, DFM (panel, masked at as_of) and a generic NetForecaster (tested with an sklearn MLP stand-in, NOT a torch ml.deep net). Missing: foundation-model adapters (no weights authorised); quantile and mean+variance output kinds are declared but only samples are produced; adapters simulate Gaussian shocks. empirical n/a: the acceptance criteria of this row are simulation / analytic only; every result is SYNTHETIC simulation recovery, no claim about real data. NOT independently verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.06$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "tests/test_ts_forecasters_dgp.py",
+   "docs/phase_ii/ts_econometrics_dossier.md"
+  ],
+  "tests": [
+   "tests/test_ts_forecasters_dgp.py",
+   "tests/test_ts_protocol.py",
+   "tests/test_ts_har_qlike.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, branch worktree-agent-ad8768f452b149def. pytest tests/test_ts_forecasters_dgp.py -> 9 passed: HAR recovers planted coefficients (= direct OLS), PIT calibration on own DGP, conditional-calibration failure DGP per model; causality via the harness. Wave 4b: HAR scored with QLIKE inside evaluate_fair (synthetic clustering DGP: HAR beats constant-variance GBM); retrospective ETF run: HAR worse than random walk at 5 days on all four ETFs, reported as found (docs/phase_ii/ts_retrospective_results.md).",
+  "limitations": "Kalman/Theta/HMM recovery is coarse (factor 2-3 / 30%); HMM/Analogues calibration at one seed per DGP. Corsi (2009), Durbin-Koopman UNVERIFIED. No UI beyond the protocol card. empirical n/a: the acceptance criteria of this row are simulation / analytic only; every result is SYNTHETIC simulation recovery, no claim about real data. NOT independently verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

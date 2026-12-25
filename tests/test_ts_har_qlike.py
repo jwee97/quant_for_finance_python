@@ -111,3 +111,13 @@ def test_mean_variance_draws_have_exact_moments_and_gaussian_crps():
     assert S.crps(d, np.array([y]))[0] == pytest.approx(closed, rel=0.02)
     with pytest.raises(ValueError):
         P.samples_from_mean_variance(0.0, 0.0)
+
+
+def test_api_accepts_declared_metric_and_rejects_unknown():
+    from src.webapp.api import ApiError
+    from src.webapp.tsresearch_api import TsResearchApi
+    api = TsResearchApi()
+    r = api.compare({"dgp": "random_walk", "tier": "exploratory", "metric": "qlike", "methods": ["riskmetrics"], "seed": 0, "horizon": 5})
+    assert r["primary_metric"] == "qlike" and r["mean_crps"] == {} and set(r["mean_loss"]) == set(r["models"])
+    with pytest.raises(ApiError):
+        api.compare({"dgp": "random_walk", "tier": "exploratory", "metric": "sharpe", "methods": ["riskmetrics"]})
