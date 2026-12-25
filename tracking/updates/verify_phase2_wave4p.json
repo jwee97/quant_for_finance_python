@@ -1,0 +1,148 @@
+[
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.01$",
+  "status": "Failed verification",
+  "tests": [
+   "tests/test_verify_phase2_wave4p_leakage.py",
+   "tests/test_verify_phase2_wave4p_fairness.py",
+   "tests/test_verify_phase2_wave4p_compare.py",
+   "tests/test_verify_phase2_wave4p_forecasters.py",
+   "tests/test_verify_phase2_wave4p_api.py"
+  ],
+  "files": [
+   "src/forecast/protocol.py",
+   "src/forecast/causality.py"
+  ],
+  "evidence": "Independent verification at tip d196546 (tests commit 238d5fb), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker per command, synthetic data only (bundled ETF csv only for the labelled retrospective re-run), no network, no protected holdout, src/benchmarks/policy.py untouched. python -m pytest tests/test_verify_phase2_wave4p_leakage.py tests/test_verify_phase2_wave4p_fairness.py tests/test_verify_phase2_wave4p_compare.py tests/test_verify_phase2_wave4p_forecasters.py tests/test_verify_phase2_wave4p_api.py -q -o addopts='' -> 133+ passed (forecasters file now 16 incl. multi-seed), 10 strict xfail pins; the 10 pins all fail under --runxfail for the stated reason (D1 unsorted index shows bars after as_of; D2 raw TypeError; D3 TS_BASELINES/net unreported; D4 refit schedules diverge; D5 DID NOT RAISE; D6 x3 hash identical; D7 search_size 2 >= 5 false; D8 skill sign). Regression (one worker, 24 min): 35 existing files (all tests/test_ts_*, test_architecture, test_benchmark_policy*, test_forecast_*, test_inference_dm/mcs/api, wave3 math/pins): 710 passed, 2 skipped, 1 xfailed, 0 failed. python scripts/check_architecture.py: upward imports 71 (confirmed). Criteria met (independently): ProtocolSpec documents history/output kind/min_history/assumptions; VAR/BVAR/VECM/DFM adapters mask a dated panel at as_of (own scramble with 1e6/123/NaN/extra future rows: samples identical for every adapter); VAR adapter 1-step mean and sd equal a hand-written VAR(1) OLS; ARMAReturns/GarchMC connected through the registry and pass the harness at a fresh seed/origin; causal harness passes 20+ cheap and 4 slow registered models and all 4 adapters; samples are scored by CRPS and pinball for the sklearn stand-in AND for a real src.ml.deep.nets.RNNNet wrapped by a test-local regressor (the implementer shipped no ml.deep wrapper). UNMET / DEFECTS: D1 (leak) forecast_at assumes a sorted index: with an unsorted DatetimeIndex searchsorted returns a wrong position and the model is shown bars dated AFTER as_of (fit saw 2016-07-13 for as_of 2016-05-05) while info['protocol']['fit_cutoff'] reports the last row's innocent date; History does not validate monotonicity; the 'fit cut-off after as_of' LookaheadError is unreachable on the integer-origin path (past.n-1 > pos can never hold) and only compares the last row on the timestamp path. D2 a tz-aware History index makes every timestamp origin die with a raw TypeError (integer origins work). The row's own contract 'causal fit/predict on a History ending at the origin' and the module claim 'only observations dated <= as_of reach fit/predict' are therefore false for malformed input. Characterised, not defects: duplicate index dates keep both rows of the as_of date and nothing later; quantile and mean+variance kinds are conversion helpers (summarise, samples_from_*) not native adapter outputs; no ml.deep wrapper is shipped.",
+  "first_unmet": "D1: point-in-time masking is not robust to an unsorted index (leak + misreported fit_cutoff); second: no shipped adapter/test for a real ml.deep net.",
+  "limitations": "Adapters simulate Gaussian shocks; VECM/DFM correctness beyond causality not re-derived here; empirical n/a (OD-18, criteria are structural/simulation).",
+  "evidence_commit": "238d5fb",
+  "layer_results": {
+   "backend": "partial",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.02$",
+  "status": "In progress",
+  "tests": [
+   "tests/test_verify_phase2_wave4p_leakage.py",
+   "tests/test_verify_phase2_wave4p_fairness.py",
+   "tests/test_verify_phase2_wave4p_compare.py",
+   "tests/test_verify_phase2_wave4p_forecasters.py",
+   "tests/test_verify_phase2_wave4p_api.py"
+  ],
+  "files": [
+   "src/forecast/evaluate.py",
+   "src/forecast/ts_baselines.py",
+   "docs/phase_ii/ts_forecast_policy_proposal.md"
+  ],
+  "evidence": "Independent verification at tip d196546 (tests commit 238d5fb), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker per command, synthetic data only (bundled ETF csv only for the labelled retrospective re-run), no network, no protected holdout, src/benchmarks/policy.py untouched. python -m pytest tests/test_verify_phase2_wave4p_leakage.py tests/test_verify_phase2_wave4p_fairness.py tests/test_verify_phase2_wave4p_compare.py tests/test_verify_phase2_wave4p_forecasters.py tests/test_verify_phase2_wave4p_api.py -q -o addopts='' -> 133+ passed (forecasters file now 16 incl. multi-seed), 10 strict xfail pins; the 10 pins all fail under --runxfail for the stated reason (D1 unsorted index shows bars after as_of; D2 raw TypeError; D3 TS_BASELINES/net unreported; D4 refit schedules diverge; D5 DID NOT RAISE; D6 x3 hash identical; D7 search_size 2 >= 5 false; D8 skill sign). Regression (one worker, 24 min): 35 existing files (all tests/test_ts_*, test_architecture, test_benchmark_policy*, test_forecast_*, test_inference_dm/mcs/api, wave3 math/pins): 710 passed, 2 skipped, 1 xfailed, 0 failed. python scripts/check_architecture.py: upward imports 71 (confirmed). Correctly In progress: the literal criterion 'registered as a task-family entry in the benchmark policy registry' is not met (owner decision; policy.py untouched) and results say protocol_complete_no_policy_verdict with promotion_eligible False for every tier, metric, body field and even an injected hostile evidence provider (could not obtain True; HTTP bodies carrying promotion_eligible/status/policy/validated are refused 400). Met independently: random_walk (zero-mean trailing RMS), drift (mean, ddof=1 sd of last 252), AR(p) by BIC (own OLS/BIC on the common sample picks the true AR(2), coefficients/sigma equal to 1e-10, 1-step conditional mean) and ridge AR (equals sklearn Ridge on the same standardised problem) all match hand derivations; formal tier refuses each missing required baseline and an empty baseline set (fail closed); exploratory is stamped unvalidated; qlike/pinball/crps/squared_error re-implemented from definitions (brute-force fair CRPS, check function, log v + y^2/v) and QLIKE with the squared-return proxy is consistent for the conditional variance (true-variance forecast beats misspecified ones, Patton 2011); identity hash is deterministic, equals benchmarks.policy.identity_hash, and changes with horizon, origins, step, refit, paths, seed, metric, tier, data values and the model set; identical origins and visible history for every model. DEFECTS: D4 refit schedules desynchronise after any failed fit (states.pop refits only that model), contradicting 'identical refit schedule'; D5 baselines are recognised by dict key only (random_walk=<GARCH> accepted, still stamped protocol_complete, hash cannot reveal it); D6 the identity hash holds names only: DriftMean(days=120), ARBic(max_p=2) or shifted dates leave the hash unchanged; baseline dict order changes the hash (semantic for the matrix). Tuning budget is enforced only as DECLARED (an undeclared 50-fit grid in fit() or a budget declared 0 is accepted): the row text does not require tuning enforcement but the docstring implies it. D9 (doc) the proposal says overlap is 'handled by origin spacing >= horizon (no overlapping targets)' but evaluate_fair does not enforce it (horizon 21, step 10 runs; the API allows it) and the report handles overlap by HAC lag, so purge/embargo is NOT origin spacing in practice. D10 (doc) the proposal says DM vs 'best baseline'/'each baseline', the code tests every model vs ONE benchmark (random_walk) and Holm covers baselines too. The MASTER_SPEC S14 conflict analysis is honest on S14 (amended 2026-12-23: mandatory benchmark only for complex neural architectures; classical models are not required by S14; exploratory tier is a convenience) and discloses that nothing is registered; it overstates the two points above.",
+  "first_unmet": "registered as a task-family entry in the benchmark policy registry (owner decision on ts.forecast.protocol pending)",
+  "limitations": "Seasonal naive not applicable (stated). HAR is a registry candidate not a required baseline. Blocked on OWNER DECISION; defects D4-D6 should be fixed before registration.",
+  "evidence_commit": "238d5fb",
+  "layer_results": {
+   "backend": "partial",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "partial"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.03$",
+  "status": "Failed verification",
+  "tests": [
+   "tests/test_verify_phase2_wave4p_leakage.py",
+   "tests/test_verify_phase2_wave4p_fairness.py",
+   "tests/test_verify_phase2_wave4p_compare.py",
+   "tests/test_verify_phase2_wave4p_forecasters.py",
+   "tests/test_verify_phase2_wave4p_api.py"
+  ],
+  "files": [
+   "src/research/ts_forecast.py",
+   "src/webapp/tsresearch_api.py",
+   "src/webapp/static/ts_research.js"
+  ],
+  "evidence": "Independent verification at tip d196546 (tests commit 238d5fb), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker per command, synthetic data only (bundled ETF csv only for the labelled retrospective re-run), no network, no protected holdout, src/benchmarks/policy.py untouched. python -m pytest tests/test_verify_phase2_wave4p_leakage.py tests/test_verify_phase2_wave4p_fairness.py tests/test_verify_phase2_wave4p_compare.py tests/test_verify_phase2_wave4p_forecasters.py tests/test_verify_phase2_wave4p_api.py -q -o addopts='' -> 133+ passed (forecasters file now 16 incl. multi-seed), 10 strict xfail pins; the 10 pins all fail under --runxfail for the stated reason (D1 unsorted index shows bars after as_of; D2 raw TypeError; D3 TS_BASELINES/net unreported; D4 refit schedules diverge; D5 DID NOT RAISE; D6 x3 hash identical; D7 search_size 2 >= 5 false; D8 skill sign). Regression (one worker, 24 min): 35 existing files (all tests/test_ts_*, test_architecture, test_benchmark_policy*, test_forecast_*, test_inference_dm/mcs/api, wave3 math/pins): 710 passed, 2 skipped, 1 xfailed, 0 failed. python scripts/check_architecture.py: upward imports 71 (confirmed). Measured size/power (mine, not the implementer's): loss-matrix null, 3 candidates + benchmark, iid positive losses, Holm family-wise DM-HLN rejection at 5%: n=200 h=1 R=2000 0.0535 (Wilson95 0.0445-0.0642); n=60 R=2000 0.0445 (0.0363-0.0544); overlapping origins h_eff=3 (MA(2) losses): n=200 0.0475, n=100 0.049, n=40 0.0625 (0.0527-0.074, mildly oversized) all R=2000. The implementer's 0.063 at 300 reps is within Monte-Carlo error of 0.0535. End-to-end null through the real protocol (3 name-distinct copies of random_walk + drift/ar_bic/ridge_ar, Holm over 6 tests, R=1000): random-walk DGP h=5 step10 n=40 0.021 (0.014-0.032); GARCH DGP 0.032 (0.023-0.045); QLIKE 0.031; horizon 21 with step 10 (overlap, h_eff 3) 0.074 (0.059-0.092): ABOVE nominal. Power: loss-level 10%-better model n=200 >0.8 (R=300); end-to-end regime DGP (0.5%/2% daily vol, persistent), h=5, 40 origins, R=400 CRPS: riskmetrics 0.078, garch 0.245, hull_white 0.10, any candidate 0.285 (0.243-0.331); QLIKE R=150 (p-value based because the flag is broken for QLIKE, D8): riskmetrics 0.093, garch 0.193, any 0.22 (0.161-0.293), 60 origins any 0.26; GARCH(.08,.9) DGP QLIKE any 0.04. The protocol is conservative and low-powered at 40-60 origins. Criteria met: report takes the protocol loss matrix; DM-HLN statistic, factor and one-sided p equal a hand-derived HLN-DM (rectangular lag h-1, t with n-1 df) at h_eff 1,2,3; Holm equals the textbook step-down over all model-vs-benchmark p-values; GW and MCS present (MCS keeps equal models, drops a 1.5x-worse one); evidence_hash equals fair identity hash equals benchmarks.policy.identity_hash(spec); models compared, candidates and search size are stated; search_size below the candidate count is refused; null experiment is nominal at the tested sizes (see table; 0.0625 at n=40 with overlap and 0.074 e2e at horizon 21/step 10 are mild exceedances). Retrospective study: protocol commit 42ebcee (not edited since) precedes the script/results commit 13b1f5b and is its ancestor; re-running scripts/run_ts_retrospective.py reproduces every number in docs/phase_ii/ts_retrospective_results.md (SPY CRPS GARCH skill 4.02%, p 0.0046, Holm 0.0319; MCS exclusion lists identical; HAR worse than RW on CRPS in all four ETFs; 0.0046*32=0.147 Bonferroni statement correct and still not significant at 56). DEFECTS: D8 (substantive) skill = 1 - L_model/L_bench and beats_benchmark_holm_5pct (p_holm<0.05 AND skill>0) assume positive losses; QLIKE is negative at return scale so a BETTER model gets NEGATIVE skill and the flag can never be True for the pre-declared QLIKE metric; the Forecast Lab card shows 'Skill vs benchmark' and 'Beats benchmark' for metric=qlike, i.e. inverted/empty for the metric the row names (the retrospective QLIKE JSON skills are sign-inverted, e.g. SPY GARCH -0.0495 while its mean QLIKE is better; DM p-values are unaffected, the doc's 'no other candidate beat RW under Holm' stays true by p-values). D7 search_size is only checked against the candidate count while every non-benchmark model (baselines too) is DM-tested and Holm-adjusted: the default declares search 2 for 5 tests; the retrospective declares 32 but tests 56 hypotheses; the declared size is not used in any correction ('reported, not corrected'). D10(doc) GW p 'approximately 0 in the unfavourable direction' is not what the JSON shows (QLIKE GW p 0.107/0.046/0.120 for SPY/TLT/GLD; GW is a two-sided chi-square with no direction). Null-size claim 'nominal' holds; implementer's 0.063@300 was noise.",
+  "first_unmet": "report correctness for the pre-declared QLIKE metric (D8: skill/beats flag sign) and search-size declaration that can understate the tests actually run (D7)",
+  "limitations": "CPA instruments are (1, lagged loss differential) only; MCS bootstrap is stochastic (seeded); power is low at 40-60 origins (table above); empirical n/a (OD-18).",
+  "evidence_commit": "238d5fb",
+  "layer_results": {
+   "backend": "partial",
+   "api": "yes",
+   "ui": "partial",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "partial"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.10\\.02$",
+  "status": "Failed verification",
+  "tests": [
+   "tests/test_verify_phase2_wave4p_leakage.py",
+   "tests/test_verify_phase2_wave4p_fairness.py",
+   "tests/test_verify_phase2_wave4p_compare.py",
+   "tests/test_verify_phase2_wave4p_forecasters.py",
+   "tests/test_verify_phase2_wave4p_api.py"
+  ],
+  "files": [
+   "src/forecast/causality.py"
+  ],
+  "evidence": "Independent verification at tip d196546 (tests commit 238d5fb), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker per command, synthetic data only (bundled ETF csv only for the labelled retrospective re-run), no network, no protected holdout, src/benchmarks/policy.py untouched. python -m pytest tests/test_verify_phase2_wave4p_leakage.py tests/test_verify_phase2_wave4p_fairness.py tests/test_verify_phase2_wave4p_compare.py tests/test_verify_phase2_wave4p_forecasters.py tests/test_verify_phase2_wave4p_api.py -q -o addopts='' -> 133+ passed (forecasters file now 16 incl. multi-seed), 10 strict xfail pins; the 10 pins all fail under --runxfail for the stated reason (D1 unsorted index shows bars after as_of; D2 raw TypeError; D3 TS_BASELINES/net unreported; D4 refit schedules diverge; D5 DID NOT RAISE; D6 x3 hash identical; D7 search_size 2 >= 5 false; D8 skill sign). Regression (one worker, 24 min): 35 existing files (all tests/test_ts_*, test_architecture, test_benchmark_policy*, test_forecast_*, test_inference_dm/mcs/api, wave3 math/pins): 710 passed, 2 skipped, 1 xfailed, 0 failed. python scripts/check_architecture.py: upward imports 71 (confirmed). Criteria met: harness replaces everything after the origin (target and panel) with noise and asserts exact forecast equality (non-vacuity flag and state-contamination check included); negative controls ALL fail: centred smoother, full-sample z-score, scaler/max fit on the full sample, lead-by-one feature, full-sample rank, and a cross-origin hidden-state model; the causal twin passes; positive controls pass for every cheap registered method and all four adapters at a fresh seed/origin plus slow gp_returns/analog/hmm/sv_kalman; uncovered() DOES list a new class added to METHODS. UNMET / DEFECTS: D3 'suite registered so any new model must opt in' is not a general guarantee: uncovered() only looks at METHODS and ADAPTERS, and CAUSALITY_REGISTRY is auto-populated from those same dicts at import (type(m)() for every method), so `uncovered()==[]` holds by construction and no model author opts in; the Section 29 baselines drift/ar_bic/ridge_ar (new in this wave) and NetForecaster are neither registered nor listed as uncovered (they do pass when run manually); a new Forecaster outside the two dicts is invisible. The existing test named '...unregistered_model_is_listed' actually asserts a REGISTERED model is not listed and never adds an unregistered one. Harness limit (disclosed by the implementer, confirmed): a leak through a closure or module global that the scramble does not touch passes; for legacy forecasters the pass is largely by construction of forecast_at masking. Transfer-entropy/Granger 'universal causality' is not in the row's criteria and was not required.",
+  "first_unmet": "suite registered so any new model must opt in (D3: not enforced for TS_BASELINES, NetForecaster or any class outside METHODS/ADAPTERS; auto-registration makes the opt-in default)",
+  "limitations": "A pass is necessary not sufficient; harness tests forecast_at not model internals.",
+  "evidence_commit": "238d5fb",
+  "layer_results": {
+   "backend": "partial",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.06$",
+  "status": "Verified",
+  "tests": [
+   "tests/test_verify_phase2_wave4p_forecasters.py",
+   "tests/test_ts_forecasters_dgp.py"
+  ],
+  "files": [
+   "tests/test_verify_phase2_wave4p_forecasters.py"
+  ],
+  "evidence": "Independent verification at tip d196546 (tests commit 238d5fb), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker per command, synthetic data only (bundled ETF csv only for the labelled retrospective re-run), no network, no protected holdout, src/benchmarks/policy.py untouched. python -m pytest tests/test_verify_phase2_wave4p_forecasters.py tests/test_ts_forecasters_dgp.py -q -o addopts='' -> 16 + 9 passed. Independently evidenced per criterion. HAR: my own Corsi-style log-HAR OLS (written from the definition, not copied) recovers three planted coefficient sets (atol 0.06) and equals the production fit (1e-2); returns-only proxy: production betas at horizons 1 and 5 equal my OLS on squared returns with the documented 5% floor; PIT KS over 12 seeds (0 below 0.01, <=4 below 0.05, measured 3 below 0.07); failure DGP AR(0.5) flagged by conditional calibration on 3 seeds (p<1e-3). Theta: SES alpha recovery median within 0.1 over 12 seeds, PIT 12 seeds. Kalman trend: variance recovery within factor 3 / 2 (median, 6 seeds), PIT 6 seeds, failure DGPs in the implementer's suite pass. HMM: regime volatilities recovered (median within 25-30%, 8 seeds), PIT 8 seeds. Markov chains (markov_returns, markov_volatility; NOT covered by the implementer's suite): state levels track planted regime vols (calm within 30%, stormy biased 17-30% low by the 21-day window), PIT mostly calibrated (5 of 6 seeds, one KS 0.004 on a crude 3-state fit of a 2-regime DGP), failure DGPs (AR(0.8), vol clustering) flagged with p<1e-6. Analogues: PIT 5 seeds on GARCH, forecast spread tracks true GARCH sd (Spearman>0.5), failure DGP in implementer's suite. Causality: all these are registered and pass the harness (leakage file). No performance claim on real data.",
+  "limitations": "Analogues have no estimable parameters: 'parameter recovery' is the spread-tracking check; Kalman/Theta/HMM recovery is coarse and PIT is a KS/Ljung-Box screen (seed-level chance failures expected, hence multi-seed); causality of these forecasters rests on forecast_at masking (harness is necessary not sufficient; D1/D3 do not affect them: sorted index, all registered); CSV references still carry 'UNVERIFIED REFERENCE' (Corsi 2009, Durbin-Koopman 2012): not re-verified from the web here (no network); log-HAR (not Corsi's level HAR) is the implementation, as its docstring states; row depends_on P29.1.01 which is Failed verification (D1) so a parent may hold this row until D1 is fixed; api/ui n/a (row criteria are forecaster-level; existing Forecast Lab exposure is unchanged).",
+  "evidence_commit": "238d5fb",
+  "layer_results": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
