@@ -68,6 +68,7 @@ def _call(key, body):
     return getattr(DL, key[1])(copy.deepcopy(body))
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 @pytest.mark.parametrize("key", list(SEEDS), ids=lambda k: "/".join(k))
 def test_every_seed_is_a_valid_request(key):
     out = _call(key, SEEDS[key])

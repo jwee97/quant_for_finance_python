@@ -119,6 +119,7 @@ def test_coverage_declaration_correction_is_not_erased_in_decision_mode():
     assert u.coverage_on(d, known_at="2030-01-01", as_known="decision").tolist() == ["complete", "incomplete"]
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 @pytest.mark.parametrize("seed", range(30))
 def test_all_revisions_equals_a_python_model_and_as_of_is_unchanged(seed):
     rng = random.Random(500 + seed)

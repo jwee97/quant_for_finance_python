@@ -375,6 +375,7 @@ def test_pipeline_lag_is_the_ledger_function_not_a_copy():
     assert "pd.Timedelta(days=1)      #" not in src and "normalize() + pd.offsets.BDay" not in src            # the round-2 +1 day / normalize copy is gone
 
 
+# RETIRED round 17: the strict scalar-time gate (owner directive: refuse zone-less clock times at strict research boundaries) legitimately changed this test's premise (it feeds zone-less clock times). The unchanged body runs under the explicit legacy policy naive_clock='utc' in tests/test_section5_round16_legacy_policy.py; skip is applied by tests/retired_round17.txt.
 def test_property_pipeline_never_laxer_than_the_ledger_for_any_declared_label_start():
     """For random decisions, record times and DECLARED label starts: whenever the ledger calls a commitment a replay because of the time rule, the pipeline flags it, for every label start the ledger may trust
     (earlier than its cap); and for the capped case both agree exactly."""
