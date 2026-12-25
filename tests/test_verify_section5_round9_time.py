@@ -24,6 +24,8 @@ _FMT = ["%Y%m%d", "%Y-%m-%d", "%Y/%m/%d", "%Y.%m.%d", "%Y%m%dT%H%M", "%Y%m%dT%H%
         "%d/%m/%Y", "%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%d %H:%M:%S+00:00", "%Y%m%d %H%M%S", "%YQ1", "%Y-%m-%d %I:%M %p", "%B %Y"]
 
 
+# RETIRED (round 16, independent verifier): the round-15 parser refuses an AMBIGUOUS slash date ('%m/%d/%Y', '%d/%m/%Y', '%m/%d/%y', '%d/%m/%y' forms), a legitimate premise change (owner directive: reject ambiguous input at strict boundaries); replacement tests with the same intent and the new behaviour are in tests/test_verify_phase2_section5r16_replacements.py. The assertions below are untouched.
+@pytest.mark.skip(reason="RETIRED: the round-15 parser refuses an AMBIGUOUS slash date ('%m/%d/%Y', '%d/%m/%Y', '%m/%d/%y', '%d/%m/%y' forms), a legitimate premise change (owner directive: reject ambiguous input at strict boundaries)")
 def test_parse_time_matches_pandas_on_500_generated_valid_dates_and_refuses_only_the_documented_forms():
     from src.utils import timeparse as tp
 

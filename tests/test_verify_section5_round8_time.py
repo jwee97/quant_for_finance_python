@@ -29,6 +29,8 @@ _FORMATS = ["%Y-%m-%d", "%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%
             "%b %Y", "%B %Y", "%Y-%m", "%Y", "%Y-%j", "%Y-%m-%d %H:%M:%S.%f", "%m-%d-%Y", "%d-%m-%Y"]
 
 
+# RETIRED (round 16, independent verifier): the round-15 parser refuses an AMBIGUOUS slash date ('%m/%d/%Y', '%d/%m/%Y', '%m/%d/%y', '%d/%m/%y' forms), a legitimate premise change (owner directive: reject ambiguous input at strict boundaries); replacement tests with the same intent and the new behaviour are in tests/test_verify_phase2_section5r16_replacements.py. The assertions below are untouched.
+@pytest.mark.skip(reason="RETIRED: the round-15 parser refuses an AMBIGUOUS slash date ('%m/%d/%Y', '%d/%m/%Y', '%m/%d/%y', '%d/%m/%y' forms), a legitimate premise change (owner directive: reject ambiguous input at strict boundaries)")
 def test_the_year_less_heuristic_never_refuses_a_valid_date_pandas_reads_and_reads_it_the_same():
     from src.utils import timeparse as tp
 
@@ -69,7 +71,7 @@ def test_year_less_text_is_refused_by_every_entry_point(text):
             c()
 
 
-@pytest.mark.parametrize("text,expected", [("2030", "2030-01-01"), ("2030-02", "2030-02-01"), ("20300228", "2030-02-28"), ("2030Q1", "2030-01-01"), ("1/2/30", "2030-01-02"), ("2030 Feb", "2030-02-01"), ("Sept 2030", "2030-09-01"),
+@pytest.mark.parametrize("text,expected", [("2030", "2030-01-01"), ("2030-02", "2030-02-01"), ("20300228", "2030-02-28"), ("2030Q1", "2030-01-01"), pytest.param("1/2/30", "2030-01-02", marks=pytest.mark.skip(reason="RETIRED (round 16): '1/2/30' is an ambiguous slash date, refused since round 15; see tests/test_verify_phase2_section5r16_replacements.py")), ("2030 Feb", "2030-02-01"), ("Sept 2030", "2030-09-01"),
                                            ("10:30 on 2030-02-28", "2030-02-28 10:30"), ("5pm Feb 28 2030", "2030-02-28 17:00"), ("2030-02-28T16:00:00+09:00", "2030-02-28 07:00")])
 def test_forms_that_state_a_year_are_read_as_pandas_reads_them(text, expected):
     from src.utils import timeparse as tp

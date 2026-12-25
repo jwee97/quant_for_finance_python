@@ -395,6 +395,8 @@ def test_bitemporal_bridge_parity_with_store_as_of_on_a_seeded_random_grid():
                 assert rec.known_time == row.known_time and rec.revision_id == row.revision
 
 
+# RETIRED (round 16, independent verifier): since commit df3296f temporal_bridge.py holds the deliberate strict_append writer (red already at 50d9ac6, not caused by Section 5); the read-only functions are re-tested; replacement tests with the same intent and the new behaviour are in tests/test_verify_phase2_section5r16_replacements.py. The assertions below are untouched.
+@pytest.mark.skip(reason="RETIRED: temporal_bridge.strict_append is a deliberate writer added in df3296f; read-only functions re-tested in the replacement")
 def test_bridges_are_read_only_on_the_store_and_do_not_call_a_writer(tmp_path):
     db = tmp_path / "bt.sqlite"
     s = BitemporalStore(db)
