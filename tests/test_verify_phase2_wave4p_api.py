@@ -86,6 +86,8 @@ def test_plan_over_http_states_policy_unregistered_and_every_registered_model_is
     assert "leaky_centred_smoother" in p["causality_models"] and "leaky_centred_smoother" not in p["causality_registered"]
 
 
+# RETIRED (Wave 4c, D7): the report's default search_size is now the number of hypotheses tested (5 here), not the candidate count; replaced by tests/test_ts_wave4c_api.py.
+@pytest.mark.skip(reason="RETIRED: premise changed by D7; see tests/test_ts_wave4c_api.py")
 def test_compare_over_http_labels_are_simulated_retrospective_free_and_promotion_ineligible(live):
     status, r = http(live, "/api/tsresearch/compare", {"dgp": "random_walk", "methods": ["riskmetrics", "gbm"], "seed": 4, "metric": "qlike", "horizon": 5})
     assert status == 200 and r["source"] == "simulated" and "not empirical" in r["evidence_class"] and r["status"]["promotion_eligible"] is False

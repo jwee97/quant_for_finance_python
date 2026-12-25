@@ -20,19 +20,56 @@ import numpy as np
 import pandas as pd
 
 from .base import Forecast, ForecastError, Forecaster, History
-from .protocol import ADAPTERS, PanelForecaster, ProtocolSpec, forecast_at
+from .protocol import ADAPTERS, NetForecaster, PanelForecaster, ProtocolSpec, forecast_at
+from sklearn.linear_model import Ridge
+
 from .registry import METHODS
+from .stochvol import GarchLevy
+from .ts_baselines import TS_BASELINES
 
 CAUSALITY_REGISTRY: dict[str, Callable[[pd.DataFrame | None], Forecaster]] = {}
+REGISTERED_CLASSES: dict[str, type] = {}              # the class each registered name stands for (what the class scan matches against)
+EXEMPT: dict[type, str] = {}                           # classes that are deliberately not registered, each with its reason
 
 
-def register(name: str, factory: Callable[[pd.DataFrame | None], Forecaster]) -> None:
+def register(name: str, factory: Callable[[pd.DataFrame | None], Forecaster], cls: type | None = None) -> None:
+    """Explicit opt-in of one model to the harness. ``cls`` is the Forecaster class the factory builds (default: the class of ``factory(None)`` when that works)."""
+    if cls is None:
+        try:
+            cls = type(factory(None))
+        except Exception:                                  # noqa: BLE001  (panel models need a panel; the class is then not recorded and the class scan cannot match it)
+            cls = None
     CAUSALITY_REGISTRY[name] = factory
+    if cls is not None:
+        REGISTERED_CLASSES[name] = cls
 
 
-def uncovered() -> list[str]:
-    """Models of Section 29 (registry methods and protocol adapters) that have not opted in to the harness."""
-    return sorted(n for n in [*METHODS, *ADAPTERS] if n not in CAUSALITY_REGISTRY)
+def exempt(cls: type, reason: str) -> None:
+    """Declare that ``cls`` is not run through the harness, with the reason (an empty reason is refused)."""
+    if not reason or not reason.strip():
+        raise ValueError("an exemption needs a reason")
+    EXEMPT[cls] = reason
+
+
+def _all_subclasses(k: type):
+    for s in k.__subclasses__():
+        yield s
+        yield from _all_subclasses(s)
+
+
+def discoverable_forecasters(prefixes: tuple[str, ...] = ("src.",)) -> list[type]:
+    """Every Forecaster subclass defined in a module under ``prefixes`` (default: the platform's own packages; test doubles are outside)."""
+    return sorted({c for c in _all_subclasses(Forecaster) if c.__module__.startswith(prefixes)}, key=lambda c: f"{c.__module__}.{c.__qualname__}")
+
+
+def uncovered(prefixes: tuple[str, ...] = ("src.",)) -> list[str]:
+    """What has NOT opted in: (1) every METHODS key and protocol adapter name missing from the registry, and (2) every Forecaster subclass found by a class scan (not only those in METHODS/ADAPTERS: baselines,
+    NetForecaster and any new subclass) that is neither registered (by class) nor explicitly exempt with a reason. The registry is filled by the explicit ``register`` calls at the bottom of this module only:
+    nothing is registered automatically, so a new model must be added there (or exempted with a reason) or ``uncovered()`` lists it."""
+    out = {n for n in [*METHODS, *ADAPTERS] if n not in CAUSALITY_REGISTRY}
+    known = set(REGISTERED_CLASSES.values()) | set(EXEMPT)
+    out |= {f"{c.__module__}.{c.__qualname__}" for c in discoverable_forecasters(prefixes) if c not in known}
+    return sorted(out)
 
 
 def scramble_history(h: History, pos: int, seed: int = 123) -> History:
@@ -114,7 +151,20 @@ class LeakyCentredSmoother(PanelForecaster):
         return Forecast(np.cumsum(mu + 0.01 * rng.standard_normal((int(n), steps)), axis=1))
 
 
-for _name, _cls in {**ADAPTERS}.items():
-    register(_name, (lambda c: (lambda panel: c(panel)))(_cls))
-for _name, _m in METHODS.items():
-    register(_name, (lambda c: (lambda panel: c()))(type(_m)))
+# ---------------------------------------------------------------------------------------------------------------- explicit opt-in (one line per model; nothing is registered automatically)
+exempt(Forecaster, "abstract interface")
+exempt(PanelForecaster, "abstract base of the panel adapters (each concrete adapter is registered)")
+exempt(GarchLevy, "base class of GarchVG and GarchNIG, which are registered (as METHODS entries); it also passes the harness, checked in tests")
+exempt(LeakyCentredSmoother, "deliberately non-causal NEGATIVE CONTROL: it must fail the harness")
+
+register("var", lambda panel: ADAPTERS["var"](panel), ADAPTERS["var"])
+register("bvar", lambda panel: ADAPTERS["bvar"](panel), ADAPTERS["bvar"])
+register("vecm", lambda panel: ADAPTERS["vecm"](panel), ADAPTERS["vecm"])
+register("dfm", lambda panel: ADAPTERS["dfm"](panel), ADAPTERS["dfm"])
+_OPT_IN_METHODS = tuple(METHODS)                      # every method of the registry at the time of this review is a reviewed opt-in; a method added to METHODS later is NOT added here and is listed by uncovered()
+for _name in _OPT_IN_METHODS:
+    register(_name, (lambda c: (lambda panel: c()))(type(METHODS[_name])), type(METHODS[_name]))
+register("drift", lambda panel: TS_BASELINES["drift"](), TS_BASELINES["drift"])
+register("ar_bic", lambda panel: TS_BASELINES["ar_bic"](), TS_BASELINES["ar_bic"])
+register("ridge_ar", lambda panel: TS_BASELINES["ridge_ar"](), TS_BASELINES["ridge_ar"])
+register("net", lambda panel: NetForecaster(lambda: Ridge(alpha=1.0), lags=3), NetForecaster)

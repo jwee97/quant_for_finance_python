@@ -125,8 +125,6 @@ def test_integer_origin_cannot_reach_the_fit_cutoff_check():
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ defects
-@pytest.mark.xfail(strict=True, reason="DEFECT D1: forecast_at assumes a sorted index. With an unsorted DatetimeIndex searchsorted returns a wrong position, the model is shown bars dated AFTER as_of, and the "
-                                       "protocol stamp (fit_cutoff = last row's date) still looks innocent. History does not validate monotonicity either.")
 def test_unsorted_index_must_not_expose_bars_dated_after_as_of():
     h, _, _ = make()
     o = np.r_[np.arange(300, 400), np.arange(0, 300), np.arange(400, h.n)]       # positions 0..99 hold dates 300..399
@@ -140,7 +138,6 @@ def test_unsorted_index_must_not_expose_bars_dated_after_as_of():
     assert m.fit_seen[1] <= as_of and m.pred_seen[1] <= as_of
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT D2: a tz-aware History index makes every timestamp origin die with a raw TypeError (cutoff tz-aware vs as_of naive UTC) instead of working or raising a ForecastError.")
 def test_tz_aware_history_with_timestamp_origin_works_or_raises_a_protocol_error():
     h, _, _ = make()
     hz = History(h.close, h.index.tz_localize("America/New_York"))
@@ -270,8 +267,6 @@ def test_registry_is_populated_automatically_from_the_methods_so_the_opt_in_is_b
     assert set(cz.CAUSALITY_REGISTRY) >= set(METHODS) | set(pr.ADAPTERS)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT D3: 'uncovered()' only looks at METHODS and ADAPTERS. The Section 29 baselines (ts_baselines.TS_BASELINES: drift, ar_bic, ridge_ar) and NetForecaster are time-series "
-                                       "models but are neither registered nor reported as uncovered, so 'any new model must opt in' is not enforced for them (a new Forecaster outside the two dicts is invisible).")
 def test_every_section29_forecaster_class_is_registered_or_reported_uncovered():
     from src.forecast.ts_baselines import TS_BASELINES
     unseen = [n for n in [*TS_BASELINES, "net"] if n not in cz.CAUSALITY_REGISTRY and n not in cz.uncovered()]
