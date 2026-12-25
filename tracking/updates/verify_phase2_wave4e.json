@@ -74,7 +74,7 @@
  {
   "section": "P29",
   "match": "^P29\\.2\\.04$",
-  "status": "Verified",
+  "status": "Implemented \u2014 unverified",
   "files": [
    "scripts/verify_wave4e_simulations.py",
    "reports/verify_wave4e_simulations.json"
@@ -83,7 +83,7 @@
    "tests/test_verify_phase2_wave4e_garch.py"
   ],
   "evidence": "Independent verification (Wave 4e) at tip d196546, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only, no network, no protected holdout, no weights. GARCH/GJR/EGARCH x Normal/Student-t (6 cases, n=2500): reported log-likelihood equals a freshly written variance recursion + Gaussian / standardised-t density to 1e-6; the estimate is a strict local maximum of that independent surface (Hessian negative definite, Newton decrement < 5e-3 in scaled coordinates); vs arch: ll equal to 0.05 after the n ln 100 Jacobian (GARCH N/t, GJR), EGARCH within [-0.05,+0.5] (production not worse; pre-sample convention), alpha/beta within 5e-3, omega x 1e4; persistence/unconditional variance/half-life analytic, unconditional variance of sigma2 by independent vectorised MC (40000 paths, within 4 SE); multi-step variance recursion equals my own recursion (1e-9) and the model's simulator reproduces it within 4 MC SE; EGARCH forecast variance vs my MC (200000 paths) within 5 SE; TGARCH moment formula by MC; IGARCH-like and near-unit-root data respected the 0.9999 persistence bound, no crash; standardised residuals whitened (ARCH-LM on the standardised residuals and LB(z^2, df-2) reject < 15 percent of 40 fits at 5 percent vs > 90 percent for ARCH-LM on the raw returns); QLIKE formula and proxy-noise-free paired differences (exact to 0.01 on 2e6 draws); news-impact asymmetry v(-e)-v(e)=gamma e^2 exact; walk-forward volatility prefix-invariant and unchanged under a rewritten future. Parameter recovery with MC SE: GARCH normal n=500..4000 R=150 (beta bias -0.023+-0.008 at n=500 -> 0.0004+-0.0013 at n=4000), GJR/EGARCH/GARCH-t n=2000 R=200 each (all |bias| within 4 SE or 0.01; nu bias 0.07+-0.06); in-test R=200 per model too. Full verifier suite: python -m pytest tests/test_verify_phase2_wave4e_*.py -o addopts='' -> 161 passed, 12 strict xfail pins (all 12 fail under --runxfail for the stated reason). Regression (14 neighbour files: tests/test_ts_econometrics_*, test_ts_forecasters_dgp, test_ts_protocol, test_ts_fair_protocol, test_ts_har_qlike, test_ts_layering, test_ts_research_api, test_econometrics, test_stats, test_trackers + the new garch file): 251 passed, 0 failed (no regression vs d196546; production code untouched). Monte Carlo table: reports/verify_wave4e_simulations.json (python scripts/verify_wave4e_simulations.py <section>), every rate with MC standard error. ",
-  "limitations": "Verified on its literal criteria. Non-blocking findings (conventions and hardening, recorded not hidden): QLIKE silently drops zero realised proxies (selection on the outcome; pinned as documented behaviour, not a pin); news_impact holds the lagged variance at (mean volatility)^2 rather than the unconditional variance (about 2 percent level shift, shape exact); EGARCH-t uses the NORMAL E|z| constant so omega is not comparable with arch's (likelihood unaffected); forecast_variance for EGARCH/TGARCH is simulation based (n_sim=5000 default, about 1 percent MC noise); tgarch has no arch equivalent (verified only against its own moment formulas and my MC); early small-sample QMLE bias for beta at n=500 (-0.023). The old implementer GARCH tests are unchanged. Patton (2011) / Creal et al. references were not checked by me. api/ui n/a: the acceptance criteria are verification-only (no exposure is required by them); the model is reachable only through the forecast adapters / compare candidates. empirical n/a: synthetic simulation recovery only, no real-data claim. ",
+  "limitations": "Verified on its literal criteria. Non-blocking findings (conventions and hardening, recorded not hidden): QLIKE silently drops zero realised proxies (selection on the outcome; pinned as documented behaviour, not a pin); news_impact holds the lagged variance at (mean volatility)^2 rather than the unconditional variance (about 2 percent level shift, shape exact); EGARCH-t uses the NORMAL E|z| constant so omega is not comparable with arch's (likelihood unaffected); forecast_variance for EGARCH/TGARCH is simulation based (n_sim=5000 default, about 1 percent MC noise); tgarch has no arch equivalent (verified only against its own moment formulas and my MC); early small-sample QMLE bias for beta at n=500 (-0.023). The old implementer GARCH tests are unchanged. Patton (2011) / Creal et al. references were not checked by me. api/ui n/a: the acceptance criteria are verification-only (no exposure is required by them); the model is reachable only through the forecast adapters / compare candidates. empirical n/a: synthetic simulation recovery only, no real-data claim.  LEAD HOLD: verifier set api/ui n/a; section title says verification AND exposure and garch is a registered candidate in /api/tsresearch/compare and the DGP list, so API/UI evidence must be shown (browser test driving garch) before Verified. All other criteria independently met.",
   "evidence_commit": "d196546",
   "evidence_date": "2026-12-25",
   "layer_results": {
@@ -98,8 +98,8 @@
   },
   "layers": {
    "backend": "yes",
-   "api": "n/a",
-   "ui": "n/a",
+   "api": "no",
+   "ui": "no",
    "unit_test": "yes",
    "integration_test": "yes",
    "numerical": "yes",
