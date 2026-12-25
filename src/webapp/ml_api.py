@@ -235,7 +235,9 @@ def _study(raw) -> str:
 
 def _only(body: dict, allowed: set, route: str) -> None:
     """Refuse a request that carries anything the route does not take: an unknown option is an error, not something to ignore."""
-    extra = set(body) - allowed
+    if "acknowledge_unvalidated" in body and not isinstance(body["acknowledge_unvalidated"], bool):                      # the exploratory acknowledgement is the JSON boolean (S14.0.27); every route tolerates it, the status policy table decides who acts on it
+        raise ApiError(f"{route}: acknowledge_unvalidated must be true or false (an UNVALIDATED experiment is acknowledged only by the JSON boolean true)")
+    extra = set(body) - allowed - {"acknowledge_unvalidated"}
     if extra:
         raise ApiError(f"{route} does not take {sorted(extra)}; it takes {sorted(allowed)}")
 
@@ -1456,6 +1458,8 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             gate_guidance.annotate(res, self.registry, exp_id)
             models = [{"id": m["id"], "stage": m["stage"], "history": gates.stage_history(self.registry, m["id"])} for m in self.registry.list_models() if m["experiment_id"] == exp_id]
         res["models"] = models
+        block = gates.benchmark_promotion_block(self.registry, exp_id)                              # the refusal Registry.promote / authorize_stage apply on a stage change, shown where the question is asked
+        res["benchmark"] = {"promotion_eligible": block is None, "block": block, "validation_status": self.registry.benchmark_status_of(self.registry.get_experiment(exp_id))}
         res["history"] = gates.history(self.registry, exp_id, _int(q, "history", 12, 0, 100))
         res["next"] = {n: (g["reasons"][0] if g["reasons"] else "nothing outstanding") for n, g in res["gates"].items()}
         return clean(common.envelope("ml_promotion_status", res, {"registry": "platform"}, [], None, [res["note"], "A gate that is not passed is shown with its reason. A stale decision is shown as pending."]))
@@ -1773,7 +1777,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         label = self._downstream_label(exp_id, body)                                                  # S14.0.27 (A-001): an unvalidated network is not registered as a strategy version unless acknowledged (exploratory)
         with _user_errors():
             self.registry.get_experiment(exp_id)
-            out = gv.register_version(self.registry, exp_id, actor=str(body.get("actor") or "")[:80], risk_limits=None if raw is None else gv.RiskLimits(dict(raw), "api"))
+            out = gv.register_version(self.registry, exp_id, actor=str(body.get("actor") or "")[:80], risk_limits=None if raw is None else gv.RiskLimits(dict(raw), "api"), acknowledge_unvalidated=body.get("acknowledge_unvalidated") is True)
             out = {**out, "validation_status": label["validation_status"]}
         return clean(common.envelope("ml_governance_version", out, {"registry": "platform"}, [], None, ["The platform's code hash is not part of the identity; each commitment records it."]))
 
@@ -1885,7 +1889,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
 
         def work(progress):
             with _user_errors():
-                tracker = mon.ForwardTracker(self.registry, exp_id, self.app.config, self.app.builder)
+                tracker = mon.ForwardTracker(self.registry, exp_id, self.app.config, self.app.builder, acknowledge_unvalidated=body.get("acknowledge_unvalidated") is True)
                 signal = None
                 if record_today:
                     progress("making the signal for the newest date")

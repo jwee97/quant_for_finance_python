@@ -24,7 +24,8 @@
     const out = h("div", "stack", card); out.dataset.role = "seq-results"; out.setAttribute("aria-live", "polite");
     { const hint = h("p", "hint", out, "Nothing run yet: set the inputs and press Run."); hint.dataset.role = "empty-hint"; new MutationObserver(() => { if (out.children.length > 1 && hint.parentNode === out) hint.remove(); }).observe(out, { childList: true }); }
     const runs = () => S.runs || [];
-    const expOptions = () => runs().slice(0, 80).map((r) => [r.id, `${r.name || r.id} · ${r.model || ""} · Sharpe ${num(r["oos.sharpe"], 2)}`]);
+    const expOptions = () => runs().slice(0, 80).map((r) => [r.id, `${r.name || r.id} · ${r.model || ""} · Sharpe ${num(r["oos.sharpe"], 2)}${r.validation_status === "unvalidated" ? " · Unvalidated" : (r.validation_status && r.validation_status !== "not_applicable" ? " · " + r.validation_status : "")}`]);
+    const apiS = (path, body) => api(path, f.ack ? { ...body, acknowledge_unvalidated: true } : body);                    // S14.0.27: an unvalidated experiment is refused unless the person ticks the exploratory box
     f.mode = S.mode;
     const status = h("span", "hint", card, "");
     const mk = () => {
@@ -56,6 +57,7 @@
         const l = h("label", "f", row, "Candidates (choose at least two experiments)"), box = h("div", "chips", l); box.dataset.key = "picked";
         for (const [id, t] of expOptions()) { const lab = h("label", "inline", box), cb = h("input", "", lab); cb.type = "checkbox"; cb.value = id; cb.checked = f.picked.has(id); cb.addEventListener("change", () => { if (cb.checked) f.picked.add(id); else f.picked.delete(id); }); lab.appendChild(document.createTextNode(" " + t)); }
       }
+      if (["series", "compare", "risk", "candidates", "decay", "sprt"].includes(mode)) { const al = h("label", "inline", row), ak = h("input", "", al); ak.type = "checkbox"; ak.checked = !!f.ack; ak.dataset.key = "ack"; ak.addEventListener("change", () => { f.ack = ak.checked; }); al.appendChild(document.createTextNode(" Allow an UNVALIDATED experiment (the result is then labelled exploratory)")); }
       if (mode === "simulate") { sel("Study", "sim", SIMS); inp("Simulations", "nSims", { type: "number" }); }
       if (["series", "compare", "candidates", "decay", "sprt"].includes(mode) && !((mode === "series" || mode === "sprt") && f.source === "values")) sel("Segment", "segment", [["validation", "Validation"], ["train", "Training (in-sample)"]]);
       if (["series", "compare", "candidates", "decay"].includes(mode)) { inp("Largest absolute value an observation can take (declared in advance)", "bound", { type: "number", step: "any" }); }
@@ -74,31 +76,32 @@
           const body = { alpha, bound, null_mean: num2("nullMean", "The null mean"), side: f.side, sharpe: !!f.sharpe };
           if (f.source === "experiment") { if (!f.exp) throw new Error("Choose an experiment"); Object.assign(body, { experiment: f.exp, segment: seg, column: f.column }); }
           else { const v = f.values.split(/[\s,;]+/).filter(Boolean).map(Number); if (v.length < 5 || v.some((x) => !isFinite(x))) throw new Error("Enter at least five numbers"); body.values = v; }
-          res = await api("/api/evidence/sequential/series", body); showSeries(out, res, alpha);
+          res = await apiS("/api/evidence/sequential/series", body); showSeries(out, res, alpha);
         } else if (kind === "compare") {
           if (!f.exp || !f.exp2) throw new Error("Choose two experiments");
-          res = await api("/api/evidence/sequential/compare", { experiment_a: f.exp, experiment_b: f.exp2, segment: seg, bound, alpha }); showCompare(out, res, alpha);
+          res = await apiS("/api/evidence/sequential/compare", { experiment_a: f.exp, experiment_b: f.exp2, segment: seg, bound, alpha }); showCompare(out, res, alpha);
         } else if (kind === "risk") {
           if (!f.exp) throw new Error("Choose an experiment");
-          res = await api("/api/evidence/sequential/risk", { experiment: f.exp, segment: "validation", level: num2("level", "Level"), window: num2("window", "Window"), alpha }); showRisk(out, res, alpha);
+          res = await apiS("/api/evidence/sequential/risk", { experiment: f.exp, segment: "validation", level: num2("level", "Level"), window: num2("window", "Window"), alpha }); showRisk(out, res, alpha);
         } else if (kind === "candidates") {
           if (f.picked.size < 2) throw new Error("Choose at least two experiments");
-          res = await api("/api/evidence/sequential/candidates", { experiments: [...f.picked], segment: seg, bound, alpha }); showCandidates(out, res, alpha);
+          res = await apiS("/api/evidence/sequential/candidates", { experiments: [...f.picked], segment: seg, bound, alpha }); showCandidates(out, res, alpha);
         } else if (kind === "decay") {
           if (!f.exp) throw new Error("Choose an experiment");
-          res = await api("/api/evidence/sequential/decay", { experiment: f.exp, segment: seg, reference_days: num2("refDays", "Reference days"), delta: num2("delta", "Delta"), alpha: num2("decayAlpha", "Error rate"), bound }); showDecay(out, res);
+          res = await apiS("/api/evidence/sequential/decay", { experiment: f.exp, segment: seg, reference_days: num2("refDays", "Reference days"), delta: num2("delta", "Delta"), alpha: num2("decayAlpha", "Error rate"), bound }); showDecay(out, res);
         } else if (kind === "ledger") {
           if (!f.strategy.trim()) throw new Error("Name the strategy version whose ledger to read");
           const body = { strategy_version: f.strategy.trim(), horizon: num2("horizon", "Horizon"), alpha }; if (String(f.refIc).trim() !== "") body.reference_ic = num2("refIc", "Reference IC");
-          res = await api("/api/evidence/sequential/ledger", body); showLedger(out, res, alpha);
+          res = await apiS("/api/evidence/sequential/ledger", body); showLedger(out, res, alpha);
         } else if (kind === "fdr") {
           const v = f.stream.split(/[\s,;]+/).filter(Boolean).map(Number); if (v.length < 5 || v.some((x) => !isFinite(x))) throw new Error("Enter at least five numbers");
-          res = await api("/api/evidence/sequential/fdr", { procedure: f.procedure, values: v, alpha, lam: num2("lam", "Lambda") }); showFdr(out, res);
+          res = await apiS("/api/evidence/sequential/fdr", { procedure: f.procedure, values: v, alpha, lam: num2("lam", "Lambda") }); showFdr(out, res);
         } else if (kind === "sprt") {
           const body = { mu0: num2("mu0", "mu0"), mu1: num2("mu1", "mu1"), sigma: num2("sigma", "Sigma"), alpha: num2("alpha", "Alpha"), beta: num2("beta", "Beta") };
           if (f.source === "experiment") { if (!f.exp) throw new Error("Choose an experiment"); Object.assign(body, { experiment: f.exp, segment: seg }); } else { const v = f.values.split(/[\s,;]+/).filter(Boolean).map(Number); if (v.length < 5 || v.some((x) => !isFinite(x))) throw new Error("Enter at least five numbers"); body.values = v; }
-          res = await api("/api/evidence/sequential/sprt", body); showSprt(out, res);
-        } else { res = await api("/api/evidence/sequential/simulate", { study: f.sim, n_sims: num2("nSims", "Simulations") }); showSim(out, res); }
+          res = await apiS("/api/evidence/sequential/sprt", body); showSprt(out, res);
+        } else { res = await apiS("/api/evidence/sequential/simulate", { study: f.sim, n_sims: num2("nSims", "Simulations") }); showSim(out, res); }
+        if (res && res.validation_status) { const vb = h("div", res.validation && res.validation.exploratory ? "banner err" : "note", out); vb.dataset.role = "validation-status"; vb.textContent = res.validation && res.validation.exploratory ? "EXPLORATORY: an UNVALIDATED experiment took part (weakest status: " + res.validation_status + "). This is not formal evidence." : "Benchmark status: " + res.validation_status; }
         if (res && res.method_notes) for (const n of res.method_notes) h("p", "hint", out, n);
       } catch (e) { h("div", "banner err", out, e.message); }
       status.textContent = ""; go.disabled = false;

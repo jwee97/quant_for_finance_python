@@ -352,6 +352,9 @@ class App:
         from .route_schemas import enforce_post_schemas
 
         enforce_post_schemas(self)                                  # S21.0.15: the legacy routes refuse a body key they do not read (a misspelt setting is not silently ignored)
+        from .status_policy import install as install_status_policy
+
+        install_status_policy(self)                                 # S14.0.27 (A-001): the status policy table (refuse / label) applied centrally to the routes that read a saved experiment
 
     # ------------------------------------------------------------------------------------------------------ catalogue
     def catalog(self) -> dict:

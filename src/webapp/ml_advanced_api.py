@@ -172,7 +172,7 @@ class AdvancedRoutes:
 
         def work(progress):
             with h._user_errors():
-                out = ar.start(self.registry, exp_id, proposal, policy, config=self.app.config, builder=self.app.builder, progress=progress, actor=actor)
+                out = ar.start(self.registry, exp_id, proposal, policy, config=self.app.config, builder=self.app.builder, progress=progress, actor=actor, acknowledge_unvalidated=body.get("acknowledge_unvalidated") is True)
             return clean({**out, "subject": exp_id, "state": rt.status(self.registry, exp_id)})
 
         return self._submit(f"ml: retraining of {exp_id[-6:]}", work)
