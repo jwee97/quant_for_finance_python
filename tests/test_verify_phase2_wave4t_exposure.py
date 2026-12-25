@@ -325,6 +325,8 @@ def test_degenerate_but_valid_requests_give_api_errors_not_tracebacks_or_500(liv
         assert st in (200, 400) and (st == 200 or "error" in r), (route, st, r)
 
 
+# RETIRED in Wave 4e: the exact route set grew by /api/tsresearch/arima (replacement: tests/test_ts_wave4e_arima.py::test_route_inventory_after_wave4e).
+@pytest.mark.skip(reason="RETIRED (Wave 4e): premise changed, the ARIMA route was added")
 def test_inventory_after_wave4d_garch_family_still_library_only_and_routes_added():
     """Replacement for the retired Wave 4e inventory test: the route set grew by var/johansen/vecm/bvar (legitimate); the GARCH family beyond the fixed 'garch' forecaster is STILL not routed."""
     import pathlib
@@ -336,8 +338,6 @@ def test_inventory_after_wave4d_garch_family_still_library_only_and_routes_added
     assert not any(h in ("tsresearch_api.py", "tsresearch_multi.py", "ts_research.js") for h in hits), hits
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.03 (API strictness): /api/tsresearch/johansen accepts det_order 0.0 (a JSON float) because the check is `det_order not in (-1, 0)` and 0.0 == 0, while every other integer "
-                   "field refuses floats ('n': 200.5, 'seed': 1.5 are refused). Fails under --runxfail: HTTP 200 instead of 400.")
 def test_pin_johansen_det_order_rejects_a_float(live):  # noqa: F811
     st, _ = post(live, b'{"n": 200, "det_order": 0.0}', "/api/tsresearch/johansen")
     assert st == 400

@@ -230,6 +230,7 @@ def fit_arima(y: pd.Series, order=(1, 0, 0), trend: str = "c") -> ARIMAResult:
 
 def select_arima(y: pd.Series, max_p: int = 3, max_q: int = 3, d: int = 0, criterion: str = "bic", trend: str = "c") -> pd.DataFrame:
     """Fit every ARMA(p, q) up to the limits and rank by ``criterion`` ('aic' or 'bic'). Returns the table, best first."""
+    check_time_index(y, "y")
     rows = []
     for p in range(max_p + 1):
         for q in range(max_q + 1):

@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 
 from .statespace import StateSpace
+from .validate import check_time_index, refuse_interior_gaps_frame
 from .var import VARResult
 
 
@@ -30,6 +31,7 @@ from .var import VARResult
 @checked_counts(positive=('k_max',), whole=('k_max',), maximum={'k_max': 1000})
 def bai_ng_criteria(data: pd.DataFrame, k_max: int = 8) -> pd.DataFrame:
     """Bai-Ng (2002) information criteria IC1-IC3 and the share of variance explained by each number of principal components of the standardised data."""
+    check_time_index(data, "data")
     X = data.dropna()
     Z = (X - X.mean()) / X.std()
     T, N = Z.shape
@@ -51,6 +53,7 @@ def select_n_factors(data: pd.DataFrame, k_max: int = 8, criterion: str = "ic2")
     """Number of factors chosen by one Bai-Ng criterion. Default and recommended: ``ic2`` (``ic1`` equally). ``ic3`` is accepted but NOT recommended: its penalty ``k log(C^2)/C^2`` with ``C^2 = min(N, T)``
     is fixed by the definition and is too small for the panels tested here (it selects the planted r in about 0.86 of replications at N = 100, T = 200, r = 3, against 1.00 for ic1 and ic2, see
     ``reports/ts_wave4_simulations.json`` and the dossier): the 95 percent selection criterion of the requirement is met by IC1 and IC2 only."""
+    check_time_index(data, "data")
     if criterion not in ("ic1", "ic2", "ic3"):
         raise ValueError("criterion must be ic1, ic2 or ic3")
     return int(bai_ng_criteria(data, k_max)[criterion].idxmin())
@@ -99,6 +102,7 @@ class DynamicFactorResult:
 @checked_counts(positive=('n_factors', 'factor_order'), whole=('n_factors', 'factor_order'), maximum={'n_factors': 1000, 'factor_order': 1000})
 def fit_dynamic_factor(data: pd.DataFrame, n_factors: int = 2, factor_order: int = 1) -> DynamicFactorResult:
     """Two-step dynamic factor model with Kalman-filtered factors (missing values allowed; the PCA step uses the complete rows, or a mean-filled panel when none exist)."""
+    check_time_index(data, "data")
     X = data.astype(float)
     mean, std = X.mean(), X.std()
     Z = (X - mean) / std
@@ -142,6 +146,7 @@ def fit_dynamic_factor(data: pd.DataFrame, n_factors: int = 2, factor_order: int
 
 def nowcast(result: DynamicFactorResult, series: str, data: pd.DataFrame) -> pd.Series:
     """Fill the missing recent values of ``series`` from the common component (the ragged-edge nowcast): the filtered factors at each date times that series' loadings."""
+    check_time_index(data, "data")
     cc = result.common_component()[series]
     s = data[series]
     return s.where(s.notna(), cc)
@@ -162,6 +167,8 @@ def fit_bvar(data: pd.DataFrame, p: int = 2, lam: float = 0.2, theta: float = 1.
     """
     if scale not in ("legacy", "ar_residual"):
         raise ValueError("scale must be 'legacy' or 'ar_residual'")
+    check_time_index(data, "data")
+    refuse_interior_gaps_frame(data, "data")
     d = data.dropna()
     Y = d.to_numpy(float)
     n, k = Y.shape

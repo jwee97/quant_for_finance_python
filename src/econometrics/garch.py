@@ -339,6 +339,7 @@ def fit_garch(returns: pd.Series, model: str = "garch", dist: str = "normal", me
 
 def ewma_volatility(returns: pd.Series, lam: float = 0.94) -> pd.Series:
     """RiskMetrics EWMA volatility for date ``t`` from returns up to ``t - 1`` (a causal one-step forecast)."""
+    check_time_index(returns, "returns")
     r = returns.dropna()
     var = r.pow(2).ewm(alpha=1 - lam, adjust=False).mean()
     return np.sqrt(var).shift(1)
@@ -357,6 +358,7 @@ def walk_forward_volatility(returns: pd.Series, model: str = "garch", dist: str 
     """Causal one-step volatility forecasts. Every ``refit_every`` days the model is refitted on all data up to the origin; between refits the variance recursion is
     updated daily with the fixed parameters. The forecast for date ``t + 1`` uses returns up to ``t`` only (the recursion is evaluated once per block, so the cost is
     linear in the sample length). Returns ``forecast`` (sigma for the date in the index), the EWMA baseline and the squared return."""
+    check_time_index(returns, "returns")
     r = returns.dropna()
     n = len(r)
     x = r.to_numpy()

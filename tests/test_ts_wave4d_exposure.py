@@ -131,6 +131,8 @@ def test_page_shows_only_payload_values_static():
             assert re.match(r"^(res|x|x\.row)\b|^res\.|^x\[", first) or first.startswith(("res", "x")), (name, call)
 
 
+# RETIRED in Wave 4e: the exact route set grew by /api/tsresearch/arima (replacement: tests/test_ts_wave4e_arima.py::test_route_inventory_after_wave4e).
+@pytest.mark.skip(reason="RETIRED (Wave 4e): premise changed, the ARIMA route was added")
 def test_route_inventory_after_wave4d():
     """Replacement of the retired three-route inventory: the GARCH-family statements still hold and the route set is exactly the old three plus the four multivariate routes."""
     from src.forecast.registry import METHODS

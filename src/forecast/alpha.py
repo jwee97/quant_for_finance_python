@@ -31,6 +31,7 @@ from dataclasses import asdict, dataclass, field
 
 import numpy as np
 import pandas as pd
+from ..econometrics.validate import check_time_index
 
 from .base import ForecastError, History
 from .registry import METHODS
@@ -203,6 +204,7 @@ def _fingerprint(asset: str, close: np.ndarray, method: str, n_paths: int, seed:
 
 def generate(prices: pd.DataFrame, method_id: str, origins: list[pd.Timestamp], horizon: int, n_paths: int = 300, seed: int = 0, version: str = "1") -> list[ForecastRecord]:
     """One distribution forecast per asset and origin from the existing forecasting method ``method_id``, each from the prices up to and including its origin and nothing later. ``available_at`` is the origin."""
+    check_time_index(prices, "prices")
     if method_id not in METHODS or method_id not in MEAN_METHODS:
         raise ForecastConversionError(f"choose a forecasting method with a mean from: {', '.join(MEAN_METHODS)}")
     m = METHODS[method_id]
@@ -231,6 +233,7 @@ def generate(prices: pd.DataFrame, method_id: str, origins: list[pd.Timestamp], 
 def reliability(records: list[ForecastRecord], prices: pd.DataFrame, as_of: pd.Timestamp, base_currency: str | None = None) -> dict:
     """How the forecasts have done, using only records whose outcome had been observed by ``as_of`` (the origin plus the horizon on or before it): their information coefficient (rank correlation of the expected
     return with the realised one across assets, averaged over origins), hit rate for the sign, the slope of realised on forecast (a past-only calibration: below one the forecasts overstate), and the sample size."""
+    check_time_index(prices, "prices")
     pairs = []
     for r in records:
         pos = prices.index.get_indexer([as_timestamp(r.origin)])[0]
