@@ -65,10 +65,13 @@ class PipelineRun:
     decision_time: pd.Timestamp
     mode: str = "batch"
     records: dict = field(default_factory=dict)
+    naive_clock: str = "refuse"                      # 'refuse' (strict) or 'utc' (the explicit legacy policy: a zone-less clock time is read as UTC)
 
     def __post_init__(self):
         if self.mode not in MODES:
             raise PipelineError(f"mode must be one of {MODES}")
+        if self.naive_clock not in ("refuse", "utc"):
+            raise PipelineError("naive_clock must be 'refuse' or 'utc'")
         self.decision_time = ts(self.decision_time, "decision_time")
         object.__setattr__(self, "_sealed", True)
 
@@ -89,8 +92,9 @@ class PipelineRun:
                 raise PipelineError(f"parent {p!r} of {artifact_id!r} is not recorded")
             if STAGES.index(self.records[p].stage) >= STAGES.index(stage):
                 raise PipelineError(f"parent {p!r} is at stage {self.records[p].stage!r}, not before {stage!r}")
-        refuse_naive_clock_time(as_of, "as_of", PipelineError)           # the strict scalar-time gate (one rule for every store)
-        refuse_naive_clock_time(recorded_at, "recorded_at", PipelineError)
+        if self.naive_clock == "refuse":
+            refuse_naive_clock_time(as_of, "as_of", PipelineError)           # the strict scalar-time gate (one rule for every store)
+            refuse_naive_clock_time(recorded_at, "recorded_at", PipelineError)
         a = ts(as_of, "as_of")
         token = _BUILT_BY_RUN.set(True)
         try:

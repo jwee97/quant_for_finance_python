@@ -95,10 +95,10 @@ def test_prospective_run_must_be_recorded_before_the_first_outcome_with_outcomes
 def test_prospective_lag_boundary_is_one_business_day_with_outcomes_recorded_when_realised():
     def run(recorded, decision="2020-06-01"):
         return _run("prospective", recorded, decision=decision, realised_days=10)
-    assert not run("2020-06-01 10:00").problems()
-    assert not run("2020-06-01 23:59").problems()
-    assert any("business day" in p for p in run("2020-06-02 00:00").problems())
-    assert not run("2020-06-06 12:00", decision="2020-06-05").problems()
+    assert not run("2020-06-01T10:00:00Z").problems()
+    assert not run("2020-06-01T23:59:00Z").problems()
+    assert any("business day" in p for p in run("2020-06-02T00:00:00Z").problems())
+    assert not run("2020-06-06T12:00:00Z", decision="2020-06-05").problems()
     assert any("business day" in p for p in run("2020-06-08", decision="2020-06-05").problems())
 
 
@@ -107,7 +107,7 @@ def test_an_outcome_recorded_before_it_was_realised_is_flagged_even_in_a_prospec
     prev = None
     for st in pl.STAGES:
         asof = "2020-06-01" if st in pl.PRE_DECISION else "2020-06-11"
-        r.add(st, f"{st}-1", asof, () if prev is None else (prev,), content={"s": st}, recorded_at="2020-06-01 10:00")
+        r.add(st, f"{st}-1", asof, () if prev is None else (prev,), content={"s": st}, recorded_at="2020-06-01T10:00:00Z")
         prev = f"{st}-1"
     assert any("before the moment its data is as of" in p for p in r.problems())
 

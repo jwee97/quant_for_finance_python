@@ -103,6 +103,7 @@ class RidgeAR(Forecaster):
     min_history = 400
     mean_signal = True
 
+    @checked_counts(positive=('lags',), whole=('lags',))
     def __init__(self, lags: int = 5, penalty: float = 1.0):
         self.lags, self.penalty = int(lags), float(penalty)
 
