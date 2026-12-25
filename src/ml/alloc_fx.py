@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
-from src.utils.timeparse import as_datetime, as_datetime_index
+from src.utils.timeparse import as_datetime, refuse_naive_clock_times, as_datetime_index
 
 
 class FxError(ValueError):
@@ -58,7 +58,9 @@ class FxTable:
         self._rates: dict[str, pd.Series] = {}
         self._avail: dict[str, pd.Series] = {}
 
-    def set_series(self, ccy: str, rates: pd.Series, available_at: pd.Series | None = None, quote: str = "base_per_local") -> None:
+    def set_series(self, ccy: str, rates: pd.Series, available_at: pd.Series | None = None, quote: str = "base_per_local", naive_clock: str = "refuse") -> None:
+        if naive_clock == "refuse":
+            refuse_naive_clock_times(available_at, "available_at", FxError)                  # the strict vector gate: a zone-less clock time has no instant (legacy: naive_clock='utc')
         if quote not in QUOTES:
             raise FxError(f"quote must be one of {list(QUOTES)}")
         r = pd.Series(rates).astype(float).sort_index()

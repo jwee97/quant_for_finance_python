@@ -16,6 +16,7 @@ VaR and expected shortfall; ``dynamic_evt_var`` filters volatility first (McNeil
 from __future__ import annotations
 from src.utils.numeric import checked_counts
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -195,6 +196,8 @@ def fit_gev(block_maxima) -> dict:
 
 def gev_return_level(fit: dict, period: float) -> float:
     """The level exceeded on average once every ``period`` blocks."""
+    if isinstance(period, bool) or not isinstance(period, (int, float, np.integer, np.floating)) or not math.isfinite(float(period)) or float(period) <= 1:
+        raise ValueError("period must be a finite number of blocks above 1")
     return float(sps.genextreme.isf(1.0 / period, -fit["xi"], fit["mu"], fit["sigma"]))
 
 

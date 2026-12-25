@@ -162,9 +162,7 @@ def canon_time_text(x: str, name: str = "timestamp", error: type[Exception] | No
         refuse_incomplete_time_text(t, name, error)
         return str(x)
     reason = bad_time_text_reason(t)                                                           # a precise message for the known bad shapes first (no year, interval, ambiguous numeric date)
-    if reason is not None:
-        if _COERCE.get():
-            return "NaT"
+    if reason is not None:                                                                      # an ambiguous or incomplete text is refused even under errors='coerce' (a guess is never a missing value)
         raise error(f"{name}: {t!r} {reason}" if reason is INCOMPLETE_TIME_MESSAGE else f"{name}: {reason}")
     try:
         m = _RE_ISO.fullmatch(t)
@@ -222,6 +220,25 @@ def refuse_naive_clock_time(x: object, name: str, error: type[Exception]) -> obj
     if isinstance(x, _datetime) and x.tzinfo is None and (x.hour or x.minute or x.second or x.microsecond or getattr(x, "nanosecond", 0)):
         raise error(f"{name}: a naive datetime with a clock time has no zone (got {x!r})")
     return x
+
+
+def refuse_naive_clock_times(values: object, name: str, error: type[Exception]) -> object:
+    """The vector form of :func:`refuse_naive_clock_time`: every element is judged by the same grammar and rules. A naive datetime-typed collection holding a clock time, and any text without an explicit zone
+    that carries a clock, is refused; a zone-aware collection, dates at midnight and date-only texts pass. Returns ``values`` unchanged. ``None`` and a scalar are judged by the scalar gate."""
+    if values is None:
+        return values
+    if isinstance(values, (str, bytes)) or not hasattr(values, "__iter__"):
+        return refuse_naive_clock_time(values, name, error)
+    if hasattr(values, "dtype") and pd.api.types.is_datetime64_any_dtype(values.dtype):
+        arr = pd.DatetimeIndex(values)
+        if arr.tz is None and len(arr) and bool(((arr - arr.normalize()) != pd.Timedelta(0)).any()):
+            raise error(f"{name}: a naive datetime collection with a clock time has no zone")
+        return values
+    for e in list(values):
+        if e is None or (isinstance(e, float) and e != e) or e is pd.NaT:
+            continue
+        refuse_naive_clock_time(e, name, error)
+    return values
 
 
 def _refuse_incomplete_in(values, name: str, error: type[Exception]) -> None:

@@ -272,8 +272,6 @@ execution_sim.studies:parent_order_study|baseline-call-fails
 execution_sim.studies:passive_fill_study|baseline-call-fails
 features.mean_reversion:distance_from_high|baseline-call-fails
 features.mean_reversion:variance_ratio_table|baseline-call-fails
-features.pca:rolling_explained_variance|other
-features.returns:rolling_correlation|other
 features.volatility:volatility_panel|no-dummy-argument
 finml.events:triple_barrier_events|no-dummy-argument
 finml.importance:mda|other
@@ -826,7 +824,6 @@ probability.dynamic_copula:evaluate_dependence_models|no-dummy-argument
 probability.dynamic_copula:predictive_pit|no-dummy-argument
 probability.dynamic_copula:rolling_dependence|no-dummy-argument
 probability.evt:block_maxima|baseline-call-fails
-probability.evt:gev_return_level|other
 probability.montecarlo:simulate_correlated_gbm|no-dummy-argument
 probability.resampling:optimal_block_length|no-dummy-argument
 probability.ruin:drawdown_constrained_kelly|side-effect-name

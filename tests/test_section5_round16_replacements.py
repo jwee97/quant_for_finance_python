@@ -56,7 +56,7 @@ def test_the_explicit_order_is_the_unambiguous_route_at_every_entry_point():
 TIME_PARAMS = re.compile(r"^(known_at|known_time|known|as_of|asof|recorded_at|available_at|decision_ts|data_cutoff|effective|start|end|knowledge_time|publication_time|received_at|created_at|timestamp|known_ts|"
                          r"event_time|effective_date|decision_time|valid_time|model_created|fit_cutoff|label_start)$")
 PACKAGES = ["src/research", "src/dataplatform", "src/marketdata", "src/ml", "src/fundamentals", "src/portfolio", "src/strategies", "src/engine", "src/execution_sim", "src/ledger", "src/signals", "src/alphalab"]
-GATE_CALLS = ("refuse_zoneless_known", "refuse_naive_clock_time", "_tk", "_te")             # the strict scalar-time gate (a CALL; a name in a comment, a string or a parse-only _stamp()/as_timestamp() is not a gate)
+GATE_CALLS = ("refuse_zoneless_known", "refuse_naive_clock_time", "refuse_naive_clock_times", "_tk", "_te")             # the strict scalar-time gate (a CALL; a name in a comment, a string or a parse-only _stamp()/as_timestamp() is not a gate)
 EXEMPT_FROZEN_COUNT = 0                                                                     # set below from the generated file
 EXEMPT_FILE = "tests/strict_time_gate_exempt.txt"
 
@@ -117,4 +117,4 @@ def test_every_scalar_time_parameter_is_on_the_strict_gate_path_or_listed_with_a
     assert len(listed) <= FROZEN_EXEMPT_COUNT, "the exempt list may only shrink"
 
 
-FROZEN_EXEMPT_COUNT = 123
+FROZEN_EXEMPT_COUNT = 121
