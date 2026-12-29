@@ -1,0 +1,48 @@
+[
+ {
+  "section": "P24",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-29",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/dataplatform/gate.py",
+   "src/dataplatform/gate_stages.py",
+   "src/dataplatform/route_classes.py",
+   "src/dataplatform/gate_scripts.py",
+   "src/webapp/server.py",
+   "src/webapp/dataplatform_api.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_gatestage_r7_scan.py",
+   "tests/test_verify_phase2_gatestage_r7_routes.py",
+   "tests/test_verify_phase2_gatestage_r7_records.py",
+   "tests/test_verify_phase2_gatestage_r7_scripts.py",
+   "tests/test_verify_phase2_gatestage_r7_acquisition.py",
+   "tests/test_verify_phase2_gatestage_r7_flows.py",
+   "tests/test_verify_phase2_gatestage_r7_browser.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "failed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "STAGE 4 FAIL. Independent gate verification round 7 at tip 44e612f, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic activation records in temporary git roots only (gate_testing.use_root), no network, no downloads, no weights, nothing activated, no config/gate_activation.json created. mapping_digest at the tip: a5d37152bcfca424da1f32cf3d6c26ab21ee9417f66f86ff053a1c6beec85278. Round-6 pins: all 32 pin cases fail under --runxfail on the pre-fix tree 76ec5e0 (32 failed, 252 passed in the five r6 files) and pass on 44e612f (r6 files + tests/test_verify_phase2_gatestage6.py: 341 passed, 5 skipped under --runxfail); the diff of the r6 files is decorator-only flips. The 11 retired cases are legitimate premise changes (resolver asked once; backup split into metadata route + export download route; 40 paths / 25 refusing; six V6-S1 idioms now detected; shadow index holds the download route), each with a replacement in tests/test_verify_phase2_gatestage6.py. HELD: ROUTE_TABLE covers every registered route (545 entries incl. prefixes); 15 spellings of the backup-download URL (case, trailing slash, double slash, dot segments, %2e, %00, ;param, duplicate name) serve no zip under enforcement; HEAD/OPTIONS/PUT/DELETE/PATCH/TRACE serve no export body; Range/If-None-Match/Origin/X-HTTP-Method-Override/SSE Accept do not unlock; docs/job prefix traversal reads nothing; resolver ignores client claims, refuses unknown/empty/mixed/raising answers and 8 spelling variants of the builder; viz export of a synthetic builder is allowed; every export-class route is refused without a resolver; 23 forged activation records (future date, unicode digits, impossible dates, homoglyph/fullwidth/zero-width/hyphen-variant verifier == implementer, symlinked report and dir, path traversal) do not validate; override env var cannot lower a valid or invalid record; git index tricks (assume-unchanged, skip-worktree, rm --cached, intent-to-add) keep a deleted committed record fail-closed; missing git binary fails closed; 9 garbage/duplicate-key record forms fail closed; digest changes for each of ROUTE_TABLE entry/reason, PREFIX_TABLE, INTERNAL_ROUTE_URLS, exemptions, owner map, class map; 91 script records re-read (277 test cases) incl. every downloading script and stage34_foundation.py (never run); acquisition helper refuses 6 spellings of a path into data/raw and does not follow a final symlink; 31 internal flows are not refused under enforcement (local backup creation IS refused by design); browser: shadow backup button downloads a zip, enforced button downloads nothing and no bytes reach the page (one test at a time). FAILED (17 strict-xfail pins, all fail under --runxfail): R7-S1 12 standard-library/numpy/pandas writers undetected and not named by a residual (cProfile.dump_stats, cProfile.run(file), distutils copy_tree, DataFrame writer passed by reference to map / functools.partial / operator.methodcaller / DataFrame.pipe, np.lib.format.write_array, pprint(stream=), py_compile(cfile=), runpy.run_path, traceback(file=)); of 68 new idioms 32 detected and 36 missed (24 missed are third-party client calls named by the generic residual); R7-D1 4 payload shapes pass the runtime default-deny of a classless route (base64 zip string, parallel column arrays, rows nested deeper than 3, long hex string); R7-C1 config/ as a symlink to a directory outside the repository holding a valid record activates the gate. Observations (not pinned, stated limits): the internal route /api/futures/series returns the complete downloaded provider close series (dates+close arrays) to any API client and looks_tabular does not see parallel arrays; classes are the implementer's and a mis-classed 'none' route is served; the activation cache can keep a valid decision up to 20 s after a same-size same-mtime in-place corruption; removing .git returns an absent record to shadow; under enforcement local backup creation is refused. The 14 paths with no runtime check (bundle.any, client.download, 8 data.committed_*, package.free_data_csv, writer.reports, writer.scripts, writer.markdown_renderers) and the 40/25 counts are confirmed from gate_stages.enforcement_coverage(); the owner must accept or remediate each. Counts: new r7 files scan 23 passed + 12 xfailed, routes 58 passed + 5 xfailed(incl. 4 D1 params), records 54 passed + 1 xfailed, scripts 277 passed, acquisition 10 passed, flows 33 passed, browser 2 passed. Regression (one worker, 942 s): test_verify_phase2_gatestage*.py (incl. r7) + test_dataplatform*.py + test_server_*.py = 1824 passed, 108 skipped, 18 xfailed, 1 failed (test_dataplatform_revisions sub-millisecond message: time-parse wording, not gate). 14 further reds in test_verify_phase2_temporal_v2*_{governance,identity} (base-commit checks, v2 identity) are not gate. Layers not assessed: authorisation of the operator key, real provider rights in the registry (owner data), PREFIX/ROUTE class correctness beyond payload probes on ~230 routes answering 200 with default arguments, packaged-data distribution (wheel/Docker), Windows paths.",
+  "limitations": "STAGE 4 FAIL: 17 strict-xfail pins (R7-S1 x12, R7-D1 x4, R7-C1 x1) remain; stage 5 (activation record, owner approval, actual activation date) has not happened, so the staged-enforcement criterion is unmet; 14 paths have no runtime check and need owner acceptance; classes are the implementer's; internal display of provider series is not distinguished from extraction. Not Verified."
+ }
+]
