@@ -153,7 +153,6 @@ def test_new_idioms_are_flagged_end_to_end(tmp_path, name):
 
 
 @pytest.mark.parametrize("name", sorted(PINNED))
-@pytest.mark.xfail(strict=True, reason="pinned family; see PINNED")
 def test_pinned_idioms_are_flagged_end_to_end(tmp_path, name):
     assert _flagged(tmp_path, I[name]), PINNED[name]
 

@@ -317,7 +317,11 @@
       bk.disabled = true; say.textContent = "Making the backup…";
       try {
         const r = await api("/api/storage/backup", {});
-        if (r.zip_base64) { const bin = atob(r.zip_base64), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); Q.download(r.name, new Blob([arr], { type: "application/zip" })); say.textContent = `${r.name}: ${bytesText(r.bytes)}, ${r.files.length} files. Downloaded.`; }
+        if (r.downloadable) {
+          say.textContent = `${r.name}: ${bytesText(r.bytes)}, ${r.files.length} files. Saved on the server. Fetching it…`;
+          const z = await api("/api/storage/backup-download?name=" + encodeURIComponent(r.name));   // a separate, licence-gated export route (the backup route itself returns no bytes)
+          const bin = atob(z.zip_base64), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); Q.download(z.name, new Blob([arr], { type: "application/zip" })); say.textContent = `${r.name}: ${bytesText(r.bytes)}, ${r.files.length} files. Downloaded.`;
+        }
         else say.textContent = r.note || `${r.name} is on the server.`;
       } catch (e) { say.textContent = ""; toast(e.message); }
       bk.disabled = false;
