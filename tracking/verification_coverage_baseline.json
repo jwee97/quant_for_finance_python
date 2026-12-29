@@ -1091,7 +1091,7 @@
     "convergence": 0,
     "dimensional_consistency": 5,
     "extreme_values": 7,
-    "invalid_inputs": 77,
+    "invalid_inputs": 82,
     "known_solutions": 2,
     "limiting_cases": 1,
     "parameter_recovery": 12,
@@ -1127,7 +1127,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 15
    },
-   "tests_direct": 342
+   "tests_direct": 349
   },
   "framework": {
    "categories": {
@@ -1843,7 +1843,7 @@
     "convergence": 0,
     "dimensional_consistency": 10,
     "extreme_values": 32,
-    "invalid_inputs": 351,
+    "invalid_inputs": 356,
     "known_solutions": 13,
     "limiting_cases": 1,
     "parameter_recovery": 16,
@@ -1879,7 +1879,7 @@
     "solver_feasibility": 2,
     "timestamp_integrity": 35
    },
-   "tests_direct": 877
+   "tests_direct": 884
   },
   "research_db": {
    "categories": {
@@ -2700,9 +2700,9 @@
   "model_cells_with_a_tagged_test": 393,
   "model_families": 41,
   "property_based_tests": 680,
-  "test_files": 1166,
-  "tests_scanned": 16060,
-  "tests_with_any_family": 14241,
-  "tests_with_no_category_tag": 9097
+  "test_files": 1167,
+  "tests_scanned": 16067,
+  "tests_with_any_family": 14248,
+  "tests_with_no_category_tag": 9099
  }
 }
