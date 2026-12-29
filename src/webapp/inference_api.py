@@ -18,6 +18,7 @@ import numpy as np
 from ..validation import assumption_registry as reg
 from ..validation import dependent_resampling as dr
 from ..validation import dm_tests as dm
+from ..validation import inference_report as ir
 from ..validation import model_confidence_set as mc
 from ..validation import selection_leakage as sl
 from ..validation import testing_frontdoor as tf
@@ -48,7 +49,8 @@ class InferenceApi:
 
     def post_routes(self) -> dict:
         return {"/api/inference/forecast_comparison": self.forecast_comparison, "/api/inference/mcs": self.mcs, "/api/inference/interval": self.interval,
-                "/api/inference/multiple_testing": self.multiple_testing, "/api/inference/leakage_demo": self.leakage_demo}
+                "/api/inference/multiple_testing": self.multiple_testing, "/api/inference/leakage_demo": self.leakage_demo,
+                "/api/inference/panel_interval": self.panel_interval, "/api/inference/report": self.report}
 
     def registry(self, q: dict | None = None) -> dict:
         only(q or {}, set(), "/api/inference/registry")
@@ -115,11 +117,21 @@ class InferenceApi:
         return clean({**r, "source": "user_provided", "evidence_class": "simulation (asymptotic method; coverage measured under assumed generators)", "registry_id": "dependent_bootstrap" if r["method"] != "hac" else "diebold_mariano"})
 
     def multiple_testing(self, body: dict) -> dict:
-        only(body, {"method", "p", "e", "selection", "alpha", "lam", "q", "design"}, "/api/inference/multiple_testing")
+        only(body, {"method", "p", "e", "selection", "alpha", "lam", "q", "design", "returns", "n_boot", "seed", "block"}, "/api/inference/multiple_testing")
         method = choice(body, "method", tf.METHODS, "bh")
-        if method == "romano_wolf":
-            raise ApiError("romano_wolf needs a returns matrix and a bootstrap: use the Python API (validation.testing_frontdoor); it is not offered over HTTP")
         kw = {}
+        if method == "romano_wolf":
+            rows = items(body, "returns", MAX_MCS_ROWS, 30)
+            if any(not isinstance(r_, list) or len(r_) != len(rows[0]) or any(isinstance(x, bool) or not isinstance(x, (int, float)) for x in r_) for r_ in rows) or not 2 <= len(rows[0]) <= MAX_MODELS:
+                raise ApiError(f"returns must be equal-length rows of numbers with 2 to {MAX_MODELS} columns (one column per strategy)")
+            if "seed" not in body:
+                raise ApiError("romano_wolf draws a bootstrap: give an explicit seed")
+            kw["returns"] = rows
+            opts = {"n_boot": num(body, "n_boot", 499, 99, 2000, integer=True), "seed": num(body, "seed", None, 0, 2 ** 31 - 1, integer=True), "block": num(body, "block", None, 1, 2500, nullable=True)}
+            opts = {k: v for k, v in opts.items() if v is not None}
+            r = _guard(tf.multiple_testing, method, alpha=num(body, "alpha", 0.05, 0.0001, 0.5), **kw, **opts)
+            rid = f"mt_{method}"
+            return clean({**r.as_dict(), "source": "user_provided", "registry_id": rid, "evidence_class": f"{reg.entry(rid)['evidence_class']} (class assigned in the assumption registry, entry {rid})"})
         for k in ("p", "e"):
             if k in body:
                 kw[k] = numbers(body, k, 1, 10_000)
@@ -134,6 +146,27 @@ class InferenceApi:
         r = _guard(tf.multiple_testing, method, alpha=num(body, "alpha", 0.05, 0.0001, 0.5), **kw, **opts)
         rid = f"mt_{method}"
         return clean({**r.as_dict(), "source": "user_provided", "registry_id": rid, "evidence_class": f"{reg.entry(rid)['evidence_class']} (class assigned in the assumption registry, entry {rid})"})
+
+    def panel_interval(self, body: dict) -> dict:
+        only(body, {"values", "entity", "time", "cluster", "level"}, "/api/inference/panel_interval")
+        v = numbers(body, "values", 10, MAX_SERIES)
+        lab = {}
+        for k in ("entity", "time"):
+            a = items(body, k, MAX_SERIES, len(v))
+            if len(a) != len(v) or any(isinstance(x, bool) or not isinstance(x, (int, str)) or (isinstance(x, str) and len(x) > 40) for x in a):
+                raise ApiError(f"{k} must hold one short label (text or whole number) per value")
+            lab[k] = a
+        r = _guard(ir.panel_interval, v, lab["entity"], lab["time"], choice(body, "cluster", ("entity", "time", "two_way", "none"), "two_way"), num(body, "level", 0.95, 0.5, 0.999))
+        return clean({**r, "source": "user_provided", "evidence_class": "theorem (asymptotic, many clusters); finite-sample coverage: simulation only", "registry_id": "panel_interval"})
+
+    def report(self, body: dict) -> dict:
+        only(body, {"programme", "results"}, "/api/inference/report")
+        prog = body.get("programme")
+        if not isinstance(prog, str) or not 0 < len(prog) <= 80:
+            raise ApiError("programme must be a short non-empty text")
+        res = items(body, "results", 200, 1)
+        r = _guard(ir.build_report, prog, res)
+        return clean({**r, "source": "user_provided", "registry_id": "inference_report"})
 
     def leakage_demo(self, body: dict) -> dict:
         only(body, {"control", "seed"}, "/api/inference/leakage_demo")

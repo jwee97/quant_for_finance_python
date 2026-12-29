@@ -96,6 +96,20 @@ REGISTRY: dict[str, dict] = {
     "simulation_harness": _e("simulation_harness", "Deterministic Monte Carlo harness (seed per replication)", "None: infrastructure. Replication r uses SeedSequence(seed).spawn child r, so results do not depend on the number of workers.", ["generator and procedure are deterministic given their seed"],
                              "Determinism checked for 1 and 2 workers (tests).", ["Monte Carlo error: a rate over R replications has standard error sqrt(p(1-p)/R)"], "size/power/coverage studies", "none", "simulation", [], "validation.simulation_harness", ()),
 }
+REGISTRY["panel_interval"] = _e("panel_interval", "Cluster-robust (entity, time, two-way) interval for a panel mean",
+                                "Asymptotic coverage as the number of clusters grows: CR1 cluster-robust variance of the mean with a Student t(G - 1) reference (two-way: Cameron-Gelbach-Miller V_entity + V_time - V_white, G = the smaller number of clusters).",
+                                ["independence ACROSS clusters (any dependence within a cluster)", "many clusters (at least 5 are required; coverage is poor with a handful)", "two-way: independence across entities and periods jointly"],
+                                "Coverage of the White, entity, time and two-way intervals under entity effects, common period shocks and AR(1) noise: study panel_interval_coverage (synthetic generator).",
+                                ["the White (i.i.d.) interval under-covers when observations are clustered", "few clusters: undercoverage", "dependence across clusters (spatial, contagion beyond the period shock) is not handled", "the two-way variance can be negative in small panels (truncated at zero)"],
+                                "panels with many entities and/or many periods", "fewer than 5 clusters; dependence across clusters; unbalanced panels with tiny clusters", "theorem", [], "validation.inference_report.panel_interval", ("panel_interval_coverage",))
+REGISTRY["inference_report"] = _e("inference_report", "Programme report builder: every result names its inference method and lag/block/cluster", "None: a protocol check. A result without a complete inference stamp is refused.",
+                                  ["each result carries inference.method and the parameter that method needs (lag, block or cluster)", "an i.i.d. interval needs a stated reason"], "Refusals tested; the i.i.d. guard is the Ljung-Box test (no power against volatility clustering).",
+                                  ["a stamp can be present but wrong (the builder checks presence and completeness, not that the stated lag was the one used)"], "any programme report assembled in Python or through /api/inference/report", "none", "theorem", [],
+                                  "validation.inference_report.build_report", ())
+# S28 / P26 rows whose code exists in the repository, and the registry entries that cover them: a test fails when a row reaches an implemented status without an entry here
+ROW_COVERAGE = {"P28.3.08": ["mt_bh", "mt_by", "mt_holm", "mt_hochberg", "mt_bonferroni", "mt_storey", "mt_romano_wolf", "mt_e_bh", "mt_e_lond", "mt_knockoff_selection"], "P28.4.01": ["model_confidence_set"],
+                "P28.4.02": ["giacomini_white"], "P28.4.03": ["diebold_mariano", "harvey_leybourne_newbold", "clark_west"], "P28.5.01": ["dependent_bootstrap", "politis_white_block_length"],
+                "P28.5.02": ["dependent_bootstrap"], "P28.8.03": ["simulation_harness"], "P28.8.04": ["selection_leakage_test"], "P26.00.04": ["panel_interval", "inference_report", "ljung_box_guard"]}
 for _m, _s in TESTING_SPECS.items():
     _refs = {"bonferroni": [], "holm": [HOLM79], "hochberg": [HOCH88], "bh": [BH95], "by": [BY01], "storey": [ST02], "e_bh": [WR22], "e_bonferroni": [VW21], "e_lond": [XR24], "online_e_bh": [XR24],
              "lord_plus_plus": [JM18], "saffron": [RZW18], "romano_wolf": [RW05], "knockoff_selection": [BC15]}.get(_m, [])

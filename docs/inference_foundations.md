@@ -41,12 +41,14 @@ Politis-White vs the closed-form AR(1) optimum `b = (2 G^2 / D)^(1/3) n^(1/3)` (
 
 `t_ij = dbar_ij / sqrt(vhat_ij)`, `T_R = max |t_ij|` with elimination `argmax_i max_j t_ij`; `T_max = max_i t_i.` with `t_i. = dbar_i. / sqrt(vhat_i.)` and elimination `argmax t_i.`; `vhat` and the null distribution from one stationary-bootstrap draw set
 (`bootstrap_means`; block = maximum Politis-White length of the demeaned losses); step p-value `mean(T* > T)`, MCS p-values monotonised by a running maximum; the MCS is the set with p >= alpha. Ties break to the lowest index, so the elimination order is a deterministic function of data and seed.
-Guarantee: asymptotic `P(M0 in MCS) >= 1 - alpha`; finite-sample size is measured below (table `mcs_size_power`: 2000 replications per cell, n = 250 and 1000, m = 5 iid chi-square(1) losses, alpha = 0.10, 299 bootstrap draws).
-Round-2 verifier measurements (own seeds, m = 5, n = 250): `T_R` contains every model in 0.8793 of 3000 replications (Wilson 95% [0.867, 0.891]) with 299 bootstrap draws, 0.8897 with 999 draws, and 0.8943 at n = 1000; `T_max` meets 0.90. The guarantee of `T_R` is asymptotic (fixed m, n to infinity) and its finite-sample size is below nominal-coverage here; the row criterion is unchanged and an owner tolerance statement has been requested. A model dominated by an exact constant margin (zero-variance loss differential) has an infinite statistic and is eliminated; tied models are kept.
-Reading the table honestly: `T_R` is mildly liberal at n = 250 (the share of replications in which the MCS contains every model is at or just below the 0.90 target, within about 1.5 Monte Carlo standard errors of it; the independent verifier's own 2000-replication
-re-run gave 0.8905 with SE 0.007, and an earlier 500-replication run of this report gave 0.874 with SE 0.015, a draw that was too small to separate the two), and it does not improve visibly at n = 1000; `T_max` is conservative (above 0.90). The row criterion "contains all models in at
-least 1 - alpha of 500 replications" is therefore NOT reliably met by `T_R`: a point estimate within sampling error of 0.90 passes a 500-replication check roughly half the time. This is a finding, not a defect that was tuned away: the criterion is unchanged and the
-numbers are as measured. Ties (identical or constant-loss models) keep every model with p = 1 (no variation to separate them).
+Guarantee: asymptotic `P(M0 in MCS) >= 1 - alpha` (fixed m, n to infinity, stationary weakly dependent loss differentials); the finite-sample size is measured in table `mcs_size_power` (3000 replications per cell, m = 5, alpha = 0.10, 999 bootstrap draws).
+**Size work (round 3).** The round-2 verifier measured `T_R` at 0.8793 [0.867, 0.891] (n = 250, 299 draws, 3000 replications), below the row criterion of 0.90. Investigation (own scratch experiments, 3000 replications each, i.i.d. chi-square losses): more draws (B = 999) moved the rate to
+about 0.890; a finite-B p-value `(1 + #{T* >= T}) / (B + 1)` moved it by under 0.002 (not adopted, the paper's form and the verifier's identity test are kept); the block length was the cause. The Politis-White length is computed per model and the code took the MAXIMUM over models: on i.i.d. losses that
+averages 2.6 against a true block of 1 (the maximum of m noisy estimates is biased upwards), and the oversized block makes the bootstrap liberal. The default is now the MEDIAN over models (`block_rule='median'`; `'max'` stays available); a fixed block of 1 gave 0.895 at B = 299, the median rule 0.893 at
+B = 299 and the table below at B = 999. The rule was chosen after seeing these i.i.d. results, so the i.i.d. rows are partly in-sample for that choice; the dependent rows are not.
+Result in the table: `T_R` contains every model in 0.8993 [0.888, 0.910] of replications at n = 250 and 0.9007 [0.889, 0.911] at n = 1000; `T_max` 0.9457 and 0.9183 (conservative). The n = 250 point estimate for `T_R` is still 0.0007 under the literal 0.90 (about 0.1 Monte Carlo standard errors, indistinguishable from 0.90);
+the criterion is NOT met as a strict point comparison at n = 250 and is met at n = 1000. **Assumption violation:** with serially dependent losses (squared AR(1), rho = 0.5, n = 250) the same procedure contains every model in only 0.82 (`T_R`) and 0.92 (`T_max`): the i.i.d.-calibrated size does not transfer to dependent
+data, and larger blocks did not repair it in scratch runs (fixed blocks of 3 to 12 at rho = 0.8 gave 0.59 to 0.72). A model dominated by an exact constant margin (zero-variance loss differential) has an infinite statistic and is eliminated; tied models are kept.
 Seeds: every seeded entry point (`model_confidence_set`, the resampling interface, `run_study`, `selection_leakage_test`) requires an explicit whole-number seed; `None` (operating-system entropy) and a bool are refused.
 
 ## Multiple-testing front door (`testing_frontdoor`, P28.3.08)
@@ -93,10 +95,12 @@ Per-replication streams `SeedSequence(seed).spawn(n_reps)[r]`: results do not de
 `series_interval` (HAC or block bootstrap or subsampling; i.i.d. refused for serially correlated series) and `forecast_comparison` (DM with a stated horizon). The experiment layer's component registry accepts only research-contract port types and none carries a loss series or an interval, so these are plain importable functions, **not yet DAG nodes**;
 `src/experiment` was not edited. Panel (cluster / time-aware panel) intervals are not provided.
 
+**Report builder and panel intervals (round 3, `inference_report`).** `inference_stamp` labels a result with its method and the parameter that method needs (lag, block or cluster); `build_report` refuses any result without a complete stamp, and an i.i.d. stamp needs a stated reason (and is refused if the Ljung-Box guard finds serial correlation in a supplied series). `panel_interval` gives entity, period or two-way (Cameron-Gelbach-Miller) cluster-robust intervals for a panel mean (CR1 factor, t(G-1)); fewer than 5 clusters is refused. The entity-clustered standard error equals statsmodels' cluster-robust OLS-on-constant result (oracle test); the two-way variance equals V_entity + V_time - V_white. Coverage (study `panel_interval_coverage`, 1000 replications, synthetic generators): the White interval covers 0.35 to 0.51 when observations are clustered; the two-way interval covers 0.946 to 0.950 in all four cells (nominal 0.95), while one-way intervals fail when the omitted dimension carries dependence (entity-only 0.28 when only a period shock exists). The result is simulation recovery under assumed generators, not empirical evidence. HTTP: `/api/inference/panel_interval`, `/api/inference/report`; Romano-Wolf is now offered at `/api/inference/multiple_testing` (explicit seed required).
+
 ## Simulation results (synthetic generators only)
 
 <!-- sim-tables:begin -->
-Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale 1.0, runtime 288.4 s on one core, Python 3.13.18, NumPy 2.5.3). simulation recovery under assumed generator (synthetic; not empirical evidence). Each entry is a rate with its Monte Carlo standard error.
+Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale 1.0, runtime 1294.1 s on one core, Python 3.13.18, NumPy 2.5.3). simulation recovery under assumed generator (synthetic; not empirical evidence). Each entry is a rate with its Monte Carlo standard error.
 
 **bootstrap_coverage_ar1** (replications per cell: 400; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
 
@@ -144,16 +148,18 @@ Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale
 | `{"delta": 0.2, "n": 250}` | 0.046 (MC SE 0.007) | 0.815 (MC SE 0.012) |
 | `{"delta": 0.4, "n": 250}` | 0.046 (MC SE 0.007) | 1.000 (MC SE 0.000) |
 
-**mcs_size_power** (replications per cell: 2000; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
+**mcs_size_power** (replications per cell: 3000; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
 
 | cell | all_best_inside | dominated_eliminated |
 |---|---|---|
-| `{"m": 5, "n": 1000, "shift": 0.0, "statistic": "T_R"}` | 0.896 (MC SE 0.007) | 0.034 (MC SE 0.004) |
-| `{"m": 5, "n": 1000, "shift": 0.0, "statistic": "T_max"}` | 0.915 (MC SE 0.006) | 0.015 (MC SE 0.003) |
-| `{"m": 5, "n": 250, "shift": 0.0, "statistic": "T_R"}` | 0.898 (MC SE 0.007) | 0.030 (MC SE 0.004) |
-| `{"m": 5, "n": 250, "shift": 0.0, "statistic": "T_max"}` | 0.941 (MC SE 0.005) | 0.013 (MC SE 0.003) |
-| `{"m": 5, "n": 250, "shift": 0.5, "statistic": "T_R"}` | 0.888 (MC SE 0.007) | 0.998 (MC SE 0.001) |
-| `{"m": 5, "n": 250, "shift": 0.5, "statistic": "T_max"}` | 0.927 (MC SE 0.006) | 1.000 (MC SE 0.000) |
+| `{"m": 5, "n": 1000, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.901 (MC SE 0.005) | 0.033 (MC SE 0.003) |
+| `{"m": 5, "n": 1000, "rho": 0.0, "shift": 0.0, "statistic": "T_max"}` | 0.918 (MC SE 0.005) | 0.017 (MC SE 0.002) |
+| `{"m": 5, "n": 250, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.899 (MC SE 0.005) | 0.031 (MC SE 0.003) |
+| `{"m": 5, "n": 250, "rho": 0.0, "shift": 0.0, "statistic": "T_max"}` | 0.946 (MC SE 0.004) | 0.012 (MC SE 0.002) |
+| `{"m": 5, "n": 250, "rho": 0.0, "shift": 0.5, "statistic": "T_R"}` | 0.887 (MC SE 0.006) | 0.999 (MC SE 0.001) |
+| `{"m": 5, "n": 250, "rho": 0.0, "shift": 0.5, "statistic": "T_max"}` | 0.931 (MC SE 0.005) | 1.000 (MC SE 0.000) |
+| `{"m": 5, "n": 250, "rho": 0.5, "shift": 0.0, "statistic": "T_R"}` | 0.820 (MC SE 0.007) | 0.061 (MC SE 0.004) |
+| `{"m": 5, "n": 250, "rho": 0.5, "shift": 0.0, "statistic": "T_max"}` | 0.922 (MC SE 0.005) | 0.017 (MC SE 0.002) |
 
 **mean_interval_ar1** (replications per cell: 500; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
 
@@ -170,6 +176,15 @@ Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale
 | `{"pi1": 0.0, "rho": 0.5}` | 0.053 (MC SE 0.007) | 0.053 (MC SE 0.007) | 0.042 (MC SE 0.006) | 0.042 (MC SE 0.006) | 0.017 (MC SE 0.004) | 0.017 (MC SE 0.004) | 0.006 (MC SE 0.002) | 0.006 (MC SE 0.002) | 0.042 (MC SE 0.006) | 0.042 (MC SE 0.006) | 0.306 (MC SE 0.015) | 0.306 (MC SE 0.015) |
 | `{"pi1": 0.2, "rho": 0.0}` | 0.566 (MC SE 0.016) | 0.078 (MC SE 0.003) | 0.065 (MC SE 0.008) | 0.009 (MC SE 0.001) | 0.116 (MC SE 0.010) | 0.015 (MC SE 0.001) | 0.060 (MC SE 0.008) | 0.009 (MC SE 0.001) | 0.075 (MC SE 0.008) | 0.010 (MC SE 0.001) | 0.692 (MC SE 0.015) | 0.113 (MC SE 0.003) |
 | `{"pi1": 0.2, "rho": 0.5}` | 0.275 (MC SE 0.014) | 0.067 (MC SE 0.005) | 0.032 (MC SE 0.006) | 0.004 (MC SE 0.001) | 0.089 (MC SE 0.009) | 0.013 (MC SE 0.002) | 0.051 (MC SE 0.007) | 0.007 (MC SE 0.001) | 0.040 (MC SE 0.006) | 0.005 (MC SE 0.001) | 0.498 (MC SE 0.016) | 0.314 (MC SE 0.012) |
+
+**panel_interval_coverage** (replications per cell: 1000; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
+
+| cell | entity.covered | none.covered | time.covered | two_way.covered |
+|---|---|---|---|---|
+| `{"entity_sd": 0.0, "rho": 0.0, "time_sd": 1.0}` | 0.277 (MC SE 0.014) | 0.384 (MC SE 0.015) | 0.952 (MC SE 0.007) | 0.946 (MC SE 0.007) |
+| `{"entity_sd": 0.3, "rho": 0.8, "time_sd": 0.3}` | 0.938 (MC SE 0.008) | 0.512 (MC SE 0.016) | 0.615 (MC SE 0.015) | 0.947 (MC SE 0.007) |
+| `{"entity_sd": 1.0, "rho": 0.0, "time_sd": 0.0}` | 0.956 (MC SE 0.006) | 0.370 (MC SE 0.015) | 0.272 (MC SE 0.014) | 0.949 (MC SE 0.007) |
+| `{"entity_sd": 1.0, "rho": 0.5, "time_sd": 1.0}` | 0.862 (MC SE 0.011) | 0.347 (MC SE 0.015) | 0.841 (MC SE 0.012) | 0.950 (MC SE 0.007) |
 
 **block_length_ar1** (mean estimated Politis-White length over replications vs the closed-form AR(1) value)
 

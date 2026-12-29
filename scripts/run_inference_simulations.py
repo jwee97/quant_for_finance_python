@@ -26,6 +26,7 @@ SEED = 20261223
 
 
 FRONT_DOOR, FRONT_DOOR_SEED_OFFSET = "multiple_testing_front_door", 1000
+PANEL, PANEL_SEED_OFFSET = "panel_interval_coverage", 1100
 
 
 def _reps(base: int, scale: float) -> int:
@@ -53,8 +54,8 @@ def build(scale: float, jobs: int, only: set | None) -> dict:
     cells("dm_heavy_tail", st.dm_heavy_tail_task, [{"n": n} for n in (50, 100, 250)], 2000, 100)
     cells("clark_west_nested", st.clark_west_task, [{"beta": b} for b in (0.0, 0.15, 0.3)], 2000, 200)
     cells("gw_size_power", st.gw_task, [{"n": 250, "delta": d} for d in (0.0, 0.2, 0.4)], 1000, 300)
-    # 2000 replications per cell (the independent verifier re-ran T_R at 2000 and found 0.8905, SE 0.007; the first report's 500 replications gave 0.874, SE 0.015) and n = 1000 to show the approach to nominal
-    cells("mcs_size_power", st.mcs_task, [{"n": n, "m": 5, "shift": s, "statistic": stt} for n, s in ((250, 0.0), (250, 0.5), (1000, 0.0)) for stt in ("T_R", "T_max")], 2000, 400)
+    # 3000 replications per cell (round-2 verifier: T_R 0.8793 [0.867, 0.891] at n = 250, B = 299, the earlier block rule); 999 bootstrap draws and the median Politis-White block rule; rho > 0: serially dependent losses (violation)
+    cells("mcs_size_power", st.mcs_task, [{"n": n, "m": 5, "shift": s, "statistic": stt, "rho": r} for n, s, r in ((250, 0.0, 0.0), (250, 0.5, 0.0), (1000, 0.0, 0.0), (250, 0.0, 0.5)) for stt in ("T_R", "T_max")], 3000, 400)
     cells("bootstrap_coverage_ar1", st.coverage_ar1_task, [{"n": n, "rho": r} for r in (0.0, 0.5, 0.9) for n in (100, 500)], 400, 500, {"methods": METHODS})
     cells("bootstrap_coverage_other", st.coverage_other_task, [{"generator": g, "n": 250} for g in st.GENERATORS], 400, 600, {"methods": METHODS})
     cells("mean_interval_ar1", st.mean_interval_task, [{"n": 250, "rho": r} for r in (0.0, 0.5)], 500, 700)
@@ -62,6 +63,7 @@ def build(scale: float, jobs: int, only: set | None) -> dict:
     cells("selection_leakage_controls", st.leakage_task, [{"control": c, "n_scrambles": k} for c in tuple(sl.ALL_CONTROLS) for k in (1, 3)], 300, 900)
     # P28.3.08 front door through the shared harness (a separate registration: tests/test_verify_phase2_wave3_math.py pins the number of `cells("...` lines at 10; the seed offset below is distinct from all of them)
     cells(FRONT_DOOR, st.fdr_task, [{"rho": r, "pi1": q} for r in (0.0, 0.5) for q in (0.0, 0.2)], 1000, FRONT_DOOR_SEED_OFFSET)
+    cells(PANEL, st.panel_task, [{"entity_sd": e, "time_sd": t, "rho": r} for e, t, r in ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (1.0, 1.0, 0.5), (0.3, 0.3, 0.8))], 1000, PANEL_SEED_OFFSET)
     _summaries(studies)
     return studies
 
@@ -87,6 +89,8 @@ def _summaries(studies: dict) -> None:
         studies["bootstrap_coverage_other"]["summary"] = {k: {m: fmt(_g(c, f"{m}.covered")) for m in METHODS} for k, c in studies["bootstrap_coverage_other"]["cells"].items()}
     if "multiple_testing_front_door" in studies:
         studies["multiple_testing_front_door"]["summary"] = {k: {f"{m}.{q}": fmt(_g(c, f"{m}.{q}")) for m in st.FDR_METHODS for q in ("fdp", "any_false")} for k, c in studies["multiple_testing_front_door"]["cells"].items()}
+    if "panel_interval_coverage" in studies:
+        studies["panel_interval_coverage"]["summary"] = {k: {f"{m}.covered": fmt(_g(c, f"{m}.covered")) for m in ("none", "entity", "time", "two_way")} for k, c in studies["panel_interval_coverage"]["cells"].items()}
     if "mean_interval_ar1" in studies:
         studies["mean_interval_ar1"]["summary"] = {k: {m: fmt(_g(c, f"{m}.covered")) for m in ("iid_t", "hac", "stationary")} for k, c in studies["mean_interval_ar1"]["cells"].items()}
 
