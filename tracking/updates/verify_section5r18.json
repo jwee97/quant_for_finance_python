@@ -1,0 +1,146 @@
+[
+ {
+  "section": "S05.1.03",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_phase2_section5r18_pins.py",
+   "tests/test_verify_phase2_section5r17_pins.py",
+   "tests/test_section5_round17_legacy_replacements.py",
+   "tests/test_verify_phase2_section5r17_legacy.py",
+   "tests/test_section5_round16_legacy_policy.py",
+   "tests/retired_round17.txt",
+   "tests/test_count_guard_audit.py",
+   "tests/test_count_guard_git_anchor.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_webapp_datalayer_browser.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_section5r18_pins.py",
+   "tests/test_verify_phase2_section5r17_pins.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_webapp_datalayer_browser.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Round 18 independent verification at merged tip 361e7f6 (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, -o addopts='', ONE pytest worker, Python 3.13.18, synthetic data only, no protected holdout, NVDA/MU or mllab/ touched, src/ unedited). (1) PIN FLIP of round 17: tests/test_verify_phase2_section5r17_pins.py was run with --runxfail in a detached worktree of a646a39 (the tree before the fix): 209 failed, 20 passed (the 20 are the controls); at the tip the same file gives 229 passed. git diff a646a39..361e7f6 over the file shows 36 deletions only (the 18 xfail decorators): flips are decorator-only. 18 pin functions confirmed. (2) RETIREMENTS: 75 node ids listed after the 'Round 17 (fixer' line of tests/retired_round17.txt (129 ids in total with the 54 of the earlier round), each with its own reason comment; the replacements (tests/test_section5_round17_legacy_replacements.py, tests/test_verify_phase2_section5r17_legacy.py, tests/test_section5_round16_legacy_policy.py) run the UNCHANGED old bodies under an explicit policy (naive_clock='utc' or the stated text order): 247 passed, 1 skipped. git diff a646a39..361e7f6 shows no assertion removed from any old test. Judged individually: all 75 are legitimate premise changes (the input is a zone-less clock or a slash/dotted/partial form the owner directive makes a refusal); none hides a defect on its own. Residual weaknesses: the strict-default agreement of PipelineRun with the ledger is now tested only under the legacy policy; the KNOWN_LIMITATIONS count '75 cases' matches the list but the file holds 129 ids. (3) NEW ATTACK: tests/test_verify_phase2_section5r18_pins.py: 63 tests = 6 controls (pass) + 57 strict-xfail pin cases in 16 pin functions, every one failing under --runxfail for its stated reason (verified by the failure messages: 31 'DID NOT RAISE', value assertions, one raw UnitError); 6 passed, 57 xfailed in the normal run. (4) BLIND HARNESS over 39 packages no earlier round probed (tests/verify_r14_blind_harness.py driver; 1,726 callables, 20,666 hostile calls: 11,173 refused, 9,049 accepted, 374 raw crashes in 177 parameters, 70 hangs in 51 parameters; list kept in the verifier scratchpad, six deterministic crashes pinned). (5) REGRESSION (wide Section 5 set: 105 files incl. section5/datalayer/universe/pipeline/datacontracts/provenance/time-parse/count-guard/units/research*, no browser files, ONE worker, 37m51s, load 4-6): 7357 passed, 168 skipped, 10 xfailed, 4 failed, 3 errors. The 7 reds were re-run alone (deterministic, not load flakes): tests/test_datacontracts_api.py::test_fx_route_values_reconciles_and_flags_stale and ::test_fx_route_refuses_future_rates_stale_under_refuse_and_unknown_currencies; tests/test_research_architecture_studies.py::test_studies_are_deterministic_and_support_the_documented_statements and ::test_with_no_failures_there_is_no_survivorship_bias (2 failed, 3 passed alone); tests/test_verify_section5_studies.py (3 errors): all caused by scripts/run_research_architecture_studies.py::fx_study feeding zone-less clock times to FxRateBook.add (UnitError). None is retired, wrapped or listed. (6) BROWSER (one at a time): tests/test_webapp_universe_browser.py 1 passed; tests/test_webapp_datalayer_browser.py 3 passed, 1 FAILED twice (test_pipeline_check_flags_lookahead_and_stream_reports_evidence: the card's DEFAULT seed '2030-01-01 12:00' is refused by the route); tests/test_webapp_datacontracts_browser.py 7 passed, 1 FAILED twice (test_fx_valuation_reconciles_and_the_stale_policy_refuses: the card's default available_at '2024-01-02 17:00' is refused). Further browser files, one at a time, all passed: test_verify_phase2_section5r14_browser 3, test_verify_section5_browser 25, test_verify_section5_round2_browser 12, test_verify_section5_round3_browser 5 (they do not use the broken default seeds). (7) API: tests/test_datalayer_api.py 32 passed 1 skipped; tests/test_universelab_api.py 12 passed; tests/test_universe_pit.py 13 passed; tests/test_datalayer.py 20 passed 2 skipped; tests/test_datacontracts_api.py 88 passed 2 FAILED (above). HELD: the 18 round-17 pins; the allowlist grammar refuses epoch numbers/strings, ISO week/ordinal, tz abbreviations, leap seconds, 24:00, NUL, BOM/zero-width characters, year 10000, Feb 30, month-less and ambiguous slash forms; DST: an aware datetime with fold=1 stores the later instant; Period/Interval/NaT/bool/np.bool_/Decimal/bytes refused at every store; bitemporal as_of with 2262-06-01 and 9999-12-31 knowledge works (string-ordered ISO keys sort correctly down to year 0999); universe: removal then re-add, delist then re-list, same-day revisions (final vs decision modes), known time past the FOREVER sentinel refused, effective past it refused; DatasetVersions lineage cycle detected, a mutated ancestor fails verify(), manifest seal covers known_at; the count audit flags the one-line conditional guard, silent return, warn-only, a guard after the sink, an imported no-op decorator and a decorator naming another parameter; the parse guard flags 39 of 60 planted parser evasions (the 21 it misses are implicit string reads: df.loc[str], truncate, asof, searchsorted, resample(origin=), np.busday_*, Timestamp.combine, DateOffset, SQL casts in duckdb/sqlite, json hooks, calendar.timegm; a limitation, no src use of them found, not pinned). KNOWN_LIMITATIONS is honest that the count audit is a name-based tripwire and that the autoprobe covers ~35% of time-taking callables.",
+  "limitations": "S05.1.03 FAILED. First unmet criterion: an observation / availability timestamp must be unambiguous and never read by a value-dependent order. The 18 round-17 pins and the 75 retirements hold, but round 18 found new defects, each a strict pin in tests/test_verify_phase2_section5r18_pins.py (57 cases, 16 pin functions) and four shipped-state regressions. (1) INCOMPLETE-TIME-BYPASS: np.datetime64('2020-03'), np.datetime64('2020') and a week-unit value are accepted at BitemporalStore (known and valid), DatasetVersions, PitUniverse and PipelineRun and become the first instant of the period, while the texts '2020-03' and '2030' are refused (18 cases). (2) READ-GAP: the strict gate guards writes only; BitemporalStore.as_of/all_revisions/snapshot, FeatureStore.matrix(decision_time), PitUniverse.eligible/coverage_on(known_at) and POST /api/data/layer/bitemporal query.known_at read the zone-less clock '2020-03-10 10:30' as UTC (7 cases). (3) GATE-GAP: dl.align_asof (POST /api/data/layer/align, the cross-market availability alignment) accepts zone-less clock available_at and decision_times (2). (4) GRAMMAR: non-ASCII digits (Arabic-Indic, fullwidth) are read as ASCII (3); a weekday that contradicts the date ('Mon 10 Mar 2020', which is a Tuesday) is read (4); year 0000 is accepted by parse_time and PipelineRun and dies with a raw NotImplementedError in BitemporalStore / PitUniverse / the API (1). (5) PROSPECTIVE: ml.prospective.classify calls a commitment 'prospective' with data_cutoff 2027-05-31 and fit_cutoff 2027-05-30 written in 2026 ('data and a fitted model that already existed') and a fit cutoff after model creation (4); a prospective PipelineRun accepts a data record recorded 8.5 days before the instant it observes (1). (6) SILENT-IGNORE: DatasetVersions.commit of the same content returns the first version whatever known_at is stated the second time (2). (7) BLIND-RAW-CRASH in never-probed packages: build_chain(end='0001-01-01') KeyError, CryptoPerp.funding_times(NaT) AttributeError, bootstrap_annual_returns(periods_per_year=0) IndexError, rolling_var(lookback=2**70), forward_returns(horizon=2**70) and nth_weekday(n=2**70) OverflowError (6); the harness found 374 raw crashes and 70 hangs in total. (8) SHIPPED-STATE: the default seeds of the Research pipeline card and the Currency valuation card are refused by their routes; scripts/run_research_architecture_studies.py::fx_study crashes; seven old tests are red at the tip and none is retired or listed (3 pins). Layers not assessed: DuckDB PitStore.as_of, the other Section 5 browser files (see evidence), docs/ prose beyond KNOWN_LIMITATIONS, a live multi-user or concurrent-writer run.",
+  "evidence_commit": "361e7f6",
+  "evidence_date": "2026-12-29",
+  "layer_results": {
+   "backend": "FAIL: see limitations",
+   "api": "FAIL: POST /api/data/layer/bitemporal and /align read zone-less clock instants; fx route default seed refused",
+   "ui": "FAIL: two shipped card default seeds are refused by their routes (test_webapp_datalayer_browser 1 failed/3 passed, test_webapp_datacontracts_browser 1 failed/7 passed, deterministic); 45 other Section 5 browser tests and the universe browser test pass",
+   "unit_test": "FAIL: 7 old tests red at the tip and unlisted",
+   "integration_test": "PARTIAL: wide regression 7357 passed, 4 failed, 3 errors",
+   "numerical": "PASS (no numerical claim in scope)",
+   "empirical": "n/a",
+   "docs": "PARTIAL: KNOWN_LIMITATIONS lists the gated writes but not the ungated reads/vector/contract stamps"
+  }
+ },
+ {
+  "section": "S05.1.05",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_phase2_section5r18_pins.py",
+   "tests/test_verify_phase2_section5r17_pins.py",
+   "tests/test_section5_round17_legacy_replacements.py",
+   "tests/test_verify_phase2_section5r17_legacy.py",
+   "tests/test_section5_round16_legacy_policy.py",
+   "tests/retired_round17.txt",
+   "tests/test_count_guard_audit.py",
+   "tests/test_count_guard_git_anchor.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_section5r18_pins.py",
+   "tests/test_verify_phase2_section5r17_pins.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Round 18 independent verification at merged tip 361e7f6 (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, -o addopts='', ONE pytest worker, Python 3.13.18, synthetic data only, no protected holdout, NVDA/MU or mllab/ touched, src/ unedited). (1) PIN FLIP of round 17: tests/test_verify_phase2_section5r17_pins.py was run with --runxfail in a detached worktree of a646a39 (the tree before the fix): 209 failed, 20 passed (the 20 are the controls); at the tip the same file gives 229 passed. git diff a646a39..361e7f6 over the file shows 36 deletions only (the 18 xfail decorators): flips are decorator-only. 18 pin functions confirmed. (2) RETIREMENTS: 75 node ids listed after the 'Round 17 (fixer' line of tests/retired_round17.txt (129 ids in total with the 54 of the earlier round), each with its own reason comment; the replacements (tests/test_section5_round17_legacy_replacements.py, tests/test_verify_phase2_section5r17_legacy.py, tests/test_section5_round16_legacy_policy.py) run the UNCHANGED old bodies under an explicit policy (naive_clock='utc' or the stated text order): 247 passed, 1 skipped. git diff a646a39..361e7f6 shows no assertion removed from any old test. Judged individually: all 75 are legitimate premise changes (the input is a zone-less clock or a slash/dotted/partial form the owner directive makes a refusal); none hides a defect on its own. Residual weaknesses: the strict-default agreement of PipelineRun with the ledger is now tested only under the legacy policy; the KNOWN_LIMITATIONS count '75 cases' matches the list but the file holds 129 ids. (3) NEW ATTACK: tests/test_verify_phase2_section5r18_pins.py: 63 tests = 6 controls (pass) + 57 strict-xfail pin cases in 16 pin functions, every one failing under --runxfail for its stated reason (verified by the failure messages: 31 'DID NOT RAISE', value assertions, one raw UnitError); 6 passed, 57 xfailed in the normal run. (4) BLIND HARNESS over 39 packages no earlier round probed (tests/verify_r14_blind_harness.py driver; 1,726 callables, 20,666 hostile calls: 11,173 refused, 9,049 accepted, 374 raw crashes in 177 parameters, 70 hangs in 51 parameters; list kept in the verifier scratchpad, six deterministic crashes pinned). (5) REGRESSION (wide Section 5 set: 105 files incl. section5/datalayer/universe/pipeline/datacontracts/provenance/time-parse/count-guard/units/research*, no browser files, ONE worker, 37m51s, load 4-6): 7357 passed, 168 skipped, 10 xfailed, 4 failed, 3 errors. The 7 reds were re-run alone (deterministic, not load flakes): tests/test_datacontracts_api.py::test_fx_route_values_reconciles_and_flags_stale and ::test_fx_route_refuses_future_rates_stale_under_refuse_and_unknown_currencies; tests/test_research_architecture_studies.py::test_studies_are_deterministic_and_support_the_documented_statements and ::test_with_no_failures_there_is_no_survivorship_bias (2 failed, 3 passed alone); tests/test_verify_section5_studies.py (3 errors): all caused by scripts/run_research_architecture_studies.py::fx_study feeding zone-less clock times to FxRateBook.add (UnitError). None is retired, wrapped or listed. (6) BROWSER (one at a time): tests/test_webapp_universe_browser.py 1 passed; tests/test_webapp_datalayer_browser.py 3 passed, 1 FAILED twice (test_pipeline_check_flags_lookahead_and_stream_reports_evidence: the card's DEFAULT seed '2030-01-01 12:00' is refused by the route); tests/test_webapp_datacontracts_browser.py 7 passed, 1 FAILED twice (test_fx_valuation_reconciles_and_the_stale_policy_refuses: the card's default available_at '2024-01-02 17:00' is refused). Further browser files, one at a time, all passed: test_verify_phase2_section5r14_browser 3, test_verify_section5_browser 25, test_verify_section5_round2_browser 12, test_verify_section5_round3_browser 5 (they do not use the broken default seeds). (7) API: tests/test_datalayer_api.py 32 passed 1 skipped; tests/test_universelab_api.py 12 passed; tests/test_universe_pit.py 13 passed; tests/test_datalayer.py 20 passed 2 skipped; tests/test_datacontracts_api.py 88 passed 2 FAILED (above). HELD: the 18 round-17 pins; the allowlist grammar refuses epoch numbers/strings, ISO week/ordinal, tz abbreviations, leap seconds, 24:00, NUL, BOM/zero-width characters, year 10000, Feb 30, month-less and ambiguous slash forms; DST: an aware datetime with fold=1 stores the later instant; Period/Interval/NaT/bool/np.bool_/Decimal/bytes refused at every store; bitemporal as_of with 2262-06-01 and 9999-12-31 knowledge works (string-ordered ISO keys sort correctly down to year 0999); universe: removal then re-add, delist then re-list, same-day revisions (final vs decision modes), known time past the FOREVER sentinel refused, effective past it refused; DatasetVersions lineage cycle detected, a mutated ancestor fails verify(), manifest seal covers known_at; the count audit flags the one-line conditional guard, silent return, warn-only, a guard after the sink, an imported no-op decorator and a decorator naming another parameter; the parse guard flags 39 of 60 planted parser evasions (the 21 it misses are implicit string reads: df.loc[str], truncate, asof, searchsorted, resample(origin=), np.busday_*, Timestamp.combine, DateOffset, SQL casts in duckdb/sqlite, json hooks, calendar.timegm; a limitation, no src use of them found, not pinned). KNOWN_LIMITATIONS is honest that the count audit is a name-based tripwire and that the autoprobe covers ~35% of time-taking callables.",
+  "limitations": "S05.1.05 FAILED. First unmet criterion: lineage and availability stamps in the provenance object and the dataset version must be tamper-evident and carry the stated knowledge time. The 18 round-17 pins and the 75 retirements hold, but round 18 found new defects, each a strict pin in tests/test_verify_phase2_section5r18_pins.py (57 cases, 16 pin functions) and four shipped-state regressions. (1) contracts.Provenance(available_through / observed_through) accepts the zone-less clock '2024-01-02 17:00' read as UTC while every store refuses it (2). (2) DatasetVersions.commit silently returns the existing version when the same content is committed again with a conflicting known_at (2025 then 2020 returns 2025; unstamped then stamped returns unstamped), so snapshot_contract / experiment_manifest read the wrong availability time (2). (3) A prospective PipelineRun lets a 'data' record be recorded before the instant it describes (1); ml.prospective classifies future data/fit cutoffs as prospective (4). (4) The count audit (the ratchet behind several provenance claims) counts a NESTED conditional raise (if strict: if lag < 0: raise), the else-branch form, the walrus form and a contextlib.suppress(ValueError) block as guards although its own docs say a conditional or swallowed raise is not (4 pins); dead-loop guards, dict-dispatch and homoglyph names are documented residuals. (5) Shipped UI/script state: two card seeds and fx_study broken by the gate (3). Held: lineage cycle detection, ancestor tamper detection, seal over known_at, content-addressed versions. Library-only note: DatasetVersions.manifest/versions accept path-traversal names ('../x') but the class is not exposed by any route. Layers not assessed: the provenance UI pages beyond the datacontracts and datalayer browser tests, a real filesystem tamper with a re-sealed manifest (no external anchor exists, documented as tamper-evident only against non-adversarial edits).",
+  "evidence_commit": "361e7f6",
+  "evidence_date": "2026-12-29",
+  "layer_results": {
+   "backend": "FAIL: see limitations",
+   "api": "FAIL: POST /api/data/layer/bitemporal and /align read zone-less clock instants; fx route default seed refused",
+   "ui": "FAIL: two shipped card default seeds are refused by their routes (test_webapp_datalayer_browser 1 failed/3 passed, test_webapp_datacontracts_browser 1 failed/7 passed, deterministic); 45 other Section 5 browser tests and the universe browser test pass",
+   "unit_test": "FAIL: 7 old tests red at the tip and unlisted",
+   "integration_test": "PARTIAL: wide regression 7357 passed, 4 failed, 3 errors",
+   "numerical": "PASS (no numerical claim in scope)",
+   "empirical": "n/a",
+   "docs": "PARTIAL: KNOWN_LIMITATIONS lists the gated writes but not the ungated reads/vector/contract stamps"
+  }
+ },
+ {
+  "section": "S05.1.07",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_phase2_section5r18_pins.py",
+   "tests/test_verify_phase2_section5r17_pins.py",
+   "tests/test_section5_round17_legacy_replacements.py",
+   "tests/test_verify_phase2_section5r17_legacy.py",
+   "tests/test_section5_round16_legacy_policy.py",
+   "tests/retired_round17.txt",
+   "tests/test_count_guard_audit.py",
+   "tests/test_count_guard_git_anchor.py",
+   "tests/test_universe_pit.py",
+   "tests/test_webapp_universe_browser.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_section5r18_pins.py",
+   "tests/test_verify_phase2_section5r17_pins.py",
+   "tests/test_universe_pit.py",
+   "tests/test_webapp_universe_browser.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Round 18 independent verification at merged tip 361e7f6 (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, -o addopts='', ONE pytest worker, Python 3.13.18, synthetic data only, no protected holdout, NVDA/MU or mllab/ touched, src/ unedited). (1) PIN FLIP of round 17: tests/test_verify_phase2_section5r17_pins.py was run with --runxfail in a detached worktree of a646a39 (the tree before the fix): 209 failed, 20 passed (the 20 are the controls); at the tip the same file gives 229 passed. git diff a646a39..361e7f6 over the file shows 36 deletions only (the 18 xfail decorators): flips are decorator-only. 18 pin functions confirmed. (2) RETIREMENTS: 75 node ids listed after the 'Round 17 (fixer' line of tests/retired_round17.txt (129 ids in total with the 54 of the earlier round), each with its own reason comment; the replacements (tests/test_section5_round17_legacy_replacements.py, tests/test_verify_phase2_section5r17_legacy.py, tests/test_section5_round16_legacy_policy.py) run the UNCHANGED old bodies under an explicit policy (naive_clock='utc' or the stated text order): 247 passed, 1 skipped. git diff a646a39..361e7f6 shows no assertion removed from any old test. Judged individually: all 75 are legitimate premise changes (the input is a zone-less clock or a slash/dotted/partial form the owner directive makes a refusal); none hides a defect on its own. Residual weaknesses: the strict-default agreement of PipelineRun with the ledger is now tested only under the legacy policy; the KNOWN_LIMITATIONS count '75 cases' matches the list but the file holds 129 ids. (3) NEW ATTACK: tests/test_verify_phase2_section5r18_pins.py: 63 tests = 6 controls (pass) + 57 strict-xfail pin cases in 16 pin functions, every one failing under --runxfail for its stated reason (verified by the failure messages: 31 'DID NOT RAISE', value assertions, one raw UnitError); 6 passed, 57 xfailed in the normal run. (4) BLIND HARNESS over 39 packages no earlier round probed (tests/verify_r14_blind_harness.py driver; 1,726 callables, 20,666 hostile calls: 11,173 refused, 9,049 accepted, 374 raw crashes in 177 parameters, 70 hangs in 51 parameters; list kept in the verifier scratchpad, six deterministic crashes pinned). (5) REGRESSION (wide Section 5 set: 105 files incl. section5/datalayer/universe/pipeline/datacontracts/provenance/time-parse/count-guard/units/research*, no browser files, ONE worker, 37m51s, load 4-6): 7357 passed, 168 skipped, 10 xfailed, 4 failed, 3 errors. The 7 reds were re-run alone (deterministic, not load flakes): tests/test_datacontracts_api.py::test_fx_route_values_reconciles_and_flags_stale and ::test_fx_route_refuses_future_rates_stale_under_refuse_and_unknown_currencies; tests/test_research_architecture_studies.py::test_studies_are_deterministic_and_support_the_documented_statements and ::test_with_no_failures_there_is_no_survivorship_bias (2 failed, 3 passed alone); tests/test_verify_section5_studies.py (3 errors): all caused by scripts/run_research_architecture_studies.py::fx_study feeding zone-less clock times to FxRateBook.add (UnitError). None is retired, wrapped or listed. (6) BROWSER (one at a time): tests/test_webapp_universe_browser.py 1 passed; tests/test_webapp_datalayer_browser.py 3 passed, 1 FAILED twice (test_pipeline_check_flags_lookahead_and_stream_reports_evidence: the card's DEFAULT seed '2030-01-01 12:00' is refused by the route); tests/test_webapp_datacontracts_browser.py 7 passed, 1 FAILED twice (test_fx_valuation_reconciles_and_the_stale_policy_refuses: the card's default available_at '2024-01-02 17:00' is refused). Further browser files, one at a time, all passed: test_verify_phase2_section5r14_browser 3, test_verify_section5_browser 25, test_verify_section5_round2_browser 12, test_verify_section5_round3_browser 5 (they do not use the broken default seeds). (7) API: tests/test_datalayer_api.py 32 passed 1 skipped; tests/test_universelab_api.py 12 passed; tests/test_universe_pit.py 13 passed; tests/test_datalayer.py 20 passed 2 skipped; tests/test_datacontracts_api.py 88 passed 2 FAILED (above). HELD: the 18 round-17 pins; the allowlist grammar refuses epoch numbers/strings, ISO week/ordinal, tz abbreviations, leap seconds, 24:00, NUL, BOM/zero-width characters, year 10000, Feb 30, month-less and ambiguous slash forms; DST: an aware datetime with fold=1 stores the later instant; Period/Interval/NaT/bool/np.bool_/Decimal/bytes refused at every store; bitemporal as_of with 2262-06-01 and 9999-12-31 knowledge works (string-ordered ISO keys sort correctly down to year 0999); universe: removal then re-add, delist then re-list, same-day revisions (final vs decision modes), known time past the FOREVER sentinel refused, effective past it refused; DatasetVersions lineage cycle detected, a mutated ancestor fails verify(), manifest seal covers known_at; the count audit flags the one-line conditional guard, silent return, warn-only, a guard after the sink, an imported no-op decorator and a decorator naming another parameter; the parse guard flags 39 of 60 planted parser evasions (the 21 it misses are implicit string reads: df.loc[str], truncate, asof, searchsorted, resample(origin=), np.busday_*, Timestamp.combine, DateOffset, SQL casts in duckdb/sqlite, json hooks, calendar.timegm; a limitation, no src use of them found, not pinned). KNOWN_LIMITATIONS is honest that the count audit is a name-based tripwire and that the autoprobe covers ~35% of time-taking callables.",
+  "limitations": "S05.1.07 FAILED. First unmet criterion: the point-in-time universe read must apply the same strict knowledge-time gate as its writes. The 18 round-17 pins and the 75 retirements hold, but round 18 found new defects, each a strict pin in tests/test_verify_phase2_section5r18_pins.py (57 cases, 16 pin functions) and four shipped-state regressions. (1) PitUniverse.eligible(known_at=...) and coverage_on(known_at=...) read the zone-less clock '2020-03-10 10:30' as UTC (2 of the 7 read-gap cases); (2) PitUniverse.record(effective=np.datetime64('2020-03')) and known=np.datetime64('2020') are accepted and become the first instant of the period (6 of the 18); (3) PitUniverse.record(effective='0000-12-31') dies with a raw NotImplementedError and eligible(dates=['0000-12-31']) too (part of the year-0 pin). Held (attacked and correct): removal then re-add, delist then ticker re-use, same-effective-instant revisions in final versus decision mode, knowledge time later than the 2262-01-01 FOREVER sentinel refused (2262-06-01, 9999-12-31), effective after the sentinel refused, snapshot-implied removals, strict coverage refusal, universe browser test passes, universelab API 12 passed, test_universe_pit 13 passed. Layers not assessed: DuckDB PitStore.as_of (skipped without DuckDB in some environments), survivorship on real delisting data (none on the platform), an adversarial concurrent writer.",
+  "evidence_commit": "361e7f6",
+  "evidence_date": "2026-12-29",
+  "layer_results": {
+   "backend": "FAIL: see limitations",
+   "api": "FAIL: POST /api/data/layer/bitemporal and /align read zone-less clock instants; fx route default seed refused",
+   "ui": "FAIL: two shipped card default seeds are refused by their routes (test_webapp_datalayer_browser 1 failed/3 passed, test_webapp_datacontracts_browser 1 failed/7 passed, deterministic); 45 other Section 5 browser tests and the universe browser test pass",
+   "unit_test": "FAIL: 7 old tests red at the tip and unlisted",
+   "integration_test": "PARTIAL: wide regression 7357 passed, 4 failed, 3 errors",
+   "numerical": "PASS (no numerical claim in scope)",
+   "empirical": "n/a",
+   "docs": "PARTIAL: KNOWN_LIMITATIONS lists the gated writes but not the ungated reads/vector/contract stamps"
+  }
+ }
+]
