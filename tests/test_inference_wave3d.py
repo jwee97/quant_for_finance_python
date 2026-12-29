@@ -112,7 +112,7 @@ def test_registry_covers_every_implemented_row_and_a_new_implemented_row_without
 
 def test_http_panel_report_and_romano_wolf_routes(app):  # noqa: F811
     X, e, t = _panel(7)
-    r = post(app, "panel_interval", {"values": X.tolist(), "entity": e.tolist(), "time": t.tolist(), "cluster": "entity"})
+    r = post(app, "panel_interval", {"values": X.tolist(), "entity": e.tolist(), "period": t.tolist(), "cluster": "entity"})
     assert r["inference"]["method"] == "cluster" and r["registry_id"] == "panel_interval" and r["evidence_class"].startswith("theorem")
     rep = post(app, "report", {"programme": "P4", "results": [{"name": "a", "estimate": 0.1, "inference": {"method": "hac", "lag": 3, "block": None, "cluster": None, "level": 0.95}}]})
     assert rep["n_results"] == 1
@@ -120,7 +120,7 @@ def test_http_panel_report_and_romano_wolf_routes(app):  # noqa: F811
     for body in ({"programme": "P4", "results": [{"name": "a", "estimate": 0.1}]}, {"programme": "", "results": [{}]}):
         with pytest.raises(ApiError):
             post(app, "report", body)
-    for body in ({"values": X.tolist(), "entity": e.tolist()[:-1], "time": t.tolist()}, {"values": X.tolist(), "entity": e.tolist(), "time": t.tolist(), "foo": 1}):
+    for body in ({"values": X.tolist(), "entity": e.tolist()[:-1], "period": t.tolist()}, {"values": X.tolist(), "entity": e.tolist(), "period": t.tolist(), "foo": 1}):
         with pytest.raises(ApiError):
             post(app, "panel_interval", body)
     R = np.random.default_rng(1).standard_normal((120, 4))

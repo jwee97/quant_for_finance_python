@@ -95,7 +95,7 @@
           if (m === "mcs") res = await api("/api/inference/mcs", { losses: f.losses.split("\n").filter((x) => x.trim()).map(nums), alpha: Number(f.alpha), statistic: f.stat, seed: Number(f.seed) });
           if (m === "interval") res = await api("/api/inference/interval", { series: nums(f.series), statistic: f.statistic, method: f.method, seed: Number(f.seed) });
           if (m === "testing") res = await api("/api/inference/multiple_testing", { method: f.tmethod, p: nums(f.pvals), alpha: Number(f.alpha) });
-          if (m === "panel") res = await api("/api/inference/panel_interval", { values: nums(f.pvalues), entity: f.pent.split(/[\s,;]+/).filter((x) => x), time: f.ptime.split(/[\s,;]+/).filter((x) => x), cluster: f.cluster });
+          if (m === "panel") res = await api("/api/inference/panel_interval", { values: nums(f.pvalues), entity: f.pent.split(/[\s,;]+/).filter((x) => x), period: f.ptime.split(/[\s,;]+/).filter((x) => x), cluster: f.cluster });
           if (m === "leakage") res = await api("/api/inference/leakage_demo", { control: f.control, seed: Number(f.seed) });
           show(out, res, m, loaded[m] !== undefined && loaded[m] === JSON.stringify(f)); status.textContent = "";
         } catch (e) { out.replaceChildren(); const p = h("p", "error", out, "Refused or failed: " + e.message); p.dataset.role = "inference-error"; status.textContent = ""; }

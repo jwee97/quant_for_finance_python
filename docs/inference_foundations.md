@@ -95,7 +95,7 @@ Per-replication streams `SeedSequence(seed).spawn(n_reps)[r]`: results do not de
 `series_interval` (HAC or block bootstrap or subsampling; i.i.d. refused for serially correlated series) and `forecast_comparison` (DM with a stated horizon). The experiment layer's component registry accepts only research-contract port types and none carries a loss series or an interval, so these are plain importable functions, **not yet DAG nodes**;
 `src/experiment` was not edited. Panel (cluster / time-aware panel) intervals are not provided.
 
-**Report builder and panel intervals (round 3, `inference_report`).** `inference_stamp` labels a result with its method and the parameter that method needs (lag, block or cluster); `build_report` refuses any result without a complete stamp, and an i.i.d. stamp needs a stated reason (and is refused if the Ljung-Box guard finds serial correlation in a supplied series). `panel_interval` gives entity, period or two-way (Cameron-Gelbach-Miller) cluster-robust intervals for a panel mean (CR1 factor, t(G-1)); fewer than 5 clusters is refused. The entity-clustered standard error equals statsmodels' cluster-robust OLS-on-constant result (oracle test); the two-way variance equals V_entity + V_time - V_white. Coverage (study `panel_interval_coverage`, 1000 replications, synthetic generators): the White interval covers 0.35 to 0.51 when observations are clustered; the two-way interval covers 0.946 to 0.950 in all four cells (nominal 0.95), while one-way intervals fail when the omitted dimension carries dependence (entity-only 0.28 when only a period shock exists). The result is simulation recovery under assumed generators, not empirical evidence. HTTP: `/api/inference/panel_interval`, `/api/inference/report`; Romano-Wolf is now offered at `/api/inference/multiple_testing` (explicit seed required).
+**Report builder and panel intervals (round 3, `inference_report`).** `inference_stamp` labels a result with its method and the parameter that method needs (lag, block or cluster); `build_report` refuses any result without a complete stamp, and an i.i.d. stamp needs a stated reason (and is refused if the Ljung-Box guard finds serial correlation in a supplied series). `panel_interval` gives entity, period or two-way (Cameron-Gelbach-Miller) cluster-robust intervals for a panel mean (CR1 factor, t(G-1)); fewer than 5 clusters is refused. The entity-clustered standard error equals statsmodels' cluster-robust OLS-on-constant result (oracle test); the two-way variance equals V_entity + V_time - V_white. Coverage (study `panel_interval_coverage`, 1000 replications, synthetic generators): the White interval covers 0.35 to 0.51 when observations are clustered; the two-way interval covers 0.946 to 0.950 in all four cells (nominal 0.95), while one-way intervals fail when the omitted dimension carries dependence (entity-only 0.28 when only a period shock exists). The result is simulation recovery under assumed generators, not empirical evidence. HTTP: `/api/inference/panel_interval` (fields values, entity, period, cluster), `/api/inference/report`; Romano-Wolf is now offered at `/api/inference/multiple_testing` (explicit seed required).
 
 ## Simulation results (synthetic generators only)
 
@@ -181,10 +181,10 @@ Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale
 
 | cell | entity.covered | none.covered | time.covered | two_way.covered |
 |---|---|---|---|---|
-| `{"entity_sd": 0.0, "rho": 0.0, "time_sd": 1.0}` | 0.277 (MC SE 0.014) | 0.384 (MC SE 0.015) | 0.952 (MC SE 0.007) | 0.946 (MC SE 0.007) |
-| `{"entity_sd": 0.3, "rho": 0.8, "time_sd": 0.3}` | 0.938 (MC SE 0.008) | 0.512 (MC SE 0.016) | 0.615 (MC SE 0.015) | 0.947 (MC SE 0.007) |
-| `{"entity_sd": 1.0, "rho": 0.0, "time_sd": 0.0}` | 0.956 (MC SE 0.006) | 0.370 (MC SE 0.015) | 0.272 (MC SE 0.014) | 0.949 (MC SE 0.007) |
-| `{"entity_sd": 1.0, "rho": 0.5, "time_sd": 1.0}` | 0.862 (MC SE 0.011) | 0.347 (MC SE 0.015) | 0.841 (MC SE 0.012) | 0.950 (MC SE 0.007) |
+| `{"entity_sd": 0.0, "rho": 0.0, "period_sd": 1.0}` | 0.277 (MC SE 0.014) | 0.384 (MC SE 0.015) | 0.952 (MC SE 0.007) | 0.946 (MC SE 0.007) |
+| `{"entity_sd": 0.3, "rho": 0.8, "period_sd": 0.3}` | 0.938 (MC SE 0.008) | 0.512 (MC SE 0.016) | 0.615 (MC SE 0.015) | 0.947 (MC SE 0.007) |
+| `{"entity_sd": 1.0, "rho": 0.0, "period_sd": 0.0}` | 0.956 (MC SE 0.006) | 0.370 (MC SE 0.015) | 0.272 (MC SE 0.014) | 0.949 (MC SE 0.007) |
+| `{"entity_sd": 1.0, "rho": 0.5, "period_sd": 1.0}` | 0.862 (MC SE 0.011) | 0.347 (MC SE 0.015) | 0.841 (MC SE 0.012) | 0.950 (MC SE 0.007) |
 
 **block_length_ar1** (mean estimated Politis-White length over replications vs the closed-form AR(1) value)
 

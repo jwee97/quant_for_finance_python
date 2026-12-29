@@ -237,16 +237,16 @@ def fdr_task(rng, m: int = 60, pi1: float = 0.2, mu: float = 3.0, rho: float = 0
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- panel intervals (P26.00.04)
-@checked_counts(positive=("n_entities", "n_times"), whole=("n_entities", "n_times"), error=ValueError)
-def panel_task(rng, n_entities: int = 30, n_times: int = 30, rho: float = 0.5, entity_sd: float = 1.0, time_sd: float = 1.0, level: float = 0.95) -> dict:
-    """x_it = a_i + f_t + u_it with an entity effect (sd ``entity_sd``), a common period shock (sd ``time_sd``) and AR(1) idiosyncratic noise (``rho``); the true mean is 0. Coverage of the White (i.i.d.),
+@checked_counts(positive=("n_entities", "n_periods"), whole=("n_entities", "n_periods"), error=ValueError)
+def panel_task(rng, n_entities: int = 30, n_periods: int = 30, rho: float = 0.5, entity_sd: float = 1.0, period_sd: float = 1.0, level: float = 0.95) -> dict:
+    """x_it = a_i + f_t + u_it with an entity effect (sd ``entity_sd``), a common period shock (sd ``period_sd``) and AR(1) idiosyncratic noise (``rho``); the true mean is 0. Coverage of the White (i.i.d.),
     entity-clustered, time-clustered and two-way clustered intervals for the panel mean."""
     a = rng.standard_normal(n_entities) * entity_sd
-    f = rng.standard_normal(n_times) * time_sd
-    u = ar1_columns(rng, n_times, n_entities, rho)
+    f = rng.standard_normal(n_periods) * period_sd
+    u = ar1_columns(rng, n_periods, n_entities, rho)
     X = a[None, :] + f[:, None] + u
-    ent = np.tile(np.arange(n_entities), n_times)
-    tim = np.repeat(np.arange(n_times), n_entities)
+    ent = np.tile(np.arange(n_entities), n_periods)
+    tim = np.repeat(np.arange(n_periods), n_entities)
     out = {}
     for c in ("none", "entity", "time", "two_way"):
         r = ir.panel_interval(X.ravel(), ent, tim, c, level)

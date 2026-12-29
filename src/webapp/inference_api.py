@@ -148,15 +148,15 @@ class InferenceApi:
         return clean({**r.as_dict(), "source": "user_provided", "registry_id": rid, "evidence_class": f"{reg.entry(rid)['evidence_class']} (class assigned in the assumption registry, entry {rid})"})
 
     def panel_interval(self, body: dict) -> dict:
-        only(body, {"values", "entity", "time", "cluster", "level"}, "/api/inference/panel_interval")
+        only(body, {"values", "entity", "period", "cluster", "level"}, "/api/inference/panel_interval")
         v = numbers(body, "values", 10, MAX_SERIES)
         lab = {}
-        for k in ("entity", "time"):
+        for k in ("entity", "period"):
             a = items(body, k, MAX_SERIES, len(v))
             if len(a) != len(v) or any(isinstance(x, bool) or not isinstance(x, (int, str)) or (isinstance(x, str) and len(x) > 40) for x in a):
                 raise ApiError(f"{k} must hold one short label (text or whole number) per value")
             lab[k] = a
-        r = _guard(ir.panel_interval, v, lab["entity"], lab["time"], choice(body, "cluster", ("entity", "time", "two_way", "none"), "two_way"), num(body, "level", 0.95, 0.5, 0.999))
+        r = _guard(ir.panel_interval, v, lab["entity"], lab["period"], choice(body, "cluster", ("entity", "time", "two_way", "none"), "two_way"), num(body, "level", 0.95, 0.5, 0.999))
         return clean({**r, "source": "user_provided", "evidence_class": "theorem (asymptotic, many clusters); finite-sample coverage: simulation only", "registry_id": "panel_interval"})
 
     def report(self, body: dict) -> dict:

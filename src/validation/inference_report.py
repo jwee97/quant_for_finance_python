@@ -73,8 +73,8 @@ def _cluster_var_of_mean(resid: np.ndarray, codes: np.ndarray) -> tuple[float, i
     return float((sums ** 2).sum()), g
 
 
-def panel_interval(values, entity, time, cluster: str = "two_way", level: float = 0.95) -> dict:
-    """Interval for the mean of a panel (flat arrays ``values``, ``entity``, ``time``) with cluster-robust standard errors; see the module docstring. ``cluster='none'`` is the i.i.d. (White) interval."""
+def panel_interval(values, entity, period, cluster: str = "two_way", level: float = 0.95) -> dict:
+    """Interval for the mean of a panel (flat arrays ``values``, ``entity``, ``period``) with cluster-robust standard errors; see the module docstring. ``cluster='none'`` is the i.i.d. (White) interval."""
     x = np.asarray(values, dtype=float)
     if x.ndim != 1 or len(x) < 10 or not np.isfinite(x).all():
         raise InferenceError("values must be a finite 1-d array of at least 10 observations")
@@ -83,7 +83,7 @@ def panel_interval(values, entity, time, cluster: str = "two_way", level: float 
     if isinstance(level, bool) or not isinstance(level, (int, float)) or not 0.5 <= level < 1.0:
         raise InferenceError("level must be in [0.5, 1)")
     n = len(x)
-    e, t = _codes(entity, "entity", n), _codes(time, "time", n)
+    e, t = _codes(entity, "entity", n), _codes(period, "period", n)
     if len({(a, b) for a, b in zip(e.tolist(), t.tolist())}) != n:
         raise InferenceError("an (entity, time) pair appears twice")
     m = float(x.mean())
