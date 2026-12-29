@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from src.dataplatform import gate, gate_scripts, gate_stages as S, gate_testing, registry, route_classes
-from src.webapp import server, viz_api
+from src.webapp import dataplatform_api, server
 from tests.test_data_health import app  # noqa: F401
 from tests.test_verify_phase2_gatestage_r5_enforce import Client, make_activated_tree
 
@@ -240,16 +240,16 @@ def test_a_refusal_at_the_precheck_means_the_handler_never_ran(live):
 
 
 def test_the_visualisation_resolver_decides_from_the_registry_origin_never_from_the_client():
-    assert viz_api.viz_export_datasets({"builder": "ou_paths"}) == (DERIVED_YES,)
+    assert dataplatform_api.viz_export_datasets({"builder": "ou_paths"}) == (DERIVED_YES,)
     for req in ({}, None, {"builder": "nope"}, {"builder": 5}, {"builder": ["ou_paths"]}, "ou_paths", {"origin": "synthetic_simulation"}, {"builder": "ou_paths", "datasets": ["yahoo/equity_etf_daily"]} and {"builder": "nope"}):
-        assert viz_api.viz_export_datasets(req) is None
+        assert dataplatform_api.viz_export_datasets(req) is None
 
 
 def test_a_dataset_driven_builder_is_denied(monkeypatch):
     from src.webapp.viz import registry as vr
     entry = dict(vr.REGISTRY["ou_paths"], origin="historical_descriptive")
     monkeypatch.setitem(vr.REGISTRY, "ou_paths", entry)
-    assert viz_api.viz_export_datasets({"builder": "ou_paths"}) is None
+    assert dataplatform_api.viz_export_datasets({"builder": "ou_paths"}) is None
 
 
 def test_a_derived_yes_synthetic_figure_export_is_allowed_unknown_and_mixed_are_refused_over_http(live, monkeypatch):
@@ -261,7 +261,7 @@ def test_a_derived_yes_synthetic_figure_export_is_allowed_unknown_and_mixed_are_
     gate.register_route_datasets("/api/viz/export", lambda req: [DERIVED_YES, "binance/open_interest"])      # a mixed scope
     assert refused(*c.call("POST", "/api/viz/export", {"builder": "ou_paths", "params": {}, "format": "csv"}))
     from src.webapp.viz import registry as vr
-    gate.register_route_datasets("/api/viz/export", viz_api.viz_export_datasets)
+    gate.register_route_datasets("/api/viz/export", dataplatform_api.viz_export_datasets)
     monkeypatch.setitem(vr.REGISTRY, "ou_paths", dict(vr.REGISTRY["ou_paths"], origin="historical_descriptive"))
     assert refused(*c.call("POST", "/api/viz/export", {"builder": "ou_paths", "params": {}, "format": "csv"}))
 
@@ -454,3 +454,36 @@ def test_the_coverage_table_counts_after_round_six():
     no_runtime = sorted(p for p in refusing if cov[p]["layer"] != "runtime")
     assert len(rep["decisions"]) == 40 and len(refusing) == 25 and len(no_runtime) == 14
     assert {"route.storage_backup", "route.storage_backup_download"} <= refusing
+
+
+# ------------------------------------------------------------------------------------------------------------ replacements for the retired cases (see tests/retired_gatestage6.txt)
+def test_forty_paths_twenty_five_refuse_and_the_two_reclassified_routes_are_internal():
+    ids = {p.id for p in gate.PATHS}
+    assert len(ids) == 40 and gate.unrouted() == [] and gate.stale() == []
+    refused = {i for i in ids if S.staged_decision(i).would_refuse}
+    internal = {"route.lab_dynamic", "route.training_archive"}
+    assert len(refused) == 25 and not refused & internal and all(S.GATE_CLASS[i] == "internal" for i in internal)
+    assert refused == {i for i in ids if S.GATE_CLASS[i] == "export"}
+
+
+def test_internal_workflows_other_than_the_backup_are_not_refused_and_the_destinations_are_untracked(live):
+    c, a, _r = live
+    for method, path, body in (("GET", "/api/ml/reports?id=nonexistent", None), ("POST", "/api/training/archive", {"id": "does-not-exist"}), ("GET", "/api/health/snapshots", None), ("POST", "/api/execsim/audit", {}),
+                               ("POST", "/api/fundlab/signals", {}), ("POST", "/api/optionslab/surface", {}), ("POST", "/api/systemic/measure", {})):
+        st, b = c.call(method, path, body)
+        assert not refused(st, b), (path, st)
+    ignored = subprocess.run(["git", "check-ignore", "data/user/backups", "data/user/training/_archive"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+    assert ignored == ["data/user/backups", "data/user/training/_archive"]
+
+
+def test_the_shadow_index_holds_the_exporting_routes_including_the_backup_download():
+    inv = {loc[len("route:"):] for p in gate.PATHS for loc in p.locators if loc.startswith("route:") and not loc.startswith("route:dynamic:")}
+    shadowed = {"/api/fund/pit/export", "/api/health/export", "/api/ml/delay-report", "/api/ml/report", "/api/ml/report-html", "/api/ml/report/build", "/api/ml/reports", "/api/options/snapshot", "/api/research/export",
+                "/api/storage/backup", "/api/storage/backup-download", "/api/training/archive", "/api/viz/export"}
+    assert set(gate._route_index()) == shadowed
+    assert inv - shadowed == {"/api/storage/backups", "/api/health/verify-backup", "/api/health/report", "/api/health/snapshots"}
+
+
+def test_the_former_documented_scan_misses_nbformat_and_zarr_save_are_detected_now():
+    gate.ast_writes.cache_clear()
+    assert gate._WRITER.search("import nbformat\nnbformat.write(nb,'f')\n") and gate._WRITER.search("import zarr\nzarr.save('a.zarr', arr)\n")

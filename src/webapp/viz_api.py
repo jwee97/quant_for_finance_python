@@ -18,7 +18,6 @@ from .api import ApiError
 from .payload import clean
 from .typed import only
 from .viz import export, proof, registry
-from ..dataplatform import gate as licence_gate
 from .viz.spec import DATA_SOURCES, VizError, canonical, digest, export_header, validate
 
 NOTE = ("Mathematical visualisation. Every figure carries a declared origin class; a figure labelled synthetic_simulation was generated with the seed shown and is not market data. "
@@ -170,20 +169,3 @@ class VizApi:
         reasons += _reasons(spec, fresh, differs)
         reproduced = not differs and not reasons
         return self._env("viz_reproduction", {"reproduced": reproduced, "reasons": reasons, "differs": differs, "spec_hash": digest(spec), "recomputed_spec_hash": digest(fresh)}, _part_of_spec(fresh))
-
-
-# Gate stage round 6: a SERVER-SIDE dataset resolver for the visualisation export. The datasets behind the exported figure are decided from the builder's registered ORIGIN, never from a client claim: a builder whose origin
-# is a closed form, a numerical or a simulation of in-process synthetic data carries no provider rows ("simulated/fundamentals" is the registry row for simulated data, the only simulated row); any other origin
-# (a dataset-driven builder), an unknown builder or an undeterminable request has no datasets, and unknown is denied.
-SYNTHETIC_ORIGINS = ("synthetic_simulation", "analytical", "numerical", "simulation_recovery")
-
-
-def viz_export_datasets(request) -> tuple | None:
-    key = request.get("builder") if isinstance(request, dict) else None
-    entry = registry.REGISTRY.get(key) if isinstance(key, str) else None
-    if entry is None or entry.get("origin") not in SYNTHETIC_ORIGINS:
-        return None
-    return ("simulated/fundamentals",)
-
-
-licence_gate.register_route_datasets("/api/viz/export", viz_export_datasets)
