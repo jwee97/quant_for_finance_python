@@ -28,6 +28,7 @@ from dataclasses import asdict, dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+from ..utils.timeparse import parse_time
 from . import gate, registry
 from .registry import LicenceError
 
@@ -243,7 +244,7 @@ def validate_activation_record(rec: dict, implementers=("gate-stage-implementer"
         day = date(int(m.group(1)), int(m.group(2)), int(m.group(3)))                                  # calendar-validated without a free-text parser
     except ValueError:
         raise GateStageError("activated_on is not a real calendar date") from None
-    if day > (today or datetime.now(timezone.utc).date()):
+    if day > (parse_time(today, "today", GateStageError).date() if today is not None else datetime.now(timezone.utc).date()):
         raise GateStageError("activated_on is in the future: the record holds the actual activation date")
     if not isinstance(rec["commit"], str) or not _COMMIT.fullmatch(rec["commit"]):
         raise GateStageError("commit must be a 40-hex git commit")

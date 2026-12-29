@@ -104,6 +104,7 @@ def prob_fall_below(mu: float, sigma: float, depth: float) -> float:
 
 
 @checked_counts(positive=('steps',))
+@checked_counts(non_negative=('horizon',))
 def brownian_max_drawdown_probability(mu: float, sigma: float, depth: float, horizon: float, n_sim: int = 20000, steps: int = 1000, seed: int = 0) -> float:
     """P(maximum drawdown from the running peak of ``dX = mu dt + sigma dW`` reaches ``depth`` within ``horizon``), by Monte Carlo (biased slightly low by discretisation)."""
     rng = np.random.default_rng(seed)
@@ -119,6 +120,7 @@ def prob_ruin_brownian(mu: float, sigma: float, capital_fraction_lost: float) ->
 
 
 @checked_counts(positive=('steps',))
+@checked_counts(non_negative=('horizon',))
 def expected_max_drawdown(mu: float, sigma: float, horizon: float, n_sim: int = 20000, seed: int = 0, steps: int = 1000) -> float:
     """Expected maximum drawdown (absolute units) of arithmetic Brownian motion ``dX = mu dt + sigma dW`` over ``horizon``.
 

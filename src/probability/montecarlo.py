@@ -28,6 +28,7 @@ def _rng(seed) -> np.random.Generator:
 
 # --------------------------------------------------------------------------------------------------------------------- simulators
 @checked_counts(positive=('steps', 'n_paths'), whole=('steps', 'n_paths'))
+@checked_counts(non_negative=('horizon',))
 def simulate_gbm(s0: float, mu: float, sigma: float, horizon: float, steps: int, n_paths: int, antithetic: bool = False, seed=0) -> np.ndarray:
     """Geometric Brownian motion with exact steps: ``S_{t+dt} = S_t exp((mu - sigma^2/2) dt + sigma sqrt(dt) Z)``. With ``antithetic`` the second half of the
     paths uses ``-Z`` (``n_paths`` is rounded up to even)."""

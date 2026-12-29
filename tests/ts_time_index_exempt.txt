@@ -1,0 +1,7 @@
+# Public functions in src/econometrics and src/forecast with a pandas Series/DataFrame parameter that do NOT call check_time_index. `file:qualified name | reason`. The set must equal what the scan finds; the list may only shrink.
+src/econometrics/validate.py:refuse_interior_gaps | this IS a validator of missing values; the index is validated by check_time_index at the entry points that call it
+src/econometrics/validate.py:refuse_interior_gaps_frame | this IS a validator of missing rows; the index is validated by check_time_index at the entry points that call it
+src/forecast/base.py:History.from_frame | a container constructor: forecast_at / protocol.check_index refuses a descending or shuffled index before any fit, and ties are deliberately allowed there (masking is by date)
+src/forecast/causality.py:register | takes a factory (a callable), not data: the Series/DataFrame in the annotation is the factory's panel argument
+src/forecast/causality.py:scramble_panel | the harness's own scrambling of a panel that the model under test later receives through forecast_at (protocol.check_index guards the history)
+src/forecast/causality.py:check_causality | runs forecast_at (protocol.check_index guards the history) on histories the harness itself builds

@@ -51,6 +51,15 @@ def _t(x) -> pd.Timestamp:
     return parse_time(x, "timestamp", UniverseHistoryError)
 
 
+def _te(x, policy: str = "refuse") -> pd.Timestamp:
+    """An effective time: the strict gate (a zone-less clock time is refused, an explicit zone is converted to UTC), returned as an AWARE UTC instant so the store's own gate sees the zone."""
+    try:
+        refuse_zoneless_known(x, "effective", policy)
+    except DataLayerError as error:
+        raise UniverseHistoryError(str(error)) from None
+    return _t(x).tz_localize("UTC")
+
+
 def _tk(x, policy: str = "refuse") -> pd.Timestamp:
     """A knowledge time: like :func:`_t`, and a zone-less clock TEXT is refused (see ``datalayer.refuse_zoneless_known``)."""
     try:
@@ -88,11 +97,12 @@ class PitUniverse:
         sec = str(security).strip().upper()
         if not sec or sec.lower() == COVERAGE_KEY:
             raise UniverseHistoryError("a security identifier is required")
-        eff = _t(effective)
-        if known is None and eff > _t(FOREVER):
+        pol = getattr(self.store, "naive_clock", "refuse")
+        eff = _te(effective, pol)
+        if known is None and eff.tz_convert(None) > _t(FOREVER):
             raise UniverseHistoryError(f"effective {eff} (also its default known time) is later than the end-of-time sentinel {FOREVER}: the record would be invisible to the final view")
         try:
-            return self.store.append(self.series, sec, eff, eff if known is None else _tk(known, getattr(self.store, "naive_clock", "refuse")), EVENTS[kind], source="universe_event", note=note)
+            return self.store.append(self.series, sec, eff, eff if known is None else _tk(known, pol), EVENTS[kind], source="universe_event", note=note)
         except DataLayerError as error:
             raise UniverseHistoryError(str(error)) from None
 
@@ -100,23 +110,25 @@ class PitUniverse:
         """From ``effective`` the history is ``status`` (complete | incomplete | unavailable), as known from ``known``."""
         if status not in COVERAGE:
             raise UniverseHistoryError(f"status must be one of {list(COVERAGE)}")
-        eff = _t(effective)
-        if known is None and eff > _t(FOREVER):
+        pol = getattr(self.store, "naive_clock", "refuse")
+        eff = _te(effective, pol)
+        if known is None and eff.tz_convert(None) > _t(FOREVER):
             raise UniverseHistoryError(f"effective {eff} (also its default known time) is later than the end-of-time sentinel {FOREVER}")
         try:
-            return self.store.append(self.series, COVERAGE_KEY, eff, eff if known is None else _tk(known, getattr(self.store, "naive_clock", "refuse")), COVERAGE[status], source="universe_coverage", note=note)
+            return self.store.append(self.series, COVERAGE_KEY, eff, eff if known is None else _tk(known, pol), COVERAGE[status], source="universe_coverage", note=note)
         except DataLayerError as error:
             raise UniverseHistoryError(str(error)) from None
 
     def record_snapshot(self, members, effective, known=None) -> dict:
         """A COMPLETE list of the members on ``effective`` (a dated index-constituent file). Securities not yet members are added; securities that were members (as known at ``known``) and are absent from
         the list are removed. The caller asserts the list is complete, which is the only way a list can imply removals."""
-        eff = _t(effective)
-        k = eff if known is None else _tk(known, getattr(self.store, "naive_clock", "refuse"))
+        pol = getattr(self.store, "naive_clock", "refuse")
+        eff = _te(effective, pol)
+        k = eff if known is None else _tk(known, pol)
         want = {str(m).strip().upper() for m in members}
         if not want:
             raise UniverseHistoryError("a snapshot lists at least one member")
-        have = {s for s, v in self._state_at(eff, k.tz_convert(None) if k.tzinfo is not None else k).items() if v == "add"}
+        have = {s for s, v in self._state_at(eff.tz_convert(None), k.tz_convert(None) if k.tzinfo is not None else k).items() if v == "add"}
         added, removed = sorted(want - have), sorted(have - want)
         for s in added:
             self.record(s, "add", eff, k, note="snapshot")

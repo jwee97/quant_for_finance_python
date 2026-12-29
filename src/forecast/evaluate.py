@@ -20,6 +20,7 @@ import zlib
 from typing import Callable, Protocol
 
 import numpy as np
+import pandas as pd
 
 from . import scoring as S
 from .base import Forecast, ForecastError, History
@@ -550,7 +551,39 @@ def model_identity(m) -> dict:
             continue
         if v is not None or k in getattr(m, "__dict__", {}):
             attrs[k] = v
-    return {"class": f"{type(m).__module__}.{type(m).__qualname__}", "params": attrs}
+    out = {"class": f"{type(m).__module__}.{type(m).__qualname__}", "params": attrs}
+    extra = _structured_identity(m, simple)
+    if extra:
+        out["structured"] = extra
+    return out
+
+
+def _structured_identity(m, simple) -> dict:
+    """Identity of what ``simple`` cannot see: an ``options`` dict (VAR-family p, lam, rank ...), a ``panel`` frame (digest of its index, columns and values), and the settings of the regressor a ``factory``
+    builds (a deep net's hidden size, epochs, learning rate, seed). Without these, two models with different settings would carry one evidence identity."""
+    import hashlib
+
+    extra = {}
+    opts = getattr(m, "options", None)
+    if isinstance(opts, dict) and opts:
+        extra["options"] = {str(k): (simple(v) if simple(v) is not None else repr(v)) for k, v in sorted(opts.items(), key=lambda kv: str(kv[0]))}
+    pan = getattr(m, "panel", None)
+    if isinstance(pan, pd.DataFrame):
+        hsh = hashlib.sha256()
+        hsh.update(str(list(pan.columns)).encode())
+        hsh.update(np.asarray(pan.index.asi8 if isinstance(pan.index, pd.DatetimeIndex) else pan.index.to_numpy()).tobytes())
+        hsh.update(np.ascontiguousarray(pan.to_numpy(dtype=float)).tobytes())
+        extra["panel_sha256"] = hsh.hexdigest()
+        extra["panel_shape"] = list(pan.shape)
+    fac = getattr(m, "factory", None)
+    if callable(fac):
+        try:
+            inst = fac()
+        except Exception:                                                           # noqa: BLE001
+            inst = None
+        if inst is not None:
+            extra["factory_model"] = {"class": f"{type(inst).__module__}.{type(inst).__qualname__}", "params": {k: v for k, v in sorted(vars(inst).items()) if simple(v) is not None and not k.startswith("_")}}
+    return extra
 
 
 def default_baselines() -> dict:
@@ -656,6 +689,6 @@ def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origi
             "loss": L, "loss_matrix_shape": list(L.shape), "n_complete_origins": int(complete.sum()), "failures": fails, "mean_loss": {k: _f(np.nanmean(L[:, a])) for a, k in enumerate(names)}, "mean_crps": {k: _f(np.nanmean(L[:, a])) for a, k in enumerate(names)} if primary_metric == "crps" else {},
             "primary_metric": primary_metric, "tuning_budget": budgets, "identity": {"spec": spec, "hash": bp.identity_hash(spec)}, "status": status,
             "step": int(step), "overlapping_targets": bool(int(step) < horizon), "fit_calls": fit_calls, "stale_state_reused": stale_used,
-            "overlap_note": ("origins are spaced " + str(int(step)) + " days apart for a " + str(horizon) + "-day target: the targets OVERLAP; the run is accepted but every test on it must use the overlap-aware HAC lag (the comparison report derives it from this step); origin spacing is not a purge") if int(step) < horizon else "targets do not overlap (origin spacing >= horizon)",
+            "overlap_note": ("origins are spaced " + str(int(step)) + " days apart for a " + str(horizon) + "-day target: the targets OVERLAP; the run is accepted but every test on it must use the overlap-aware HAC lag (the comparison report derives it from this step); origin spacing is not a purge. Known limitation: in an independent verifier's simulation the end-to-end null rejection rate at horizon 21 and step 10 was 0.074, above the nominal level, so p-values from overlapping runs are somewhat too small; prefer step >= horizon for confirmatory comparisons") if int(step) < horizon else "targets do not overlap (origin spacing >= horizon)",
             "seasonal_naive": "not applicable to daily returns (no seasonal period claimed)", "evidence_class": "retrospective (bundled/user history) or synthetic: never prospective",
             "negative_results": "retained: every model's loss and every failed fit is reported; none dropped"}

@@ -20,14 +20,16 @@ from ..forecast import causality as cz
 from ..forecast import evaluate as ev
 from ..forecast import protocol as pr
 from ..forecast.base import ForecastError, History
-from ..research import ts_deep                      # noqa: F401  (registers the deep-net adapter with the causality harness)
+from ..research import ts_deep, ts_foundation       # noqa: F401  (register the deep-net and foundation-model adapters with the causality harness)
 from ..research.ts_forecast import comparison_report, evaluate_fair
 from ..forecast.registry import METHODS
 from ..stats import timeseries as ts
 from ..validation.dm_tests import InferenceError
 from .api import ApiError
 from .payload import clean
-from .typed import choice, items, num, only
+from .tsresearch_arima import ArimaRoutes
+from .tsresearch_multi import MultivariateRoutes
+from .typed import choice, items, num, only, whole
 
 DGPS = ("random_walk", "ar1_returns", "garch", "regimes")
 CANDIDATES = ("riskmetrics", "hull_white", "historical", "gbm", "garch", "har")           # cheap, registered methods; the rest are exercised offline
@@ -68,7 +70,7 @@ def simulate(dgp: str, n: int, seed: int, phi: float = 0.0) -> History:
     return History(100 * np.exp(np.r_[0.0, np.cumsum(r)]), idx)
 
 
-class TsResearchApi:
+class TsResearchApi(MultivariateRoutes, ArimaRoutes):
     def __init__(self, app=None, ml=None):
         self.app = app
 
@@ -76,7 +78,7 @@ class TsResearchApi:
         return {"/api/tsresearch/plan": self.plan}
 
     def post_routes(self) -> dict:
-        return {"/api/tsresearch/compare": self.compare, "/api/tsresearch/causality": self.causality, "/api/tsresearch/diagnostics": self.diagnostics}
+        return {"/api/tsresearch/compare": self.compare, "/api/tsresearch/causality": self.causality, "/api/tsresearch/diagnostics": self.diagnostics, **self.multi_post_routes(), **self.arima_post_routes()}
 
     def plan(self, q: dict | None = None) -> dict:
         only(q or {}, set(), "/api/tsresearch/plan")
@@ -93,14 +95,14 @@ class TsResearchApi:
     def compare(self, body: dict) -> dict:
         only(body, {"dgp", "n", "phi", "horizon", "n_origins", "methods", "tier", "metric", "seed", "n_paths"}, "/api/tsresearch/compare")
         dgp = choice(body, "dgp", DGPS, "random_walk")
-        n = num(body, "n", 1600, 900, MAX_N, integer=True)
+        n = whole(body, "n", 1600, 900, MAX_N)
         phi = num(body, "phi", 0.0, -0.9, 0.9)
-        horizon = num(body, "horizon", 5, 1, 21, integer=True)
-        n_origins = num(body, "n_origins", 40, 25, MAX_ORIGINS, integer=True)
-        n_paths = num(body, "n_paths", 200, 100, MAX_PATHS, integer=True)
+        horizon = whole(body, "horizon", 5, 1, 21)
+        n_origins = whole(body, "n_origins", 40, 25, MAX_ORIGINS)
+        n_paths = whole(body, "n_paths", 200, 100, MAX_PATHS)
         tier = choice(body, "tier", ev.TIERS, "formal")
         metric = choice(body, "metric", ev.FAIR_METRICS, "crps")
-        seed = num(body, "seed", 0, 0, 2 ** 31 - 1, integer=True)
+        seed = whole(body, "seed", 0, 0, 2 ** 31 - 1)
         ms = body.get("methods", ["riskmetrics", "hull_white"])
         if not isinstance(ms, list) or not 1 <= len(ms) <= len(CANDIDATES) or any(m not in CANDIDATES for m in ms) or len(set(ms)) != len(ms):
             raise ApiError(f"methods must be 1 to {len(CANDIDATES)} distinct names from {list(CANDIDATES)}")
@@ -117,8 +119,8 @@ class TsResearchApi:
     def causality(self, body: dict) -> dict:
         only(body, {"model", "seed", "origin"}, "/api/tsresearch/causality")
         model = choice(body, "model", CAUSAL_MODELS, "var")
-        seed = num(body, "seed", 0, 0, 2 ** 31 - 1, integer=True)
-        pos = num(body, "origin", 700, 650, 800, integer=True)
+        seed = whole(body, "seed", 0, 0, 2 ** 31 - 1)
+        pos = whole(body, "origin", 700, 650, 800)
         rng = np.random.default_rng(seed)
         n = 900
         idx = pd.bdate_range("2015-01-01", periods=n)
@@ -142,8 +144,8 @@ class TsResearchApi:
     def diagnostics(self, body: dict) -> dict:
         only(body, {"dgp", "n", "seed", "phi"}, "/api/tsresearch/diagnostics")
         dgp = choice(body, "dgp", DGPS, "random_walk")
-        n = num(body, "n", 500, 100, 2000, integer=True)
-        seed = num(body, "seed", 0, 0, 2 ** 31 - 1, integer=True)
+        n = whole(body, "n", 500, 100, 2000)
+        seed = whole(body, "seed", 0, 0, 2 ** 31 - 1)
         phi = num(body, "phi", 0.0, -0.9, 0.9)
         h = simulate(dgp, n, seed, phi)
         lp, r = np.log(h.close), h.r

@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from ..utils.timeparse import as_datetime_index
+from ..utils.timeparse import as_datetime_index, refuse_naive_clock_times
 
 MIN_SCENARIOS = 100
 MAX_BYTES = 400_000_000
@@ -133,11 +133,13 @@ class DistributionPanel:
                 "assets": list(self.assets), "note": self.note}
 
     @classmethod
-    def from_margins(cls, index, assets, margins_by_row: list, corr, horizon: int, model_version: str, available_at=None, n: int = 400, seed: int = 0, origin: str = "simulated", note: str = "") -> "DistributionPanel":
+    def from_margins(cls, index, assets, margins_by_row: list, corr, horizon: int, model_version: str, available_at=None, n: int = 400, seed: int = 0, origin: str = "simulated", note: str = "", naive_clock: str = "refuse") -> "DistributionPanel":
         """Build a panel from per-row, per-asset single-row ``Predictive`` margins (:mod:`src.distributional.predictive`) joined by a Gaussian copula with ``corr`` (a fixed matrix, or a callable of the row
         position returning one: it must itself use only data up to that row). Uses ``distributional.portfolio.scenarios_from_forecasts``; ``available_at`` defaults to the decision date itself."""
         from ..distributional import portfolio as dpf
 
+        if naive_clock == "refuse":
+            refuse_naive_clock_times(available_at, "available_at", DistributionError)             # the strict vector gate (legacy: naive_clock='utc')
         idx = as_datetime_index(index)
         if len(margins_by_row) != len(idx):
             raise DistributionError("one list of margins per decision date is needed")

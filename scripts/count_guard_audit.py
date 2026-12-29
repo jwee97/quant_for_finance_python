@@ -38,7 +38,7 @@ SINK_METHODS = {"shift", "rolling", "diff", "pct_change", "head", "tail", "roll"
                 "zeros", "ones", "empty", "full", "linspace", "islice", "range", "reshape", "split", "array_split"}
 VALIDATORS = ("parse_duration", "positive_int", "finite_number", "finite_limit", "non_negative", "require", "validate", "_check", "horizon_days", "check_count", "as_count", "int_arg", "_positive", "_count", "whole_number")
 EXACT_VALIDATORS = {"_int", "_count", "_whole", "_nonneg"}                          # module-private validators that raise a domain error (a SurpriseError, a RegistryError ...)
-CLAMP = {"max", "min", "abs"}
+CLAMP = {"max", "abs"}                                                   # min(lag, K) keeps a negative lag: an upper bound only is no sign guard
 
 
 def _tokens(name: str) -> set[str]:
@@ -161,6 +161,10 @@ def _tainted(func, param: str) -> set[str]:
                 targets, value = [n.target], n.value
             elif isinstance(n, ast.NamedExpr):
                 targets, value = [n.target], n.value
+            elif isinstance(n, (ast.For, ast.AsyncFor)):                                 # for l in lags: ... shift(l)
+                targets, value = [n.target], n.iter
+            elif isinstance(n, ast.comprehension):                                       # [x.shift(l) for l in lags]
+                targets, value = [n.target], n.iter
             elif isinstance(n, (ast.Lambda, ast.FunctionDef)) and n is not func:
                 a = n.args
                 pos = a.posonlyargs + a.args
@@ -301,6 +305,10 @@ def _callables(tree: ast.Module):
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.name.startswith("_"):
             yield node.name, node, None
+            returned = {n.id for r in ast.walk(node) if isinstance(r, ast.Return) and r.value is not None for n in ast.walk(r.value) if isinstance(n, ast.Name)}
+            for inner in ast.walk(node):                                                  # a public closure the function hands to its caller is public API too
+                if isinstance(inner, (ast.FunctionDef, ast.AsyncFunctionDef)) and inner is not node and not inner.name.startswith("_") and inner.name in returned:
+                    yield f"{node.name}.{inner.name}", inner, None
         elif isinstance(node, ast.ClassDef) and not node.name.startswith("_"):
             for sub in node.body:
                 if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)) and (not sub.name.startswith("_") or sub.name == "__init__"):

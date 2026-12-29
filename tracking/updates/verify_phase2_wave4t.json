@@ -1,0 +1,161 @@
+[
+ {
+  "section": "P29",
+  "evidence_commit": "0136422",
+  "evidence_date": "2026-12-25",
+  "match": "^P29\\.2\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/econometrics/statespace.py",
+   "src/econometrics/validate.py",
+   "tests/test_verify_phase2_wave4t_core.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4t_core.py",
+   "tests/test_verify_phase2_wave4r_core.py",
+   "tests/test_verify_phase2_wave4e_arima.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_run",
+   "ui": "not_run",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent re-verification (Wave 4t) at tip 4003e45 merged, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only. Pins: the 5 flipped Wave 4r pins (smoother with gaps, descending PeriodIndex, rolling_forecasts gaps, fit_var gaps, PP constant series) FAIL on the pre-fix tree 2cd16d9 under --runxfail and PASS on the new tree with only the decorator removed. Suites: wave4e + wave4r + wave4t (core, exposure) + test_ts_wave4d_* non-browser: 426 passed, 4 skipped (RETIRED), 3 xfail pins (IC3, index validator on johansen/vecm/select_var_order/bvar, johansen det_order float) before adding 2 more pins; browser tests one at a time: wave4t browser 6 passed, wave4e diagnostics/garch card, test_webapp_ts_research_browser (4), test_webapp_ts_multi_browser (3): 9 passed together; regression tests/test_ts_*.py (without test_ts_deep) + test_econometrics + test_stats + test_architecture + test_trackers + test_dataplatform_architecture + the wave4t exposure file: 377 passed, 5 skipped, 1 xfailed; torch tests/test_ts_deep.py alone 5 passed. Final new-file counts: see report. Smoother (Durbin-Koopman backward recursion) vs a fresh dense joint-Gaussian conditional mean evaluated in 40-digit mpmath: 10 ARMA models (state dimension 2-6: ARMA(1,3), AR(2)+MA(4), ARMA(1,5), ARMA(2,2), MA(2), sigma2=1e-8, non-invertible MA(1) and MA(2), seasonal MA(4), ARMA(1,1)) x 5 gap patterns (none, interior, start, end, mixed) x 2 seeds: relative error < 1e-8 in all 100 cases; the Wave 4r failure case (ARMA(1,3), seed 4, six interior gaps, was 0.0619) is now < 1e-8; long series (n=90, 12 seeds, 12 gaps each) vs the float64 dense oracle: state error < 1e-7 and covariance error < 1e-6 for 6 models; smoothed covariance symmetric PSD and smoothed = filtered at the last date. Index validator: refused for descending, duplicated, shuffled, NaT (Datetime), descending/duplicated/shuffled for tz-aware Datetime, Period and Timedelta indexes in fit_arima, rolling_forecasts, fit_garch, fit_var (4 entry points x 13 bad indexes); accepted for ascending indexes of all four types. rolling_forecasts now refuses interior gaps like fit_arima.",
+  "limitations": "All literal acceptance criteria independently met (statsmodels likelihood and psi-weight forecasts, missing observations equal the marginalised dense case in the FILTER, smoother now exact, rolling leakage, recovery with CI coverage over 200 replications). HELD at Implemented — unverified only on exposure: ARIMA/state-space has no route or control (arma is a model of the causality harness only, 'ar_bic' is a baseline), so api/ui are 'no' on the standard applied to GARCH; if the lead rules exposure is not required for ARIMA (the Wave 4d routes cover VAR/Johansen/VECM/BVAR only) the row is Verified-eligible. The fit API refuses interior gaps rather than marginalising (StateSpace.filter and smoother marginalise exactly). References Durbin & Koopman and Lutkepohl UNVERIFIED."
+ },
+ {
+  "section": "P29",
+  "evidence_commit": "0136422",
+  "evidence_date": "2026-12-25",
+  "match": "^P29\\.2\\.03$",
+  "status": "Verified",
+  "files": [
+   "src/webapp/tsresearch_multi.py",
+   "src/webapp/static/ts_research.js",
+   "src/econometrics/var.py",
+   "src/econometrics/validate.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4t_exposure.py",
+   "tests/test_verify_phase2_wave4t_browser.py",
+   "tests/test_verify_phase2_wave4t_core.py",
+   "tests/test_verify_phase2_wave4r_johansen.py",
+   "tests/test_verify_phase2_wave4e_var_johansen.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent re-verification (Wave 4t) at tip 4003e45 merged, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only. Pins: the 5 flipped Wave 4r pins (smoother with gaps, descending PeriodIndex, rolling_forecasts gaps, fit_var gaps, PP constant series) FAIL on the pre-fix tree 2cd16d9 under --runxfail and PASS on the new tree with only the decorator removed. Suites: wave4e + wave4r + wave4t (core, exposure) + test_ts_wave4d_* non-browser: 426 passed, 4 skipped (RETIRED), 3 xfail pins (IC3, index validator on johansen/vecm/select_var_order/bvar, johansen det_order float) before adding 2 more pins; browser tests one at a time: wave4t browser 6 passed, wave4e diagnostics/garch card, test_webapp_ts_research_browser (4), test_webapp_ts_multi_browser (3): 9 passed together; regression tests/test_ts_*.py (without test_ts_deep) + test_econometrics + test_stats + test_architecture + test_trackers + test_dataplatform_architecture + the wave4t exposure file: 377 passed, 5 skipped, 1 xfailed; torch tests/test_ts_deep.py alone 5 passed. Final new-file counts: see report. EXPOSURE (routes /api/tsresearch/var, /johansen, /vecm + Forecast Lab modes): my fresh DGP generator reproduces the production panels; numbers equal fresh recomputation from the same seed: VAR coefficients/intercept/sigma_u (OLS, divisor T-K) to 1e-10, orthogonal IRF = Phi_h chol(sigma_u) to 1e-9 with the h=0 slice equal to the Cholesky factor, FEVD (cumulative squared Cholesky IRF, rows sum to 1) to 1e-9, AIC, Granger F and p (restricted vs unrestricted RSS) to 1e-8, bias-corrected IRF bands vs my own bootstrap-after-bootstrap (1500 draws, different RNG stream) within 25 percent of the band width; Johansen eigenvalues/trace/max-eig (own reduced-rank regression with lagged differences) to 1e-7, critical values 90/95/99 equal statsmodels or the shipped driftless table according to the reported drift_assumed, the zero-drift Wald p-value to 1e-8, rank by sequential trace rule, table source text; VECM alpha/beta (top block identity), log-likelihood and Pi equal my reduced-rank regression to 1e-6 for deterministic ci and n. API: unknown fields, duplicate JSON keys, non-object bodies, wrong types (string, None, bool-as-int, float-as-int), NaN/inf, negative, huge n/size and oversized body (refused/connection closed), seed bounds (0..2^31-1), dgp enum, per-route bounds (p, steps, level, n_boot, det_order, drift, rank, deterministic): all 400; every reply source simulated, evidence class 'not empirical validation', tier exploratory, validation unvalidated_exploratory, promotion_eligible false, protected_holdout not accessed. Browser (Chromium, one test at a time): every displayed Johansen row value, every IRF cell for every (response, shock) pair and horizon (band lower/upper too), FEVD, Granger, VECM alpha/beta equal the payload numbers parsed from the page (to display precision); the selector switches cells; mutation control (a payload number changed in flight changes the display and the original-payload check then fails); empty/loading/error states (loading disables Run, role=alert on error); static lint finds no hard-coded figure in the multivariate renderers and fails on a planted '0.93'. IRF coverage (R=500 each, bias-corrected default, pointwise, nominal 0.90): 0.9006/0.8922 (mid VAR(1), T=100/250), 0.8843/0.8914 (persistent VAR(1)); the criterion at 200 replications is judged met (within 1 SE). Route/page text says pooled coverage 'is below nominal in small samples' and cites the simulation report: conservative for mid-persistence (0.9006) and accurate near persistence (0.884); it claims no nominal or simultaneous coverage (simultaneous all-cell coverage is 0.54-0.59, bands are pointwise).",
+  "limitations": "New strict pins (hardening, none reachable through the API whose panels are ascending and gap-free): johansen, fit_vecm, select_var_order and fit_bvar do not call check_time_index (descending/duplicated/shuffled/NaT index accepted); /johansen accepts det_order 0.0 (JSON float) while other integer fields refuse floats. The earlier Wave 4r pins (fit_var gaps, PeriodIndex, rolling gaps) are resolved. The retired garch_exposure inventory test is a legitimate premise change (route set grew by 4) but retiring the whole test dropped its GARCH-unreachable assertion; restored in test_inventory_after_wave4d_garch_family_still_library_only_and_routes_added. 'auto' Johansen size within about +-0.02 of 0.05 (measured 0.035-0.074), no driftless table above 8 variables, persistent T=100 coverage 0.884 (2.0 SE below 0.90 at R=500); the route text 'below nominal' is conservative for default bands. Dossier line ~50 still says Kilian bias correction 'not implemented and refused' (stale). The bias-correction reference is not verified and not cited. Lutkepohl UNVERIFIED. If the lead holds Verified for the library pins, status is Implemented — unverified."
+ },
+ {
+  "section": "P29",
+  "evidence_commit": "0136422",
+  "evidence_date": "2026-12-25",
+  "match": "^P29\\.3\\.02$",
+  "status": "Verified",
+  "files": [
+   "src/webapp/tsresearch_multi.py",
+   "src/webapp/static/ts_research.js",
+   "src/econometrics/factor.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4t_exposure.py",
+   "tests/test_verify_phase2_wave4t_browser.py",
+   "tests/test_verify_phase2_wave4r_bvar_dfm.py",
+   "tests/test_verify_phase2_wave4e_bvar_dfm.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent re-verification (Wave 4t) at tip 4003e45 merged, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only. Pins: the 5 flipped Wave 4r pins (smoother with gaps, descending PeriodIndex, rolling_forecasts gaps, fit_var gaps, PP constant series) FAIL on the pre-fix tree 2cd16d9 under --runxfail and PASS on the new tree with only the decorator removed. Suites: wave4e + wave4r + wave4t (core, exposure) + test_ts_wave4d_* non-browser: 426 passed, 4 skipped (RETIRED), 3 xfail pins (IC3, index validator on johansen/vecm/select_var_order/bvar, johansen det_order float) before adding 2 more pins; browser tests one at a time: wave4t browser 6 passed, wave4e diagnostics/garch card, test_webapp_ts_research_browser (4), test_webapp_ts_multi_browser (3): 9 passed together; regression tests/test_ts_*.py (without test_ts_deep) + test_econometrics + test_stats + test_architecture + test_trackers + test_dataplatform_architecture + the wave4t exposure file: 377 passed, 5 skipped, 1 xfailed; torch tests/test_ts_deep.py alone 5 passed. Final new-file counts: see report. /api/tsresearch/bvar and the Forecast Lab BVAR mode: posterior-mean coefficients and intercept equal my independent per-equation closed form to 1e-7 for (legacy, theta 1, p 2), (ar_residual, theta 0.4, p 2), (legacy, theta 2.5, p 1); the OLS comparison coefficients equal my OLS to 1e-9; the shrinkage norm equals my ratio; the 5-step forecast of levels equals my own iteration of the closed-form VAR; the reply states that no posterior covariance or credible interval is computed, labels the legacy prior scale as not BGR in both a warning and the UI select ('legacy (not BGR)'), is labelled simulated/exploratory/not promotion eligible. The page tables (coefficients per lag, forecast) equal the payload in Chromium; strict-body refusals as for the other routes (lam inf, theta 0/NaN, random_walk_mean 1.5, scale 'BGR', steps True). Earlier evidence unchanged: lam->inf = OLS, lam->0 = prior mean, theta effective (closed form incl. theta != 1), BVAR beats OLS in large-N small-T simulation.",
+  "limitations": "All literal criteria met; 'against the BGR formulas' holds with scale='ar_residual' (the BGR-literal option); the default remains 'legacy' (documented, labelled in route and UI). New strict pin: fit_bvar does not refuse interior missing rows (fit_var and the other VAR-family functions do) nor a bad calendar index (library-level; the route panel is gap-free and ascending). Posterior Sigma is the OLS residual covariance (documented); theta is a prior-SD multiplier (whether BGR's theta is an sd or variance factor was not checked); Banbura-Giannone-Reichlin web-verified by the owner's register, Litterman not cited."
+ },
+ {
+  "section": "P29",
+  "evidence_commit": "0136422",
+  "evidence_date": "2026-12-25",
+  "match": "^P29\\.4\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/econometrics/factor.py",
+   "scripts/verify_wave4r_simulations.py",
+   "reports/verify_wave4r_simulations.json"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4r_bvar_dfm.py",
+   "tests/test_verify_phase2_wave4e_bvar_dfm.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_run",
+   "ui": "not_run",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent re-verification (Wave 4t) at tip 4003e45 merged, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only. Pins: the 5 flipped Wave 4r pins (smoother with gaps, descending PeriodIndex, rolling_forecasts gaps, fit_var gaps, PP constant series) FAIL on the pre-fix tree 2cd16d9 under --runxfail and PASS on the new tree with only the decorator removed. Suites: wave4e + wave4r + wave4t (core, exposure) + test_ts_wave4d_* non-browser: 426 passed, 4 skipped (RETIRED), 3 xfail pins (IC3, index validator on johansen/vecm/select_var_order/bvar, johansen det_order float) before adding 2 more pins; browser tests one at a time: wave4t browser 6 passed, wave4e diagnostics/garch card, test_webapp_ts_research_browser (4), test_webapp_ts_multi_browser (3): 9 passed together; regression tests/test_ts_*.py (without test_ts_deep) + test_econometrics + test_stats + test_architecture + test_trackers + test_dataplatform_architecture + the wave4t exposure file: 377 passed, 5 skipped, 1 xfailed; torch tests/test_ts_deep.py alone 5 passed. Final new-file counts: see report. factor.py unchanged since Wave 4r; re-run of the selection rates at this tip (200 replications, AR(0.5) factors, r=3 unless noted), IC1/IC2/IC3: N=100,T=200 1.000/1.000/0.860; N=T=200 1.000/1.000/0.305; N=T=300 1.000/1.000/0.920; N=50,T=100 0.975/1.000/0.170; r=1 N=100,T=200 1.000/1.000/1.000; r=5 N=100,T=200 0.975/0.995/0.450. Identical to the Wave 4r figures.",
+  "limitations": "UNCHANGED, by design: the literal 'Bai-Ng IC selects the true r in at least 95 percent of 200 replications' is not met by IC3 (strict pin still xfail); IC1 and IC2 meet it. CSV not amended. API/UI: the dfm is only a causality-harness model; no DFM/Bai-Ng route or control."
+ }
+]

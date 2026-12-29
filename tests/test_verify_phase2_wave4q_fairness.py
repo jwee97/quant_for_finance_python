@@ -130,8 +130,6 @@ def test_d6_hash_is_stable_across_reruns_with_reused_model_instances_and_ignores
     assert a == b
 
 
-@pytest.mark.xfail(strict=True, reason="RESIDUAL R1: model_identity() records only SIMPLE public attributes. NetForecaster's factory (hidden size/epochs of the deep net), the VAR-family options dict (p, lam, rank) and the "
-                                       "panel contents are invisible, so deep_net(hidden=8) and deep_net(hidden=16), VAR(p=1) and VAR(p=3), or two different panels carry the same evidence identity.")
 def test_r1_identity_must_distinguish_adapter_and_net_settings():
     torch = pytest.importorskip("torch")
     from src.research import ts_deep
@@ -226,7 +224,6 @@ def test_d7_search_adjusted_flag_requires_both_adjusted_p_and_a_lower_loss():
     assert big["good"]["beats_benchmark_holm_5pct"] and not big["good"]["beats_benchmark_search_adjusted_5pct"]
 
 
-@pytest.mark.xfail(strict=True, reason="RESIDUAL R2: search_size=inf raises a raw OverflowError and nan a raw ValueError (not InferenceError), and the string '6' is silently coerced to 6 by int(); only ints should be accepted.")
 @pytest.mark.parametrize("bad", [float("inf"), float("nan"), "6", None.__class__])
 def test_r2_search_size_of_unusable_type_raises_inference_error(bad):
     with pytest.raises(dm.InferenceError):

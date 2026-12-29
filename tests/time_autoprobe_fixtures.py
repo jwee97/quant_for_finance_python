@@ -28,6 +28,9 @@ def _events() -> pd.DataFrame:
 
 
 FIXTURES = {
+    "features.returns:rolling_correlation": lambda: {"returns": _frame(), "reference": "A", "window": 60},
+    "features.pca:rolling_explained_variance": lambda: {"returns": _frame(), "window": 120, "step": 21, "n_components": 2},
+    "probability.evt:gev_return_level": lambda: {"fit": {"xi": 0.1, "mu": 0.0, "sigma": 1.0}, "period": 10.0},
     "ml.intervals:label_ends": lambda: {"positions": np.arange(30)},
     "ml.intervals:label_frame": lambda: {"dates": IDX[:60], "positions": np.arange(30)},
     "ml.intervals:purged_kfold_rows": lambda: {"positions": np.arange(100), "horizon": 3},

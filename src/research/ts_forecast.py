@@ -42,6 +42,8 @@ def comparison_report(fair: dict, benchmark: str = "random_walk", step: int | No
         raise dm.InferenceError(f"{n} complete origins are too few for a comparison (need 20)")
     n_cand = len(fair["candidates"])
     n_tested = sum(1 for nm in live if nm != benchmark)                       # EVERY non-benchmark model is DM-tested and Holm-adjusted: baselines included
+    if search_size is not None and (isinstance(search_size, bool) or not isinstance(search_size, (int, np.integer))):
+        raise dm.InferenceError(f"search_size {search_size!r} is refused: it must be an integer (never coerced from a string, float, inf, nan, bool or None) and not smaller than the {n_tested} hypotheses this report tests")
     search = n_tested if search_size is None else int(search_size)
     if search < n_tested:
         raise dm.InferenceError(f"search_size {search} is smaller than the {n_tested} hypotheses this report actually tests (candidates AND baselines): refused; declare the full search (all assets, metrics, models tried)")

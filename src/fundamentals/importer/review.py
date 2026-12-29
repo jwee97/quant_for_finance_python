@@ -18,6 +18,8 @@ Rules (each has a test):
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import copy
 import json
 import re
@@ -133,6 +135,7 @@ class ReviewMixin:
         if draft:
             self._store_observations(item_id, copy.deepcopy(draft))
 
+    @checked_counts(non_negative=('offset',), whole=('offset',))
     def observations(self, item_id: int, group: str | None = None, status: str | None = None, q: str | None = None, unmapped: bool = False, sort: str = "page", descending: bool = False,
                      limit: int = 200, offset: int = 0, column_role: str | None = None) -> dict:
         """A page of an item's observations with the counts the review screens show (by group and by decision)."""

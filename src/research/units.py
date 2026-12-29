@@ -31,6 +31,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from ..utils.timeparse import refuse_naive_clock_time
+
 from ..utils.timefields import time_fields
 from ..utils.timeparse import parse_duration, parse_time
 
@@ -199,7 +201,10 @@ class FxRateBook:
         self.base = check_currency(base)
         self._obs: dict[str, list[tuple[pd.Timestamp, pd.Timestamp, float]]] = {}      # ccy -> [(available_at, valid_time, base_per_unit)] sorted by available_at
 
-    def add(self, currency: str, valid_time, base_per_unit: float, available_at=None) -> None:
+    def add(self, currency: str, valid_time, base_per_unit: float, available_at=None, naive_clock: str = "refuse") -> None:
+        if naive_clock == "refuse":
+            refuse_naive_clock_time(valid_time, "valid_time", UnitError)                 # the strict scalar-time gate (legacy: naive_clock='utc')
+            refuse_naive_clock_time(available_at, "available_at", UnitError)
         c = check_currency(currency)
         if c == self.base:
             raise UnitError(f"{c} is the base currency: its rate is 1 by definition and is not stored")

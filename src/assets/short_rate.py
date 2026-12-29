@@ -142,6 +142,7 @@ def fit_curve(model: str, maturities, yields, kappa: float | None = None, sigma:
             "fitted": fitted, "success": bool(sol.success), "feller": bool(model != "cir" or 2.0 * p["kappa"] * p["theta"] >= p["sigma"] ** 2)}
 
 
+@checked_counts(positive=('dt',))
 def fit_history(model: str, rates, dt: float = 1.0 / 252.0) -> dict:
     """The maximum-likelihood fit of ``(kappa, theta, sigma)`` to a history of the short rate: for Vasicek the Ornstein-Uhlenbeck fit, for CIR the non-central chi-square one. These are the
     *physical* parameters. Returns the estimates, their standard errors and the log-likelihood."""

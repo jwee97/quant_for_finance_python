@@ -253,6 +253,7 @@ def planted_event_returns(events: pd.DataFrame, name: str, dates, gamma: float, 
     return pd.DataFrame(out, index=dates, columns=tick)
 
 
+@checked_counts(non_negative=('horizons',), whole=('horizons',))
 def announcement_decay(events: pd.DataFrame, name: str, returns: pd.DataFrame, horizons=(1, 2, 3, 4, 6, 9), min_assets: int = 8) -> dict:
     """EVENT-TIME information decay: for each filing cohort (filings of the same calendar month of release) the rank correlation between the filing's value and the return ``k`` months after the release
     month, averaged over cohorts (each cohort is one observation: cohorts are not independent when they share the market's months, so the standard error is indicative). Unlike a lagged IC of a step-function

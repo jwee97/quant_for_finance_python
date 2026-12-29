@@ -72,6 +72,8 @@ class PipelineRun:
             raise PipelineError(f"mode must be one of {MODES}")
         if self.naive_clock not in ("refuse", "utc"):
             raise PipelineError("naive_clock must be 'refuse' or 'utc'")
+        if self.naive_clock == "refuse":
+            refuse_naive_clock_time(self.decision_time, "decision_time", PipelineError)
         self.decision_time = ts(self.decision_time, "decision_time")
         object.__setattr__(self, "_sealed", True)
 
