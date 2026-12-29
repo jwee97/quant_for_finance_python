@@ -616,8 +616,6 @@ def test_a_raw_fetch_record_carries_a_schema_version_and_an_edit_without_a_resea
         st.record(r.fetch_id)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN S1 (P24.11.01 'readers refuse unknown future versions' for a RAW OBJECT): RawStore.record() / records() never read the schema field: a fetch record re-sealed with schema=99 is returned as an ordinary "
-                                       "record (no named error). The implementer's limitation says raw-store records 'are not migrated by this work'; the requirement text names raw objects")
 def test_pin_a_raw_fetch_record_of_an_unknown_future_schema_is_refused_by_name(tmp_path):
     from src.dataplatform import rawstore as rs
     st, fid = _future_schema_raw_record(tmp_path, 99)

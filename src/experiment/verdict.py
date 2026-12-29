@@ -63,15 +63,57 @@ class NodeVerdict:
     final_verdict: str
     reasons: tuple = ()
     label: inh.Label | None = None
+    seal: str | None = None
 
     @property
     def refused(self) -> bool:
         return self.final_verdict == "refused"
 
     def as_dict(self) -> dict:
+        d = self.content_dict()
+        if self.seal is not None:
+            d["seal"] = self.seal
+        return d
+
+    def content_dict(self) -> dict:
+        """The verdict WITHOUT its seal: the exact content the seal covers."""
         return {"node_id": self.node_id, "component": self.component, "role": self.role, "intrinsic_eligibility": self.intrinsic_eligibility, "requested_tier": self.requested_tier,
                 "effective_runtime_policy": self.effective_runtime_policy, "environment_restrictions": self.environment_restrictions, "final_verdict": self.final_verdict,
                 "reasons": list(self.reasons), "label": None if self.label is None else self.label.as_dict()}
+
+
+# ------------------------------------------------------------------------------------------------------------------ verdict seals (P25.06.01)
+class VerdictSealError(ValueError):
+    """No durable integrity key exists (a formal verdict cannot be sealed) or a seal does not verify."""
+
+
+def _verdict_bytes(v: NodeVerdict) -> bytes:
+    import json
+    return b"node-verdict/v1\n" + json.dumps(v.content_dict(), sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False).encode("ascii")
+
+
+def seal_verdict(v: NodeVerdict) -> NodeVerdict:
+    """The verdict with an HMAC-SHA-256 seal under the DURABLE lab integrity key (``ml.deep.integrity.durable_key``: the operator key or a persisted key file; never the guessable per-process fallback). Raises
+    :class:`VerdictSealError` when no durable key exists: a formal verdict is then refused by the caller rather than left unsealed."""
+    import dataclasses
+    from ..ml.deep import integrity
+    try:
+        sig = integrity.sign_durable(_verdict_bytes(v))
+    except integrity.KeyUnavailable as exc:
+        raise VerdictSealError(str(exc)) from None
+    return dataclasses.replace(v, seal=sig)
+
+
+def verify_verdict_seal(v: NodeVerdict) -> bool:
+    """True when the verdict carries a seal that matches its content under the durable key. A rewritten field, a missing seal or no durable key is False (never an exception for a bad seal)."""
+    import hmac
+    from ..ml.deep import integrity
+    if not isinstance(v.seal, str) or not v.seal:
+        return False
+    try:
+        return hmac.compare_digest(integrity.sign_durable(_verdict_bytes(v)), v.seal)
+    except integrity.KeyUnavailable:
+        return False
 
 
 def effective_policy(intrinsic: str, env: EnvironmentRestrictions) -> dict:
@@ -103,8 +145,19 @@ def intrinsic_eligibility(component_id: str, inputs, requested_tier: str | None,
 
 def judge(node_id: str, component_id: str, inputs, payload_hash: str | None, requested_tier: str | None, *, policy_id: str | None = None, env: EnvironmentRestrictions | None = None,
           data_flags=()) -> tuple:
-    """``(NodeVerdict, TaggedArtifact | None)``. The artifact is produced only when the verdict is not a refusal and ``payload_hash`` is given."""
+    """``(NodeVerdict, TaggedArtifact | None)``. The artifact is produced only when the verdict is not a refusal and ``payload_hash`` is given.
+
+    FAIL CLOSED for policy-gated nodes: a node whose component declares a benchmark policy (or whose ``policy_id`` is given) never comes out ``run_formal`` here, because this entry cannot look a benchmark record
+    up: it is refused with the instruction to use :func:`judge_benchmarked`, the one path that does (P25.06.01). Every ``run_formal`` verdict that leaves this module is SEALED (HMAC, durable key)."""
+    return _judge(node_id, component_id, inputs, payload_hash, requested_tier, policy_id=policy_id, env=env, data_flags=data_flags, _record_verified=False)
+
+
+def _judge(node_id: str, component_id: str, inputs, payload_hash: str | None, requested_tier: str | None, *, policy_id: str | None = None, env: EnvironmentRestrictions | None = None,
+           data_flags=(), _record_verified: bool = False) -> tuple:
     env = env or EnvironmentRestrictions.from_environ()
+    if policy_id is None:
+        _c = REGISTRY.get(component_id)
+        policy_id = None if _c is None else _c.policy_id                    # a gated component is gated whatever the caller passes
     inputs = list(inputs)
     role = inh.role_of(component_id)
     reasons: list = []
@@ -159,6 +212,8 @@ def judge(node_id: str, component_id: str, inputs, payload_hash: str | None, req
         if final == "run_exploratory" and requested_tier != inh.EXPLORATORY:
             if not env.exploratory_available:
                 final, reasons = "refused", reasons + ["the output would be exploratory but the operator floor removes the exploratory mode"]
+    if final == "run_formal" and policy_id is not None and not _record_verified:
+        final, reasons = "refused", reasons + [f"formal output of the policy-gated node needs a verified benchmark record of policy {policy_id}: use judge_benchmarked (judge() cannot look a record up)"]
     label = None
     art = None
     if final != "refused" and payload_hash is not None:
@@ -168,6 +223,11 @@ def judge(node_id: str, component_id: str, inputs, payload_hash: str | None, req
         except inh.TaintError as exc:
             final, reasons, art = "refused", reasons + [str(exc)], None
     v = NodeVerdict(node_id, component_id, role, elig, req, pol, env.as_dict(), final, tuple(reasons), label)
+    if final == "run_formal":
+        try:
+            v = seal_verdict(v)
+        except VerdictSealError as exc:
+            return NodeVerdict(node_id, component_id, role, elig, req, pol, env.as_dict(), "refused", (*reasons, f"a formal verdict must be sealed and cannot be: {exc}"), None), None
     return v, art
 
 
@@ -243,7 +303,13 @@ def judge_benchmarked(node_id: str, component_id: str, inputs, payload_hash: str
                 if k in spec and spec[k] != val:
                     return refuse(f"the benchmark record's spec disagrees with this node's configuration on {k!r}")
         note = f"benchmark record {(rec.get('identity') or {}).get('hash')} of policy {pid} v{bp.VERSION}: passed"
-    v, art = judge(node_id, component_id, inputs, payload_hash, requested_tier, policy_id=pid, env=env, data_flags=data_flags)
+    v, art = _judge(node_id, component_id, inputs, payload_hash, requested_tier, policy_id=pid, env=env, data_flags=data_flags, _record_verified=bool(note) or pid is None)
     if note and not v.refused:
-        v = NodeVerdict(v.node_id, v.component, v.role, v.intrinsic_eligibility, v.requested_tier, v.effective_runtime_policy, v.environment_restrictions, v.final_verdict, (*v.reasons, note), v.label)
+        import dataclasses
+        v = dataclasses.replace(v, reasons=(*v.reasons, note), seal=None)
+        if v.final_verdict == "run_formal":
+            try:
+                v = seal_verdict(v)
+            except VerdictSealError as exc:
+                return refuse(f"a formal verdict must be sealed and cannot be: {exc}")
     return v, art

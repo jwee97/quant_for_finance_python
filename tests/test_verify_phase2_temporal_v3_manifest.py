@@ -199,7 +199,6 @@ def test_the_environment_restrictions_and_the_operator_floor_are_recorded_and_ch
     assert g["environment_restrictions"]["operator_floor"] is False and g["identities"]["execution_identity"] != f["identities"]["execution_identity"]       # same spec, same record, floor set vs unset
 
 
-@pytest.mark.xfail(strict=True, reason="PIN N1: to_experiment_manifest_contract accepts a zone-less 'created' text ('2026-12-24T00:00:00' and a bare date) at a strict research boundary (the owner directive rejects ambiguous naive timestamps); the adapter forwards it unchecked")
 def test_pin_the_contract_adapter_refuses_a_naive_creation_time(rec):
     from src.research import contracts as C
     m = formal_manifest(rec)
@@ -679,9 +678,6 @@ def test_the_vintage_is_declared_by_the_caller_and_never_derived_from_the_store_
     assert a["data_vintage"]["labels"] == []
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R1 (P25.06.01 'formal without record refused', public-entry bypass): the public judge() returns run_formal and a SEALED formal TaggedArtifact for a policy-gated node with no benchmark record at all; only "
-                                       "judge_benchmarked and build_manifest look a record up. A downstream node, the cache (a formal-tier hit) and a pass-through chain then carry that 'formal' lineage with nothing in the label saying no record exists. "
-                                       "This is the implementer's stated residual, kept as a strict pin because the bypass is one public call away")
 def test_pin_judge_alone_refuses_formal_for_a_gated_policy_without_a_benchmark_record():
     v, a = judge("n", "forecast.ml_neural", [], "h", "formal", policy_id=POL, env=ENF)
     assert v.final_verdict == "refused" and a is None
