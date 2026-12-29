@@ -535,6 +535,7 @@ ROUTE_TABLE = {
     '/api/training/run': ('none', _NONE),
     '/api/training/runs': ('none', _NONE),
     '/api/trials/reset': ('none', _NONE),
+    '/api/tsresearch/arima': ('none', _NONE),
     '/api/tsresearch/bvar': ('none', _NONE),
     '/api/tsresearch/causality': ('none', _NONE),
     '/api/tsresearch/compare': ('none', _NONE),

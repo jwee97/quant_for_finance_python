@@ -487,6 +487,18 @@
    "independently_verified": false,
    "reviewed_on": "2026-12-25"
   },
+  "scripts/__init__.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [],
+   "note": "empty package marker (zero bytes); reads and writes nothing",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
   "scripts/allocator_robustness_study.py": {
    "kind": "script",
    "downloads": true,
@@ -817,7 +829,9 @@
    "kind": "script",
    "downloads": false,
    "acquisition": "none",
-   "data_read": [],
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
    "synthetic": false,
    "writes": [
     "docs/notebooks/*.ipynb (executed tutorial notebooks)"
