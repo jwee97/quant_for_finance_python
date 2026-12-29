@@ -1,4 +1,4 @@
-# Node ids of OLD tests whose premise the round-16 strict scalar-time gate legitimately changed (they feed zone-less clock times). Each runs unchanged under naive_clock='utc' in tests/test_section5_round16_legacy_policy.py. Round 17 verifier. Skipped by tests/conftest.py (pytest_collection_modifyitems).
+# Node ids of OLD tests whose premise the strict clock-time gate / allowlist grammar legitimately changed (they feed zone-less clock times or forms the grammar refuses). Each runs unchanged under an explicit policy in a replacement file (tests/test_section5_round16_legacy_policy.py, round17 and round18 replacement files). Round 17 and round 18 entries; this file holds 137 node ids, each preceded by a comment with its own reason. Skipped by tests/conftest.py (pytest_collection_modifyitems).
 tests/test_section5_round2_fixes.py::test_property_pipeline_never_laxer_than_the_ledger_for_any_declared_label_start
 tests/test_verify_section5_round2_universe.py::test_all_revisions_equals_a_python_model_and_as_of_is_unchanged[0]
 tests/test_verify_section5_round2_universe.py::test_all_revisions_equals_a_python_model_and_as_of_is_unchanged[1]
@@ -204,3 +204,19 @@ tests/test_units_fx.py::test_a_short_position_and_a_negative_cash_balance_net_in
 tests/test_units_fx.py::test_the_book_bridges_to_the_existing_fx_table_and_the_ledger_converter
 # test_the_portfolio_exposure_table_converts_each_instrument_once_in_the_base_currency: FxRateBook.add is given a zone-less clock valid_time/available_at, refused by the strict write gate; replacement: test_legacy17_test_units_fx__test_the_portfolio_exposure_table_converts_each_instrument_once_in_the_base_currency
 tests/test_units_fx.py::test_the_portfolio_exposure_table_converts_each_instrument_once_in_the_base_currency
+# test_pin_every_parse_entry_point_reads_the_same_text_as_the_same_instant[Sunday 18 OCTOBER 2031 10:30+01:00]: round 18 refuses a weekday that contradicts its date and 18 Oct 2031 is a Saturday, so this pinned text is refused; replacement: tests/test_section5_round18_legacy_replacements.py (Saturday form read identically, the Sunday form refused everywhere)
+tests/test_verify_phase2_section5r17_pins.py::test_pin_every_parse_entry_point_reads_the_same_text_as_the_same_instant[Sunday 18 OCTOBER 2031 10:30+01:00]
+# test_nothing_known_before_first_release: reads and align_asof now refuse a zone-less clock time; replacement test_legacy18_test_datalayer__test_nothing_known_before_first_release runs the same body under legacy_naive_clock + align_asof(naive_clock='utc')
+tests/test_datalayer.py::test_nothing_known_before_first_release
+# test_align_asof_uses_availability_not_calendar_day: align_asof refuses zone-less availability and decision times; replacement test_legacy18_test_datalayer__test_align_asof_uses_availability_not_calendar_day runs the same body with naive_clock='utc'
+tests/test_datalayer.py::test_align_asof_uses_availability_not_calendar_day
+# test_align_and_quality: POST /api/data/layer/align refuses zone-less clock available_at and decision_times; replacement test_legacy18_test_datalayer_api__test_align_and_quality sends the same body with an explicit Z on each clock string
+tests/test_datalayer_api.py::test_align_and_quality
+# test_fx_route_values_reconciles_and_flags_stale: the fx route refuses a zone-less clock available_at; replacement test_legacy18_test_datacontracts_api__test_fx_route_values_reconciles_and_flags_stale sends the same body with an explicit Z
+tests/test_datacontracts_api.py::test_fx_route_values_reconciles_and_flags_stale
+# test_fx_route_refuses_future_rates_stale_under_refuse_and_unknown_currencies: same premise (zone-less clock in the fx request); replacement sends the same body with an explicit Z
+tests/test_datacontracts_api.py::test_fx_route_refuses_future_rates_stale_under_refuse_and_unknown_currencies
+# test_integrity_route_catches_planted_defects_and_passes_clean_ones: the integrity route's alignment check refuses a zone-less clock available_at; replacement sends the same body with an explicit Z
+tests/test_datacontracts_api.py::test_integrity_route_catches_planted_defects_and_passes_clean_ones
+# test_garbage_fuzz_every_route_stays_inside_the_400_contract[-align]: the align route's good body has zone-less clock available_at/decision_times, refused by the round-18 read/align gate; replacement test_legacy18_garbage_fuzz_the_align_route_stays_inside_the_400_contract runs the same body with an explicit Z
+tests/test_verify_section5_round2_api.py::test_garbage_fuzz_every_route_stays_inside_the_400_contract[-align]

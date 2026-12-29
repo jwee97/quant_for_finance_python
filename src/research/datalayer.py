@@ -16,6 +16,7 @@ only actions with an ex-date (and, when recorded, a record time) up to ``T``: th
 from __future__ import annotations
 
 import hashlib
+import threading
 import re
 import json
 import os
@@ -248,6 +249,13 @@ def manifest_schema_version(manifest: dict) -> int:
     return v
 
 
+try:
+    import fcntl
+except ImportError:                                                         # not POSIX: the thread lock alone
+    fcntl = None
+_COMMIT_LOCK = threading.RLock()
+
+
 class DatasetVersions:
     """Content-addressed, write-once dataset versions on disk: ``<root>/<name>/<version>/{data.parquet,manifest.json}``. Committing the same content under the same parent returns the same version; a version is never rewritten (files are made read-only and ``verify`` recomputes the hash)."""
 
@@ -262,6 +270,17 @@ class DatasetVersions:
         return hashlib.sha256(canon({"name": name, "content": content, "parent": parent}).encode()).hexdigest()[:16]
 
     def commit(self, name: str, frame: pd.DataFrame, parent: str | None = None, meta: dict | None = None, known_at=None, source: str = "platform") -> dict:
+        """Commit a version. Writers are serialised (a thread lock and an advisory file lock on the store root) so two concurrent commits of the same content never see a half-written directory."""
+        with _COMMIT_LOCK:
+            lock = open(self.root / ".commit.lock", "a")
+            try:
+                if fcntl is not None:
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                return self._commit(name, frame, parent, meta, known_at, source)
+            finally:
+                lock.close()                                                # closing releases the advisory lock
+
+    def _commit(self, name: str, frame: pd.DataFrame, parent: str | None, meta: dict | None, known_at, source: str) -> dict:
         if not name or "/" in name or name.startswith("."):
             raise DataLayerError("dataset name must be a plain identifier")
         if parent is not None and not self._dir(name, parent).exists():

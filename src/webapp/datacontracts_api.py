@@ -497,7 +497,10 @@ class DataContractsApi:
                     if not isinstance(rows, list) or not 1 <= len(rows) <= 2000 or not all(isinstance(r, dict) and set(r) == {"available_at", "value"} for r in rows):
                         raise ApiError(f"series {k!r} must be a list of {{available_at, value}}")
                     frames[str(k)] = pd.DataFrame({"available_at": [_instant(r["available_at"], "available_at") for r in rows], "value": _floats([r["value"] for r in rows], f"series {k!r} value", 1, 2000)})
-                dt = _dates(body.get("decision_times"), "decision_times", 1, 500)
+                dtv = body.get("decision_times")
+                if not isinstance(dtv, list) or not 1 <= len(dtv) <= 500:
+                    raise ApiError("decision_times must be a list of 1 to 500 dates")
+                dt = pd.DatetimeIndex([_instant(x, "decision_times[]") for x in dtv])                # aware UTC instants: the library gate sees the zone
                 cl = body.get("claimed")
                 if not isinstance(cl, dict) or set(cl) != set(frames):
                     raise ApiError("claimed must hold one list of joined values per series")

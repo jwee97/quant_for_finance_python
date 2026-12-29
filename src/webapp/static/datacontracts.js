@@ -34,7 +34,7 @@
       fields: [{ k: "events", label: "Events: security, add|remove|delist, effective, known (optional)", area: true, v: "AAA,add,2019-01-01\nBBB,add,2019-01-01\nCCC,add,2019-01-01\nBBB,remove,2020-06-30,2020-07-01\nCCC,delist,2021-03-01" },
         { k: "coverage", label: "Coverage: effective, complete|incomplete|unavailable, known (optional)", area: true, v: "2019-01-01,complete" },
         { k: "dates", label: "Dates (one per line)", area: true, v: "2020-06-15\n2020-08-01\n2021-04-01" }, { k: "securities", label: "Securities (comma separated)", v: "AAA,BBB,CCC,ZZZ" },
-        { k: "known_at", label: "Research knew only up to (optional)", v: "" }, { k: "as_known", label: "Reading", select: [["final", "All knowledge up to the limit"], ["decision", "Only what was known on each date"]], v: "final" },
+        { k: "known_at", label: "Research knew only up to (optional; a time of day needs a zone: Z or +00:00)", v: "" }, { k: "as_known", label: "Reading", select: [["final", "All knowledge up to the limit"], ["decision", "Only what was known on each date"]], v: "final" },
         { k: "strict", label: "Strict", select: [["false", "Flag incomplete history"], ["true", "Refuse incomplete history"]], v: "false" }],
       body: (f) => { const b = { events: rowsOf(f.events).map((r) => ({ security: r[0], kind: r[1], effective: r[2], ...(r[3] ? { known: r[3] } : {}) })), coverage: rowsOf(f.coverage).map((r) => ({ effective: r[0], status: r[1], ...(r[2] ? { known: r[2] } : {}) })),
           query: { dates: rowsOf(f.dates).map((r) => r[0]), securities: String(f.securities).split(/[\s,;]+/).filter(Boolean), as_known: f.as_known, strict: f.strict === "true" } }; if (f.known_at) b.query.known_at = f.known_at; return b; } },

@@ -24,7 +24,7 @@ import pandas as pd
 
 from .errors import FundamentalsError
 from .pit import PitSettings, availability
-from src.utils.timeparse import as_datetime, parse_time
+from src.utils.timeparse import as_datetime, parse_time, refuse_naive_clock_time
 
 SCHEMA = 1
 COLUMNS = ["security_id", "ticker", "exchange", "country", "sector", "fiscal_year", "fiscal_period", "period_start", "period_end", "provider", "vintage", "metric_code", "value", "currency", "quality_flag",
@@ -110,8 +110,13 @@ class PitStore:
         cases = " ".join(f"WHEN provider = '{p}' THEN {i}" for i, p in enumerate(self.priority))
         return f"CASE {cases} ELSE {len(self.priority)} END"
 
-    def as_of(self, day: str | date, security_ids: list[int] | None = None, metrics: list[str] | None = None, countries: list[str] | None = None, include_estimated: bool = True) -> pd.DataFrame:
-        """For each company, period and line, the figure that was public on ``day``: the highest-ranked provider's latest vintage available by then."""
+    def as_of(self, day: str | date, security_ids: list[int] | None = None, metrics: list[str] | None = None, countries: list[str] | None = None, include_estimated: bool = True, naive_clock: str = "refuse") -> pd.DataFrame:
+        """For each company, period and line, the figure that was public on ``day``: the highest-ranked provider's latest vintage available by then. A zone-less CLOCK time is refused (``naive_clock='refuse'``,
+        the strict read gate of every store); ``naive_clock='utc'`` reads it as UTC explicitly. A date alone is fine."""
+        if naive_clock not in ("refuse", "utc"):
+            raise FundamentalsError("naive_clock must be 'refuse' or 'utc'")
+        if naive_clock == "refuse":
+            refuse_naive_clock_time(day, "day", FundamentalsError)
         when = parse_time(day, "day").to_pydatetime()                          # parsed first (a number, a flag, 'now' and a missing day are refused even by an empty store); naive UTC, so the answer never depends on the DuckDB session TimeZone
         if not self.manifest["rows"]:
             return pd.DataFrame(columns=COLUMNS)

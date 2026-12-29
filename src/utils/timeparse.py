@@ -166,7 +166,7 @@ def refuse_coarse_numpy(x: object, name: str, error: type[Exception]) -> object:
     dtype = getattr(x, "dtype", None)
     if isinstance(x, np.datetime64):
         unit = np.datetime_data(x.dtype)[0]
-    elif dtype is not None and getattr(dtype, "kind", "") == "M":
+    elif isinstance(dtype, np.dtype) and dtype.kind == "M":
         unit = np.datetime_data(dtype)[0]
     elif isinstance(dtype, pd.api.extensions.ExtensionDtype) or dtype is None:
         return x
