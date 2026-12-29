@@ -307,3 +307,28 @@ def test_pin_the_forward_tracker_does_not_reuse_an_existing_version_of_an_unvali
     with pytest.raises(Exception) as e:
         t._ledger_version()
     assert "nvalidated" in str(e.value) or "UNVALIDATED" in str(e.value)
+
+
+# ------------------------------------------------------------------------------------------------------------------ promotion clause: round-4/5 defence-in-depth call broke two older tests
+@pytest.mark.xfail(strict=True, reason="PIN R6-10: gates.benchmark_promotion_block calls `registry.benchmark_status_of(exp)` before the model-kind clause. A registry object that serves get_experiment but not that method (the duck type the "
+                   "function was written and tested against) now raises AttributeError instead of returning the kind-based refusal. An exception is not an eligibility decision: the status read must fail closed to the kind clause "
+                   "(or to a refusal), never turn a refusable neural kind into a crash. tests/test_benchmark_policy.py::test_the_promotion_clause_blocks_a_neural_model_kind_and_leaves_linear_kinds_alone is red for this reason")
+def test_pin_the_promotion_clause_survives_a_registry_without_benchmark_status_of():
+    class Reg:
+        def __init__(self, kind):
+            self.kind = kind
+
+        def get_experiment(self, _id):
+            return {"model_kind": self.kind}
+
+    msg = gates.benchmark_promotion_block(Reg("lstm"), "e1")
+    assert msg and "ml.forward_return.neural" in msg
+    assert gates.benchmark_promotion_block(Reg("ridge"), "e1") is None
+
+
+@pytest.mark.xfail(strict=True, reason="PIN R6-11: for a real Registry the UNVALIDATED short-circuit in benchmark_promotion_block returns before the kind clause, so the refusal no longer names the neural kinds (the ensemble member 'lstm'): "
+                   "an auditor reading the promotion refusal cannot see which architecture it concerns. tests/test_benchmark_policy.py::test_a_logged_ensemble_records_its_members_and_promotion_refuses_a_neural_member is red for this reason")
+def test_pin_the_unvalidated_promotion_refusal_still_names_the_neural_kind(reg, monkeypatch):
+    _log(reg, "u1", "lstm", "flag", monkeypatch)
+    msg = gates.benchmark_promotion_block(reg, "u1")
+    assert msg and "lstm" in msg, msg                                                                   # the id is u1: the kind must come from the clause
