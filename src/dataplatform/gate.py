@@ -38,7 +38,7 @@ from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 
-from . import registry
+from . import registry, route_classes
 from .registry import LicenceError
 
 MODES = ("shadow", "enforce")
@@ -86,12 +86,12 @@ _SCRIPT_FILES = (
     "scripts/engineering_dependencies.py", "scripts/frontend_conformance_report.py", "scripts/measure_network_diagnostics.py", "scripts/nvda_mu_allocation_study.py", "scripts/observatory_report.py",
     "scripts/phase2_consolidate.py", "scripts/phase2_readiness.py", "scripts/phase2_tracker.py", "scripts/preregistration_freeze.py", "scripts/preregistration_power.py",
     "scripts/requirement_dependencies.py", "scripts/run_alpha_ml_studies.py", "scripts/run_baseline.py", "scripts/run_distributional_studies.py", "scripts/run_execution_realism_studies.py",
-    "scripts/run_fundamentals_studies.py", "scripts/run_inference_simulations.py", "scripts/verify_wave4e_simulations.py", "scripts/gen_johansen_tables.py", "scripts/verify_wave4r_simulations.py", "scripts/measure_bai_ng_rates.py", "experiments/stage15_macro.py", "experiments/stage19_probabilistic.py", "experiments/stage23_altdata.py", "experiments/stage28_text.py", "scripts/run_ts_simulations.py", "scripts/run_ts_retrospective.py",
+    "scripts/run_fundamentals_studies.py", "scripts/run_inference_simulations.py", "scripts/verify_wave4e_simulations.py", "scripts/gen_johansen_tables.py", "scripts/verify_wave4r_simulations.py", "scripts/measure_bai_ng_rates.py", "scripts/seal_legacy_status.py", "experiments/stage15_macro.py", "experiments/stage19_probabilistic.py", "experiments/stage23_altdata.py", "experiments/stage28_text.py", "scripts/run_ts_simulations.py", "scripts/run_ts_retrospective.py",
     # V2-G-S1 (round 2): experiment and benchmark scripts, found once the scan covered experiments/ and benchmarks/. Same proposed mapping as scripts/: they write reports, figures and logs that may be committed.
     "benchmarks/fundamentals_importer/generate.py", "benchmarks/fundamentals_importer/harness.py", "benchmarks/fundamentals_importer/real_structures.py", "benchmarks/fundamentals_importer/report.py", "benchmarks/fundamentals_perf.py", "experiments/context.py", "experiments/forecast_study.py", "experiments/institutional_findings.py", "experiments/library_survey.py", "experiments/live_feed_smoke.py", "experiments/plant_bugs.py", "experiments/run_all.py", "experiments/stage01_data.py", "experiments/stage12_results.py", "experiments/stage16_regimes.py", "experiments/stage17_dynamic_covariance.py", "experiments/stage21_bayesian.py", "experiments/stage24_combination.py", "experiments/stage26_distributed.py", "experiments/stage30_library.py", "experiments/stage34_foundation.py", "experiments/strategies.py", "experiments/timing_world.py",
     "scripts/run_microstructure_studies.py", "scripts/run_network_illustration.py", "scripts/run_options_studies.py", "scripts/run_portfolio_studies.py",
     "scripts/run_regime_studies.py", "scripts/run_research_architecture_studies.py", "scripts/run_sequential_simulations.py", "scripts/run_systemic_studies.py", "scripts/test_order_smoke.py",
-    "scripts/tracker.py", "scripts/vendor_libs.py", "scripts/verification_coverage.py", "scripts/verification_queue.py", "scripts/verify_exchanges.py", "scripts/verify_windows_recovery.py",
+    "scripts/tracker.py", "scripts/notebook_io.py", "scripts/vendor_libs.py", "scripts/verification_coverage.py", "scripts/verification_queue.py", "scripts/verify_exchanges.py", "scripts/verify_windows_recovery.py",
 )
 
 # ------------------------------------------------------------------------------------------------------------------------ the inventory
@@ -133,6 +133,7 @@ PATHS: tuple = (
     _P("route.research_export", "route", "CSV or Markdown export of research results", ("route:/api/research/export",), ("derived_outputs",)),
     _P("route.fund_pit_export", "route", "point-in-time fundamentals written as Parquet under data/user/pit", ("route:/api/fund/pit/export",), ("storage", "derived_outputs"), note="storage (local) and derived outputs on download"),
     _P("route.storage_backup", "route", "zip backup of data/user databases", ("route:/api/storage/backup",), ("storage", "redistribution"), note="redistribution only if the zip is shared; the gate cannot know that"),
+    _P("route.storage_backup_download", "route", "bytes of one backup zip of data/user databases returned to the browser (base64)", ("route:/api/storage/backup-download",), ("storage", "redistribution"), note="round 6 (V6-I1): the download that the backup route used to do inline; an export route"),
     _P("route.storage_backups_list", "route", "list of backup file names", ("route:/api/storage/backups",), (), open_=False, note="read-only listing; performs no operation on data"),
     _P("route.ml_report", "route", "model reports (read, build, list)", ("route:/api/ml/report", "route:/api/ml/report/build", "route:/api/ml/reports"), ("derived_outputs",)),
     _P("route.ml_report_html", "route", "self-contained HTML report of one experiment (opened in a new tab)", ("route:/api/ml/report-html",), ("derived_outputs", "redistribution"), note="a full report can be saved and shared"),
@@ -170,7 +171,7 @@ PATHS: tuple = (
     _P("data.committed_fomc_text", "committed_data", "172 FOMC statement texts under data/raw/text", ("data:data/raw/text",), ("redistribution",), ("federal_reserve/fomc_statements",),
        note="no registry row exists for this dataset: unregistered, so unknown, so denied"),
     _P("data.committed_manifests", "committed_data", "provenance manifests under data/metadata (each carries a licence block with status UNKNOWN: denied)", ("data:data/metadata",), ("redistribution",), note="metadata about provider data; every committed manifest carries a licence block (status UNKNOWN, effect denied) naming the registry rows its data may come from"),
-    _P("package.free_data_csv", "package_data", "src/assets/free_data/*.csv shipped inside the wheel", ("package:src.assets.free_data=*.csv",), ("redistribution",), note="which provider the catalogue CSVs derive from is not established here"),
+    _P("package.free_data_csv", "package_data", "src/assets/free_data/*.csv shipped inside the wheel", ("package:src.assets.free_data=*.csv",), ("redistribution",), datasets=("finzdata/futures_contracts", "yahoo/futures_chart"), note="which provider the catalogue CSVs derive from is not established here"),
     _P("package.webapp_static", "package_data", "src/webapp static files shipped inside the wheel", ("package:src.webapp=static/*", "package:src.webapp=static/vendor/*"), ("redistribution",), open_=False,
        note="user-interface code and vendored libraries, not provider data (their own licences are outside this registry)"),
 )
@@ -232,8 +233,25 @@ def _activation(root=None) -> dict:
     base = Path(root) if root is not None else _repo_root()
     f = base / "config" / "gate_activation.json"
     if not os.path.lexists(f):
+        hit = _ACTIVATION_CACHE.get(str(base))
+        if hit is not None and hit[0] == ("absent",) and time.monotonic() - hit[1] < ACTIVATION_TTL_SECONDS:      # the git question below is asked once per window, not per request
+            return hit[2]
         _ACTIVATION_CACHE.pop(str(base), None)
-        return {"active": False, "present": False, "reason": "no activation record"}
+        if not (base / ".git").exists():                    # no .git (the shipped Docker image excludes it): an absent record is shadow; documented, git cannot say whether it was tracked
+            return {"active": False, "present": False, "reason": "no activation record"}
+        try:                                                # V6-W1: with .git, a record that HEAD or the index tracks but the working tree lacks is a DAMAGED record: fail closed (invalid), never shadow
+            from . import gate_stages
+            state = gate_stages.activation_state(base)
+        except Exception as error:
+            state = {"active": False, "present": True, "reason": f"the activation record is absent and git could not be consulted ({type(error).__name__}): failing closed"}
+        if state.get("present"):
+            _audit({"event": "activation_record_invalid", "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "reason": str(state.get("reason", ""))[:300],
+                    "message": "the licence gate is FAILING CLOSED: every export is refused until the record is repaired."})
+            out = {"active": False, "present": True, "reason": state.get("reason", "")}
+        else:
+            out = {"active": False, "present": False, "reason": "no activation record"}
+        _ACTIVATION_CACHE[str(base)] = (("absent",), time.monotonic(), out)
+        return out
     try:
         st = os.lstat(f)
         key = (st.st_mtime_ns, st.st_size, st.st_ino)
@@ -419,7 +437,7 @@ def guard(path_id: str, datasets=None, mode: str | None = None, log: ShadowLog |
 EXPORT_CLASSES = ("raw_data_export", "derived_result_export", "repository_bundling", "publication")
 ROUTE_CLASS = {
     "route.health_export": "derived_result_export", "route.research_export": "derived_result_export",
-    "route.fund_pit_export": "raw_data_export", "route.options_snapshot": "raw_data_export", "route.storage_backup": "repository_bundling", "route.training_archive": "repository_bundling",
+    "route.fund_pit_export": "raw_data_export", "route.options_snapshot": "raw_data_export", "route.storage_backup": "repository_bundling", "route.storage_backup_download": "repository_bundling", "route.training_archive": "repository_bundling",
     "route.viz_export": "derived_result_export",
     "route.ml_report": "derived_result_export", "route.ml_report_html": "publication", "route.ml_delay_report": "derived_result_export",
 }
@@ -430,7 +448,7 @@ ROUTE_CLASS = {
 ROUTE_OWNER_OPERATIONS = {
     "route.viz_export": ("derived_result_export",), "route.health_export": ("derived_result_export",), "route.health_report": ("internal_display",), "route.research_export": ("derived_result_export",), "route.ml_report": ("derived_data_generation", "derived_result_export"),
     "route.ml_delay_report": ("derived_result_export",), "route.ml_report_html": ("derived_result_export", "publication"), "route.fund_pit_export": ("raw_data_export",), "route.options_snapshot": ("raw_data_export",),
-    "route.storage_backup": ("repository_bundling",), "route.training_archive": ("repository_bundling",), "route.health_snapshots": ("internal_display",), "route.storage_backups_list": ("internal_display",),
+    "route.storage_backup": ("repository_bundling",), "route.storage_backup_download": ("repository_bundling",), "route.training_archive": ("repository_bundling",), "route.health_snapshots": ("internal_display",), "route.storage_backups_list": ("internal_display",),
 }
 
 
@@ -475,10 +493,9 @@ def shadow_route(route: str, log: ShadowLog | None = None) -> GateDecision | Non
 _ROUTE_DATASETS: dict = {}
 INTERNAL_ROUTE_URLS = {
     "/api/ml/reports": "a LISTING of the reports built for one experiment (internal display: no data is exported)",
-    "/api/storage/backup": "a local zip of the user databases into the gitignored data/user/backups (retention; nothing is served or leaves the working tree)",
     "/api/training/archive": "moves a training run inside the gitignored data/user/training (housekeeping; nothing leaves the working tree)",
 }
-DYNAMIC_ROUTE_PREFIXES = {"/api/execsim/": "route.lab_dynamic", "/api/fundlab/": "route.lab_dynamic", "/api/optionslab/": "route.lab_dynamic", "/api/systemic/": "route.lab_dynamic"}
+DYNAMIC_ROUTE_PREFIXES: dict = {}                 # round 6 (V6-R2): the blanket prefixes of the four labs are GONE: every registered lab route has its own entry in route_classes.ROUTE_TABLE; kept (empty) because the mapping digest covers it
 _EXPORTISH = re.compile(r"(?i)^/api/[A-Za-z0-9_/\-]*(?:export|download|backup|bundle|publish|zip|report|dump|archive|share|csv|snapshot|pdf|html)")
 _EXPORTISH_EXEMPT = ("/api/docs/", "/api/job/")
 
@@ -516,6 +533,50 @@ def route_path_id(route: str):
     return pid
 
 
+def route_class(route: str):
+    """The declared gate class of a registered URL path from the central table (``export``, ``internal`` or ``none``), or None when the route has no class (V6-R1)."""
+    row = route_classes.ROUTE_TABLE.get(route)
+    if row is not None:
+        return row[0]
+    for pref, (cls, _why) in route_classes.PREFIX_TABLE.items():
+        if route.startswith(pref):
+            return cls
+    return None
+
+
+def unclassified_routes(routes) -> list:
+    """The registered URL paths that carry no gate class (V6-R1)."""
+    return sorted({r for r in routes if route_class(r) is None})
+
+
+def startup_offenders(routes) -> list:
+    """What makes ``server.start()`` refuse under enforcement: a route with no declared class, or an export-like route that is in no inventory entry."""
+    return sorted(set(unclassified_routes(routes)) | set(check_registered_routes(routes)))
+
+
+_TABULAR_KEYS = {"rows", "data", "records", "table", "tabular", "columns", "values", "series", "csv", "content", "items", "frame", "dataframe", "bars", "prices"}
+
+
+def looks_tabular(result, _depth: int = 0) -> bool:
+    """True when a handler result looks like a dataset: bytes, a CSV-like text, a list of rows or records, or a dict that carries one under a data-like key."""
+    if isinstance(result, (bytes, bytearray)):
+        return True
+    if isinstance(result, str):
+        return result.count("\n") >= 2 and result.count(",") >= 2
+    if isinstance(result, (list, tuple)):
+        return len(result) >= 1 and all(isinstance(x, (dict, list, tuple)) for x in result[:5]) and any(isinstance(x, (dict, list, tuple)) and len(x) >= 2 for x in result[:5])
+    if isinstance(result, dict) and _depth < 3:
+        return any((str(k).lower() in _TABULAR_KEYS and looks_tabular(v, _depth + 1)) or (isinstance(v, dict) and looks_tabular(v, _depth + 1)) for k, v in result.items())
+    return False
+
+
+def route_result_guard(route: str, result) -> None:
+    """Runtime default-deny (V6-R1): under an activation record a route that has NO declared class and returns a tabular or dataset-like payload is refused. Classified routes are not inspected (their class decides)."""
+    if _enforcing() and route_class(route) is None and looks_tabular(result):
+        LOG.record(_evaluate(route, (), (), "enforce", False))
+        raise LicenceError(f"{route}: refused by the licence gate: the route has no declared gate class and returned a dataset-like payload: unknown is denied")
+
+
 def is_uninventoried_export_route(route: str) -> bool:
     """A URL that LOOKS like an export (the scan's verbs, plus pdf and html) and is in no inventory entry (V5-R1). Under an activation record such a route is refused at run time."""
     return bool(_EXPORTISH.match(route)) and not route.startswith(_EXPORTISH_EXEMPT) and route_path_id(route) is None
@@ -535,21 +596,26 @@ def _enforcing() -> bool:
     return current_mode()["source"] in ENFORCING_SOURCES
 
 
-def route_precheck(route: str, datasets=None, root=None, request=None) -> None:
+_UNRESOLVED = object()
+
+
+def route_precheck(route: str, datasets=None, root=None, request=None):
     """Under an activation record only: refuse an export route BEFORE its handler runs (no side effect of a refused export). ``datasets`` are the datasets the route's result carries as determined by the SERVER; None means
     'could not be determined' and an export is then refused (unknown is denied). A URL that is not inventoried but looks like an export is refused. Shadow: does nothing. Raises :class:`LicenceError`."""
     if not _enforcing() or route in INTERNAL_ROUTE_URLS:
-        return
+        return _UNRESOLVED
     pid = route_path_id(route)
     if pid is None:
         if is_uninventoried_export_route(route):
             LOG.record(_evaluate(route, (), (), "enforce", False))
             raise LicenceError(f"{route}: refused by the licence gate: the route is not in the gate inventory and looks like an export: unknown is denied")
-        return
-    guard(pid, datasets if datasets is not None else route_datasets(route, request), "enforce", None)
+        return _UNRESOLVED
+    resolved = datasets if datasets is not None else route_datasets(route, request)             # resolved ONCE per request: the value is handed to route_guard (round 6), so a resolver that changes its answer cannot let the handler run and refuse afterwards
+    guard(pid, resolved, "enforce", None)
+    return resolved
 
 
-def route_guard(route: str, log: ShadowLog | None = None, root=None, datasets=None, request=None) -> GateDecision | None:
+def route_guard(route: str, log: ShadowLog | None = None, root=None, datasets=None, request=None, resolved=_UNRESOLVED) -> GateDecision | None:
     """What the web server calls for an inventoried export, bundle or backup route after the request was accepted. Shadow (the default): the old shadow evaluation, would-refuse decisions go to the audit file, never raises.
     Under an activation record: :func:`guard` with the route's inventory entry; a refusal raises :class:`LicenceError` (the server answers 403), and so does any failure to evaluate."""
     if not _enforcing():
@@ -560,6 +626,8 @@ def route_guard(route: str, log: ShadowLog | None = None, root=None, datasets=No
     if pid is None:
         route_precheck(route)
         return None
+    if resolved is not _UNRESOLVED:                                                                     # the datasets the pre-check resolved: not asked again
+        return guard(pid, resolved, "enforce", log)
     return guard(pid, datasets if datasets is not None else route_datasets(route, request), "enforce", log)
 
 
@@ -628,6 +696,8 @@ _CANON_WRITERS = {
     # round 5 (V5-S3): serialisers and image / model / array writers reached through a module-level function
     "scipy.io.savemat", "scipy.sparse.save_npz", "scipy.io.wavfile.write", "cv2.imwrite", "cv2.imwritemulti", "imageio.imwrite", "imageio.imsave", "imageio.mimwrite", "imageio.mimsave", "imageio.v2.imwrite", "imageio.v3.imwrite",
     "skimage.io.imsave", "torch.jit.save", "torch.onnx.export", "torch.save", "onnx.save", "onnx.save_model", "safetensors.torch.save_file", "safetensors.numpy.save_file", "safetensors.save_file", "safetensors.torch.save_model",
+    # round 6 (V6-S1)
+    "matplotlib.pyplot.imsave", "matplotlib.image.imsave", "pyperclip.copy", "nbformat.write", "nbformat.v4.write", "zarr.save", "zarr.save_array", "zarr.save_group", "zarr.convenience.save",
     "os.pwrite", "os.copy_file_range", "pickle.Pickler", "dill.Pickler", "cloudpickle.Pickler", "pyarrow.output_stream", "pyarrow.OSFile_write", "numpy.save", "numpy.savez", "numpy.savez_compressed", "numpy.savetxt",
 }
 # constructors that write only when opened with a writing mode (a missing mode is the library default: read for h5py / netCDF4 / tables, append for zarr)
@@ -635,7 +705,7 @@ _MODE_OPENERS = {"h5py.File": False, "netCDF4.Dataset": False, "tables.open_file
 _WRITER_METHODS = {"write_csv", "write_parquet", "write_ipc", "write_ndjson", "write_json", "write_avro", "write_excel", "write_delta", "write_database", "write_image", "write_html",
                    "sink_parquet", "sink_csv", "sink_ipc", "sink_ndjson", "tofile", "to_orc", "to_gbq", "to_clipboard", "symlink_to", "hardlink_to", "touch", "sendmail", "send_message", "upload_file", "upload_fileobj",
                    "put_object", "upload_blob", "upload_from_filename", "upload_from_file", "upload_from_string", "write_to_dataset", "write_feather", "savefig", "to_parquet", "to_csv",
-                   "to_netcdf", "to_zarr", "savemat", "save_npz", "save_model", "to_hdf", "to_pickle", "to_feather", "to_excel", "to_json"}
+                   "to_netcdf", "to_zarr", "extractall", "imsave", "savemat", "save_npz", "save_model", "to_hdf", "to_pickle", "to_feather", "to_excel", "to_json"}
 _SHELL_WRITERS = {"curl", "wget", "cp", "mv", "rsync", "scp", "sftp", "tee", "dd", "tar", "zip", "unzip", "ftp", "aws", "gsutil", "gcloud", "az", "install", "ln"}
 _SUBPROC_LEAVES = ("run", "call", "check_call", "check_output", "Popen", "system", "popen", "getoutput", "getstatusoutput", "spawnl", "execv")
 _SUBPROC = {"subprocess.run", "subprocess.call", "subprocess.check_call", "subprocess.check_output", "subprocess.Popen", "subprocess.getoutput", "subprocess.getstatusoutput", "os.system", "os.popen", "os.spawnl", "os.execv"}
@@ -666,6 +736,27 @@ def _build_candidate() -> "re.Pattern":
     """The cheap text pre-filter is BUILT from the writer tables, so an entry of ``_CANON_WRITERS`` can never be unreachable because its text is missing from a hand-kept list (V4-S1)."""
     leaves = {c.rpartition(".")[2] for c in _CANON_WRITERS} | set(_WRITER_METHODS) | set(_SUBPROC_LEAVES) | set(_ACQUIRE_CALLS) | {"fileinput", "urlopen", "post", "put", "patch", "File", "Dataset", "open_file", "open_group", "OSFile", "output_stream", "Pickler", "write", "nbformat", "getoutput", "getstatusoutput", "basicConfig", "dictConfig", "FileHandler", "socket", "request", "sendall"}
     return re.compile(_CANDIDATE_EXTRA + "|" + "|".join(sorted(re.escape(x) for x in leaves if x)))
+
+
+_NUMERIC_WRITE_BITS = 0o1 | 0o2 | 0o100 | 0o200 | 0o1000 | 0o2000        # O_WRONLY, O_RDWR, O_CREAT, O_EXCL, O_TRUNC, O_APPEND (Linux values; the same on the other POSIX systems for the access bits)
+
+
+def _numeric_write_flags(args) -> bool:
+    """An ``os.open`` flags argument built from integer literals (and ``|``) that has a writing bit set; a flags argument that is a variable is flagged as possibly writing."""
+    if not args:
+        return False
+
+    def value(n):
+        if isinstance(n, ast.Constant) and isinstance(n.value, int) and not isinstance(n.value, bool):
+            return n.value
+        if isinstance(n, ast.BinOp) and isinstance(n.op, ast.BitOr):
+            a, b = value(n.left), value(n.right)
+            return None if a is None or b is None else a | b
+        return None
+    v = value(args[0])
+    if v is not None:
+        return bool(v & _NUMERIC_WRITE_BITS)
+    return isinstance(args[0], ast.Name)
 
 
 def _dynamic_module(node: ast.AST) -> str:
@@ -757,6 +848,8 @@ def ast_writes(text: str) -> bool:
                 if not lits and not isinstance(m, ast.Constant):
                     if canon in _OPEN_FUNCS or name in _OPEN_FUNCS or canon == "io.FileIO":                      # a mode that is a variable, an f-string or a call: possibly writing
                         return True
+        if canon == "os.open" and _numeric_write_flags(node.args[1:2]):          # V6-S1: os.open(p, 65): the flags are an integer, not the O_* names
+            return True
         if canon == "os.open" and any(isinstance(n, ast.Attribute) and n.attr in _WRITE_FLAGS or isinstance(n, ast.Name) and n.id in _WRITE_FLAGS for a in node.args[1:2] for n in ast.walk(a)):
             return True
         if name in _MOVERS or canon in _MOVERS or name.endswith(".urlretrieve") or canon in _CANON_WRITERS or canon.endswith(".urlretrieve"):

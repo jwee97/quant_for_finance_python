@@ -185,6 +185,16 @@ def _fit(builder, y, x0, n_diffuse=0, bounds=None):
     return res, builder(res.x)
 
 
+def _trim_edges(y: pd.Series) -> pd.Series:
+    """Drop leading and trailing missing values only. Interior missing values stay on the time axis and are marginalised by the filter (the update step is skipped),
+    so the likelihood, filtered and smoothed frames cover every date between the first and the last observation."""
+    ok = y.notna().to_numpy()
+    if not ok.any():
+        raise ValueError("series has no observed value")
+    first, last = int(np.argmax(ok)), len(ok) - 1 - int(np.argmax(ok[::-1]))
+    return y.iloc[first:last + 1].astype(float)
+
+
 @dataclass
 class UCResult:
     params: dict
@@ -204,8 +214,8 @@ def local_level(y: pd.Series) -> UCResult:
     """Local level model ``y_t = mu_t + eps_t``, ``mu_{t+1} = mu_t + eta_t``. Estimates ``sigma_eps^2`` and ``sigma_eta^2`` by ML; the filtered level is an adaptive
     exponential smoother whose smoothing constant is implied by ``q = sigma_eta^2 / sigma_eps^2``."""
     check_time_index(y, "y")
-    yv = y.dropna()
-    v = float(yv.var())
+    yv = _trim_edges(y)
+    v = float(yv.dropna().var())
 
     def build(th):
         return StateSpace([[1.0]], [[1.0]], [[np.exp(th[0])]], [[np.exp(th[1])]], P0=[[1e7]])
@@ -223,8 +233,8 @@ def local_level(y: pd.Series) -> UCResult:
 def local_linear_trend(y: pd.Series) -> UCResult:
     """Local linear trend: level ``mu_t`` and slope ``beta_t``, both random walks. ``filtered['slope']`` is a causal trend estimate in units of ``y`` per step."""
     check_time_index(y, "y")
-    yv = y.dropna()
-    v = float(yv.diff().var())
+    yv = _trim_edges(y)
+    v = float(yv.dropna().diff().var())
     T = [[1.0, 1.0], [0.0, 1.0]]
 
     def build(th):
@@ -249,20 +259,28 @@ def time_varying_regression(y: pd.Series, X: pd.DataFrame, q: float | None = Non
     """
     check_time_index(y, "y")
     check_time_index(X, "X")
-    frame = pd.concat([y.rename("__y__"), X], axis=1).dropna()
-    yv = frame["__y__"].to_numpy()
-    Xv = frame[list(X.columns)].to_numpy()
+    frame = pd.concat([y.rename("__y__"), X], axis=1)
+    complete = frame.notna().all(axis=1).to_numpy()
+    if not complete.any():
+        raise ValueError("no date has both y and every regressor observed")
+    first, last = int(np.argmax(complete)), len(complete) - 1 - int(np.argmax(complete[::-1]))
+    frame = frame.iloc[first:last + 1]                                             # edges trimmed; interior gaps are marginalised, not compressed
+    miss = ~frame.notna().all(axis=1).to_numpy()
+    yv = frame["__y__"].to_numpy(float).copy()
+    yv[miss] = np.nan                                                              # a missing regressor makes the date unobserved
+    Xv = np.nan_to_num(frame[list(X.columns)].to_numpy(float), nan=0.0)
+    obs = ~miss
     names = list(X.columns)
     if add_constant:
         Xv = np.column_stack([np.ones(len(Xv)), Xv])
         names = ["const"] + names
     n, k = Xv.shape
     Z = Xv[:, None, :]
-    s2 = float(np.var(yv - Xv @ np.linalg.lstsq(Xv, yv, rcond=None)[0]))
+    s2 = float(np.var(yv[obs] - Xv[obs] @ np.linalg.lstsq(Xv[obs], yv[obs], rcond=None)[0]))
 
     def build(th):
         se2, qq = np.exp(th[0]), np.exp(th[1]) if q is None or fit_q else q
-        return StateSpace(np.eye(k), Z, [[se2]], np.eye(k) * se2 * qq ** 2, P0=np.eye(k) * 1e3 * max(s2, 1e-12) / max(Xv.var(axis=0).mean(), 1e-12))
+        return StateSpace(np.eye(k), Z, [[se2]], np.eye(k) * se2 * qq ** 2, P0=np.eye(k) * 1e3 * max(s2, 1e-12) / max(Xv[obs].var(axis=0).mean(), 1e-12))
 
     x0 = [np.log(s2), np.log(q if q else 0.05)]
     if fit_q or q is None:

@@ -143,9 +143,6 @@ def acq_tree(tmp_path):
     return tmp_path
 
 
-@pytest.mark.xfail(strict=True, reason="V6-Q1: atomic_write_bytes / atomic_to_csv validate only the directories BELOW data/acquired (V5-Q1), not data/acquired itself nor 'data': if data/acquired (or data) is a symlink to any TRACKED directory other than "
-                                       "data/raw (docs, config, data/metadata, reports) the write lands in it (os.open of the base follows the link; _guard_target only refuses a resolved path inside data/raw). acquisition_dir() refuses the link, "
-                                       "but a caller that composes the path, or a swap after the check, bypasses it: the same swap class as V5-Q1 one level up.")
 @pytest.mark.parametrize("which", ["acquired_link", "data_link"])
 def test_the_acquired_directory_itself_or_data_as_a_symlink_to_a_tracked_directory_is_refused(acq_tree, which):
     import pandas as pd

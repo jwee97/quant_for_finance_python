@@ -1,0 +1,28 @@
+[
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.02$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/econometrics/statespace.py",
+   "src/research/ts_foundation.py"
+  ],
+  "tests": [
+   "tests/test_ts_wave4g_statespace_gaps.py",
+   "tests/test_verify_phase2_wave4u_econometrics.py",
+   "tests/test_verify_phase2_wave4u_foundation_api.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, Wave 4g. local_level, local_linear_trend, time_varying_regression and kalman_hedge_ratio no longer dropna() and compress: only leading and trailing missing values are trimmed, interior missing values (and, for the regression, dates with a missing regressor) stay on the time axis and are marginalised by StateSpace.filter (the update is skipped). Oracle statsmodels UnobservedComponents (local level, local linear trend: loglik within 1e-4 / 1e-3, smoothed state within 1e-4 / 1e-3) and a statsmodels MLEModel with a time-varying design (regression loglik within 1e-3), all at the fitted parameters; production is the in-repo filter. The 2 strict verifier pins test_pin_state_space_fit_with_interior_gaps_marginalises_or_refuses were flipped decorator-only: before, they failed under --runxfail (loglik -373.20 against the marginalised -373.69, 244 rows instead of 250); after, 44 passed with tests/test_ts_wave4g_statespace_gaps.py (6 tests). Also R5 closed for the foundation adapter: the weights stat key now includes st_ctime_ns, which an os.utime restore of size/mtime cannot reset; the strict R5 pin was flipped decorator-only (64 passed in the three foundation suites). tracker.py check 0/474, phase2_tracker.py check 0/287.",
+  "limitations": "Interior gaps are marginalised, so the diffuse burn-in counts time steps, not observations (same convention as statsmodels loglikelihood_burn); a missing value inside the first n_diffuse steps shortens the informative likelihood. Other fit helpers (fit_garch, factor and VAR-family fitters) still compress or refuse as already recorded; fit_garch compression of an interior NaN return is unchanged and recorded by a test. The weights stat key cannot detect a writer that also rewinds the system clock or swaps the file between the check and the backend's own read. Not independently re-verified; no empirical claim.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

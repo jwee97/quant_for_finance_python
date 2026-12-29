@@ -2,51 +2,51 @@
  "note": "Additive evidence metadata; the csv layer columns are not reinterpreted. See docs/tracker_evidence_semantics.md.",
  "rows": {
   "S05.1.03": {
-   "evidence_commit": "76ec5e0e03f1c64ca16f75e293cd8c652925944f",
-   "evidence_commit_source": "apply_head",
-   "evidence_date": "2026-12-25",
-   "evidence_tree_dirty": true,
+   "evidence_commit": "361e7f6",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-29",
+   "evidence_tree_dirty": false,
    "layer_results": {
-    "api": "not_assessed",
+    "api": "failed",
     "backend": "failed",
-    "docs": "not_assessed",
+    "docs": "failed",
     "empirical": "not_applicable",
     "integration_test": "failed",
     "numerical": "passed",
-    "ui": "not_assessed",
+    "ui": "failed",
     "unit_test": "failed"
    }
   },
   "S05.1.05": {
-   "evidence_commit": "76ec5e0e03f1c64ca16f75e293cd8c652925944f",
-   "evidence_commit_source": "apply_head",
-   "evidence_date": "2026-12-25",
-   "evidence_tree_dirty": true,
+   "evidence_commit": "361e7f6",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-29",
+   "evidence_tree_dirty": false,
    "layer_results": {
-    "api": "not_assessed",
+    "api": "failed",
     "backend": "failed",
-    "docs": "not_assessed",
+    "docs": "failed",
     "empirical": "not_applicable",
     "integration_test": "failed",
     "numerical": "passed",
-    "ui": "not_assessed",
-    "unit_test": "passed"
+    "ui": "failed",
+    "unit_test": "failed"
    }
   },
   "S05.1.07": {
-   "evidence_commit": "76ec5e0e03f1c64ca16f75e293cd8c652925944f",
-   "evidence_commit_source": "apply_head",
-   "evidence_date": "2026-12-25",
-   "evidence_tree_dirty": true,
+   "evidence_commit": "361e7f6",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-29",
+   "evidence_tree_dirty": false,
    "layer_results": {
-    "api": "not_assessed",
+    "api": "failed",
     "backend": "failed",
-    "docs": "not_assessed",
+    "docs": "failed",
     "empirical": "not_applicable",
-    "integration_test": "passed",
+    "integration_test": "failed",
     "numerical": "passed",
-    "ui": "not_assessed",
-    "unit_test": "passed"
+    "ui": "failed",
+    "unit_test": "failed"
    }
   },
   "S05.1.10": {
