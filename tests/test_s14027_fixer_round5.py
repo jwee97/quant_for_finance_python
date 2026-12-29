@@ -35,6 +35,7 @@ def _post(app, path, body):
 
 
 # ------------------------------------------------------------------------------------------------------------------ retrained is evidence
+@pytest.mark.skip(reason="RETIRED (round 6): premise changed: a retrained claim needs ATTESTED fit evidence (a run_id registered by fit_evidence_of in this process), not a well-formed dict; replaced by tests/test_s14027_fixer_round6.py::test_a_retrained_claim_needs_attested_fit_evidence")
 def test_a_retrained_claim_without_fit_evidence_is_treated_as_derived(reg, monkeypatch):
     _log(reg, "claim", "ridge", "enforce", monkeypatch, parent_id="lstm_unval", retrained=True)
     assert _st(reg, "claim") == "unvalidated"

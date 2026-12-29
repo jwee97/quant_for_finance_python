@@ -116,10 +116,13 @@ def _interval_calibration(cfg: dict, ds, train, preds: pd.DataFrame, segment: st
 
 
 def run(registry, experiment_id: str, *, policy: pol.ValidationPolicy | None = None, actor: str = "system", frequency: str = "daily", volume: pd.DataFrame | None = None, n_boot: int = 500,
-        seed: int = 0, neighborhood_grid: dict | None = None, delays=None, capitals=None, crisis_windows: dict | None = None, save: bool = True, **market) -> dict:
+        seed: int = 0, neighborhood_grid: dict | None = None, delays=None, capitals=None, crisis_windows: dict | None = None, save: bool = True, acknowledge_unvalidated: bool = False, **market) -> dict:
     """Compute and (by default) store the diagnostics. ``policy`` defaults to the adopted one; without any policy the diagnostics are still computed with declared neutral settings, are stored with no policy hash,
     and the gate will not read them as evidence (it needs an adopted policy). ``volume`` (date x asset shares) enables the liquidity regime; ``neighborhood_grid``, ``delays`` and ``capitals`` switch on the
     analyses that re-run the saved predictions."""
+    from ..benchmarks import validation_status as vs
+
+    vlabel = vs.gate(registry, [experiment_id], acknowledge_unvalidated, "statistical diagnostics")          # R6-6: the same status rule as the HTTP route (an UNVALIDATED experiment is refused unless acknowledged, then labelled exploratory)
     adopted = pol.adopted(registry)
     policy = policy or (adopted[0] if adopted else None)
     crit = dict(policy.criteria) if policy else {}
@@ -178,21 +181,28 @@ def run(registry, experiment_id: str, *, policy: pol.ValidationPolicy | None = N
         out["capacity"] = sn.capacity_decay(registry, experiment_id, capitals, segment=segment, **market)
     out["limitations"] += ["no number here is a recommendation: thresholds belong to an adopted validation policy", "the Monte Carlo error of the bootstrap is in the replications recorded with each result"]
     out = _jsonable(out)
+    out["validation_status"], out["exploratory"] = vlabel["validation_status"], vlabel["exploratory"]
+    if vlabel["exploratory"]:
+        out["limitations"] = [vlabel["label"]] + list(out.get("limitations") or [])
     if save:
         out["record_seq"] = store(registry, "diagnostics", experiment_id, out, policy_hash=out["policy_hash"], study_id=out["selection"].get("study"), actor=actor)
     return out
 
 
-def multiseed(registry, experiment_id: str, seeds, *, segment: str = "validation", metric: str = "sharpe", n_boot: int = 300, actor: str = "system", save: bool = True, **market) -> dict:
+def multiseed(registry, experiment_id: str, seeds, *, segment: str = "validation", metric: str = "sharpe", n_boot: int = 300, actor: str = "system", save: bool = True, acknowledge_unvalidated: bool = False, **market) -> dict:
     """Train the experiment's own configuration once per predeclared seed, in development mode (validation segment only), as looks of the SAME study, and store the per-seed results beside the spread across
     seeds and each seed's time-series uncertainty. The record is attached to ``experiment_id`` (kind ``multiseed``)."""
     if segment in ("test", "forward"):
         raise ValueError("multi-seed evaluation trains in development mode and reads the validation segment only; the protected segments are read once, by a frozen plan")
+    from ..benchmarks import validation_status as vs
+
+    vlabel = vs.gate(registry, [experiment_id], acknowledge_unvalidated, "multi-seed evaluation")             # R6-6
     cfg = registry.report(experiment_id)["config"]
     over = {k: cfg[k] for k in ("dataset", "split", "model", "signal", "backtest") if k in cfg}
     over["name"] = f"{(registry.get_experiment(experiment_id).get('name') or 'seeded')}"
     out = ms.run_seeds(over, seeds, segment=segment, metric=metric, n_boot=n_boot, registry=registry, study=rc.study_of_experiment(registry, experiment_id), stop_after="validation", **market)
     out["subject"] = experiment_id
+    out["validation_status"], out["exploratory"] = vlabel["validation_status"], vlabel["exploratory"]
     out = _jsonable(out)
     if save:
         out["record_seq"] = store(registry, "multiseed", experiment_id, out, actor=actor, study_id=rc.study_of_experiment(registry, experiment_id))

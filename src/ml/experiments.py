@@ -657,10 +657,17 @@ def compare_allocators(exp: Experiment, allocators=None, **kw) -> dict:
     return _compare_core(exp.cfg, exp.dataset, exp.train, exp.scores, exp.id, allocators, **kw)
 
 
-def compare_saved(registry: Registry, exp_id: str, allocators=None, **kw) -> dict:
-    """The same comparison on a saved experiment's predictions (nothing is refitted and nothing is saved: the comparison is a read of the saved forecasts)."""
+def compare_saved(registry: Registry, exp_id: str, allocators=None, *, acknowledge_unvalidated: bool = False, **kw) -> dict:
+    """The same comparison on a saved experiment's predictions (nothing is refitted and nothing is saved: the comparison is a read of the saved forecasts). R6-7: an UNVALIDATED experiment is refused (a selection published
+    from it would be formal selection of an unvalidated network) unless ``acknowledge_unvalidated`` is the boolean True, and then the output carries ``validation_status`` / ``exploratory``."""
+    from ..benchmarks import validation_status as vs
+
+    label = vs.gate(registry, [exp_id], acknowledge_unvalidated, "allocation comparison")
     cfg, ds, train, _ = load_run(registry, exp_id)
-    return _compare_core(cfg, ds, train, train.scores_wide(ds), exp_id, allocators, **kw)
+    out = _compare_core(cfg, ds, train, train.scores_wide(ds), exp_id, allocators, **kw)
+    if isinstance(out, dict):
+        out["validation_status"], out["exploratory"] = label["validation_status"], label["exploratory"]
+    return out
 
 
 def _compare_core(cfg: dict, ds: Dataset, train: TrainResult, scores: pd.DataFrame, exp_id: str, allocators=None, *, select_on: str = "validation", evaluate: tuple = (), select_by: str = "sharpe",
@@ -694,11 +701,13 @@ def _compare_core(cfg: dict, ds: Dataset, train: TrainResult, scores: pd.DataFra
     return out
 
 
-def calibration_saved(registry: Registry, exp_id: str, variants: dict, *, select_on: str = "validation", step: int = 5, allocation: dict | None = None) -> dict:
+def calibration_saved(registry: Registry, exp_id: str, variants: dict, *, select_on: str = "validation", step: int = 5, allocation: dict | None = None, acknowledge_unvalidated: bool = False) -> dict:
     """Compare calibration methods on a saved experiment's forecasts, chronologically and out of sample, on the selection segment only (see ``allocator_compare.compare_calibration``)."""
+    from ..benchmarks import validation_status as vs
     from . import allocator_compare as ac
     from . import portfolio_alloc as pa
 
+    label = vs.gate(registry, [exp_id], acknowledge_unvalidated, "calibration comparison")                      # R6-7
     if select_on not in ("train", "validation"):
         raise ExperimentError("calibrations are compared on the validation segment (or the warm-up training segment); the test and forward segments are protected")
     cfg, ds, train, _ = load_run(registry, exp_id)
@@ -713,4 +722,5 @@ def calibration_saved(registry: Registry, exp_id: str, variants: dict, *, select
     except pa.AllocationError as exc:
         raise ExperimentError(str(exc)) from None
     out["experiment"] = exp_id
+    out["validation_status"], out["exploratory"] = label["validation_status"], label["exploratory"]
     return out

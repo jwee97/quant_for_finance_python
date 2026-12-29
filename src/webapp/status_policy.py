@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import functools
 
-PREFIXES = ("/api/ml/", "/api/research/", "/api/evidence/", "/api/mllab/")
+PREFIXES = ("/api/ml/", "/api/research/", "/api/evidence/", "/api/mllab/")            # the prefixes where EVERY route needs a decision; routes elsewhere that read the experiment store are found by the whole-table scan (see tests/test_s14027_route_status_guard.py)
 ID_KEYS = ("id", "experiment", "experiment_a", "experiment_b", "experiments", "ids", "champion", "challenger")
 
 R = lambda *keys: ("refuse", keys or ("id",))                                         # noqa: E731
@@ -53,10 +53,15 @@ ROUTES: dict[tuple[str, str], tuple] = {
     ("POST", "/api/ml/governance/action"): N("approve_deployment"), ("POST", "/api/ml/improvement-experiment"): N("src.ml.comparison:run"), ("POST", "/api/ml/champion/register"): N("refuse_unvalidated"),
     ("POST", "/api/ml/select"): N("acknowledge_unvalidated"), ("POST", "/api/ml/strategy/controls"): N("_downstream_label"), ("POST", "/api/research/artifact/save"): N("refuse_unvalidated"),
     ("POST", "/api/research/compare"): N("src.research.compare:issues_for"), ("POST", "/api/research/export"): N("src.research.compare:to_csv"),
+    # ---- POST routes OUTSIDE the four prefixes that read a saved experiment's returns / report (R6-3/4/5): the guard scans the WHOLE dispatch table, not the prefixes
+    **{("POST", f"/api/regimes/bayes/{n}"): R("experiment") for n in ("bocpd", "hmm", "hierarchical", "switching", "smc", "breaks", "policy")},
+    ("POST", "/api/datacontracts/adapt"): L("id@source=experiment"),
+    # ---- POST: formal selection procedures over recorded trial streams (R6-8): the library refuses a study with an unvalidated trial unless acknowledged, then labels every result exploratory
+    ("POST", "/api/ml/selection-tests/run"): N("src.ml.selection:evaluate_study"),
     # ---- POST: no saved experiment read as evidence
     **{("POST", p): X("trains fresh from a configuration under the process gate mode, or edits session / note / group metadata") for p in (
         "/api/ml/dataset/build", "/api/ml/train", "/api/ml/search", "/api/ml/tune", "/api/ml/tune/stop", "/api/ml/verification/run", "/api/ml/delete", "/api/ml/evaluation-plan", "/api/ml/evaluation-plan/freeze",
-        "/api/ml/evaluate", "/api/ml/null-controls/run", "/api/ml/selection-tests/run", "/api/ml/validation-policy", "/api/ml/champion/commit", "/api/ml/champion/look", "/api/ml/features/study",
+        "/api/ml/evaluate", "/api/ml/null-controls/run", "/api/ml/validation-policy", "/api/ml/champion/commit", "/api/ml/champion/look", "/api/ml/features/study",
         "/api/ml/compare-strategies", "/api/ml/simulate", "/api/research/session/create", "/api/research/session/update", "/api/research/session/delete", "/api/research/session/duplicate",
         "/api/research/note/add", "/api/research/note/delete", "/api/research/group/save", "/api/research/group/delete", "/api/research/config/save", "/api/research/config/delete",
         "/api/research/artifact/delete", "/api/evidence/sequential/ledger", "/api/evidence/sequential/simulate", "/api/evidence/sequential/fdr", "/api/mllab/ablation", "/api/mllab/transfer",
@@ -69,6 +74,11 @@ def _ids_of(payload, keys) -> list[str]:
     if not isinstance(payload, dict):
         return out
     for k in keys:
+        if "@" in k:                                                                     # "id@source=experiment": the key counts only when another field has that value (a route with several kinds of source)
+            k, _, cond = k.partition("@")
+            field, _, want = cond.partition("=")
+            if payload.get(field) != want:
+                continue
         v = payload.get(k)
         if isinstance(v, (list, tuple)):
             out += [str(x) for x in v if x]

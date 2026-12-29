@@ -210,6 +210,9 @@ class ForwardTracker:
     # ------------------------------------------------------------------------------------------------------------ the prospective ledger
     def _ledger_version(self) -> str:
         """The strategy version whose commitments this tracker writes: the latest registered for the experiment, or a new one (no risk limits) when none exists."""
+        from ..benchmarks import validation_status as _vs
+
+        _vs.gate(self.registry, [self.id], self.acknowledge_unvalidated, "forward tracking (prospective ledger)")                  # R6-9: checked on EVERY commit, also when a version of the experiment already exists
         if self._version is None:
             self._version = gv.current_version(self.registry, self.id) or gv.register_version(self.registry, self.id, actor="forward-test", acknowledge_unvalidated=self.acknowledge_unvalidated)
         return self._version["version_id"]

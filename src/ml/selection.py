@@ -280,16 +280,28 @@ def trial_matrix(registry, study_id: str) -> tuple[pd.DataFrame, int, list[str]]
 
 
 def evaluate_study(registry, study_id: str, *, benchmark: pd.Series | None = None, criteria: dict | None = None, procedures: tuple = PROCEDURES, seed: int = 0, n_boot: int = 500, subject: str | None = None,
-                   persist_rows: bool = True) -> dict:
-    """Run the procedures on a study's recorded trials and persist the evidence. When the study has no return streams at all every procedure is recorded as ``unsupported`` with that reason."""
+                   persist_rows: bool = True, acknowledge_unvalidated: bool = False) -> dict:
+    """Run the procedures on a study's recorded trials and persist the evidence. When the study has no return streams at all every procedure is recorded as ``unsupported`` with that reason.
+
+    R6-8 (A-001): the trials of a study include opted-down (UNVALIDATED) networks. The selection-bias procedures are formal selection evidence, so a study with an unvalidated trial is REFUSED unless
+    ``acknowledge_unvalidated`` is the boolean True; then every result row (``scope.validation``), the statement and the reply are labelled EXPLORATORY with the weakest status among the trials. The trial is
+    never dropped (that would understate the search)."""
+    from ..benchmarks import validation_status as vs
+    from . import research_controls as rc
+
+    members = sorted({str(o["experiment_id"]) for o in rc._latest(registry, rc.study_family(registry, study_id)) if o.get("experiment_id") and o["counts"]})          # noqa: SLF001
+    label = vs.gate(registry, members, acknowledge_unvalidated, "selection tests over a study's trials") if members else vs.refuse_unvalidated({}, acknowledged=True, what="selection tests")
     M, n_tries, notes = trial_matrix(registry, study_id)
     if M.empty:
         ev = [Evidence(p, "unsupported", "this study has no recorded return streams for its tries (a study whose trials ran before streams were kept, or one with no completed trials)") for p in procedures]
     else:
         ev = run_procedures(M, n_tries, benchmark=benchmark, criteria=criteria, procedures=procedures, seed=seed, n_boot=n_boot)
+    if label["exploratory"]:
+        for e in ev:
+            e.scope = {**(e.scope or {}), "validation": "exploratory", "validation_status": label["validation_status"], "note": label["label"]}
     ids = persist(registry, study_id, ev, subject) if persist_rows else []
     return {"study_id": study_id, "n_tries": n_tries, "n_candidates": int(M.shape[1]), "notes": notes, "evidence": [dict(e.as_dict(), id=i) for e, i in zip(ev, ids or [None] * len(ev))],
-            "statement": statement(ev)}
+            "statement": ((label["label"] + " ") if label["exploratory"] else "") + statement(ev), "validation_status": label["validation_status"], "exploratory": label["exploratory"], "member_status": label["member_status"]}
 
 
 def statement(evidence: list[Evidence]) -> str:

@@ -60,6 +60,7 @@ def test_the_order_is_passed_or_not_applicable_then_recorded_then_legacy_then_un
     assert vs.weakest(["not_applicable", "benchmark_recorded"]) == "benchmark_recorded" and vs.weakest(["benchmark_recorded", "unvalidated", "benchmark_passed"]) == "unvalidated" and vs.weakest([]) == "not_applicable"
 
 
+@pytest.mark.skip(reason="RETIRED (round 6): premise changed: a neural experiment with NO status record now reads unvalidated, not unknown/legacy (R6-2); replaced by tests/test_s14027_fixer_round6.py::test_the_ml_leaderboard_ranks_a_recordless_neural_run_as_unvalidated")
 def test_the_ml_leaderboard_uses_the_order(tmp_path, monkeypatch):
     r = Registry(tmp_path / "r")
     _log(r, "unval", "lstm", "flag", 9.0, monkeypatch, {"epochs": 1})
