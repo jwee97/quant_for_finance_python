@@ -126,8 +126,7 @@ def test_every_unvalidatable_record_variant_refuses_exports_keeps_internal_and_a
         assert any(r.get("event") == "activation_record_invalid" for r in rows), how
 
 
-@pytest.mark.parametrize("how", ["bom", pytest.param("duplicate_keys", marks=pytest.mark.xfail(strict=True, reason="V6-V1: a record with a repeated key ('mode' twice) is accepted as valid: json.loads keeps the last value. A record that governs every export is "
-                                                        "two meanings for one key; the web server's own request parser rejects duplicate keys (DuplicateKeyError) and the record validator should be at least as strict."))])
+@pytest.mark.parametrize("how", ["bom", "duplicate_keys"])
 def test_a_record_that_is_not_strict_json_is_invalid_not_silently_accepted(how, tmp_path):
     t = tmp_path / "t"
     t.mkdir()
@@ -150,8 +149,6 @@ def test_absent_record_is_shadow_and_exports_still_work(tmp_path, server_for):
         assert st == 200
 
 
-@pytest.mark.xfail(strict=True, reason="V6-W1: a record that is COMMITTED at HEAD but missing from the working tree (deleted, checked out sparsely, lost in a rebase or a 'git clean') is treated as ABSENT: the gate silently returns to shadow "
-                                       "and every export is served. A deletion that is not committed is a damaged record, not a deactivation; with .git present a record that HEAD tracks must keep the gate closed.")
 def test_a_record_tracked_at_head_but_deleted_from_the_working_tree_does_not_return_to_shadow(tmp_path):
     t = tmp_path / "t"
     t.mkdir()
@@ -193,9 +190,6 @@ def test_mapping_edits_after_activation_fail_closed(tmp_path, monkeypatch):
             monkeypatch.undo()
 
 
-@pytest.mark.xfail(strict=True, reason="V6-M1: the mapping digest covers PATH_OWNER_OPERATIONS, GATE_CLASS, OWNER_OPERATION_MAP and the inventory entries, but NOT INTERNAL_ROUTE_URLS, DYNAMIC_ROUTE_PREFIXES, ROUTE_CLASS or the route-denial verb pattern "
-                                       "(_EXPORTISH / _EXPORTISH_EXEMPT): after a stage-4 verification a code change that adds a URL to INTERNAL_ROUTE_URLS (waving an export through route_precheck/route_guard) or widens _EXPORTISH_EXEMPT leaves the record 'valid'. "
-                                       "The verified surface that decides which URL is refused is not what the independent verifier digested.")
 def test_the_digest_covers_the_internal_url_set_and_the_route_denial_pattern(tmp_path, monkeypatch):
     t = tmp_path / "t"
     t.mkdir()
@@ -208,7 +202,6 @@ def test_the_digest_covers_the_internal_url_set_and_the_route_denial_pattern(tmp
 
 
 @pytest.mark.parametrize("what", ["internal_urls_in_digest_route_class", "exportish_exempt"])
-@pytest.mark.xfail(strict=True, reason="V6-M1 (same family): ROUTE_CLASS / _EXPORTISH_EXEMPT edits after activation do not invalidate the record.")
 def test_other_route_surface_edits_invalidate_the_record(what, tmp_path, monkeypatch):
     t = tmp_path / "t"
     t.mkdir()

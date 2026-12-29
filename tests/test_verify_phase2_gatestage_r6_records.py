@@ -50,15 +50,11 @@ def test_the_production_module_never_reads_a_root_argument_it_was_given():
         assert not re.search(r"_activation\(\s*root\s*\)", src), fn.__name__
 
 
-@pytest.mark.xfail(strict=True, reason="V6-T1: scripts/verify_wave4r_simulations.py (commit b84897f, Wave 4r, after the round-5 fix) has no gate_scripts record and no inventory locator: 'every scripts/*.py has a record', the real-tree 'unrouted == []' "
-                                       "and the gate-route 'no unrouted' tests are RED on the tip (5 tests). The ratchet works as designed, but stage 5 cannot be reported on a tip whose own inventory is incomplete.")
 def test_every_scripts_py_of_the_tip_has_a_record_and_a_locator():
     names = {p.relative_to(ROOT).as_posix() for p in (ROOT / "scripts").glob("*.py")}
     assert names <= set(gate_scripts.SCRIPTS) and gate.unrouted() == []
 
 
-@pytest.mark.xfail(strict=True, reason="V6-D1: scripts/notebook_io.py record says data_read=() while its own note says 'the tutorial code runs on the committed ETF bundle, so the notebook outputs are derived results' and the three tracked notebooks "
-                                       "under docs/notebooks load the bundle (executed outputs committed). The machine-readable field understates what the script reads: the same defect class as V5-S1 (fixed for verify_exchanges).")
 def test_notebook_io_record_declares_the_etf_dataset_it_executes_on():
     assert "yahoo/equity_etf_daily" in gate_scripts.SCRIPTS["scripts/notebook_io.py"]["data_read"]
 

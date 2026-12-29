@@ -487,6 +487,18 @@
    "independently_verified": false,
    "reviewed_on": "2026-12-25"
   },
+  "scripts/__init__.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": false,
+   "writes": [],
+   "note": "empty package marker (zero bytes); reads and writes nothing",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
   "scripts/allocator_robustness_study.py": {
    "kind": "script",
    "downloads": true,
@@ -817,7 +829,9 @@
    "kind": "script",
    "downloads": false,
    "acquisition": "none",
-   "data_read": [],
+   "data_read": [
+    "yahoo/equity_etf_daily"
+   ],
    "synthetic": false,
    "writes": [
     "docs/notebooks/*.ipynb (executed tutorial notebooks)"
@@ -1217,6 +1231,20 @@
     "reports/ts_simulations.json"
    ],
    "note": "Wave 4 time-series simulations: synthetic only",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/seal_legacy_status.py": {
+   "kind": "script",
+   "downloads": false,
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "artifacts/ml/<experiment>/benchmark_status.json"
+   ],
+   "note": "S14.0.27 legacy status migration: reads the local ML registry (no market data, no provider data) and, only with --apply, writes sealed benchmark_status.json records next to each experiment under the gitignored artifacts/ml registry root; dry run by default; never downloads; the lead runs it, nothing here is independently verified",
    "acquisition": "none",
    "implementer_reviewed": true,
    "independently_verified": false,

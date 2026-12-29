@@ -1,0 +1,20 @@
+# Old test cases whose premise gate stage round 6 legitimately changed (one node id per line). The assertions are not edited; replacements live in tests/test_verify_phase2_gatestage6.py.
+# The resolver is now consulted ONCE per request (the pre-check hands its answer to the guard).
+tests/test_verify_phase2_gatestage_r6_routes.py::test_resolver_is_consulted_twice_precheck_then_guard_after_the_handler
+# /api/storage/backup is an export-class route again (V6-I1).
+tests/test_verify_phase2_gatestage_r6_routes.py::test_internal_flows_are_not_refused_under_enforcement[POST-/api/storage/backup-body6]
+tests/test_verify_phase2_gatestage_r6_routes.py::test_a_backup_folder_replaced_by_a_symlink_to_an_exportable_directory_is_not_noticed_by_the_gate
+# the six V6-S1 idioms are detected now, so the unpinned-misses set no longer contains them.
+tests/test_verify_phase2_gatestage_r6_scan.py::test_the_generic_residual_exists_and_the_unpinned_misses_are_the_listed_ones
+# 25 paths refuse (two more export routes), 14 without a runtime check (unchanged set).
+tests/test_verify_phase2_gatestage_r6_records.py::test_coverage_table_counts_and_the_fourteen_paths_without_a_runtime_check
+# 40 inventory paths (route.storage_backup_download added) and 25 refusing.
+tests/test_verify_phase2_gatestage2.py::test_scan_covers_every_python_tree_that_can_write_relative
+tests/test_verify_phase2_gatestage5.py::test_thirty_nine_paths_twenty_three_refuse_and_the_three_reclassified_routes_are_internal
+# the storage backup is an export-class route again; the lab routes are classified one by one.
+tests/test_verify_phase2_gatestage5.py::test_internal_workflows_are_not_refused_listing_archive_backup_labs
+tests/test_verify_phase2_gatestage_r5_enforce.py::test_a_local_backup_is_not_a_bundle_for_export
+# the shadow index also holds the backup download route.
+tests/test_verify_phase2_gatestage_rebaseline.py::test_shadow_index_is_exactly_the_exporting_routes_and_four_documented_routes_do_not_export
+# jupyter_nbformat and zarr_save are detected now (V6-S1).
+tests/test_verify_phase2_gatestage5.py::test_the_documented_scan_misses_are_detected_now_or_still_documented
