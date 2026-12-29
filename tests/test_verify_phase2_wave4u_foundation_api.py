@@ -76,9 +76,6 @@ def test_swap_and_swap_back_between_calls_is_allowed_and_a_forged_record_does_no
     assert m2.record_digest != m.record_digest
 
 
-@pytest.mark.xfail(strict=True, reason="RESIDUAL R5 (stated in the code and the tracker limitations): the re-check caches the SHA-256 against (resolved path, size, mtime_ns, inode, device). A writer that rewrites the file "
-                   "IN PLACE and restores size and mtime_ns (os.utime) leaves the key unchanged, so the changed weights are used under the old identity record. Detecting it needs a hash per call "
-                   "(cost proportional to the weights size) or an immutable/handle-based load. Fails under --runxfail: no refusal.")
 def test_pin_in_place_rewrite_preserving_size_mtime_and_inode_is_refused(tmp_path):
     r, f = rec(tmp_path, content=b"A" * 1000)
     m = tf.FoundationForecaster(NeedsW(), r, f)

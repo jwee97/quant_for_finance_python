@@ -158,9 +158,6 @@ def test_state_space_filter_with_missing_values_equals_statsmodels_marginal_like
     assert np.allclose(ss.smooth(xg, 1)["smoothed_state"][:, 0], sm.smoothed_state[0], atol=1e-4)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02 (missing data in the fit API): local_level drops interior NaN with dropna() and fits / filters / smooths the survivors as if contiguous, so the reported likelihood is the "
-                   "likelihood of a different, time-compressed series (here -373.20 against the marginalised -373.69 at the same variances) and the smoothed/filtered frames omit the gap dates, while the "
-                   "criterion requires the missing-data case to equal the dense case with marginalised states. Neither a refusal nor a marginalisation is implemented. Fails under --runxfail.")
 @pytest.mark.parametrize("fn", ["local_level", "local_linear_trend"])
 def test_pin_state_space_fit_with_interior_gaps_marginalises_or_refuses(fn):
     from statsmodels.tsa.statespace.structural import UnobservedComponents
