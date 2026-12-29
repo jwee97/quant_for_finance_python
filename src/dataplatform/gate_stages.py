@@ -28,7 +28,7 @@ from dataclasses import asdict, dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import gate, registry
+from . import gate, registry, route_classes
 from .registry import LicenceError
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -53,7 +53,7 @@ PATH_OWNER_OPERATIONS = {
     **{pid: ops for pid, ops in _EXPORT_ROUTE.items()},
     "route.storage_backups_list": ("internal_display",), "route.health_verify_backup": ("retention",),
     "route.lab_dynamic": ("internal_display",),                 # result routes of the execution, fundamentals, options and systemic labs: JSON rendered to the operator's page (round 5: internal display, not an export)
-    "route.storage_backup": ("retention",), "route.training_archive": ("retention",),   # round 5 (V5-F2/F3): local housekeeping into the gitignored data/user; a destination that is tracked or served would be an export
+    "route.storage_backup": ("retention", "repository_bundling"), "route.storage_backup_download": ("repository_bundling",), "route.training_archive": ("retention",),   # round 5 (V5-F2/F3): local housekeeping into the gitignored data/user; a destination that is tracked or served would be an export
     "client.download": ("derived_result_export",), "client.vendor_echarts": (),
     "bundle.rawstore_export": ("raw_data_export", "redistribution"), "bundle.any": ("repository_bundling", "redistribution"),
     "writer.reports": ("derived_data_generation", "derived_result_export"), "writer.markdown_renderers": ("derived_result_export",),
@@ -65,7 +65,7 @@ PATH_OWNER_OPERATIONS = {
     "data.committed_crypto": ("repository_bundling",), "data.committed_factors": ("repository_bundling",), "data.committed_fomc_text": ("repository_bundling",), "data.committed_manifests": ("repository_bundling",),
     "package.free_data_csv": ("repository_bundling",), "package.webapp_static": (),
 }
-_INTERNAL = {"route.lab_dynamic", "route.storage_backup", "route.training_archive", "route.health_report", "route.health_snapshots", "route.storage_backups_list", "route.health_verify_backup", "writer.route_modules", "writer.state", "writer.append_logs", "writer.model_serialisation",
+_INTERNAL = {"route.lab_dynamic", "route.training_archive", "route.health_report", "route.health_snapshots", "route.storage_backups_list", "route.health_verify_backup", "writer.route_modules", "writer.state", "writer.append_logs", "writer.model_serialisation",
              "writer.signalroute_user_records", "writer.experiment_cache"}
 _INGEST = {"writer.ingest"}                    # downloaders: they write provider data into the working tree, and historically into the git-TRACKED data/raw (V3-G-C1)
 _NOT_PROVIDER = {"client.vendor_echarts", "package.webapp_static"}
@@ -102,7 +102,10 @@ def mapping_digest() -> str:
     inventory = {i: {"operations": list(p.operations), "datasets": list(p.datasets), "locators": list(p.locators), "kind": p.kind} for i, p in sorted(gate._BY_ID.items())}
     blob = json.dumps({"ops": {k: list(v) for k, v in sorted(PATH_OWNER_OPERATIONS.items())}, "class": dict(sorted(GATE_CLASS.items())),
                        "owner_to_registry": {k: list(v) for k, v in sorted(registry.OWNER_OPERATION_MAP.items())},                       # what each owner operation requires of a dataset (V4-A2)
-                       "inventory": inventory}, sort_keys=True, separators=(",", ":"))                                                      # what each path declares (V4-A2b)
+                       "inventory": inventory,                                                                                             # what each path declares (V4-A2b)
+                       "routes": {"internal_urls": dict(sorted(gate.INTERNAL_ROUTE_URLS.items())), "dynamic_prefixes": dict(sorted(gate.DYNAMIC_ROUTE_PREFIXES.items())), "route_class": dict(sorted(gate.ROUTE_CLASS.items())),
+                                  "verb_pattern": gate._EXPORTISH.pattern, "verb_exempt": list(gate._EXPORTISH_EXEMPT),
+                                  "route_table": {k: list(v) for k, v in sorted(route_classes.ROUTE_TABLE.items())}, "prefix_table": {k: list(v) for k, v in sorted(route_classes.PREFIX_TABLE.items())}}}, sort_keys=True, separators=(",", ":"))                                                      # what each path declares (V4-A2b)
     return hashlib.sha256(blob.encode()).hexdigest()
 
 
@@ -301,16 +304,34 @@ def validate_activation_record(rec: dict, implementers=("gate-stage-implementer"
     return dict(rec)
 
 
+def _no_duplicate_keys(pairs):
+    """``json.loads`` hook (V6-V1): a record with a repeated key has two meanings for one field, so it is invalid (the web server's own request parser refuses duplicate keys too)."""
+    out: dict = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError(f"duplicate key {k!r} in the activation record")
+        out[k] = v
+    return out
+
+
 def activation_state(root=None) -> dict:
     """The state of ``config/gate_activation.json``. ``present`` is whether the file exists AT ALL; ``active`` is True only when a valid record validates. A present record that does not validate is ``present: True, active: False``:
     :func:`gate.current_mode` then fails CLOSED (V5-W2), it never returns to shadow. ``transient`` marks a failure of git itself (V5-W3), where the gate keeps its last validated decision for an unchanged record."""
     path = Path(root or ROOT) / ACTIVATION_FILE
     if not os.path.lexists(path):
+        base = Path(root or ROOT)
+        if has_git(base):
+            try:                                                      # V6-W1: a record that git TRACKS (HEAD or index) but that is missing from the working tree is a damaged record, not a deactivation
+                tracked = _git(base, "cat-file", "-e", "HEAD:" + str(ACTIVATION_FILE)) == 0 or _git(base, "ls-files", "--error-unmatch", "--", str(ACTIVATION_FILE)) == 0
+            except GitFailure as error:
+                return {"active": False, "present": True, "transient": True, "reason": f"the activation record is missing and git could not say whether it is tracked: {error}", "record": None, "schema": ACTIVATION_SCHEMA}
+            if tracked:
+                return {"active": False, "present": True, "transient": False, "reason": "the activation record is tracked by git (HEAD or index) but missing from the working tree: a damaged record, not a deactivation; restore it (git checkout) or remove it in a commit", "record": None, "schema": ACTIVATION_SCHEMA}
         return {"active": False, "present": False, "transient": False, "reason": "no activation record: stage 4 (independent verification) and stage 5 have not happened", "record": None, "schema": ACTIVATION_SCHEMA}
     try:
         if path.is_symlink() or not path.is_file():
             raise GateStageError("the activation record must be a regular file")
-        rec = validate_activation_record(json.loads(path.read_text(encoding="utf-8")), root=root or ROOT)
+        rec = validate_activation_record(json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_no_duplicate_keys), root=root or ROOT)
     except GitFailure as error:
         return {"active": False, "present": True, "transient": True, "reason": f"activation record could not be validated now: {error}", "record": None, "schema": ACTIVATION_SCHEMA}
     except (ValueError, OSError, RecursionError) as error:
