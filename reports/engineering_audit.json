@@ -1,9 +1,9 @@
 {
- "files": 1009,
+ "files": 1010,
  "annotation": {
-  "fully_annotated_public_functions": 5505,
-  "public_functions": 9470,
-  "fraction": 0.5813,
+  "fully_annotated_public_functions": 5509,
+  "public_functions": 9474,
+  "fraction": 0.5815,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -286,9 +286,9 @@
     "fraction": 0.613
    },
    "webapp": {
-    "annotated": 800,
-    "public": 1108,
-    "fraction": 0.722
+    "annotated": 804,
+    "public": 1112,
+    "fraction": 0.723
    }
   }
  },

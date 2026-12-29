@@ -1,0 +1,3 @@
+[
+ {"match":"^P29\\.1\\.01$","status":"Implemented — unverified","limitations":"Lead hold after independent verification wave4s: adapter mechanism, weights/contamination gates and harness registration verified, but the verifier pinned R4 (strict xfail): the weights checksum is checked once at construction and never re-checked in fit/predict, so weights swapped after the check are used under the old record. Held until R4 is fixed and re-verified. Scope note: only the labelled StubBackend test double exists; no real foundation model has run through the adapter (owner-supplied cutoff claim only; weights download needs identity/checksum/cutoff recorded first). Treat any later Verified as adapter-and-gates evidence, not foundation-model evidence."}
+]
