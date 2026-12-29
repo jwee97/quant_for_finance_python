@@ -425,19 +425,24 @@ def benchmark_promotion_block(registry, experiment_id: str) -> str | None:
         return None
     from ..benchmarks import validation_status as vs
 
-    if registry.benchmark_status_of(exp) == vs.UNVALIDATED:                                           # defence in depth: a derived experiment inherits the weakest status of its parents, whatever its own model kinds
-        return (f"benchmark policy ml.forward_return.neural: experiment {experiment_id} is UNVALIDATED (its own gate mode or an inherited status, see benchmark_status.json): promotion and downstream "
-                "strategy eligibility are refused (fail closed)")
     kinds = set(bench_gate.model_kinds({"kind": exp.get("model_kind")}))
     members_known = True
     status = Path(str(exp.get("artifact_dir") or "")) / "benchmark_status.json"
     if status.is_file():                                                                              # the kinds of every member of an ensemble, recorded when the experiment was logged
         try:
             kinds |= set(json.loads(status.read_text()).get("model_kinds") or [])
-        except (ValueError, OSError):
+        except (ValueError, OSError, AttributeError):
             members_known = False
     elif exp.get("model_kind") == "model_ensemble":
         members_known = False                                                                         # an ensemble with no record of its members: fail closed
+    try:                                                                                              # R6-10: a registry that cannot answer the status question is read as UNVALIDATED (fail closed), never as an exception
+        own_status = registry.benchmark_status_of(exp)
+    except Exception:                                                                                 # noqa: BLE001
+        own_status = vs.UNVALIDATED if bench_gate.neural_in(kinds) or not members_known else None
+    if own_status == vs.UNVALIDATED:                                                                  # defence in depth: a derived experiment inherits the weakest status of its parents, whatever its own model kinds
+        named = bench_gate.neural_in(kinds)
+        return (f"benchmark policy ml.forward_return.neural: experiment {experiment_id} ({'+'.join(named) if named else exp.get('model_kind')}; status {own_status}) is UNVALIDATED (its own gate mode, an unsealed or missing "
+                "status record, or an inherited status, see benchmark_status.json): promotion and downstream strategy eligibility are refused (fail closed)")
     neural = bench_gate.neural_in(kinds)
     if not neural and members_known:
         return None
@@ -464,6 +469,15 @@ def downstream_benchmark_status(registry, experiment_id: str, allow_unvalidated:
             rec = json.loads(path.read_text())
         except (ValueError, OSError):
             rec = {"validation_status": "unvalidated", "neural_kinds": ["unreadable"]}
+    try:
+        status_now = registry.benchmark_status_of(exp)                                               # the sealed-record reader: an unsealed / missing / edited neural record reads unvalidated
+    except Exception:                                                                                 # noqa: BLE001 - fail closed
+        status_now = "unvalidated"
+    from ..benchmarks import validation_status as _vs
+
+    if status_now == _vs.UNVALIDATED and not (isinstance(rec, dict) and rec.get("validation_status") == "unvalidated"):
+        kinds_here = bench_gate.neural_in(bench_gate.model_kinds({"kind": exp.get("model_kind")})) or list((rec or {}).get("neural_kinds") or [])
+        rec = {**(rec if isinstance(rec, dict) else {}), "validation_status": "unvalidated", "neural_kinds": kinds_here or ["an unsealed or unrecorded status"]}
     if rec is None:
         neural = bench_gate.neural_in(bench_gate.model_kinds({"kind": exp.get("model_kind")}))
         if exp.get("model_kind") == "model_ensemble":

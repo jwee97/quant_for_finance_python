@@ -55,8 +55,28 @@ def key() -> bytes:
             k = bytes.fromhex(p.read_text().strip())
     except (OSError, ValueError):
         k = hashlib.sha256((str(p) + str(os.getpid())).encode()).digest()                                    # an unwritable disk: a key valid for this process only (nothing written earlier verifies)
+        _volatile.add(str(p))                                                                               # guessable: usable for local checkpoint tags only, never for a status seal (see sign_durable)
     _cache[str(p)] = k
     return k
+
+
+_volatile: set = set()
+
+
+class KeyUnavailable(RuntimeError):
+    """No durable (persisted or operator-supplied) integrity key exists: a seal cannot be made or checked."""
+
+
+def durable_key() -> bytes:
+    """The key, or ``KeyUnavailable`` when only the guessable per-process fallback exists (an unwritable disk). Status seals use this: no key means no seal, which the readers treat as unvalidated."""
+    k = key()
+    if not os.environ.get(ENV) and str(key_path()) in _volatile:
+        raise KeyUnavailable("no durable integrity key (the key file cannot be written and QUANT_LAB_INTEGRITY_KEY is not set): a status seal cannot be made or verified")
+    return k
+
+
+def sign_durable(data: bytes) -> str:
+    return hmac.new(durable_key(), data, hashlib.sha256).hexdigest()
 
 
 def sign(data: bytes) -> str:

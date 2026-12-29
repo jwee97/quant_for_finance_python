@@ -495,7 +495,7 @@ def cmd_selection_tests(args, config) -> int:
 
     registry = Registry(args.registry)
     adopted = pol.adopted(registry)
-    out = sel.evaluate_study(registry, args.study, n_boot=args.n_boot, seed=args.seed, criteria=sel.criteria_from_policy(adopted[0] if adopted else None))
+    out = sel.evaluate_study(registry, args.study, n_boot=args.n_boot, seed=args.seed, acknowledge_unvalidated=bool(getattr(args, "acknowledge_unvalidated", False)), criteria=sel.criteria_from_policy(adopted[0] if adopted else None))
     lines = [f"study {args.study}: {out['n_tries']} tries recorded, {out['n_candidates']} with return streams", f"  {out['statement']}"] + [f"  {''.join(e['method']):<14} {e['status']:<15} {e['reason'][:100] or ('met' if e['statistic'].get('passes') else 'not met')}" for e in out["evidence"]]
     _print_json_or(args, out, lines)
     return 0
@@ -544,7 +544,7 @@ def cmd_diagnostics(args, config) -> int:
         if grid or delays or capitals:
             bundle = _bundle_and_info(args, config)[0] if args.prices else None
             market = {"bundle": bundle, "config": config}
-        out = dx.run(registry, args.experiment, actor="cli", n_boot=args.n_boot, seed=args.seed, neighborhood_grid=grid, delays=delays, capitals=capitals, **market)
+        out = dx.run(registry, args.experiment, actor="cli", n_boot=args.n_boot, seed=args.seed, neighborhood_grid=grid, delays=delays, capitals=capitals, acknowledge_unvalidated=bool(getattr(args, "acknowledge_unvalidated", False)), **market)
         adopted = pol.adopted(registry)
         items = dx.evaluate_policy(adopted[0], out) if adopted and out["policy_hash"] == adopted[0].content_hash() else []
     except (ExperimentError, RegistryError, ValueError, KeyError) as exc:
@@ -655,7 +655,7 @@ def cmd_multiseed(args, config) -> int:
     try:
         seeds = [int(x) for x in args.seeds.split(",")]
         bundle = _bundle_and_info(args, config)[0] if args.prices else None
-        out = dx.multiseed(registry, args.experiment, seeds, n_boot=args.n_boot, actor="cli", bundle=bundle, config=config)
+        out = dx.multiseed(registry, args.experiment, seeds, n_boot=args.n_boot, actor="cli", acknowledge_unvalidated=bool(getattr(args, "acknowledge_unvalidated", False)), bundle=bundle, config=config)
     except (ExperimentError, RegistryError, ValueError, KeyError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -948,7 +948,7 @@ def register(sub) -> None:
     p.add_argument("--tolerance", type=float, default=0.10); p.add_argument("--precision", type=float, default=0.10); p.add_argument("--prices", help="your own wide CSV of prices"); p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_null_controls)
     p = sub.add_parser("ml-selection-tests", help="apply the selection-bias procedures (DSR, PBO, Reality Check, SPA, FDR) to a study's trials where they apply")
-    common(p, data=False); p.add_argument("study"); p.add_argument("--n-boot", dest="n_boot", type=int, default=500); p.add_argument("--seed", type=int, default=0); p.add_argument("--json", action="store_true"); p.set_defaults(func=cmd_selection_tests)
+    common(p, data=False); p.add_argument("study"); p.add_argument("--n-boot", dest="n_boot", type=int, default=500); p.add_argument("--seed", type=int, default=0); p.add_argument("--json", action="store_true"); p.add_argument("--acknowledge-unvalidated", dest="acknowledge_unvalidated", action="store_true", help="include trials of UNVALIDATED networks as an EXPLORATORY analysis (results labelled unvalidated)"); p.set_defaults(func=cmd_selection_tests)
     p = sub.add_parser("ml-policy", help="show the validation policy in force, or adopt one (--adopt-example for the illustrative example, --file for your own); a named person and a reason are required")
     common(p, data=False); p.add_argument("--adopt-example", dest="adopt_example", action="store_true"); p.add_argument("--file", help="a JSON file with name, version, criteria and an optional description")
     p.add_argument("--actor"); p.add_argument("--note"); p.add_argument("--json", action="store_true"); p.set_defaults(func=cmd_policy)
@@ -956,10 +956,11 @@ def register(sub) -> None:
     common(p, data=False); p.add_argument("experiment"); p.add_argument("--n-boot", dest="n_boot", type=int, default=500); p.add_argument("--seed", type=int, default=0)
     p.add_argument("--neighborhood", help="JSON grid of settings to vary, e.g. '{\"signal.n\": [2, 3, 4]}' (re-runs the saved predictions on the validation segment); a grid over the model's own settings, e.g. '{\"model.params.alpha\": [1, 10, 100]}', refits the model at each point (up to 12 points)"); p.add_argument("--delays", help="extra sessions of delay, e.g. 0,1,2,5")
     p.add_argument("--capitals", help="capital levels for the capacity analysis, e.g. 1e5,1e6,1e7"); p.add_argument("--prices", help="your own wide CSV of prices (for the analyses that re-run)"); p.add_argument("--json", action="store_true")
+    p.add_argument("--acknowledge-unvalidated", dest="acknowledge_unvalidated", action="store_true", help="run on an UNVALIDATED network as an EXPLORATORY analysis (output labelled unvalidated)")
     p.set_defaults(func=cmd_diagnostics)
     p = sub.add_parser("ml-multiseed", help="train an experiment's configuration over predeclared seeds (development mode); report the spread across seeds beside each seed's time-series uncertainty")
     common(p, data=False); p.add_argument("experiment"); p.add_argument("--seeds", required=True, help="three or more distinct seeds declared in advance, e.g. 1,2,3,4,5"); p.add_argument("--n-boot", dest="n_boot", type=int, default=300)
-    p.add_argument("--prices", help="your own wide CSV of prices"); p.add_argument("--json", action="store_true"); p.set_defaults(func=cmd_multiseed)
+    p.add_argument("--prices", help="your own wide CSV of prices"); p.add_argument("--json", action="store_true"); p.add_argument("--acknowledge-unvalidated", dest="acknowledge_unvalidated", action="store_true", help="run on an UNVALIDATED network as an EXPLORATORY analysis (output labelled unvalidated)"); p.set_defaults(func=cmd_multiseed)
     p = sub.add_parser("ml-governance", help="strategy versions (signal, execution and risk settings), risk limits, halt/resume/rollback, recovery procedure and the separate deployment approval")
     common(p, data=False); p.add_argument("experiment"); p.add_argument("--actor"); p.add_argument("--register", action="store_true"); p.add_argument("--limits", help='JSON risk limits, e.g. \'{"max_gross": 1.5, "max_drawdown": 0.2}\'')
     p.add_argument("--version"); p.add_argument("--halt", metavar="REASON"); p.add_argument("--resume", metavar="NOTE"); p.add_argument("--rollback-to", dest="rollback_to", metavar="VERSION"); p.add_argument("--reason")

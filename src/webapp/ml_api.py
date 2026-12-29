@@ -818,7 +818,8 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             progress("comparing allocation policies on the saved forecasts")
             with _user_errors():
                 out = compare_saved(self.registry, exp_id, allocs, select_on=select_on, evaluate=tuple(evaluate), select_by=select_by, allocation=allocation,
-                                    include_existing_rule=bool(body.get("include_existing_rule", True)), policies=policies or None)
+                                    include_existing_rule=bool(body.get("include_existing_rule", True)), policies=policies or None,
+                                    acknowledge_unvalidated=body.get("acknowledge_unvalidated") is True)
             return {**jsonable(alc.public(out)), "benchmark": label}
 
         return self._submit(f"ml: allocator comparison {exp_id[-6:]}", work)
@@ -848,7 +849,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         def work(progress):
             progress("calibrating on the saved forecasts, chronologically")
             with _user_errors():
-                return jsonable(calibration_saved(self.registry, exp_id, variants, select_on=select_on, step=step, allocation=allocation))
+                return jsonable(calibration_saved(self.registry, exp_id, variants, select_on=select_on, step=step, allocation=allocation, acknowledge_unvalidated=body.get("acknowledge_unvalidated") is True))
 
         return self._submit(f"ml: calibration comparison {exp_id[-6:]}", work)
 
@@ -1379,7 +1380,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
     def selection_tests_run(self, body: dict) -> dict:
         """``POST /api/ml/selection-tests/run {"study", "procedures"?, "n_boot"?}`` (a job): apply the selection-bias procedures (deflated Sharpe, PBO, Reality Check, SPA, FDR) to the study's recorded trials
         where they apply, and persist each result or the reason it was not applied."""
-        _only(body, {"study", "procedures", "n_boot", "seed"}, "/api/ml/selection-tests/run")
+        _only(body, {"study", "procedures", "n_boot", "seed"}, "/api/ml/selection-tests/run")                    # acknowledge_unvalidated is tolerated by _only
         study = _study(body.get("study"))
         procs = body.get("procedures") or list(sel.PROCEDURES)
         if not isinstance(procs, list) or not procs or not all(p in sel.PROCEDURES for p in procs):
@@ -1390,7 +1391,8 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             with _user_errors():
                 progress("applying the selection procedures to the study's recorded trials")
                 adopted = pol.adopted(self.registry)
-                return clean(sel.evaluate_study(self.registry, study, procedures=tuple(procs), n_boot=n_boot, seed=seed, criteria=sel.criteria_from_policy(adopted[0] if adopted else None)))
+                return clean(sel.evaluate_study(self.registry, study, procedures=tuple(procs), n_boot=n_boot, seed=seed, criteria=sel.criteria_from_policy(adopted[0] if adopted else None),
+                                          acknowledge_unvalidated=body.get("acknowledge_unvalidated") is True))
 
         return self._submit(f"ml: selection tests for {study}", work)
 
@@ -1526,7 +1528,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             with _user_errors():
                 self.registry.get_experiment(exp_id)
                 progress("computing the dependence-aware estimates, benchmarks, regimes and calibration")
-                out = dx.run(self.registry, exp_id, actor="api", n_boot=n_boot, seed=seed, neighborhood_grid=grid, delays=delays, capitals=capitals, config=self.app.config, builder=self.app.builder)
+                out = dx.run(self.registry, exp_id, actor="api", n_boot=n_boot, seed=seed, neighborhood_grid=grid, delays=delays, capitals=capitals, acknowledge_unvalidated=body.get("acknowledge_unvalidated") is True, config=self.app.config, builder=self.app.builder)
             return clean({"experiment_id": exp_id, "record_seq": out.get("record_seq"), "policy_hash": out["policy_hash"], "diagnostics": self._diagnostics_block(exp_id)})
 
         return self._submit(f"ml: diagnostics {exp_id[-6:]}", work)
@@ -1748,7 +1750,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             with _user_errors():
                 self.registry.get_experiment(exp_id)
                 progress(f"training {len(seeds)} seeds in development mode")
-                out = dx.multiseed(self.registry, exp_id, seeds, n_boot=n_boot, actor="api", config=self.app.config, builder=self.app.builder)
+                out = dx.multiseed(self.registry, exp_id, seeds, n_boot=n_boot, actor="api", acknowledge_unvalidated=body.get("acknowledge_unvalidated") is True, config=self.app.config, builder=self.app.builder)
             return clean(out)
 
         return self._submit(f"ml: {len(seeds)} seeds for {exp_id[-6:]}", work)

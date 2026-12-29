@@ -131,7 +131,7 @@ def status_seal(exp_id: str, rec: dict) -> str:
     from .deep import integrity
 
     body = {"experiment": exp_id, **{k: rec.get(k) for k in SEAL_FIELDS}}
-    return integrity.sign(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode())
+    return integrity.sign_durable(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode())
 
 
 def seal_ok(exp_id: str, rec: dict) -> bool | None:
@@ -140,7 +140,12 @@ def seal_ok(exp_id: str, rec: dict) -> bool | None:
         return None
     from .deep import integrity
 
-    return bool(rec["seal"]) and isinstance(rec["seal"], str) and integrity.hmac.compare_digest(status_seal(exp_id, rec), rec["seal"])
+    if not (rec["seal"] and isinstance(rec["seal"], str)):
+        return False
+    try:
+        return integrity.hmac.compare_digest(status_seal(exp_id, rec), rec["seal"])
+    except integrity.KeyUnavailable:                                                                 # no durable key: a seal cannot be verified, so it does not hold
+        return False
 
 
 def fit_evidence_valid(ev) -> bool:
@@ -148,12 +153,27 @@ def fit_evidence_valid(ev) -> bool:
     return isinstance(ev, dict) and int(ev.get("n_models") or 0) >= 1 and int(ev.get("folds_fitted") or 0) >= 1 and bool(ev.get("digest"))
 
 
+_FIT_RUNS: dict = {}                                                                     # run_id -> digest, registered ONLY by fit_evidence_of on a real TrainResult holding fitted models, in this process
+
+
+def fit_evidence_attested(ev) -> bool:
+    """Structural validity AND attestation: the evidence carries a ``run_id`` that ``fit_evidence_of`` registered in THIS process for a real ``TrainResult`` with fitted models and the same digest. A hand-written dict
+    (an API body, a script) cannot name such a run. Limits: a local process can still call ``fit_evidence_of`` on a stub; the artifacts of the run are not re-hashed here."""
+    return fit_evidence_valid(ev) and isinstance(ev.get("run_id"), str) and _FIT_RUNS.get(ev["run_id"]) == ev.get("digest")
+
+
 def fit_evidence_of(train) -> dict:
     """The fit evidence of a ``TrainResult``: the fitted models and fold fits it holds (a run rebuilt from saved predictions by ``load_run`` holds none)."""
     fitted = [f for f in (getattr(train, "folds", None) or []) if not f.get("skipped")]
     n_models = sum(1 for m in (getattr(train, "models", None) or []) if m is not None)
     digest = hashlib.sha256(json.dumps([str(f.get("train_rows_hash") or f.get("fit_cutoff") or i) for i, f in enumerate(fitted)] + [n_models], sort_keys=True).encode()).hexdigest()[:16]
-    return {"n_models": n_models, "folds_fitted": len(fitted) if n_models else 0, "digest": digest if n_models else ""}
+    out = {"n_models": n_models, "folds_fitted": len(fitted) if n_models else 0, "digest": digest if n_models else ""}
+    if n_models and type(train).__name__ == "TrainResult":                                           # only a real training result is registered as a run of this process
+        import uuid
+
+        out["run_id"] = uuid.uuid4().hex
+        _FIT_RUNS[out["run_id"]] = digest
+    return out
 
 
 class RegistryError(ValueError):
@@ -264,7 +284,7 @@ class Registry:
 
         kinds = sorted(bench_gate.model_kinds(cfg["model"]))
         inherited = None
-        genuinely_retrained = bool(retrained) and fit_evidence_valid(fit_evidence)
+        genuinely_retrained = bool(retrained) and fit_evidence_attested(fit_evidence)
         if parent_id and not genuinely_retrained:
             try:
                 inherited = self.benchmark_status_of(self.get_experiment(parent_id))
@@ -275,7 +295,13 @@ class Registry:
                                                              "validation_status": "unvalidated" if own_unval or (inherited is not None and vs.rank(inherited) == vs.UNKNOWN_RANK) else None,
                                                              "derived_from": [parent_id] if inherited is not None else [], "inherited_status": inherited,
                                                              "fit_evidence": fit_evidence if genuinely_retrained else None}
-        rec_status["seal"] = status_seal(exp_id, rec_status)
+        try:
+            rec_status["seal"] = status_seal(exp_id, rec_status)
+        except Exception as e:                                                                       # no durable integrity key: write NO seal; readers treat an unsealed neural record as unvalidated (fail closed), never a guessable key
+            from .deep import integrity as _int
+
+            if not isinstance(e, _int.KeyUnavailable):
+                raise
         (d / "benchmark_status.json").write_text(json.dumps(rec_status, indent=1))
         uni = cfg["dataset"]["universe"]
         with self._lock, self._conn() as c:
@@ -364,6 +390,10 @@ class Registry:
         ``benchmark_recorded`` (neural, trained under the enforce gate: a ladder record, no acceptance evidence for the network), ``unknown/legacy`` (a neural experiment saved before the record existed; never read as
         validated) or ``not_applicable`` (no neural architecture)."""
         path = Path(str(row.get("artifact_dir") or "")) / "benchmark_status.json"
+        from ..mllab import gate as bench_gate
+
+        kind = row.get("model_kind")
+        row_neural = kind == "model_ensemble" or bool(bench_gate.neural_in(bench_gate.model_kinds({"kind": kind})))        # from the registry row, which a file edit cannot reach
         if path.is_file():
             try:
                 rec = json.loads(path.read_text())
@@ -371,18 +401,17 @@ class Registry:
                 return "unvalidated"
             if not isinstance(rec, dict):
                 return "unvalidated"
-            if seal_ok(str(row.get("id") or path.parent.name), rec) is False:                      # a sealed record that no longer verifies was edited: fail closed
+            sealed = seal_ok(str(row.get("id") or path.parent.name), rec)
+            if sealed is False:                                                                      # a sealed record that no longer verifies was edited: fail closed
+                return "unvalidated"
+            if sealed is None and (row_neural or rec.get("neural_kinds")):                           # R6-1: a neural record with NO seal is never trusted (deleting the seal and clearing the status must not launder it)
                 return "unvalidated"
             if rec.get("validation_status") == "unvalidated":
                 return "unvalidated"
             own = "benchmark_recorded" if rec.get("neural_kinds") else "not_applicable"
             inh = rec.get("inherited_status")
             return vs.inherit(own, [inh]) if inh is not None else own                       # a child is never stronger than its parents
-        from ..mllab import gate as bench_gate
-
-        if row.get("model_kind") == "model_ensemble":
-            return "unvalidated"
-        return "unknown/legacy" if bench_gate.neural_in(bench_gate.model_kinds({"kind": row.get("model_kind")})) else "not_applicable"
+        return "unvalidated" if row_neural else "not_applicable"                              # R6-2: a neural experiment with no record (deleted, or never written) fails closed; migrate legacy ones with scripts/seal_legacy_status.py
 
     def delete_experiment(self, exp_id: str) -> None:
         """Remove an experiment's files and rows. What the research record needs survives it: a tombstone (its look still counts toward the trial count), the lineage events, the provenance record, the holdout

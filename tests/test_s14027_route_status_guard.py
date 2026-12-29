@@ -29,7 +29,7 @@ def app(tmp_path_factory):
 
 
 def routes_of(app) -> set:
-    return {(m, p) for m, t in (("GET", app.extra_get), ("POST", app.extra_post)) for p in t if p.startswith(sp.PREFIXES)}
+    return {(m, p) for m, t in (("GET", app.extra_get), ("POST", app.extra_post)) for p in t if p.startswith(sp.PREFIXES) or (m, p) in sp.ROUTES}      # round 6: a classified route outside the prefixes counts too
 
 
 def unclassified(routes: set, table: dict) -> list:

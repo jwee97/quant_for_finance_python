@@ -53,9 +53,6 @@ def test_control_the_host_key_is_not_in_any_response_label_or_registry_row(reg):
 
 
 # ------------------------------------------------------------------------------------------------------------------ seal: pins
-@pytest.mark.xfail(strict=True, reason="PIN R6-1: the seal is verified only when present (registry.seal_ok returns None for a record with no `seal`, which benchmark_status_of reads 'as before'). Deleting the `seal` field and clearing "
-                   "`validation_status` of an UNVALIDATED neural experiment's benchmark_status.json (a plain file edit, no host key needed) makes it read `benchmark_recorded`: the unvalidated label is laundered by two JSON edits. A "
-                   "record written by this code always has a seal, so a sealed-era record without one must fail closed (a seal-presence marker kept outside the file, e.g. in the registry database)")
 def test_pin_deleting_the_seal_field_and_clearing_the_status_does_not_launder(reg):
     p = _rec_path(reg, "lstm_unval")
     rec = json.loads(p.read_text())
@@ -65,16 +62,11 @@ def test_pin_deleting_the_seal_field_and_clearing_the_status_does_not_launder(re
     assert _st(reg, "lstm_unval") == "unvalidated", _st(reg, "lstm_unval")
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R6-2: deleting benchmark_status.json of an UNVALIDATED neural experiment turns it into `unknown/legacy` (rank 2), which gates.downstream_benchmark_status and governance.approve_deployment do not refuse "
-                   "(only rank 3 is refused): one file deletion (no key) removes the refusal for deployment approval, strategy-version registration and every `refuse` route. The registry database knows the experiment was logged "
-                   "after records existed; a missing record of such a row must read unvalidated, not legacy")
 def test_pin_deleting_the_status_file_of_an_unvalidated_experiment_does_not_launder(reg):
     _rec_path(reg, "lstm_unval").unlink()
     assert vs.rank(_st(reg, "lstm_unval")) == vs.UNKNOWN_RANK, _st(reg, "lstm_unval")
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R6-2b: same root as R6-2, observed at the refusal point: after the status file of an UNVALIDATED experiment is deleted, gates.downstream_benchmark_status (the check behind every `label` / native route) "
-                   "returns a label instead of refusing")
 def test_pin_downstream_refuses_after_the_status_file_is_deleted(reg):
     _rec_path(reg, "lstm_unval").unlink()
     with pytest.raises(ValueError):
@@ -172,27 +164,20 @@ def _experiment_readers(app) -> list:
     return sorted(out)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R6-3: the route guard enumerates only routes under /api/ml/, /api/research/, /api/evidence/ and /api/mllab/ (status_policy.PREFIXES). A route anywhere else that reads a saved experiment is outside the table, so "
-                   "the 'a new route cannot ship without a decision' guarantee does not cover it: today POST /api/regimes/bayes/{bocpd,hmm,hierarchical,switching,smc,breaks,policy,...} (regimes_api._series -> _experiment_returns "
-                   "reads returns.parquet of any experiment) and POST /api/datacontracts/adapt (source=experiment: registry.report) read an experiment with no classification, no refusal and no label. The guard must scan the whole "
-                   "dispatch table (or the table must classify every route that reaches the experiment store)")
 def test_pin_no_route_outside_the_guarded_prefixes_reads_an_experiment_without_a_decision(live):
     assert _experiment_readers(live) == []
 
 
+@pytest.mark.skip(reason="RETIRED (round 6): premise changed: the outside readers are now classified in status_policy.ROUTES, which this helper skips by design; replaced by tests/test_s14027_fixer_round6.py::test_the_scan_is_not_vacuous_and_finds_the_outside_routes")
 def test_control_the_scan_finds_the_known_outside_readers_so_the_pin_is_not_vacuous(live):
     found = _experiment_readers(live)
     assert ("POST", "/api/regimes/bayes/bocpd") in found and ("POST", "/api/datacontracts/adapt") in found, found
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R6-4: POST /api/regimes/bayes/bocpd {experiment: <UNVALIDATED>} analyses the saved returns of an unvalidated experiment (a regime hand-off) and returns no validation_status, no refusal and no "
-                   "exploratory label (regimes_api._experiment_returns never consults the status)")
 def test_pin_a_regime_analysis_of_an_unvalidated_experiment_is_refused_or_labelled(live):
     assert _refused_or_labelled(lambda: _post(live, "/api/regimes/bayes/bocpd", {"experiment": "exp_unval", "segment": "validation"}))
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R6-5: POST /api/datacontracts/adapt {source: experiment, id: <UNVALIDATED>} builds the research-contract manifest / ModelArtifact of an unvalidated experiment with no validation_status "
-                   "(a contract that downstream consumers read as the experiment's identity): the status must travel with it")
 def test_pin_the_contract_adapter_of_an_unvalidated_experiment_carries_the_status(live):
     d = Path(live.research.ml.registry.get_experiment("exp_unval")["artifact_dir"]) / "report.json"
     rep = json.loads(d.read_text())
@@ -202,8 +187,6 @@ def test_pin_the_contract_adapter_of_an_unvalidated_experiment_carries_the_statu
 
 
 # ------------------------------------------------------------------------------------------------------------------ CLI / library parity with HTTP
-@pytest.mark.xfail(strict=True, reason="PIN R6-6: POST /api/ml/statistical-diagnostics/run and /api/ml/multiseed/run REFUSE an UNVALIDATED experiment (status table: refuse), but the library functions the CLI commands `ml-diagnostics` and "
-                   "`ml-multiseed` call (src.ml.diagnostics.run / multiseed) never consult the status: the same request over the CLI computes and STORES the diagnostics (formal evidence) with no refusal and no label")
 def test_pin_library_diagnostics_refuse_an_unvalidated_experiment_like_http(trained):
     from src.ml import diagnostics as dx
 
@@ -217,8 +200,6 @@ def test_pin_library_diagnostics_refuse_an_unvalidated_experiment_like_http(trai
     assert "unvalidated" in json.dumps(out, default=str).lower(), "diagnostics computed and stored with no refusal and no label"
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R6-7: POST /api/ml/allocation/calibration REFUSES an unvalidated experiment, but ml.experiments.calibration_saved / compare_saved (called by scripts/nvda_mu_allocation_study.py and "
-                   "scripts/allocator_robustness_study.py, the repository's own studies) read the saved run and publish a selection (`select_on`) with no refusal and no label")
 def test_pin_library_allocation_selection_refuses_an_unvalidated_run_like_http(trained):
     from src.ml import experiments as xp
 
@@ -247,14 +228,11 @@ def _exempt_routes_reaching_study_evidence(app) -> list:
     return sorted(out)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R6-8: POST /api/ml/selection-tests/run is `exempt` with the reason 'trains fresh from a configuration ... or edits metadata', which is false: it applies the formal selection-bias procedures (deflated "
-                   "Sharpe, PBO, Reality Check, SPA, FDR) to the RECORDED trial return streams of a study (ml.selection.evaluate_study -> trial_matrix), and persists the result as selection evidence. A study's trials include "
-                   "opted-down (unvalidated) networks, the trial record carries no validation status, and the evidence is neither refused nor labelled. (Excluding the trial would understate the search; the evidence must be labelled "
-                   "with the weakest status among its trials.)")
 def test_pin_no_exempt_route_applies_formal_selection_procedures_to_recorded_trials(live):
     assert _exempt_routes_reaching_study_evidence(live) == []
 
 
+@pytest.mark.skip(reason="RETIRED (round 6): premise changed: POST /api/ml/selection-tests/run is no longer exempt (it is native: src.ml.selection.evaluate_study applies the status rule); replaced by tests/test_s14027_fixer_round6.py::test_the_selection_route_is_classified_native_not_exempt")
 def test_control_the_exempt_scan_sees_the_selection_route_so_the_pin_is_not_vacuous(live):
     assert ("POST", "/api/ml/selection-tests/run") in _exempt_routes_reaching_study_evidence(live)
 
@@ -293,9 +271,6 @@ def test_control_native_routes_do_not_accept_a_truthy_non_boolean_acknowledgemen
 
 
 # ------------------------------------------------------------------------------------------------------------------ an earlier acknowledged (or pre-change) version is reused without a new check
-@pytest.mark.xfail(strict=True, reason="PIN R6-9: monitoring.ForwardTracker._ledger_version uses `governance.current_version(...) or register_version(..., acknowledge_unvalidated=...)`: when ANY version of the experiment already exists "
-                   "(registered by an earlier acknowledged exploratory run, or before this change under the old identity that carried no status) the tracker commits to the immutable prospective ledger without "
-                   "consulting the status or the acknowledgement. The HTTP route and the CLI refuse before reaching it, the library class does not (the ledger is the record a promotion reads)")
 def test_pin_the_forward_tracker_does_not_reuse_an_existing_version_of_an_unvalidated_experiment_without_acknowledgement(reg, monkeypatch):
     from src.ml import governance as gv
     from src.ml.monitoring import ForwardTracker
@@ -310,9 +285,6 @@ def test_pin_the_forward_tracker_does_not_reuse_an_existing_version_of_an_unvali
 
 
 # ------------------------------------------------------------------------------------------------------------------ promotion clause: round-4/5 defence-in-depth call broke two older tests
-@pytest.mark.xfail(strict=True, reason="PIN R6-10: gates.benchmark_promotion_block calls `registry.benchmark_status_of(exp)` before the model-kind clause. A registry object that serves get_experiment but not that method (the duck type the "
-                   "function was written and tested against) now raises AttributeError instead of returning the kind-based refusal. An exception is not an eligibility decision: the status read must fail closed to the kind clause "
-                   "(or to a refusal), never turn a refusable neural kind into a crash. tests/test_benchmark_policy.py::test_the_promotion_clause_blocks_a_neural_model_kind_and_leaves_linear_kinds_alone is red for this reason")
 def test_pin_the_promotion_clause_survives_a_registry_without_benchmark_status_of():
     class Reg:
         def __init__(self, kind):
@@ -326,8 +298,6 @@ def test_pin_the_promotion_clause_survives_a_registry_without_benchmark_status_o
     assert gates.benchmark_promotion_block(Reg("ridge"), "e1") is None
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R6-11: for a real Registry the UNVALIDATED short-circuit in benchmark_promotion_block returns before the kind clause, so the refusal no longer names the neural kinds (the ensemble member 'lstm'): "
-                   "an auditor reading the promotion refusal cannot see which architecture it concerns. tests/test_benchmark_policy.py::test_a_logged_ensemble_records_its_members_and_promotion_refuses_a_neural_member is red for this reason")
 def test_pin_the_unvalidated_promotion_refusal_still_names_the_neural_kind(reg, monkeypatch):
     _log(reg, "u1", "lstm", "flag", monkeypatch)
     msg = gates.benchmark_promotion_block(reg, "u1")
