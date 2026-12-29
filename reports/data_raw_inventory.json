@@ -1236,6 +1236,20 @@
    "independently_verified": false,
    "reviewed_on": "2026-12-25"
   },
+  "scripts/seal_legacy_status.py": {
+   "kind": "script",
+   "downloads": false,
+   "data_read": [],
+   "synthetic": false,
+   "writes": [
+    "artifacts/ml/<experiment>/benchmark_status.json"
+   ],
+   "note": "S14.0.27 legacy status migration: reads the local ML registry (no market data, no provider data) and, only with --apply, writes sealed benchmark_status.json records next to each experiment under the gitignored artifacts/ml registry root; dry run by default; never downloads; the lead runs it, nothing here is independently verified",
+   "acquisition": "none",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
   "scripts/stress_blas_context.py": {
    "kind": "script",
    "downloads": false,
