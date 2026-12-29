@@ -277,3 +277,8 @@ FIXTURES.update({
     "research.ts_foundation:StubBackend.predict_quantiles": lambda: {"context": np.random.default_rng(0).standard_normal(200) * 0.01, "horizon": 5, "levels": (0.05, 0.5, 0.95)},
     "research.ts_foundation:StubBackend.predict_samples": lambda: {"context": np.random.default_rng(0).standard_normal(200) * 0.01, "horizon": 5, "n": 20, "seed": 0},
 })
+
+
+FIXTURES.update({
+    "research.temporal_bridge:read_revisions": lambda: {"store": _revision_store(), "mode": "point_in_time", "series": "x", "known_at": "2030-12-15T00:00:00Z", "valid_from": "2030-01-01T00:00:00Z", "valid_to": "2030-12-31T00:00:00Z"},
+})

@@ -224,8 +224,6 @@ def test_a_persisted_cache_round_trips_json_faithful_payloads_exactly(tmp_path):
         assert got == p and repr(got) == repr(p)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN D1: a PERSISTED cache hit is not the stored object: an int dict key comes back as text and a tuple as a list, while the payload hash (canonical JSON) is equal for both, so {1: 'a'} and {'1': 'a'} are one cache "
-                                       "identity and the hit silently changes the payload's type structure (the in-memory cache returns the original object). put() should refuse a non-JSON-faithful payload, or get() return what was stored")
 def test_pin_a_persisted_cache_hit_equals_the_stored_payload_for_non_text_keys_and_tuples(tmp_path):
     from tests.test_verify_phase2_temporal_v3_cache import PERM, key, put
     from src.experiment import cache as cc

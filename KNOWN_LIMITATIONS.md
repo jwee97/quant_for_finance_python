@@ -371,3 +371,10 @@ What was implemented, without weakening the default and without editing MASTER_S
 * Without `.git` (the Docker image) a deleted record cannot be detected and the gate is shadow; with `.git`, git failure on an absent record fails closed.
 * Enforcement coverage after round 6: 40 inventory paths, 25 would refuse, 14 of those have no runtime check (commit_time or none), unchanged set; `route.storage_backup` and `route.storage_backup_download` refuse at run time.
 * The scan is static; residuals listed in `gate.RESIDUAL_BLIND_SPOTS` remain. The 88 per-script records (86 + gen_johansen_tables handled earlier, plus the lead's two and `scripts/__init__.py`) are the implementer's review.
+
+## Phase II temporal v3 round-4 fixes (Implemented, unverified)
+
+* `judge()` now fails closed for policy-gated nodes and seals every `run_formal` verdict (durable key). Older verifier and implementer controls that obtained `run_formal` from plain `judge()` for a gated node, built a formal manifest without sealed verdicts or without `vintage_receipts`/a stated vintage, cached a formal entry without a ledger, or recorded an unspecified vintage as accepted on a formal run are superseded; corrected equivalents are in `tests/test_phase2_temporal_v3_fixes.py` and the old assertions are left to the next independent verifier.
+* The integrity key file (`data/user/.integrity_key`) is the root of the verdict seal: whoever reads it can forge a sealed verdict. A vintage receipt is an unsealed in-process value.
+* There is still no component executor: `experiment.nodes.judge_spec` is the verdict walk, nothing runs a component.
+* dataset-v3 still refuses Date, binary and Decimal columns.
