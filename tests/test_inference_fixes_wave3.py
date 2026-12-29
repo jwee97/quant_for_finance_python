@@ -252,7 +252,8 @@ def test_every_study_cell_seed_offset_in_the_report_script_is_distinct():
     src = (Path(__file__).resolve().parents[1] / "scripts" / "run_inference_simulations.py").read_text(encoding="utf-8")
     offs = [int(m.group(1)) for line in src.splitlines() if line.strip().startswith('cells("') for m in [re.search(r"\d+, (\d+)(?:, \{[^}]*\})?\)$", line.strip())] if m]
     front = int(re.search(r"FRONT_DOOR_SEED_OFFSET = \"multiple_testing_front_door\", (\d+)", src).group(1))
-    assert len(set(offs + [front])) == len(offs) + 1 == 11
+    panel = int(re.search(r"PANEL, PANEL_SEED_OFFSET = \"panel_interval_coverage\", (\d+)", src).group(1))
+    assert len(set(offs + [front, panel])) == len(offs) + 2 == 12
 
 
 def test_the_front_door_simulation_controls_fdr_under_independence_and_positive_dependence():

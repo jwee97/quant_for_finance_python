@@ -10,11 +10,11 @@ an UNVERIFIED REFERENCE in this environment, so the equations were written from 
 
 The null distribution of each statistic comes from ONE set of dependent-bootstrap draws: ``dbar*_ij,b`` are differences of bootstrap column means (``validation.multiple_testing.bootstrap_means``, the stationary
 bootstrap used by the Reality Check and SPA), ``vhat_ij = (1/B) sum_b (dbar*_ij,b - dbar_ij)^2`` and ``T*_R,b = max |dbar*_ij,b - dbar_ij| / sqrt(vhat_ij)``, ``T*_max,b = max_i (dbar*_i.,b - dbar_i.) / sqrt(vhat_i.)``.
-The p-value of a step is ``mean_b (T*_b > T)``. The procedure eliminates ``e`` while the step p-value is below ``alpha``; the MCS p-value of the eliminated model is the running MAXIMUM of the step p-values
+The p-value of a step is ``mean_b (T*_b > T)`` (a finite-B correction (1 + #{T* >= T}) / (B + 1) was measured and moved the size by under 0.002, so the paper's form is kept). The procedure eliminates ``e`` while the step p-value is below ``alpha``; the MCS p-value of the eliminated model is the running MAXIMUM of the step p-values
 (HLN's monotonisation), and the survivor gets 1. ``MCS_alpha`` = the models with MCS p-value >= alpha.
 
-Bootstrap block length: the Politis-White length (``probability.resampling.optimal_block_length``) of each model's loss differential from the cross-sectional mean, the maximum over models (a long block is the
-conservative direction), unless ``mean_block`` is given. The same ``B`` bootstrap draws are reused at every elimination step, as in the paper.
+Bootstrap block length: the Politis-White length (``probability.resampling.optimal_block_length``) of each model's loss differential from the cross-sectional mean, the MEDIAN over models by default (``block_rule='max'``
+is the earlier conservative-direction rule, which was measured to be liberal for T_R on i.i.d. losses because the maximum of noisy estimates is biased up), unless ``mean_block`` is given. The same ``B`` bootstrap draws are reused at every elimination step, as in the paper.
 
 Guarantee (asymptotic): ``P(M0 subset of MCS_alpha) >= 1 - alpha`` for the set M0 of best models, for ``n -> infinity`` with ``m`` fixed, under stationarity and the moment conditions of HLN. In finite samples the
 size is only approximate (``scripts/run_inference_simulations.py``). Ties in the elimination rule break to the lowest model index, so the order is a deterministic function of the data and the seed.
@@ -59,11 +59,17 @@ def _loss_matrix(losses: Any) -> np.ndarray:
     return a
 
 
-def automatic_block(losses: np.ndarray) -> float:
-    """Maximum over models of the Politis-White stationary block length of the loss minus the cross-sectional mean loss."""
+BLOCK_RULES = ("median", "max")
+
+
+def automatic_block(losses: np.ndarray, rule: str = "median") -> float:
+    """Politis-White stationary block length of each model's loss minus the cross-sectional mean loss, aggregated over models by ``rule``: ``median`` (default) or ``max``. The maximum of m noisy estimates is
+    biased upwards (on i.i.d. losses it averages about 2.6 against a true block of 1 for m = 5, and the resulting bootstrap is liberal for T_R); the median is robust to one noisy estimate."""
+    if rule not in BLOCK_RULES:
+        raise InferenceError(f"block_rule must be one of {BLOCK_RULES}")
     dev = losses - losses.mean(axis=1, keepdims=True)
     lengths = [rs.optimal_block_length(dev[:, i], kind="stationary") if float(dev[:, i].std()) > 0.0 else 1.0 for i in range(losses.shape[1])]   # a constant deviation has no dependence to estimate
-    return float(max(lengths))
+    return float(max(lengths) if rule == "max" else np.median(lengths))
 
 
 def _step(dbar: np.ndarray, boot: np.ndarray, idx: np.ndarray, statistic: str) -> tuple[float, float, int]:
@@ -103,7 +109,7 @@ def _step(dbar: np.ndarray, boot: np.ndarray, idx: np.ndarray, statistic: str) -
 
 @checked_counts(positive=("n_boot",), whole=("n_boot", "seed"), non_negative=("seed",), error=InferenceError)
 @explicit_seed(InferenceError)
-def model_confidence_set(losses: Any, alpha: float = 0.10, statistic: str = "T_R", n_boot: int = 999, mean_block: float | None = None, seed: int = 7, names: list | None = None) -> dict:
+def model_confidence_set(losses: Any, alpha: float = 0.10, statistic: str = "T_R", n_boot: int = 999, mean_block: float | None = None, seed: int = 7, names: list | None = None, block_rule: str = "median") -> dict:
     """The Hansen-Lunde-Nason model confidence set of the columns of ``losses`` (lower loss is better). Returns ``members`` (the MCS), the ``elimination`` order with the statistic and step p-value of each
     step, ``mcs_pvalues`` per model, and the block length and bootstrap size used. See the module docstring for the equations and the guarantee."""
     if statistic not in STATISTICS:
@@ -119,7 +125,7 @@ def model_confidence_set(losses: Any, alpha: float = 0.10, statistic: str = "T_R
     labels = [str(x) for x in names] if names is not None else [f"model_{i}" for i in range(m)]
     if mean_block is not None and (isinstance(mean_block, bool) or not isinstance(mean_block, (int, float)) or not 1.0 <= mean_block <= n / 2):
         raise InferenceError("mean_block must be between 1 and n / 2")
-    block = float(mean_block) if mean_block is not None else automatic_block(L)
+    block = float(mean_block) if mean_block is not None else automatic_block(L, block_rule)
     boot = mt.bootstrap_means(L, int(n_boot), block, seed)         # (B, m): validation.multiple_testing.bootstrap_means, unchanged
     dbar = L.mean(axis=0)
     alive = list(range(m))

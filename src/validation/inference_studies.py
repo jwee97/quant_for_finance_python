@@ -15,6 +15,7 @@ from . import dm_tests as dm
 from . import model_confidence_set as mcs
 from . import selection_leakage as sl
 from . import testing_frontdoor as tf
+from . import inference_report as ir
 
 ALPHA = 0.05
 
@@ -117,14 +118,25 @@ def gw_task(rng, n: int, delta: float) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- MCS
+@checked_counts(positive=("n", "k"), non_negative=("burn",), whole=("n", "k", "burn"), error=ValueError)
+def ar1_columns(rng, n: int, k: int, rho: float, burn: int = 100) -> np.ndarray:
+    e = rng.standard_normal((n + burn, k))
+    x = np.zeros_like(e)
+    for t in range(1, n + burn):
+        x[t] = rho * x[t - 1] + e[t]
+    return x[burn:]
+
+
 @checked_counts(positive=("n", "m", "n_boot"), whole=("n", "m", "n_boot"), error=ValueError)
-def mcs_task(rng, n: int, m: int, shift: float, statistic: str, alpha: float = 0.10, n_boot: int = 299) -> dict:
-    """m models, losses iid chi-square(1); the LAST model's loss is raised by ``shift`` (0: all equal). Seed of the bootstrap comes from the replication's stream."""
-    if isinstance(shift, (bool, np.bool_)) or not isinstance(shift, (int, float, np.integer, np.floating)) or not math.isfinite(shift):
-        raise ValueError(f"shift is a finite number (the amount added to the last model's loss), got {shift!r}")
-    L = rng.standard_normal((n, m)) ** 2
+def mcs_task(rng, n: int, m: int, shift: float, statistic: str, alpha: float = 0.10, n_boot: int = 999, rho: float = 0.0, block_rule: str = "median") -> dict:
+    """m models, losses chi-square(1) (``rho`` = 0: i.i.d.; otherwise the square of an AR(1) with coefficient ``rho``, an assumption violation of the i.i.d. benchmark); the LAST model's loss is raised by ``shift``
+    (0: all equal). Seed of the bootstrap comes from the replication's stream."""
+    if rho == 0.0:
+        L = rng.standard_normal((n, m)) ** 2
+    else:
+        L = ar1_columns(rng, n, m, rho) ** 2
     L[:, -1] += shift
-    r = mcs.model_confidence_set(L, alpha, statistic, n_boot, seed=int(rng.integers(0, 2 ** 31 - 1)))
+    r = mcs.model_confidence_set(L, alpha, statistic, n_boot, seed=int(rng.integers(0, 2 ** 31 - 1)), block_rule=block_rule)
     inside = set(r["members"])
     best = {f"model_{i}" for i in range(m - 1)} if shift > 0 else {f"model_{i}" for i in range(m)}
     return {"all_best_inside": bool(best <= inside), "dominated_eliminated": bool(f"model_{m - 1}" not in inside), "size_of_set": float(len(inside))}
@@ -221,4 +233,23 @@ def fdr_task(rng, m: int = 60, pi1: float = 0.2, mu: float = 3.0, rho: float = 0
         out[f"{meth}.fdp"] = float((rej & ~truth).sum() / nr) if nr else 0.0
         out[f"{meth}.any_false"] = bool((rej & ~truth).any())
         out[f"{meth}.power"] = float((rej & truth).sum() / k) if k else 0.0
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- panel intervals (P26.00.04)
+@checked_counts(positive=("n_entities", "n_periods"), whole=("n_entities", "n_periods"), error=ValueError)
+def panel_task(rng, n_entities: int = 30, n_periods: int = 30, rho: float = 0.5, entity_sd: float = 1.0, period_sd: float = 1.0, level: float = 0.95) -> dict:
+    """x_it = a_i + f_t + u_it with an entity effect (sd ``entity_sd``), a common period shock (sd ``period_sd``) and AR(1) idiosyncratic noise (``rho``); the true mean is 0. Coverage of the White (i.i.d.),
+    entity-clustered, time-clustered and two-way clustered intervals for the panel mean."""
+    a = rng.standard_normal(n_entities) * entity_sd
+    f = rng.standard_normal(n_periods) * period_sd
+    u = ar1_columns(rng, n_periods, n_entities, rho)
+    X = a[None, :] + f[:, None] + u
+    ent = np.tile(np.arange(n_entities), n_periods)
+    tim = np.repeat(np.arange(n_periods), n_entities)
+    out = {}
+    for c in ("none", "entity", "time", "two_way"):
+        r = ir.panel_interval(X.ravel(), ent, tim, c, level)
+        out[f"{c}.covered"] = bool(r["lower"] <= 0.0 <= r["upper"])
+        out[f"{c}.width"] = float(r["upper"] - r["lower"])
     return out
