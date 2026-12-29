@@ -183,6 +183,8 @@ def test_a_backend_that_declares_requires_weights_false_skips_the_gate_character
     assert pr.forecast_at(m, hist(), 700, (1,), 20, 1).samples.shape == (20, 1)
 
 
+# RETIRED in Wave 4f: the premise (the checksum is checked at construction only) was closed by the R4 fix; replacement tests/test_ts_foundation_recheck.py.
+@pytest.mark.skip(reason="RETIRED (Wave 4f): premise changed by the R4 fix, weights are re-verified at every fit and predict")
 def test_symlinked_weights_path_is_followed_and_hashed_toctou_after_construction_is_not_detected(tmp_path):
     r, f = rec(tmp_path, content=b"A" * 1000)
     link = tmp_path / "link.bin"
@@ -199,8 +201,6 @@ def test_symlinked_weights_path_is_followed_and_hashed_toctou_after_construction
         tf.verify_weights(r, dangling)
 
 
-@pytest.mark.xfail(strict=True, reason="RESIDUAL R4 (TOCTOU): the weights checksum is verified once, when the adapter is constructed. FoundationForecaster never re-verifies it (not in fit, not in predict), so weights replaced "
-                                       "between the check and the load by an owner-supplied backend are used under the old identity record. A re-check per fit (cheap relative to a model) would close it.")
 def test_r4_weights_swapped_after_construction_must_be_refused_at_fit_time(tmp_path):
     r, f = rec(tmp_path, content=b"A" * 1000)
     m = tf.FoundationForecaster(NeedsW(), r, f)

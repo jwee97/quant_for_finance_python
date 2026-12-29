@@ -11,6 +11,8 @@ eligible, and carries the truth of the process so a reader can check the estimat
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -31,6 +33,7 @@ TRUTH_TEXT = {"var1": "stationary VAR(1), A = 0.5 I + 0.15 (J - I), correlated i
               "independent_walks": "k independent random walks (optionally with drift): cointegration rank 0"}
 
 
+@checked_counts(positive=('n', 'k'), whole=('n', 'k'))
 def simulate_multi(dgp: str, n: int, k: int, seed: int, dgp_drift: float = 0.0) -> tuple[pd.DataFrame, dict]:
     """A dated panel ``y1..yk`` (levels) and the truth of the process that generated it."""
     rng = np.random.default_rng(seed)

@@ -264,3 +264,16 @@ FIXTURES.update({
     "validation.inference_studies:mcs_task": lambda: {"rng": np.random.default_rng(7), "n": 60, "m": 3, "shift": 0.0, "statistic": "T_max", "n_boot": 49},
 })
 RECEIVERS["experiment.cache:ArtifactCache"] = lambda: __import__("src.experiment.cache", fromlist=["x"]).ArtifactCache(__import__("tempfile").mkdtemp(prefix="autoprobe_"))
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- Wave 4f: foundation-model adapter (research.ts_foundation)
+def _tf():
+    return __import__("src.research.ts_foundation", fromlist=["x"])
+
+
+FIXTURES.update({
+    "research.ts_foundation:IdentityRecord.__init__": lambda: {"model_name": "m", "version": "1", "checksum_sha256": "0" * 64, "contamination_note": "synthetic", "training_cutoff": "2020-01-01"},
+    "research.ts_foundation:check_evaluation_window": lambda: {"record": _tf().IdentityRecord("m", "1", "0" * 64, "2000-01-01", "synthetic"), "first_origin": pd.Timestamp("2030-01-02")},
+    "research.ts_foundation:StubBackend.predict_quantiles": lambda: {"context": np.random.default_rng(0).standard_normal(200) * 0.01, "horizon": 5, "levels": (0.05, 0.5, 0.95)},
+    "research.ts_foundation:StubBackend.predict_samples": lambda: {"context": np.random.default_rng(0).standard_normal(200) * 0.01, "horizon": 5, "n": 20, "seed": 0},
+})

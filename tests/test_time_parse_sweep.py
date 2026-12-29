@@ -538,6 +538,16 @@ DISCOVERED = _discover()
 PROBES = P()
 
 
+def _foundation_probes():
+    from src.research import ts_foundation as tf
+    rec = dict(model_name="m", version="1", checksum_sha256="0" * 64, training_cutoff="2020-01-01", contamination_note="synthetic")
+    return {"src.research.ts_foundation:IdentityRecord.__init__": K(tf.IdentityRecord, rec),
+            "src.research.ts_foundation:check_evaluation_window": K(tf.check_evaluation_window, {"record": tf.IdentityRecord(**rec), "first_origin": "2030-01-02"})}
+
+
+PROBES.update(_foundation_probes())                                                                      # Wave 4f: the foundation-model adapter's cutoff and first origin
+
+
 def test_discovery_finds_the_time_taking_functions_and_every_one_is_probed():
     assert len(DISCOVERED) >= 80, "discovery should find the time-taking functions of the guarded modules"
     missing = sorted({k for k, _ in DISCOVERED if k not in PROBES})

@@ -10,6 +10,8 @@ exploratory and never promotion eligible; nothing here is a statement about real
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -25,6 +27,7 @@ TRUTH_TEXT = {"arma": "stationary ARMA(1,1): y_t = phi y_(t-1) + e_t + theta e_(
               "white_noise": "independent Gaussian noise with unit variance"}
 
 
+@checked_counts(positive=('n',), whole=('n',))
 def simulate_arma(dgp: str, n: int, phi: float, theta: float, seed: int) -> tuple[pd.Series, dict]:
     rng = np.random.default_rng(seed)
     burn = 200
