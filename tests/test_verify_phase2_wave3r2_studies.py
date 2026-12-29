@@ -38,12 +38,14 @@ def mcs_tr():
     return _mcs_size("T_R")
 
 
+@pytest.mark.skip(reason="RETIRED (Wave 3d, lead): pinned the OLD max-over-models Politis-White block rule numbers (2638/3000, 500-replication blocks); the default is now the median rule. Replacement and the retained max-rule behaviour: tests/test_wave3d_mcs_rebaseline.py")
 def test_mcs_T_R_size_with_my_seeds_is_below_the_nominal_one_minus_alpha(mcs_tr):
     k = sum(mcs_tr)
     lo, hi = P.wilson(k, len(mcs_tr))
     assert (k, len(mcs_tr)) == (2638, 3000) and 0.867 < lo < 0.868 and 0.890 < hi < 0.891      # 0.8793, Wilson 95% [0.867, 0.891]: upper bound below 0.90
 
 
+@pytest.mark.skip(reason="RETIRED (Wave 3d, lead): pinned the OLD max-over-models Politis-White block rule numbers (2638/3000, 500-replication blocks); the default is now the median rule. Replacement and the retained max-rule behaviour: tests/test_wave3d_mcs_rebaseline.py")
 def test_the_literal_criterion_at_least_one_minus_alpha_of_500_replications_is_not_met_by_T_R(mcs_tr):
     blocks = [sum(mcs_tr[i:i + 500]) for i in range(0, 3000, 500)]
     assert blocks == [432, 430, 441, 434, 452, 449] and sum(b >= 450 for b in blocks) == 1        # only 1 of 6 independent 500-replication blocks reach 450 = 0.9 * 500
