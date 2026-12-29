@@ -208,3 +208,6 @@ src/validation/evidence_engine.py:cpcv_selection:n_test_groups
 src/validation/sequential_sim.py:confidence_sequence_coverage:n
 src/webapp/alpha_ml_common.py:line:cap
 src/webapp/data_finzdata.py:FinzdataData.search:limit
+# TIER 2026-12-29 round-18 audit correction (a refusal nested under an unrelated flag, in an else branch, behind a walrus flag or inside contextlib.suppress is no guard) COUNT 2
+src/portfolio/engine/analytics.py:weight_jacobian:row
+src/webapp/portfolio_engine_common.py:load:min_assets

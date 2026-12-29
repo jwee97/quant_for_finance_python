@@ -16,12 +16,14 @@ ruin stays under a limit. Spending is paid at the start of each year, and amount
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
 import numpy as np
 
 RULES = ("fixed_real", "percent_of_nav", "endowment", "guardrails")
 QUANTILES = (0.05, 0.25, 0.5, 0.75, 0.95)
 
 
+@checked_counts(positive=('years', 'paths', 'periods_per_year'), whole=('years', 'paths', 'periods_per_year'), maximum={'years': 1000, 'paths': 10_000_000, 'periods_per_year': 100_000})
 def bootstrap_annual_returns(returns, years: int, paths: int, periods_per_year: int = 252, mean_block: float = 21.0, seed=0) -> np.ndarray:
     """``paths`` simulated sequences of ``years`` annual returns made by compounding resampled periods: blocks of the history of average length ``mean_block`` joined end to end (the stationary
     bootstrap), wrapping round the end of the history."""

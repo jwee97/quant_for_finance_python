@@ -27,6 +27,7 @@ from ..utils.timeparse import refuse_naive_clock_time
 from .contracts import ts
 
 STAGES = ("data", "features", "market_state", "forecasts", "evidence", "alpha_combination", "portfolio", "risk", "execution", "outcomes", "attribution", "monitoring", "retraining")
+OBSERVED_STAGES = ("data", "features", "market_state")                           # what was OBSERVED at as_of: it cannot be recorded before as_of in any mode (a forecast made ahead of its decision can)
 PRE_DECISION = STAGES[:STAGES.index("outcomes")]                                    # everything up to and including execution describes what was known at the decision
 MODES = ("batch", "prospective")
 
@@ -115,7 +116,7 @@ class PipelineRun:
                 par = self.records[p]
                 if r.as_of < par.as_of:
                     out.append(f"{r.artifact_id} ({r.stage}) describes {r.as_of} before its parent {p} ({par.stage}) at {par.as_of}")
-            if (self.mode != "prospective" or r.stage not in PRE_DECISION) and r.recorded_at is not None and r.recorded_at < r.as_of:       # only a prospective run records BEFORE the moment its data is as of (the decision still to come); in any other mode that is an availability contradiction
+            if (self.mode != "prospective" or r.stage not in PRE_DECISION or r.stage in OBSERVED_STAGES) and r.recorded_at is not None and r.recorded_at < r.as_of:       # only a prospective run records BEFORE the moment its data is as of (the decision still to come); in any other mode that is an availability contradiction
                 out.append(f"{r.artifact_id} ({r.stage}) was recorded at {r.recorded_at}, before the moment its data is as of ({r.as_of}): only the decision-side stages of a prospective run may record ahead of their as-of (an outcome or evaluation cannot be recorded before it was realised)")
             if r.stage in PRE_DECISION and r.as_of > self.decision_time:
                 out.append(f"{r.artifact_id} ({r.stage}) is dated {r.as_of}, after the decision at {self.decision_time}: look-ahead")

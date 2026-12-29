@@ -43,16 +43,18 @@ def reference(text: str):
         if m and 1700 <= int(m.group(1)) <= 2250:
             return pd.Timestamp(dt.datetime(*map(int, m.groups()))), None, False
         names = "|".join(sorted(MONTHS + ABBR + ["sept"], key=len, reverse=True))
-        wd = r"(?:(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*,? )?"
+        wd = r"(?:(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*,? )?"
         clock = r"(?: (\d{1,2}):(\d{2})(?::(\d{2}))?" + z + "?)?"
         for pat, order in ((wd + r"(\d{1,2})(?:st|nd|rd|th)? (" + names + r")\.?,? (\d{4})" + clock, "dmy"), (wd + r"(" + names + r")\.? (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})" + clock, "mdy")):
             m = re.fullmatch(pat, t, re.I)
             if m:
-                a, b, y, hh, mi, ss, zz = m.groups()
+                w, a, b, y, hh, mi, ss, zz = m.groups()
                 day, mon = (a, b) if order == "dmy" else (b, a)
                 mon = mon.lower()[:3]
                 mo = ABBR.index(mon) + 1
                 base = dt.datetime(int(y), mo, int(day), int(hh or 0), int(mi or 0), int(ss or 0))
+                if w is not None and ["mon", "tue", "wed", "thu", "fri", "sat", "sun"][base.weekday()] != w.lower()[:3]:
+                    return None                                                            # a weekday that contradicts the date (round 18)
                 return pd.Timestamp(base), _zone(zz), hh is not None
         m = re.fullmatch(r"(\d{1,2})([/.-])(\d{1,2})\2(\d{4})", t)
         if m:
@@ -72,7 +74,7 @@ def as_utc(ref):
 
 
 VERIFIER = ["03-04-2020  10:30", "03.04.2020  10:30Z", "3-4-2020, 10:30", "03-04-2020 at 10:30", "3/4/2020 10pm", "03 04 2020 10pm", "03-04-2020 1030", "12,27,2038", "2022,01,10", "06,17,2014",
-            "15.05.14", "202003101030", "20200310103000", "10 Mar 2020 10pm", "2020-03-10 10h", "OCTOBER 12, 2023 10:30+01:00", "28th oct 2017 10:30+01:00", "Sunday 18 OCTOBER 2031 10:30+01:00",
+            "15.05.14", "202003101030", "20200310103000", "10 Mar 2020 10pm", "2020-03-10 10h", "OCTOBER 12, 2023 10:30+01:00", "28th oct 2017 10:30+01:00", "Saturday 18 OCTOBER 2031 10:30+01:00", "Sunday 18 OCTOBER 2031 10:30+01:00",
             "2030-02-28 16:00", "2030-02-28T16:00:00Z", "10:30", "jan 5", "Mon", "5", "jan", "12:00:00", "2020-03-10", "20200310", "13-02-2020", "03-04-2020", "2030", "2030Q1", "now", "", "nat"]
 
 

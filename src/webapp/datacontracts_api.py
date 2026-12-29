@@ -23,7 +23,7 @@ import re
 import numpy as np
 import pandas as pd
 
-from ..utils.timeparse import parse_time, time_list
+from ..utils.timeparse import parse_time, refuse_naive_clock_time, time_list
 from ..assets import common
 from ..ml.provenance import frame_hash
 from ..research import adapters as ad
@@ -59,6 +59,14 @@ def _date(v, key: str) -> pd.Timestamp:
     if not MIN_YEAR <= t.year <= MAX_YEAR:
         raise ApiError(f"{key} must be a date between {MIN_YEAR} and {MAX_YEAR} (the range every calendar and timestamp operation here supports), got {v[:40]!r}")
     return t
+
+
+def _instant(v, key: str) -> pd.Timestamp:
+    """A knowledge / availability time of a WRITE or alignment: the same strict gate as the stores (a zone-less clock time is a 400), returned as an AWARE UTC instant so the library gate sees the zone."""
+    if isinstance(v, str):
+        refuse_naive_clock_time(v, key, ApiError)
+    t = _date(v, key)
+    return t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
 
 
 def _dates(v, key: str, lo: int = 1, hi: int = 5000) -> pd.DatetimeIndex:
@@ -334,7 +342,7 @@ class DataContractsApi:
             for r in _rows(body, "rates", 2000, {"currency", "valid_time", "base_per_unit"}, {"available_at"}):
                 if isinstance(r["currency"], bool) or not isinstance(r["currency"], str):
                     raise ApiError("currency must be a string")
-                book.add(r["currency"], _date(r["valid_time"], "valid_time"), r["base_per_unit"], _date(r["available_at"], "available_at") if "available_at" in r else None)
+                book.add(r["currency"], _instant(r["valid_time"], "valid_time"), r["base_per_unit"], _instant(r["available_at"], "available_at") if "available_at" in r else None)
             at = _date(body.get("at"), "at")
             pos = []
             for r in (_rows(body, "positions", 200, {"symbol", "quantity", "price", "currency"}, {"multiplier", "allow_negative_price"}, minimum=0) if "positions" in body else []):
@@ -488,7 +496,7 @@ class DataContractsApi:
                 for k, rows in s.items():
                     if not isinstance(rows, list) or not 1 <= len(rows) <= 2000 or not all(isinstance(r, dict) and set(r) == {"available_at", "value"} for r in rows):
                         raise ApiError(f"series {k!r} must be a list of {{available_at, value}}")
-                    frames[str(k)] = pd.DataFrame({"available_at": [_date(r["available_at"], "available_at") for r in rows], "value": _floats([r["value"] for r in rows], f"series {k!r} value", 1, 2000)})
+                    frames[str(k)] = pd.DataFrame({"available_at": [_instant(r["available_at"], "available_at") for r in rows], "value": _floats([r["value"] for r in rows], f"series {k!r} value", 1, 2000)})
                 dt = _dates(body.get("decision_times"), "decision_times", 1, 500)
                 cl = body.get("claimed")
                 if not isinstance(cl, dict) or set(cl) != set(frames):

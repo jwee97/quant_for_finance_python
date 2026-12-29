@@ -87,6 +87,12 @@ def classify(created: pd.Timestamp, decision_ts: pd.Timestamp, horizon_label_sta
         problems.append("the data-availability cutoff is missing or later than the decision")
     if fit_cutoff is None or _ts(fit_cutoff) > decision_ts:
         problems.append("the fit cutoff is missing or later than the decision")
+    if data_cutoff is not None and _ts(data_cutoff) > created:
+        problems.append("the data-availability cutoff is later than the moment of writing: data that does not exist yet cannot have been used")
+    if fit_cutoff is not None and _ts(fit_cutoff) > created:
+        problems.append("the fit cutoff is later than the moment of writing: a model cannot have been fitted on data from the future")
+    if fit_cutoff is not None and model_created is not None and _ts(fit_cutoff) > _ts(model_created):
+        problems.append("the fit cutoff is after the model's creation time: a model cannot be fitted on data that arrived after it was created")
     if model_created is None or _ts(model_created) > created:
         problems.append("the model artifact did not exist before the commitment (or its creation time is not recorded)")
     return ("replay", "; ".join(problems)) if problems else ("prospective", "committed before the outcome was observable, with data and a fitted model that already existed")

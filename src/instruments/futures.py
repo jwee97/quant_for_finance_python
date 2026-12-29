@@ -21,7 +21,7 @@ import pandas as pd
 
 from .base import Instrument, register_kind
 from .calendars import get_calendar
-from src.utils.timeparse import as_timestamp
+from src.utils.timeparse import as_timestamp, parse_time
 
 ROLL_METHODS = ("calendar", "volume", "open_interest", "fixed_days")
 MONTH_CODES = "FGHJKMNQUVXZ"
@@ -154,6 +154,9 @@ def build_chain(root: str, start, end, months=tuple(range(1, 13)), expiry_rule: 
 
     cal = get_calendar(calendar)
     roll = roll or RollSpec()
+    start, end = parse_time(start, "start", ValueError), parse_time(end, "end", ValueError)          # NaT / year 1 / a number: a domain error, not a KeyError from the calendar
+    if end < start:
+        raise ValueError(f"end {end} is before start {start}: no contract can be generated")
     table = contract_calendar(start, end, months, expiry_rule)
     contracts = []
     for _, row in table.iterrows():
