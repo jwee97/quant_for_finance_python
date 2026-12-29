@@ -19,7 +19,7 @@ from ..econometrics.factor import fit_bvar
 from ..stats import timeseries as ts
 from .api import ApiError
 from .payload import clean
-from .typed import boolean, choice, num, only
+from .typed import boolean, choice, num, only, whole
 
 MULTI_DGPS = ("var1", "cointegrated", "independent_walks")
 MAX_N = 1500
@@ -71,9 +71,9 @@ class MultivariateRoutes:
 
     def _panel(self, body: dict, path: str) -> tuple[pd.DataFrame, dict, int]:
         dgp = choice(body, "dgp", MULTI_DGPS, "var1")
-        n = num(body, "n", 400, 120, MAX_N, integer=True)
-        k = num(body, "k", 2, 2, 4 if dgp != "cointegrated" else 4, integer=True)
-        seed = num(body, "seed", 0, 0, 2 ** 31 - 1, integer=True)
+        n = whole(body, "n", 400, 120, MAX_N)
+        k = whole(body, "k", 2, 2, 4 if dgp != "cointegrated" else 4)
+        seed = whole(body, "seed", 0, 0, 2 ** 31 - 1)
         dd = num(body, "dgp_drift", 0.0, 0.0, 1.0) if "dgp_drift" in body else 0.0
         data, truth = simulate_multi(dgp, n, k, seed, dd)
         return data, truth, seed
@@ -84,10 +84,10 @@ class MultivariateRoutes:
 
     def var(self, body: dict) -> dict:
         only(body, {"dgp", "n", "k", "p", "steps", "level", "n_boot", "bias_correct", "orthogonal", "seed", "dgp_drift"}, "/api/tsresearch/var")
-        p = num(body, "p", 1, 1, 4, integer=True)
-        steps = num(body, "steps", 12, 1, 36, integer=True)
+        p = whole(body, "p", 1, 1, 4)
+        steps = whole(body, "steps", 12, 1, 36)
         level = num(body, "level", 0.90, 0.50, 0.99)
-        n_boot = num(body, "n_boot", 99, 50, 300, integer=True)
+        n_boot = whole(body, "n_boot", 99, 50, 300)
         bias_correct = boolean(body, "bias_correct", True)
         orthogonal = boolean(body, "orthogonal", True)
         data, truth, seed = self._panel(body, "/api/tsresearch/var")
@@ -110,10 +110,8 @@ class MultivariateRoutes:
 
     def johansen(self, body: dict) -> dict:
         only(body, {"dgp", "n", "k", "k_ar_diff", "det_order", "drift", "dgp_drift", "seed"}, "/api/tsresearch/johansen")
-        k_ar = num(body, "k_ar_diff", 1, 0, 6, integer=True)
-        det_order = body.get("det_order", 0)
-        if isinstance(det_order, bool) or det_order not in (-1, 0):
-            raise ApiError("det_order must be -1 (no deterministic term) or 0 (unrestricted constant)")
+        k_ar = whole(body, "k_ar_diff", 1, 0, 6)
+        det_order = whole(body, "det_order", 0, -1, 0, "det_order (-1 no deterministic term, 0 unrestricted constant)")
         drift = choice(body, "drift", ("auto", "present", "absent"), "auto")
         data, truth, seed = self._panel(body, "/api/tsresearch/johansen")
         try:
@@ -134,8 +132,8 @@ class MultivariateRoutes:
 
     def vecm(self, body: dict) -> dict:
         only(body, {"dgp", "n", "k", "rank", "k_ar_diff", "deterministic", "seed", "dgp_drift"}, "/api/tsresearch/vecm")
-        rank = num(body, "rank", 1, 1, 3, integer=True)
-        k_ar = num(body, "k_ar_diff", 1, 1, 4, integer=True)
+        rank = whole(body, "rank", 1, 1, 3)
+        k_ar = whole(body, "k_ar_diff", 1, 1, 4)
         det = choice(body, "deterministic", ("n", "co", "ci"), "ci")
         data, truth, seed = self._panel(body, "/api/tsresearch/vecm")
         if rank >= data.shape[1]:
@@ -155,7 +153,7 @@ class MultivariateRoutes:
 
     def bvar(self, body: dict) -> dict:
         only(body, {"dgp", "n", "k", "p", "lam", "theta", "decay", "sum_coef_mu", "co_persistence", "random_walk_mean", "scale", "steps", "seed", "dgp_drift"}, "/api/tsresearch/bvar")
-        p = num(body, "p", 2, 1, 4, integer=True)
+        p = whole(body, "p", 2, 1, 4)
         lam = num(body, "lam", 0.2, 0.001, 100.0)
         theta = num(body, "theta", 1.0, 0.05, 20.0)
         decay = num(body, "decay", 1.0, 0.0, 4.0)
@@ -163,7 +161,7 @@ class MultivariateRoutes:
         cop = num(body, "co_persistence", 0.0, 0.0, 50.0)
         rw = num(body, "random_walk_mean", 1.0, 0.0, 1.0)
         scale = choice(body, "scale", ("legacy", "ar_residual"), "legacy")
-        steps = num(body, "steps", 6, 1, 24, integer=True)
+        steps = whole(body, "steps", 6, 1, 24)
         data, truth, seed = self._panel(body, "/api/tsresearch/bvar")
         try:
             b = fit_bvar(data, p, lam, theta, decay, smu, cop, rw, scale)

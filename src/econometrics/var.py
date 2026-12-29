@@ -152,9 +152,10 @@ def fit_var(data: pd.DataFrame, p: int = 1) -> VARResult:
                      -2 * ll + np.log(n) * npar, -2 * ll + 2 * np.log(np.log(n)) * npar, pd.DataFrame(se, index=cols, columns=d.columns), Y, d.index)
 
 
-@checked_counts(non_negative=('max_lag',), whole=('max_lag',))
+@checked_counts(positive=('max_lag',), whole=('max_lag',), maximum={'max_lag': 1000})
 def select_var_order(data: pd.DataFrame, max_lag: int = 8) -> pd.DataFrame:
     """AIC / BIC / HQ for lag orders 1..max_lag, all computed on the SAME sample (the last ``n - max_lag`` rows) so they are comparable."""
+    check_time_index(data, "data")
     refuse_interior_gaps_frame(data, "data")
     d = data.dropna()
     Y = d.to_numpy(float)
@@ -234,6 +235,7 @@ def _drift_test(Y: np.ndarray) -> float:
     return float(sps.chi2.sf(stat, k))
 
 
+@checked_counts(non_negative=('k_ar_diff',), whole=('k_ar_diff',), maximum={'k_ar_diff': 1000})
 def johansen(data: pd.DataFrame, k_ar_diff: int = 1, det_order: int = 0, drift: str = "auto") -> dict:
     """Johansen trace and max-eigenvalue tests for the cointegration rank of the columns of ``data``.
 
@@ -248,6 +250,7 @@ def johansen(data: pd.DataFrame, k_ar_diff: int = 1, det_order: int = 0, drift: 
     """
     from statsmodels.tsa.coint_tables import c_sja, c_sjt
 
+    check_time_index(data, "data")
     refuse_interior_gaps_frame(data, "data")
     Y = data.dropna().to_numpy(float)
     n, k = Y.shape
@@ -310,6 +313,8 @@ class VECMResult:
 
     def error_correction_term(self, data: pd.DataFrame | None = None) -> pd.DataFrame:
         """The cointegrating relation(s) ``beta' y_t`` (the spreads): stationary if the rank is right."""
+        if data is not None:
+            check_time_index(data, "data")
         Y = self._Y if data is None else data.to_numpy(float)
         B = self.beta.to_numpy()
         ect = Y @ B[: len(self.names)]
@@ -336,6 +341,7 @@ def fit_vecm(data: pd.DataFrame, rank: int = 1, k_ar_diff: int = 1, deterministi
     """Johansen maximum-likelihood VECM. ``beta`` (normalised so its top ``rank x rank`` block is the identity) and ``alpha`` (adjustment speeds) are returned
     with the short-run matrices ``Gamma_i`` and the residual covariance. ``deterministic``: ``n`` none, ``co`` unrestricted constant, ``ci`` constant inside the
     cointegrating relation (the natural choice for price levels with no trend)."""
+    check_time_index(data, "data")
     refuse_interior_gaps_frame(data, "data")
     d = data.dropna()
     Y = d.to_numpy(float)
@@ -367,6 +373,8 @@ def fit_vecm(data: pd.DataFrame, rank: int = 1, k_ar_diff: int = 1, deterministi
 def error_correction_model(y: pd.Series, x: pd.Series, lags: int = 1) -> dict:
     """Engle-Granger single-equation ECM for a cointegrated pair: ``dy_t = a + g ECT_{t-1} + sum b_i dx_{t-i} + sum c_i dy_{t-i} + e``, ``ECT = y - h x - c`` from the
     levels regression. ``g`` should be NEGATIVE (the pair corrects toward equilibrium); the half-life of a deviation is ``ln 0.5 / ln(1 + g)``."""
+    check_time_index(y, "y")
+    check_time_index(x, "x")
     from ..stats.regression import ols
 
     f = pd.concat([y.rename("y"), x.rename("x")], axis=1).dropna()

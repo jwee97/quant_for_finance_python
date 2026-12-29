@@ -159,6 +159,7 @@ def make_models(seed: int = 42) -> dict:
     }
 
 
+@checked_counts(non_negative=('embargo_days', 'horizon'), whole=('embargo_days', 'horizon'))
 def cross_validate(dataset: MLDataset, models: dict | None = None, n_splits: int = 5,
                    embargo_days: int = 21, horizon: int = 21, seed: int = 42) -> pd.DataFrame:
     """Purged, embargoed cross-validation over the stacked design matrix.

@@ -253,6 +253,8 @@ def gkx_panel(n_stocks: int = 200, n_months: int = 180, n_chars: int = 100, pred
     """A simulated panel on the design of the paper's Internet Appendix A: 200 stocks, 180 months, 100 persistent characteristics ranked into (-1, 1) each month, one persistent macro series, 200 predictors
     (the characteristics and their products with the macro series), a signal of three terms (linear, or with a square, a product and a sign as in the paper's model (b)), fat-tailed noise and a predictive
     R squared of 5%. Returns ``(features, return, month)``."""
+    if n_chars < 2:
+        raise ValueError("n_chars must be at least 2 (the design needs a characteristic and its product with another)")
     rng = np.random.default_rng(seed)
     rho = rng.uniform(0.9, 1.0, n_chars)
     c = np.zeros((n_months, n_stocks, n_chars))

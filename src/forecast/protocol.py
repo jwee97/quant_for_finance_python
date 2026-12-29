@@ -100,6 +100,7 @@ def _position(data: History, origin) -> tuple[int, object]:
     return pos, t
 
 
+@checked_counts(non_negative=('horizons',), whole=('horizons',))
 def summarise(fc: Forecast, kind: str, horizons: tuple[int, ...], levels=None) -> dict:
     """The forecast in one of the declared output kinds, per horizon: ``samples`` (the draws), ``quantiles`` (``{level: value}`` at ``levels``, default ``scoring.LEVELS``) or ``mean_variance`` (mean and unbiased
     variance of the cumulative log return). Units: cumulative log return from the origin (the variance is of that return, not annualised)."""
@@ -122,6 +123,7 @@ def summarise(fc: Forecast, kind: str, horizons: tuple[int, ...], levels=None) -
     return {"kind": kind, "unit": "cumulative log return from the origin", "horizons": out}
 
 
+@checked_counts(positive=('n',), whole=('n',), maximum={'n': 10_000_000})
 def samples_from_quantiles(levels, values, n: int = 500, seed: int = 0) -> np.ndarray:
     """Draws consistent with a quantile forecast (piecewise-linear inverse CDF through the given levels/values, flat tails beyond the outer levels are NOT invented: the outer slopes are extrapolated linearly and
     this is stated). Levels must be strictly increasing in (0, 1) and values non-decreasing (no quantile crossing: refused)."""
@@ -143,6 +145,7 @@ def samples_from_quantiles(levels, values, n: int = 500, seed: int = 0) -> np.nd
     return out
 
 
+@checked_counts(positive=('n',), whole=('n',), maximum={'n': 10_000_000})
 def samples_from_mean_variance(mean: float, variance: float, n: int = 500, seed: int = 0) -> np.ndarray:
     """Gaussian draws for a (mean, variance) forecast: the Gaussian assumption is the adapter's, not the model's, and is stated wherever the draws are scored (the CRPS then equals the Gaussian CRPS up to Monte Carlo error)."""
     if not (math.isfinite(mean) and math.isfinite(variance) and variance > 0):

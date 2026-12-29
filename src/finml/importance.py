@@ -12,6 +12,8 @@ MDA and SFI report the mean and standard deviation across purged folds, and the 
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from sklearn.cluster import AgglomerativeClustering
@@ -51,6 +53,7 @@ def feature_clusters(X: pd.DataFrame, distance: float = 0.5) -> dict[str, list[s
     return out
 
 
+@checked_counts(non_negative=('embargo',), whole=('embargo',))
 def mda(X: pd.DataFrame, y: pd.Series, labels: pd.DataFrame, sample_weight: np.ndarray | None = None, n_splits: int = 5, embargo: int = 0, scoring: str = "neg_log_loss", n_repeats: int = 3,
         clusters: dict[str, list[str]] | None = None, seed: int = 0) -> pd.DataFrame:
     """Out-of-sample permutation importance in purged folds. ``labels`` gives each row's span (``pos0``, ``pos1``) for purging. The importance of a feature (or cluster) in a fold is the fall in the score when it is shuffled
@@ -80,6 +83,7 @@ def mda(X: pd.DataFrame, y: pd.Series, labels: pd.DataFrame, sample_weight: np.n
     return out
 
 
+@checked_counts(non_negative=('embargo',), whole=('embargo',))
 def sfi(X: pd.DataFrame, y: pd.Series, labels: pd.DataFrame, sample_weight: np.ndarray | None = None, n_splits: int = 5, embargo: int = 0, scoring: str = "neg_log_loss", seed: int = 0) -> pd.DataFrame:
     """The purged out-of-sample score of a model trained on each feature alone. For ``neg_log_loss``, ``mean`` is the score itself (higher is better; compare it with ``baseline``, the score of the training class frequencies);
     ``gain`` is ``mean - baseline``."""

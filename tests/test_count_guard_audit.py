@@ -44,7 +44,7 @@ def test_every_direction_parameter_that_reaches_a_sink_is_guarded_or_allowlisted
 
 
 # The frozen anchor of the dated tiers lives in THIS file (a literal) and in the frozen entry files; the editable ledger cannot create a tier, raise a count or add an entry.
-FROZEN_TIERS = {"2026-12-24": ("tests/count_guard_detected_r15_frozen.txt", 102), "2026-12-25": ("tests/count_guard_detected_r16_frozen.txt", 6)}
+FROZEN_TIERS = {"2026-12-24": ("tests/count_guard_detected_r15_frozen.txt", 102), "2026-12-25": ("tests/count_guard_detected_r16_frozen.txt", 6), "2026-12-26": ("tests/count_guard_detected_r17_frozen.txt", 99)}
 
 
 def _tiers():

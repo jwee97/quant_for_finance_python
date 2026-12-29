@@ -68,10 +68,7 @@ network.compare:pairs_scores|window|bar-count|a count of bars or steps (not a ti
 ops.cv:purged_kfold|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 portfolio.engine.methods:Inputs.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 probability.montecarlo:simulate_garch|n_steps|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-probability.montecarlo:simulate_gbm|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 probability.ou:simulate_ou|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-probability.ruin:brownian_max_drawdown_probability|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
-probability.ruin:expected_max_drawdown|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 research.observatory:search|offset|not-a-lag|a pagination offset into search results, not a time lag
 rl.envs:RegimeFractionEnv.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 stats.panel:PanelResult.__init__|time_effects|passive-label|an output Series of estimated effects, not an input time

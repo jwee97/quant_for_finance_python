@@ -62,6 +62,7 @@ PLAUSIBLE_YEARS = (1700, 2250)                                              # a 
 _SEP = r"(?:\s*[/.,\-]+\s*|\s+)"
 _AMBIGUOUS_SLASH = re.compile(rf"^\s*(\d{{1,2}}){_SEP}(\d{{1,2}}){_SEP}(\d{{2,4}})(?=$|[T\s]\d{{1,2}}:|\s*[ap]m\b|\s*$)", re.I)
 _EXPLICIT_ORDER: contextvars.ContextVar[bool] = contextvars.ContextVar("timeparse_explicit_order", default=False)
+_COERCE: contextvars.ContextVar[bool] = contextvars.ContextVar("timeparse_coerce", default=False)           # errors="coerce": a text outside the grammar becomes NaT instead of raising
 
 
 @contextlib.contextmanager
@@ -70,9 +71,11 @@ def explicit_order(kw: dict):
     fmt = kw.get("format")
     stated = (isinstance(fmt, str) and fmt.strip().lower() not in ("mixed", "iso8601", "")) or bool(kw.get("dayfirst")) or bool(kw.get("yearfirst"))
     tok = _EXPLICIT_ORDER.set(stated or _EXPLICIT_ORDER.get())
+    tok2 = _COERCE.set(kw.get("errors") == "coerce" or _COERCE.get())
     try:
         yield
     finally:
+        _COERCE.reset(tok2)
         _EXPLICIT_ORDER.reset(tok)
 
 
@@ -104,6 +107,95 @@ def bad_time_text_reason(x: object) -> str | None:
     return None
 
 
+# ------------------------------------------------------------------------------------------------------------------------------ the ONE allowlist grammar of time TEXT
+# Round 17: seven rounds of refusing ambiguous forms one by one never converged (a denylist cannot be complete). A text is read ONLY if it matches this grammar; everything else raises with a message that
+# points at the explicit route (``as_timestamp(text, format=...)`` / ``dayfirst=True``). Every entry point (parse_time, as_timestamp, as_datetime, as_datetime_index, time_index, time_series, time_list and
+# the strict gate ``refuse_naive_clock_time``) goes through :func:`canon_time_text`, which returns ONE canonical ISO string, so no two entry points can read the same text as different instants.
+#   1. ISO date                 YYYY-MM-DD
+#   2. ISO datetime             YYYY-MM-DD[T ]HH:MM[:SS[.f]] with an optional zone Z / +HH:MM / +HHMM (a zone-less clock time is read here as naive and REFUSED by the strict gate)
+#   3. compact date             YYYYMMDD (a 12- or 14-digit compact clock text is NOT accepted)
+#   4. English month names      '12 October 2023', 'October 12, 2023', an optional weekday, ordinal suffix, ' HH:MM[:SS]' and an attached zone
+#   5. unambiguous numeric date DD/MM/YYYY or MM/DD/YYYY (also with - or .; one separator, a four-digit year, no clock) ONLY when the order cannot be mistaken: one field is above 12, or both are equal
+_MONTHS = {m: i + 1 for i, names in enumerate([("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"), ("may",), ("jun", "june"), ("jul", "july"), ("aug", "august"),
+                                              ("sep", "sept", "september"), ("oct", "october"), ("nov", "november"), ("dec", "december")]) for m in names}
+_ZONE = r"(Z|[+-]\d{2}:?\d{2})"
+_CLOCK = r"(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?"
+_RE_ISO = re.compile(rf"(\d{{4}})-(\d{{2}})-(\d{{2}})(?:[T ](\d{{2}}):(\d{{2}})(?::(\d{{2}})(?:\.(\d{{1,9}}))?)?{_ZONE}?)?")
+_RE_COMPACT = re.compile(r"(\d{4})(\d{2})(\d{2})")
+_WEEKDAY = r"(?:(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*,? )?"
+_MONTH = "(" + "|".join(sorted(_MONTHS, key=len, reverse=True)) + r")\.?"
+_RE_DMY = re.compile(rf"{_WEEKDAY}(\d{{1,2}})(?:st|nd|rd|th)? {_MONTH},? (\d{{4}})(?: {_CLOCK}{_ZONE}?)?", re.I)
+_RE_MDY = re.compile(rf"{_WEEKDAY}{_MONTH} (\d{{1,2}})(?:st|nd|rd|th)?,? (\d{{4}})(?: {_CLOCK}{_ZONE}?)?", re.I)
+_RE_NUMERIC = re.compile(r"(\d{1,2})([/.-])(\d{1,2})\2(\d{4})")
+_MISSING_TEXT = ("", "nat", "nan", "none")
+GRAMMAR_HELP = ("accepted: ISO 8601 '2020-03-10', '2020-03-10T10:30:00Z' / '2020-03-10 10:30:00+01:00', compact '20200310', or an unambiguous '10 March 2020' / 'March 10, 2020' (optionally ' 10:30' + zone); "
+                "for any other layout state the order yourself: as_timestamp(text, format='%d/%m/%Y') or as_datetime(text, dayfirst=True)")
+
+
+def _zone(z: str | None) -> str:
+    if z is None:
+        return ""
+    if z == "Z":
+        return "+00:00"
+    z = z[0] + z[1:].replace(":", "")
+    return f"{z[0]}{z[1:3]}:{z[3:5]}"
+
+
+def _canonical(y, mo, d, hh=None, mi=None, ss=None, frac=None, zone=None) -> str:
+    _datetime(int(y), int(mo), int(d), int(hh or 0), int(mi or 0), int(ss or 0))                      # a real calendar date and clock (ValueError otherwise)
+    out = f"{int(y):04d}-{int(mo):02d}-{int(d):02d}"
+    if hh is not None:
+        off = _zone(zone)
+        if off and int(off[1:3]) > 23:
+            raise ValueError("zone offset")
+        out += f"T{int(hh):02d}:{int(mi):02d}:{int(ss or 0):02d}" + (f".{frac}" if frac else "") + off
+    return out
+
+
+def canon_time_text(x: str, name: str = "timestamp", error: type[Exception] | None = None) -> str:
+    """The canonical ISO form of a time TEXT, or ``error``: the one reader every entry point uses. Inside a call that states the order itself (a real ``format=``, ``dayfirst=``) the text is left to pandas."""
+    error = error or TimeInputError
+    t = str(x).strip()
+    if t.lower() in _MISSING_TEXT:
+        return str(x)
+    if _EXPLICIT_ORDER.get():
+        refuse_incomplete_time_text(t, name, error)
+        return str(x)
+    reason = bad_time_text_reason(t)                                                           # a precise message for the known bad shapes first (no year, interval, ambiguous numeric date)
+    if reason is not None:                                                                      # an ambiguous or incomplete text is refused even under errors='coerce' (a guess is never a missing value)
+        raise error(f"{name}: {t!r} {reason}" if reason is INCOMPLETE_TIME_MESSAGE else f"{name}: {reason}")
+    try:
+        m = _RE_ISO.fullmatch(t)
+        if m:
+            y, mo, d, hh, mi, ss, frac, zone = m.groups()
+            return _canonical(y, mo, d, hh, mi, ss, frac, zone)
+        m = _RE_COMPACT.fullmatch(t)
+        if m and PLAUSIBLE_YEARS[0] <= int(m.group(1)) <= PLAUSIBLE_YEARS[1]:
+            return _canonical(*m.groups())
+        m = _RE_NUMERIC.fullmatch(t)
+        if m:
+            a, _sep, b, y = m.groups()
+            if int(a) > 12 and int(b) <= 12:
+                return _canonical(y, b, a)
+            if int(b) > 12 and int(a) <= 12:
+                return _canonical(y, a, b)
+            if a == b:
+                return _canonical(y, a, b)
+        m = _RE_DMY.fullmatch(t)
+        if m:
+            d, mon, y, hh, mi, ss, frac, zone = m.groups()
+            return _canonical(y, _MONTHS[mon.lower()], d, hh, mi, ss, frac, zone)
+        m = _RE_MDY.fullmatch(t)
+        if m:
+            mon, d, y, hh, mi, ss, frac, zone = m.groups()
+            return _canonical(y, _MONTHS[mon.lower()], d, hh, mi, ss, frac, zone)
+    except ValueError:                                                                       # shaped like a date but not a real one ('2030-02-30'): pandas raises (or coerces) with its own error
+        return str(x)
+    if _COERCE.get():
+        return "NaT"
+    raise (UnreadableTimeText if error is TimeInputError else error)(f"{name}: {t!r} is not an accepted time text ({GRAMMAR_HELP})")
+
+
 def refuse_incomplete_time_text(x: object, name: str, error: type[Exception]) -> None:
     reason = bad_time_text_reason(x)
     if reason is not None:
@@ -117,10 +209,10 @@ def refuse_naive_clock_time(x: object, name: str, error: type[Exception]) -> obj
     """For a store whose times decide what was KNOWN when: a clock time without a zone has no instant (reading it as UTC silently shifts it by the zone offset, which can make a datum look known hours earlier than it
     was), so it is refused. A date-only text, a text or datetime with an explicit zone, and a naive datetime at midnight are unchanged. Returns ``x`` (a string is stripped)."""
     if isinstance(x, str):
-        s = x.strip()
-        if (":" in s or "T" in s.upper().replace("UTC", "")) and not _ZONE_TAIL.search(s):
+        c = canon_time_text(x, name, error)                                  # the same grammar as every parse entry point: compact 202003101030, '10 Mar 2020 10pm', '2020-03-10 10h' are not accepted texts
+        if "T" in c and not re.search(r"(\+|-)\d{2}:\d{2}$", c):
             raise error(f"{name}: a clock time needs an explicit zone (got {x!r})")
-        return s
+        return c
     if isinstance(x, np.datetime64) and not np.isnat(x):
         t = pd.Timestamp(x)
         if t.hour or t.minute or t.second or t.microsecond or t.nanosecond:
@@ -128,6 +220,25 @@ def refuse_naive_clock_time(x: object, name: str, error: type[Exception]) -> obj
     if isinstance(x, _datetime) and x.tzinfo is None and (x.hour or x.minute or x.second or x.microsecond or getattr(x, "nanosecond", 0)):
         raise error(f"{name}: a naive datetime with a clock time has no zone (got {x!r})")
     return x
+
+
+def refuse_naive_clock_times(values: object, name: str, error: type[Exception]) -> object:
+    """The vector form of :func:`refuse_naive_clock_time`: every element is judged by the same grammar and rules. A naive datetime-typed collection holding a clock time, and any text without an explicit zone
+    that carries a clock, is refused; a zone-aware collection, dates at midnight and date-only texts pass. Returns ``values`` unchanged. ``None`` and a scalar are judged by the scalar gate."""
+    if values is None:
+        return values
+    if isinstance(values, (str, bytes)) or not hasattr(values, "__iter__"):
+        return refuse_naive_clock_time(values, name, error)
+    if hasattr(values, "dtype") and pd.api.types.is_datetime64_any_dtype(values.dtype):
+        arr = pd.DatetimeIndex(values)
+        if arr.tz is None and len(arr) and bool(((arr - arr.normalize()) != pd.Timedelta(0)).any()):
+            raise error(f"{name}: a naive datetime collection with a clock time has no zone")
+        return values
+    for e in list(values):
+        if e is None or (isinstance(e, float) and e != e) or e is pd.NaT:
+            continue
+        refuse_naive_clock_time(e, name, error)
+    return values
 
 
 def _refuse_incomplete_in(values, name: str, error: type[Exception]) -> None:
@@ -141,6 +252,10 @@ def _refuse_incomplete_in(values, name: str, error: type[Exception]) -> None:
 
 class TimeInputError(ValueError):
     """A value that is not an explicit, reproducible point in time."""
+
+
+class UnreadableTimeText(TimeInputError):
+    """A text outside the allowlist grammar (not an ISO date/datetime, a compact date or an unambiguous month-name date)."""
 
 
 def is_numeric_time(x) -> bool:
@@ -164,7 +279,7 @@ def parse_time(x, name: str = "timestamp", error: type[Exception] = TimeInputErr
         x = str(x)                                                   # np.str_ is a str subclass pandas rejects
         if is_relative_word(x):
             raise error(_wall_clock_message(name, x))
-        refuse_incomplete_time_text(x, name, error)
+        x = canon_time_text(x, name, error)                           # the ONE grammar (allowlist): every entry point reads the canonical ISO text
     try:
         out = pd.Timestamp(x)
     except Exception as exc:                                         # noqa: BLE001  (pandas raises ValueError, TypeError, OverflowError, OutOfBoundsDatetime...)
@@ -206,7 +321,8 @@ def time_index(idx, name: str = "index", error: type[Exception] = TimeInputError
         if any(is_relative_word(x) for x in values):
             raise error(_wall_clock_message(name, "now/today/tomorrow/yesterday"))
         values = pd.Index([str(x) if isinstance(x, str) else x for x in values], dtype=object)
-        _refuse_incomplete_in(values, name, error)
+        cmap = {u: canon_time_text(u, name, error) for u in set(e for e in values if isinstance(e, str))}
+        values = pd.Index([cmap[e] if isinstance(e, str) else e for e in values], dtype=object)
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", UserWarning)                 # "could not infer format": the elements are parsed one by one, which is intended
@@ -263,9 +379,20 @@ def _guard_scalar(x, name: str, error: type[Exception], numbers_ok: bool = False
     if isinstance(x, str):
         if is_relative_word(x):
             raise error(_wall_clock_message(name, x))
-        refuse_incomplete_time_text(x, name, error)
-        return str(x)                                                # np.str_ is a str subclass pandas rejects
+        return canon_time_text(x, name, error)                       # the ONE grammar; np.str_ becomes a plain str
     return x
+
+
+def _canon_collection(x, name: str, error: type[Exception]):
+    """A string-typed collection with every text replaced by its canonical ISO form (each distinct text once); the same type comes back."""
+    ser = pd.Series(x)
+    cmap = {u: canon_time_text(u, name, error) for u in pd.unique(ser.dropna().astype(str))}
+    out = ser.map(lambda v: cmap.get(v, v) if isinstance(v, str) else v)
+    if isinstance(x, pd.Index):
+        return pd.Index(out.to_numpy(dtype=object), name=x.name)
+    if isinstance(x, pd.Series):
+        return pd.Series(out.to_numpy(dtype=object), index=x.index, name=x.name)
+    return out.to_numpy(dtype=object)
 
 
 def _guard_values(x, name: str, error: type[Exception], numbers_ok: bool = False):
@@ -292,8 +419,7 @@ def _guard_values(x, name: str, error: type[Exception], numbers_ok: bool = False
         if isinstance(dt, pd.StringDtype) or str(dt) == "str":                                    # a real string dtype: only the relative words need a look (vectorised, no Python loop)
             if len(x) and bool(pd.Series(x).str.strip().str.lower().isin(RELATIVE_TIME_WORDS).any()):
                 raise error(_wall_clock_message(name, "now/today/tomorrow/yesterday"))
-            _refuse_incomplete_in(pd.unique(pd.Series(x).dropna().astype(str)), name, error)
-            return x
+            return _canon_collection(x, name, error)
         items = list(x) if not (hasattr(x, "__len__") and len(x) > 2_000_000) else []
     else:
         items = list(x)
@@ -309,7 +435,9 @@ def _guard_values(x, name: str, error: type[Exception], numbers_ok: bool = False
                 changed = True
                 e = str(e)
         out.append(e)
-    _refuse_incomplete_in(set(e for e in out if isinstance(e, str)), name, error)
+    cmap = {u: canon_time_text(u, name, error) for u in set(e for e in out if isinstance(e, str))}
+    if any(k != v for k, v in cmap.items()):
+        out, changed = [cmap[e] if isinstance(e, str) else e for e in out], True
     if once:
         return out
     if changed:

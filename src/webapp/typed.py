@@ -61,6 +61,17 @@ def num(body: dict, key: str, default, lo: float, hi: float, integer: bool = Fal
     return float(raw)
 
 
+def whole(body: dict, key: str, default: int, lo: int, hi: int, label: str | None = None) -> int:
+    """A strictly typed JSON INTEGER in ``[lo, hi]``: a JSON float (even 5.0), a boolean, null, a string or a list is refused, never coerced."""
+    name = label or key
+    raw = body.get(key, default)
+    if isinstance(raw, bool) or not isinstance(raw, int):
+        raise ApiError(f"{name} must be a whole number written as a JSON integer (not a float, boolean, string or null)")
+    if not lo <= raw <= hi:
+        raise ApiError(f"{name} must be between {lo} and {hi}")
+    return int(raw)
+
+
 def num_optional(body: dict, key: str, default, lo: float, hi: float, integer: bool = False):
     """:func:`num` where an explicit null is allowed exactly when the default is ``None`` (the optional-setting convention of several labs)."""
     return num(body, key, default, lo, hi, integer=integer, nullable=default is None)

@@ -7,10 +7,11 @@
 (() => {
   "use strict";
   const Q = window.QL, { h, api } = Q;
-  const MODES = [["compare", "Fair comparison of forecasters"], ["causality", "Causality harness (scramble the future)"], ["diagnostics", "Time-series tests"], ["var", "VAR: impulse responses and variance decomposition"], ["johansen", "Johansen cointegration test"], ["vecm", "Vector error-correction model"], ["bvar", "Bayesian VAR (Minnesota prior)"], ["protocol", "Protocol cards"]];
+  const MODES = [["compare", "Fair comparison of forecasters"], ["causality", "Causality harness (scramble the future)"], ["diagnostics", "Time-series tests"], ["var", "VAR: impulse responses and variance decomposition"], ["johansen", "Johansen cointegration test"], ["vecm", "Vector error-correction model"], ["bvar", "Bayesian VAR (Minnesota prior)"], ["arima", "ARIMA / ARMA (exact likelihood)"], ["protocol", "Protocol cards"]];
   const S = { plan: null }, f = { mode: "compare", dgp: "random_walk", phi: "0.0", horizon: "5", tier: "formal", metric: "crps", methods: ["riskmetrics", "hull_white"], model: "var", seed: "0",
     mdgp: "var1", n: "400", k: "2", p: "1", steps: "12", level: "0.9", n_boot: "99", bias_correct: "true", orthogonal: "true", k_ar_diff: "1", det_order: "0", drift: "auto", rank: "1", deterministic: "ci",
-    lam: "0.2", theta: "1", decay: "1", sum_coef_mu: "0", co_persistence: "0", random_walk_mean: "1", scale: "legacy", irf_resp: "0", irf_shock: "0" };
+    lam: "0.2", theta: "1", decay: "1", sum_coef_mu: "0", co_persistence: "0", random_walk_mean: "1", scale: "legacy", irf_resp: "0", irf_shock: "0",
+    adgp: "arma", aphi: "0.6", atheta: "0.3", ap: "1", ad: "0", aq: "1", atrend: "c", asteps: "10", aalpha: "0.05", alags: "10", amissing: "none" };
   const fmt = (v, d = 4) => (v === null || v === undefined || (typeof v === "number" && !isFinite(v)) ? "n/a" : typeof v === "number" ? Q.num(v, d) : String(v));
   const pv = (v) => (v === null || v === undefined ? "n/a" : v < 0.001 ? "<0.001" : v.toFixed(3));
   function badge(parent, text, role) { const b = h("span", "badge", parent, text); b.dataset.role = role; b.style.cssText = "display:inline-block;padding:2px 8px;border-radius:10px;border:1px solid currentColor;margin-right:6px;font-size:12px"; return b; }
@@ -111,6 +112,16 @@
     Q.simpleTable(out, [{ label: "Step", get: (x) => String(x.step) }, ...res.names.map((nm) => ({ label: nm, num: true, get: (x) => fmt(x[nm], 5) }))], res.forecast);
     h("p", "hint", out, res.posterior_note);
   }
+  function renderArima(out, res) {
+    head(out, res); warnings(out, res);
+    h("p", "hint", out, "Generating process: " + res.truth.dgp + ". True phi " + fmt(res.truth.phi, 3) + ", theta " + fmt(res.truth.theta, 3) + ", variance " + fmt(res.truth.sigma2, 3) + ", differencing d " + res.truth.d + ". Seed " + res.seed + ", " + res.n_series + " observations.");
+    h("p", "", out, `ARIMA(${res.order.join(", ")}) with ${res.trend === "c" ? "a mean" : "no mean"}: ${res.nobs} observations used (${res.n_trimmed_missing} missing edge values trimmed); log-likelihood ${fmt(res.loglik, 3)}, AIC ${fmt(res.aic, 3)}, BIC ${fmt(res.bic, 3)}.`);
+    h("p", "hint", out, res.loglik_method + ". " + res.missing_data_rule + ". Seasonal terms: " + res.seasonal + ".");
+    Q.simpleTable(out, [{ label: "Parameter", get: (x) => x.name }, { label: "Estimate", num: true, get: (x) => fmt(x.value, 4) }], res.params);
+    h("p", "", out, `Residual Ljung-Box (${res.ljung_box.lags} lags, ${res.ljung_box.model_df} fitted ARMA terms removed): statistic ${fmt(res.ljung_box.statistic, 3)}, p-value ${pv(res.ljung_box.pvalue)}.`);
+    h("h4", "", out, "Forecast with " + Math.round((1 - res.alpha) * 100) + "% intervals (last observed value " + fmt(res.last_observed, 4) + ")");
+    Q.simpleTable(out, [{ label: "Step", get: (x) => String(x.step) }, { label: "Mean", num: true, get: (x) => fmt(x.mean, 4) }, { label: "Lower", num: true, get: (x) => fmt(x.lower, 4) }, { label: "Upper", num: true, get: (x) => fmt(x.upper, 4) }, { label: "Standard error", num: true, get: (x) => fmt(x.se, 4) }], res.forecast);
+  }
   function renderPlan(out) {
     const p = S.plan; if (!p) { h("p", "hint", out, "The plan could not be loaded."); return; }
     h("p", "hint", out, p.policy.note);
@@ -144,6 +155,12 @@
         if (f.mode === "vecm") { inp("Cointegration rank", "rank"); inp("Lagged differences", "k_ar_diff"); sel("Deterministic term", "deterministic", [["ci", "constant in the relation"], ["co", "unrestricted constant"], ["n", "none"]]); }
         if (f.mode === "bvar") { inp("Lags p (1-4)", "p"); inp("Overall tightness lambda", "lam"); inp("Cross-variable tightness theta", "theta"); inp("Lag decay", "decay"); inp("Sum-of-coefficients weight", "sum_coef_mu"); inp("Co-persistence weight", "co_persistence"); inp("Prior mean of own lag 1", "random_walk_mean"); sel("Prior scale", "scale", [["legacy", "legacy (not BGR)"], ["ar_residual", "AR residual (BGR)"]]); inp("Forecast steps", "steps"); }
       }
+      if (f.mode === "arima") {
+        sel("Simulated process", "adgp", [["arma", "stationary ARMA(1,1)"], ["integrated", "integrated (ARIMA(1,1,1))"], ["white_noise", "white noise"]]);
+        inp("Observations", "n"); inp("True AR coefficient phi", "aphi"); inp("True MA coefficient theta", "atheta"); inp("Fitted p (0-3)", "ap"); inp("Fitted d (0-2)", "ad"); inp("Fitted q (0-3)", "aq");
+        sel("Mean", "atrend", [["c", "include a mean"], ["n", "no mean"]]); inp("Forecast steps", "asteps"); inp("Interval alpha", "aalpha"); inp("Ljung-Box lags", "alags");
+        sel("Missing values", "amissing", [["none", "none"], ["edges", "at the start and end (trimmed)"], ["interior", "inside the sample (refused)"]]); inp("Seed", "seed");
+      }
       if (f.mode === "protocol") { out.replaceChildren(); renderPlan(out); return; }
       const run = h("button", "primary", row, "Run"); run.type = "button"; run.dataset.role = "ts-run";
       run.addEventListener("click", async () => {
@@ -161,7 +178,9 @@
             if (f.mode === "bvar") Object.assign(b, { p: Number(f.p), lam: Number(f.lam), theta: Number(f.theta), decay: Number(f.decay), sum_coef_mu: Number(f.sum_coef_mu), co_persistence: Number(f.co_persistence), random_walk_mean: Number(f.random_walk_mean), scale: f.scale, steps: Number(f.steps) });
             res = await api("/api/tsresearch/" + f.mode, b);
           }
+          if (f.mode === "arima") res = await api("/api/tsresearch/arima", { dgp: f.adgp, n: Number(f.n), phi: Number(f.aphi), theta: Number(f.atheta), p: Number(f.ap), d: Number(f.ad), q: Number(f.aq), trend: f.atrend, steps: Number(f.asteps), alpha: Number(f.aalpha), lags: Number(f.alags), missing: f.amissing, seed: Number(f.seed) });
           out.replaceChildren();
+          if (f.mode === "arima") renderArima(out, res);
           if (f.mode === "var") renderVar(out, res); if (f.mode === "johansen") renderJohansen(out, res); if (f.mode === "vecm") renderVecm(out, res); if (f.mode === "bvar") renderBvar(out, res);
           if (f.mode === "compare") renderCompare(out, res); if (f.mode === "causality") renderCausality(out, res); if (f.mode === "diagnostics") renderDiag(out, res);
         } catch (e) { out.replaceChildren(); const p = h("p", "error", out, "Could not run: " + (e && e.message ? e.message : e)); p.setAttribute("role", "alert"); }

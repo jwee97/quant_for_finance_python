@@ -125,6 +125,7 @@ def coverage_report(signal: pd.DataFrame, investable: pd.DataFrame | None = None
             "note": "missing cells are listed; they are not dropped to improve the picture"}
 
 
+@checked_counts(non_negative=('persistence_lags',), whole=('persistence_lags',))
 def stability_report(table: pd.DataFrame, blocks: int = 4, signal: pd.DataFrame | None = None, persistence_lags=(1, 5, 21)) -> dict:
     """The IC in ``blocks`` consecutive parts of the dates that have one (equal counts), how often a block has the sign of the whole, and the spread of the block means. With ``signal``, the rank persistence of the
     signal itself (the cross-sectional rank correlation between date t and t - lag, averaged over dates)."""
