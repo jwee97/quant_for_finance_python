@@ -130,6 +130,7 @@ def _refuse_duplicate_keys(pairs):
 
 
 MAX_QUERY_FIELDS = 40
+BUILTIN_POST_ROUTES = ("/api/tickers", "/api/backtest", "/api/formula", "/api/requirements", "/api/source/test", "/api/exec", "/api/cash", "/api/reload", "/api/trials/reset")      # dispatched by name, not through extra_post: each needs a class too (V6-R1)
 LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
 ACCESS_ENV = "QUANT_LAB_ACCESS_CODE"
 TLS_ENV = ("QUANT_LAB_TLS_CERT", "QUANT_LAB_TLS_KEY")
@@ -442,9 +443,10 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
                 elif path in app.extra_get:
                     def run():
                         query = self._query()
-                        licence_gate.route_precheck(path, request=query)                          # under an activation record (valid or not): a refused export never runs
+                        resolved = licence_gate.route_precheck(path, request=query)               # under an activation record (valid or not): a refused export never runs
                         result = app.extra_get[path](query)
-                        licence_gate.route_guard(path, shadow_log, request=query)                             # shadow-only licence evaluation of an export route AFTER the request was accepted (a rejected request is not an export attempt); never enforced, never raises
+                        licence_gate.route_result_guard(path, result)                                  # a route with no declared class that returns a dataset is refused (V6-R1)
+                        licence_gate.route_guard(path, shadow_log, request=query, resolved=resolved)                             # shadow-only licence evaluation of an export route AFTER the request was accepted (a rejected request is not an export attempt); never enforced, never raises
                         return result
                     self._call(run)
                 else:
@@ -471,9 +473,10 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
                 body = self._body()
                 if body is not None:
                     def run(b):
-                        licence_gate.route_precheck(path, request=b)
+                        resolved = licence_gate.route_precheck(path, request=b)
                         result = app.with_request(path, routes[path], b)
-                        licence_gate.route_guard(path, shadow_log, request=b)                             # shadow-only, after the body and the handler accepted the request (see the GET routes)
+                        licence_gate.route_result_guard(path, result)
+                        licence_gate.route_guard(path, shadow_log, request=b, resolved=resolved)                             # shadow-only, after the body and the handler accepted the request (see the GET routes)
                         return result
                     self._call(run, body)
             elif path == "/api/reload":
@@ -514,9 +517,9 @@ def start(app: App, host: str = "127.0.0.1", port: int = 8765, access_code: str 
     token = secrets.token_urlsafe(16)
     holder: list = []
     if licence_gate.enforcing():                    # a handler that looks like an export and is in no inventory entry is refused at START under an activation record (V5-R1)
-        offenders = licence_gate.check_registered_routes([*app.extra_get, *app.extra_post])
+        offenders = licence_gate.startup_offenders([*app.extra_get, *app.extra_post, *BUILTIN_POST_ROUTES])
         if offenders:
-            raise licence_gate.GateError("routes registered without a licence-gate class (not in the inventory): " + ", ".join(offenders))
+            raise licence_gate.GateError("routes registered without a declared licence-gate class (or export-like and not in the inventory): " + ", ".join(offenders))
     httpd = QuantServer((host, port), make_handler(app, token, holder, access_code or None, tls))
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()

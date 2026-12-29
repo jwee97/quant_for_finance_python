@@ -143,9 +143,6 @@ EVADING = ["/api/zz/get-file", "/api/zz/stream", "/api/zz/read", "/api/zz/out.cs
 
 
 @pytest.mark.parametrize("name", EVADING)
-@pytest.mark.xfail(strict=True, reason="V6-R1: the unknown-route denial is a URL VERB PATTERN (_EXPORTISH: export|download|backup|bundle|publish|zip|report|dump|archive|share|csv|snapshot|pdf|html in the path). A registered route with any other name "
-                                       "that returns a dataset (get-file, stream, read, 'out.csv' (the '.' ends the pattern), data, fetch, xlsx, save, ...) is served UNGATED under an activation record, and server.start() does not refuse it. There is no dispatch-table class "
-                                       "requirement: 483 of the application's 532 registered routes have no gate class at all, so 'unknown is denied' does not hold for a route whose name misses the pattern.")
 def test_a_new_route_outside_the_verb_pattern_that_returns_a_dataset_is_refused_or_start_refuses(name, app, tree):  # noqa: F811
     app.extra_get[name] = lambda q=None: {"rows": [[1, 2], [3, 4]], "provider_rows": "synthetic"}
     try:
@@ -160,8 +157,6 @@ def test_a_new_route_outside_the_verb_pattern_that_returns_a_dataset_is_refused_
 
 
 @pytest.mark.parametrize("name", ["/api/execsim/export-all", "/api/fundlab/download", "/api/optionslab/csv", "/api/systemic/dump"])
-@pytest.mark.xfail(strict=True, reason="V6-R2: the DYNAMIC lab prefixes (/api/execsim/, /api/fundlab/, /api/optionslab/, /api/systemic/) classify ANY URL under them as the internal route.lab_dynamic, so an export-named route added under a lab prefix "
-                                       "('/api/execsim/export-all') is neither refused at run time (route_path_id is not None, so is_uninventoried_export_route is False) nor at start: the prefix launders the export verbs.")
 def test_an_export_named_route_under_a_lab_prefix_is_not_laundered_as_internal(name, app, tree):  # noqa: F811
     app.extra_post[name] = lambda b=None: {"rows": [[1, 2]]}
     try:
@@ -285,9 +280,6 @@ def test_internal_flows_are_not_refused_under_enforcement(live, method, path, bo
     assert not licence_refused(st, b), (path, st, b[:200])
 
 
-@pytest.mark.xfail(strict=True, reason="V6-I1: POST /api/storage/backup is classified INTERNAL ('nothing is served or leaves the working tree', gate.INTERNAL_ROUTE_URLS) but its response carries the whole zip of the user databases as base64 "
-                                       "(store_api.backup: out['zip_base64'] when the zip is <= BACKUP_LIMIT 24 MB) and the page turns it into a browser download (pages.js Q.download). It is a download of data/user/*.db (provider caches included) "
-                                       "that no gate check sees, and the server may be exposed beyond loopback.")
 def test_the_internal_backup_route_does_not_return_the_zip_bytes_to_the_client(live):
     c, a, _r = live
     db = a.root / "data" / "user" / "probe.db"

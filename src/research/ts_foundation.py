@@ -108,11 +108,12 @@ def verify_weights(record: IdentityRecord | None, weights_path) -> None:
 
 
 def stat_key(weights_path) -> tuple:
-    """(resolved path, size, mtime_ns, inode, device) of the weights file: a replaced, retargeted, truncated or rewritten file changes it."""
+    """(resolved path, size, mtime_ns, ctime_ns, inode, device) of the weights file: a replaced, retargeted, truncated or rewritten file changes it. The change time ``ctime_ns`` is set by the
+    kernel on every write and on every ``utime`` call and cannot be set from user space, so an in-place rewrite that restores size, mtime and inode (``os.utime``) still moves it."""
     import os
     real = os.path.realpath(weights_path)
     st = os.stat(real)
-    return (real, st.st_size, st.st_mtime_ns, st.st_ino, st.st_dev)
+    return (real, st.st_size, st.st_mtime_ns, st.st_ctime_ns, st.st_ino, st.st_dev)
 
 
 def check_evaluation_window(record: IdentityRecord | None, first_origin) -> None:
@@ -223,7 +224,7 @@ class FoundationForecaster(Forecaster):
     def _check_weights(self) -> None:
         """Verify the weights file against the identity record. Called at construction AND at every fit and predict before use. The SHA-256 is cached against the file's (resolved path, size, mtime_ns, inode,
         device): while that key is unchanged the cached verdict stands, as soon as it changes (replaced file, retargeted symlink, truncation, rewrite) the file is hashed again and a mismatch refuses.
-        Residual: a writer that restores size, mtime and inode exactly (or swaps the file between the check and the backend's own read) is not detected by a stat key."""
+        The change time defeats an in-place rewrite that restores size and mtime with ``os.utime``. Residual: a writer that also sets the system clock back, or that swaps the file between the check and the backend's own read, is not detected by a stat key (a held descriptor would not help: the backend opens the path itself)."""
         record = self.record
         key = None
         try:
