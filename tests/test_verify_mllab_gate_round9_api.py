@@ -229,7 +229,8 @@ NEURAL = re.compile(r"^\s*(import|from)\s+(torch|jax|flax|haiku|optax|tensorflow
 SRC_GATED = {"src/strategies/deep.py", "src/strategies/representation.py", "src/models/representation.py", "src/mllab/gate.py"}
 SRC_ML_PATH_PREFIX = ("src/ml/", "src/models/deep_forecast.py", "src/models/deep_family.py", "src/models/deep_sequence.py", "src/models/explain.py", "src/mllab/core.py")
 SRC_DOCUMENTED_UNGATED = {"src/distributional/neural.py", "src/network/gnn.py", "src/derivatives/deep_hedging.py", "src/mathlib/neuralsde.py", "src/models/generative.py", "src/models/diffusion.py", "src/strategies/factor_models.py",
-                          "src/models/graph_forecast.py", "src/models/pinn.py", "src/rl/deep.py", "src/mathlib/signatures.py"}
+                          "src/models/graph_forecast.py", "src/models/pinn.py", "src/rl/deep.py", "src/mathlib/signatures.py",
+                          "src/research/ts_deep.py"}   # exploratory-only harness-registry adapter, not runnable over HTTP, labelled unvalidated by its protocol card; see tests/test_s14027_ts_deep_classification.py
 SCRIPTS_NOT_ROUTES = {"scripts/benchmark_gradient_monitoring.py", "scripts/benchmark_training.py", "scripts/verify_windows_recovery.py",
                        "scripts/baseline_environment.py"}   # added at integration: imports torch only to REPORT version and CUDA devices; it trains nothing and is not a route
 

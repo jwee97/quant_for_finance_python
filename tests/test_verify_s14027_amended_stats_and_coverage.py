@@ -132,6 +132,7 @@ CLASSIFICATION = {
     "src/models/pinn.py": ("exploratory_only", "no caller; policy pinn has no runner"),
     "src/models/representation.py": ("gated_route", "backtest deep_representation via strategies.representation (guard_data)"),
     "src/network/gnn.py": ("gated_route", "/api/network/gnn (policy network.gnn); benchmarks.runners"),
+    "src/research/ts_deep.py": ("exploratory_only", "registered only as a name in the causality harness registry; the causality route offers a fixed model list without it; protocol card says exploratory/UNVALIDATED; no import from ml/ops/experiment/benchmarks (tests/test_s14027_ts_deep_classification.py)"),
     "src/rl/deep.py": ("exploratory_only", "no route caller in src (scripts only); policy rl.deep has no runner"),
     "src/strategies/deep.py": ("gated_route", "backtest deep_window (guard_data), chronos / timesfm (_tsfm_guard)"),
     "src/strategies/representation.py": ("gated_route", "backtest deep_representation (guard_data)"),

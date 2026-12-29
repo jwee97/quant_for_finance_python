@@ -146,6 +146,7 @@ def test_a_relative_return_forecast_is_refused_up_front_without_a_job_or_a_child
     assert _safe(app.extra_get["/api/ml/allocation/readiness"]({"id": rel["id"], "forecast_kind": "probability"}))["ok"] is False, "a probability forecast needs a direction classifier, not a return model"
 
 
+@pytest.mark.skip(reason="RETIRED (round 7): premise changed: /api/ml/allocation/readiness is a status-policy `label` route (S14.0.27 A-001) and its reply gained the additive `validation` / `validation_status` keys; exact equality no longer holds; replaced by tests/test_s14027_readiness_label.py::test_a_return_forecast_is_ready_and_carries_the_validation_label")
 def test_a_return_forecast_is_ready(app, parent):
     assert _safe(app.extra_get["/api/ml/allocation/readiness"]({"id": parent["id"]})) == {"ok": True, "target": "fwd_ret_5", "model": "ridge"}
     with pytest.raises(ApiError, match="forecast_kind must be one of"):

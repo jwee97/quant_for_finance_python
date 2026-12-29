@@ -403,6 +403,7 @@ UNLISTED = {
             "src/strategies/factor_models.py": "ml_factor_model kind=mlp: sklearn MLPRegressor, 8 hidden units: NOT in gate.neural_kinds() (the ML path treats sklearn MLPs as the ladder's own nonlinear rung): small, not 'complex'; undocumented",
             "src/models/graph_forecast.py": "graph attention forecaster: train_and_predict_graph has no caller in src or scripts (library only): unlisted, not reachable from the app",
             "src/models/pinn.py": "physics-informed nets: not imported by any route (library only): unlisted, not reachable from the app",
+            "src/research/ts_deep.py": "Wave 4 DeepForecaster (LSTM/GRU behind forecast.protocol.NetForecaster): registered only as a NAME in the causality harness registry (no HTTP route or CLI can run it: the causality route offers a fixed model list); exploratory and unvalidated by construction (spec evidence_class, `fails` text), no saved experiment, no registry write, no promotion or formal-selection path; classified in tests/test_s14027_ts_deep_classification.py (round 7)",
             "src/rl/deep.py": "DQN/DDPG/TD3/SAC/PPO in torch: library only (tests, scripts); not imported by any route: unlisted"}
 
 

@@ -242,7 +242,7 @@ TORCH_FILES = {
     "src/models/deep_sequence.py": "ml.forward_return.neural (strategies.deep deep_window)", "src/models/diffusion.py": "scenario.generative", "src/models/generative.py": "scenario.generative",
     "src/models/explain.py": "library: permutation importance, no training of a research model", "src/models/graph_forecast.py": "graph.forecast (no caller)",
     "src/models/pinn.py": "pinn (no caller)", "src/models/representation.py": "ml.forward_return.neural (strategies.representation deep_representation)",
-    "src/network/gnn.py": "network.gnn", "src/rl/deep.py": "rl.deep (no caller in src)", "src/strategies/deep.py": "ml.forward_return.neural / tsfm.zero_shot",
+    "src/network/gnn.py": "network.gnn", "src/rl/deep.py": "rl.deep (no caller in src)", "src/research/ts_deep.py": "forecast.protocol NetForecaster adapter: exploratory-only, harness-registry name, not runnable over HTTP (tests/test_s14027_ts_deep_classification.py)", "src/strategies/deep.py": "ml.forward_return.neural / tsfm.zero_shot",
 }
 
 
