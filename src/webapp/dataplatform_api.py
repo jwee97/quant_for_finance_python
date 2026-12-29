@@ -26,6 +26,7 @@ from ..utils.timeparse import is_numeric_time, parse_time, time_index
 from .api import ApiError
 from .payload import clean
 from .typed import choice, items, num, only
+from .viz import registry as viz_registry
 
 MAX_ROWS = 20000
 MAX_SERIES = 400
@@ -155,3 +156,20 @@ class DataPlatformApi:
         out["legacy_quality_score"] = legacy
         out["source_class"] = "user_provided"
         return clean(out)
+
+
+# Gate stage round 6: a SERVER-SIDE dataset resolver for the visualisation export. The datasets behind the exported figure are decided from the builder's registered ORIGIN, never from a client claim: a builder whose origin
+# is a closed form, a numerical or a simulation of in-process synthetic data carries no provider rows ("simulated/fundamentals" is the registry row for simulated data, the only simulated row); any other origin
+# (a dataset-driven builder), an unknown builder or an undeterminable request has no datasets, and unknown is denied.
+SYNTHETIC_ORIGINS = ("synthetic_simulation", "analytical", "numerical", "simulation_recovery")
+
+
+def viz_export_datasets(request) -> tuple | None:
+    key = request.get("builder") if isinstance(request, dict) else None
+    entry = viz_registry.REGISTRY.get(key) if isinstance(key, str) else None
+    if entry is None or entry.get("origin") not in SYNTHETIC_ORIGINS:
+        return None
+    return ("simulated/fundamentals",)
+
+
+gate.register_route_datasets("/api/viz/export", viz_export_datasets)

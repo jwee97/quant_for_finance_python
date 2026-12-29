@@ -90,6 +90,9 @@ def _guard_target(path: Path) -> None:
     :func:`acquisition_dir`, is caught."""
     base, rest = _anchor(path)
     if base is not None:
+        for link in (base.parent, base):                                                          # V6-Q1: 'data' and 'data/acquired' themselves are never links either
+            if link.is_symlink():
+                raise OSError(f"{link} is a symlink: refused (acquisitions never follow a link)")
         cur = base
         for part in rest[:-1]:
             cur = cur / part
@@ -110,9 +113,9 @@ def _open_parent(path: Path):
     base, rest = _anchor(path)
     if base is None or not hasattr(os, "O_NOFOLLOW") or os.name == "nt":
         return None
-    fd = os.open(base, os.O_RDONLY | os.O_DIRECTORY)
+    fd = os.open(base.parent.parent, os.O_RDONLY | os.O_DIRECTORY)                            # the directory above 'data' (may legitimately sit behind a link, e.g. /tmp)
     try:
-        for part in rest[:-1]:
+        for part in (base.parent.name, base.name, *rest[:-1]):                                  # V6-Q1: 'data' and 'acquired' are opened without following a link too
             nxt = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)       # raises OSError (ELOOP / ENOTDIR) for a symlink
             os.close(fd)
             fd = nxt

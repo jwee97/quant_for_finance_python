@@ -13,6 +13,8 @@ On a host whose disk does not survive a restart or a redeploy (a Replit deployme
 from __future__ import annotations
 
 import base64
+import hashlib
+import re
 import sqlite3
 import time
 import zipfile
@@ -62,7 +64,7 @@ class StoreApi:
 
     def get_routes(self) -> dict:
         return {"/api/training/fits": self.fits, "/api/training/fit": self.fit, "/api/jobs/history": self.jobs_history, "/api/storage/status": self.status, "/api/storage/backups": self.backups,
-                "/api/system/resources": self.resources}
+                "/api/storage/backup-download": self.backup_download, "/api/system/resources": self.resources}
 
     def post_routes(self) -> dict:
         return {"/api/storage/backup": self.backup, "/api/storage/cache/clear": self.cache_clear}
@@ -179,12 +181,28 @@ class StoreApi:
             except OSError:
                 pass
         size = zpath.stat().st_size
-        out = {"name": zpath.name, "bytes": size, "files": made, "path": str(zpath)}
-        if size <= BACKUP_LIMIT:
-            out["zip_base64"] = base64.b64encode(zpath.read_bytes()).decode("ascii")
-        else:
-            out["note"] = f"the zip is {size / 1e6:.0f} MB, too large to send to the page: it is on the server at {zpath}"
-        return out
+        digest = hashlib.sha256()
+        with zpath.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                digest.update(chunk)
+        # gate stage round 6 (V6-I1): a local backup writes a file under data/user/backups and returns where it is, how big and its hash. The bytes leave through the inventoried download route only.
+        return {"name": zpath.name, "bytes": size, "files": made, "path": str(zpath), "sha256": digest.hexdigest(), "downloadable": size <= BACKUP_LIMIT,
+                "note": "the zip is on the server; fetching it to the browser is a separate, licence-gated download (/api/storage/backup-download)" if size <= BACKUP_LIMIT else f"the zip is {size / 1e6:.0f} MB, too large to send to the page: it is on the server at {zpath}"}
+
+    def backup_download(self, q: dict | None = None) -> dict:
+        """The bytes of ONE existing backup zip (base64), by file name. An inventoried EXPORT route (``route.storage_backup_download``): refused under an activation record unless the rights allow it. The name is validated: only
+        ``quant-lab-backup-*.zip`` inside ``data/user/backups``, no path component, no symlink."""
+        name = str((q or {}).get("name") or "")
+        if not re.fullmatch(r"quant-lab-backup-[0-9A-Za-z_\-]+\.zip", name):
+            raise ApiError("name must be the file name of a backup zip (quant-lab-backup-<stamp>.zip)")
+        folder = self.user / "backups"
+        zpath = folder / name
+        if zpath.is_symlink() or not zpath.is_file() or zpath.resolve().parent != folder.resolve():
+            raise ApiError("no such backup")
+        size = zpath.stat().st_size
+        if size > BACKUP_LIMIT:
+            raise ApiError(f"the zip is {size / 1e6:.0f} MB, too large to send to the page: it is on the server at {zpath}")
+        return {"name": name, "bytes": size, "zip_base64": base64.b64encode(zpath.read_bytes()).decode("ascii")}
 
     def cache_clear(self, body: dict) -> dict:
         return {"cleared": self.db.cache_clear(str(body.get("kind") or "") or None)}

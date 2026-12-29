@@ -48,6 +48,7 @@ SCRIPTS: dict = {
     "scripts/run_ts_retrospective.py": dict(kind="script", downloads=False, data_read=_ETF, synthetic=False, writes=("reports/ts_retrospective.json",), note="Wave 4 pre-registered retrospective study: reads data/raw/{SPY,TLT,GLD,EEM}.csv (yahoo, redistribution 'no') and commits a derived JSON; evidence class retrospective, not prospective"),
     "scripts/verify_wave4r_simulations.py": dict(kind="script", downloads=False, data_read=(), synthetic=True, writes=("reports/verify_wave4r_simulations.json",), note="Independent-verifier simulations for the Wave 4 econometrics rows (smoother oracle, Johansen table, IRF coverage, DFM selection rates): synthetic only, no data read, writes a derived report"),
     "scripts/measure_bai_ng_rates.py": dict(kind="script", downloads=False, data_read=(), synthetic=True, writes=("reports/ts_bai_ng_rates.json",), note="Wave 4 measurement of Bai-Ng IC1/IC2/IC3 selection rates on simulated factor panels: synthetic only, no data read, writes a derived report"),
+    "scripts/seal_legacy_status.py": dict(kind="script", downloads=False, data_read=(), synthetic=False, writes=("artifacts/ml/<experiment>/benchmark_status.json",), note="S14.0.27 legacy status migration: reads the local ML registry (no market data, no provider data) and, only with --apply, writes sealed benchmark_status.json records next to each experiment under the gitignored artifacts/ml registry root; dry run by default; never downloads; the lead runs it, nothing here is independently verified"),
 }
 
 # ---------------------------------------------------------------------------------------------------------------------------------- scripts/*.py (round 4, V4: the scripts that map to writer.scripts)
@@ -111,7 +112,8 @@ SCRIPTS.update({
 
 SCRIPTS.update({
     "scripts/gen_johansen_tables.py": _SYN(("src/econometrics/johansen_nodrift.json",), "Monte Carlo critical values of the Johansen tests on simulated random walks; synthetic, no provider data"),
-    "scripts/notebook_io.py": _tool(("docs/notebooks/*.ipynb (executed tutorial notebooks)",), "writes an executed nbformat notebook; the tutorial code runs on the committed ETF bundle, so the notebook outputs are derived results"),
+    "scripts/notebook_io.py": _tool(("docs/notebooks/*.ipynb (executed tutorial notebooks)",), "writes an executed nbformat notebook; the tutorial code runs on the committed ETF bundle, so the notebook outputs are derived results", data_read=_ETF),
+    "scripts/__init__.py": _tool((), "empty package marker (zero bytes); reads and writes nothing"),
     "scripts/run_inference_simulations.py": _SYN(("reports/phase2_inference_simulations.json", "docs section"), "Monte Carlo size, power and coverage of the Phase II inference foundations; synthetic"),
     "scripts/verify_wave4e_simulations.py": _SYN(("reports/verify_wave4e_simulations.json",), "an independent verifier's Monte Carlo (Wave 4e rows); synthetic"),
     "experiments/stage15_macro.py": dict(kind="experiment", downloads=True, acquisition="--download / --force go to data/acquired through working_dir(refresh=...) (round 4; they overwrote the tracked data/raw/macro before); a missing series is downloaded there", data_read=_ETF + (FRED,), synthetic=False, writes=("tables", "figures"), note="macro features; derived tables"),
