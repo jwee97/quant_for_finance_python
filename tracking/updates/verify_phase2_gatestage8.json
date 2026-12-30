@@ -1,0 +1,44 @@
+[
+ {
+  "section": "P24",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-30",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/dataplatform/gate.py",
+   "src/dataplatform/gate_stages.py",
+   "src/dataplatform/route_classes.py",
+   "src/dataplatform/gate_scripts.py",
+   "src/webapp/server.py",
+   "src/webapp/dataplatform_api.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_gatestage_r8_scan.py",
+   "tests/test_verify_phase2_gatestage_r8_routes.py",
+   "tests/test_verify_phase2_gatestage_r8_records.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "failed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "STAGE 4 FAIL. Independent gate verification round 8 at tip aa4110e+merge, one worker, synthetic temp-root records only, no config/gate_activation.json, nothing activated. mapping_digest da80a9759a20accd10324373654cae9fa1695067ec7072a1716425b38ddca4ea. Round-7: 17 pins fail on the pre-fix tree under --runxfail, pass now; 6 retired ids judged legitimate (one dropped assertion restored). New: 149 fresh writer idioms 108 detected; 35 strict-xfail pins (S1 x12, L1 x10 display limit counts longest list only, D1 x6 default-deny shapes and fail-open budgets, G1 x4 digest omits thresholds, V1 validator ignores a STAGE 4 FAIL verdict, C2 unbounded record read, C3 bind-mounted config). Sweep 310/545 exercised (296 x 200 + 14 refused). Regression: 2066 passed, 115 skipped, 35 xfailed, 6 failed (4 missing script record, 1 r4 py_compile contradiction, 1 own flake fixed). Report docs/phase_ii/gate_stage4_report_r8.md.",
+  "limitations": "STAGE 4 FAIL: 35 strict pins stand, 5 gate tests red at the tip, 14 paths without runtime check, 235 routes unexercised, stage 5 not done. Not Verified."
+ }
+]
