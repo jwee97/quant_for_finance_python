@@ -177,6 +177,8 @@ class RateLimiter:
 
     def estimate_seconds(self, n_calls: int) -> float:
         """An upper bound on the seconds ``n_calls`` calls would take from now: free slots first, then one full window per ``calls`` further calls."""
+        if isinstance(n_calls, bool) or not isinstance(n_calls, int) or not 0 <= n_calls <= 10**9:
+            raise ValueError("n_calls must be a whole number from 0 to 1,000,000,000")
         free = self.remaining()
         return 0.0 if n_calls <= free else self.span * math.ceil((n_calls - free) / self.calls)
 

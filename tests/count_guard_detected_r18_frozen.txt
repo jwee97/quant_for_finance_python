@@ -1,0 +1,3 @@
+# FROZEN anchor of a dated detected tier of tests/count_guard_count_ledger_detected.txt: the full entry set the tier was created with. NEVER edit or extend; the editable ledger may only hold a SUBSET (the tier may only shrink).
+src/portfolio/engine/analytics.py:weight_jacobian:row
+src/webapp/portfolio_engine_common.py:load:min_assets

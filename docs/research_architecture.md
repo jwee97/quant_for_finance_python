@@ -141,3 +141,14 @@ Seven rounds of refusing ambiguous time texts one form at a time never converged
 * `scripts/count_guard_audit.py`: a for/comprehension variable over a count parameter reaches the sink, `min(lag, K)` is no sign guard, and a returned public closure is audited. This revealed 99 older unguarded count parameters, recorded in the dated tier 2026-12-26 of `tests/count_guard_count_ledger_detected.txt` with the frozen anchor `tests/count_guard_detected_r17_frozen.txt`; `tests/test_count_guard_git_anchor.py` compares the frozen files with their git objects at literal anchor commits.
 * Blind-harness findings now raise domain errors through `checked_counts`: negative horizon (`simulate_gbm`, `expected_max_drawdown`, `brownian_max_drawdown_probability`), `group_bounds`, `multiple_testing_penalty`, `bai_ng_criteria` / `fit_dynamic_factor` / `johansen` / `select_var_order` (ceilings stop the 2**70 hangs), `samples_from_mean_variance` / `samples_from_quantiles` (`n`), `gkx_panel(n_chars<2)`.
 * Tests: `tests/test_section5_round17_grammar_fuzz.py` (26,000 generated texts against an independent reference grammar written in the test; all seven entry points agree).
+
+
+## Section 5 round-18 fix (time contract; not independently re-verified)
+
+* Coarse numpy units (Y, M, W) are refused by `refuse_coarse_numpy`, one primitive called from `parse_time`, `time_index`, the scalar and vector strict gates and the store guards.
+* Reads follow the write contract: `BitemporalStore._gate_reads` (`as_of`, `all_revisions`, `revisions`), `align_asof(naive_clock=...)` for `decision_times` and the `available_at` column, `PitStore.as_of(naive_clock=...)`, and the routes. Internal callers that hold naive Timestamps by construction (`PitUniverse.record_snapshot`) pass an aware instant.
+* `canon_time_text`: non-ASCII refused, weekday must match the date, year < 1 refused (`ValueError`, never `NotImplementedError`).
+* `DatasetVersions.commit`: same content with a different `known_at` raises; writers are serialised; names are validated (`../x` refused).
+* Prospective classification: a data or fit cutoff later than the moment of writing, or a fit cutoff after `model_created`, makes the commitment a replay.
+* `scripts/count_guard_audit.py` `_always_reached`: a refusal under an unrelated `if`/`else`, a walrus flag or `contextlib.suppress` is not a guard.
+* Tests: `tests/test_verify_phase2_section5r18_pins.py` (63 cases in 16 functions, xfail markers removed; 63 passed), `tests/test_section5_round18_legacy_replacements.py`, `tests/test_section5_round18_reads_and_stores.py`.
