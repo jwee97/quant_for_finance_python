@@ -1,0 +1,163 @@
+[
+ {
+  "section": "P26",
+  "match": "^P26\\.00\\.04$",
+  "status": "Failed verification",
+  "files": [
+   "src/validation/inference_report.py",
+   "src/validation/inference_adapter.py",
+   "src/webapp/inference_api.py",
+   "src/research/ts_forecast.py",
+   "src/distributional/evidence.py",
+   "src/webapp/static/inference_foundations.js"
+  ],
+  "layers": {
+   "backend": "no",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 3u) of the Wave 3g fixes, tip 6aec2ac plus verifier tests only (src untouched), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, own fresh seeds 62e6-67e6 (coverage, MCS size, power, dependent), 71e6-77e6 and 92e6 (hostile, registry), statsmodels used as oracle only, synthetic data, no network, protected holdouts untouched. PREDECLARED before measuring: coverage passes iff 0.95 inside Wilson 95% over >=2000 reps; MCS keep-rate passes iff the whole Wilson 95% interval is not below 0.90 over >=3000 reps. Retirement audit: 7 retired old cases read against replacements; 6 faithful or stronger; (2) test_valid_results_pass_and_numpy_numbers_are_accepted lost its only positive mixed-result acceptance case: replaced by test_retirement_audit_the_mixed_valid_report_of_the_retired_test_is_still_accepted_with_the_new_i_i_d_rules; (4) the equal-model keep-rate replacement pins four cells on the implementer's favourable seeds 85e6 (m5 n500, a failing cell on the report seeds, is not pinned): selective, superseded by the fresh 9-cell grid here. Flip audit: on pre-fix commit 8a89177 with --runxfail 19 cases fail (18 flipped parametrised cases + the S28 registry pin that stays xfail) and all pass or stay xfail at the tip; the 14 deleted lines are decorators only. Regression: one worker, OMP_NUM_THREADS=1 PYTHONHASHSEED=0: 44 files (tests/test_inference_*, test_verify_phase2_wave3*, test_distributional_pipeline, test_sequential_evidence*, test_phase2_readiness, test_s14027_readiness_label, test_architecture, test_count_guard_*, test_webapp_sequential_evidence_browser; 4 browser files) 1205 passed, 13 skipped (all 13 are the RETIRED cases of retired_wave3g and earlier lists, each listed with reason), 12 xfailed (strict), 0 failed in 43m48s; plus tests/test_verify_phase2_wave3u_measured.py run separately 5 passed 4 xfailed in 7m20s (the 4 failing pins fail as asserted). FRESH COVERAGE, AR(1) phi 0.5, 0.95 level, 2000 reps each, rate [Wilson 95%]: prewhitened HAC n=100 0.9405 [0.9293,0.9500] (upper 0.95005: passes by 0.00005), n=250 0.9465 [0.9358,0.9555], n=1000 0.9460 [0.9352,0.9551]; iid t n=250 undercovers (Wilson upper <0.80); plain HAC n=250 0.894. SUPPLEMENTARY (declared before seeing it): 10000 reps seeds 72.0e6+: phi 0.5 n=100 0.9421 [0.9374,0.9465] (0.95 outside; pooled 12000 reps 0.9418), n=250 0.9468 [0.9422,0.9510]; phi 0.8 n=100 0.9338 [0.9288,0.9385], n=250 0.9410 [0.9362,0.9455]. Other cells (2000 reps): phi 0.8 n=100/250/1000 0.924/0.941/0.9525 (n=100 fails); phi 0 0.9445/0.9415/0.9515; phi -0.5 0.9565/0.945/0.9525. Stationary bootstrap percentile interval: phi 0.5 0.855/0.9025/0.918 at n=100/250/1000 (Wilson upper 0.870/0.915/0.929, all below 0.95); phi 0.8 0.784/0.8545/0.9035. HELD: constant series refused (typed, route 400) by every method x statistic x scale (70 constant-series cases: 5 scales x 14 method-statistic pairs, plus the earlier probes); NaN/inf/bool/str/None/10**400/nested/complex series typed refusals; near-constant (1+1e-12) gives a tiny positive-width interval; report builder refuses zero width, intervals not containing the estimate (hac/DM/GW/cluster), 10**400/2**1024 in estimate/lower/upper/level, 13 forged iid stamp variants (other series, shorter, longer, missing, None, empty, strings, NaN, digest removed/upper/short/int, digest of an AR(0.9) series with edited p-value), 15 malformed result lists; honest iid result and the mixed numpy report accepted; routes: duplicate keys, 5000-deep nesting, invalid UTF-8, lone surrogate, 10**400 literal, empty/array/null body all 400 on 6 routes; browser (Chromium, 6 tests): empty state, loading state with disabled Run, constant-series refusal with no table, missing registry says so plainly, every table number equals the captured payload number (>=5 compared, no extra quantity), MCS card 'asymptotic only' and member list equals payload. DEFECTS/FINDINGS: (a) HAC phi 0.5 n=100 coverage 0.9418 pooled over 12000 own reps, 0.95 outside Wilson at 10000 reps (strict xfail pin); block interval fails at every n (pin); (b) bare ValueError (not InferenceError) for moving/circular intervals on series of magnitude 1e300, and the HAC refusal says 'constant' for it (pin); series of magnitude 1e-300 are refused as 'constant' (FACT); (c) an i.i.d. stamp commits to a carried series but nothing ties the estimate or interval to that series: a result whose estimate comes from an AR(0.9) series is accepted when the stamp carries an unrelated white series (pin, not a literal criterion); (d) only 2 producers route through build_report (research.ts_forecast.comparison_report, distributional.evidence compare_scores); alpha lab, fundamentals, network compare, ml inference, portfolio and the sequential evidence engine keep their own intervals: grep of inference_stamp/build_report/validate_stamp in src. No Section-26 programme exists yet (P26.01 to P26.10 Not started/Blocked), so 'every programme comparison' cannot be exercised. READING APPLIED (the row's 'Monte Carlo tolerance' is undefined): 0.95 inside the Wilson interval over the pooled own replications, and 'HAC/block' read as 'HAC or block' (HAC suffices). Under it prewhitened HAC passes at phi 0.5 n=250 and n=1000, fails at n=100 once the replications are pooled (0.9418, Wilson upper 0.9465 at 10000 reps; the 2000-rep cell alone passes by 0.00005), and phi 0.8 n=100/250 fail. Everything else in the row held: iid undercovers, the builder refuses a result without method and lag and now forged i.i.d. stamps, refusals are typed.",
+  "limitations": "Failed verification is narrow: HAC covers 0.942 to 0.947 at phi 0.5 (0.5 to 0.8 points short of 0.95 at n 100 and 250) and the percentile bootstrap undercovers by 3 to 10 points; both depend on the undefined tolerance, which the owner should define (a fixed band such as +-1 point would pass n=250 and n=100 for HAC). Enforcement covers 2 producers; i.i.d. attestation not tied to the estimate; not an experiment-DAG node.",
+  "tests": [
+   "tests/test_verify_phase2_wave3u_hostile.py",
+   "tests/test_verify_phase2_wave3u_measured.py",
+   "tests/test_verify_phase2_wave3u_registry.py",
+   "tests/test_verify_phase2_wave3u_browser.py",
+   "tests/test_verify_phase2_wave3t_coverage.py"
+  ],
+  "evidence_commit": "6aec2ac",
+  "evidence_date": "2026-12-30"
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.01$",
+  "status": "Failed verification",
+  "files": [
+   "src/validation/model_confidence_set.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "src/research/ts_forecast.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 3u) of the Wave 3g fixes, tip 6aec2ac plus verifier tests only (src untouched), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, own fresh seeds 62e6-67e6 (coverage, MCS size, power, dependent), 71e6-77e6 and 92e6 (hostile, registry), statsmodels used as oracle only, synthetic data, no network, protected holdouts untouched. PREDECLARED before measuring: coverage passes iff 0.95 inside Wilson 95% over >=2000 reps; MCS keep-rate passes iff the whole Wilson 95% interval is not below 0.90 over >=3000 reps. Retirement audit: 7 retired old cases read against replacements; 6 faithful or stronger; (2) test_valid_results_pass_and_numpy_numbers_are_accepted lost its only positive mixed-result acceptance case: replaced by test_retirement_audit_the_mixed_valid_report_of_the_retired_test_is_still_accepted_with_the_new_i_i_d_rules; (4) the equal-model keep-rate replacement pins four cells on the implementer's favourable seeds 85e6 (m5 n500, a failing cell on the report seeds, is not pinned): selective, superseded by the fresh 9-cell grid here. Flip audit: on pre-fix commit 8a89177 with --runxfail 19 cases fail (18 flipped parametrised cases + the S28 registry pin that stays xfail) and all pass or stay xfail at the tip; the 14 deleted lines are decorators only. Regression: one worker, OMP_NUM_THREADS=1 PYTHONHASHSEED=0: 44 files (tests/test_inference_*, test_verify_phase2_wave3*, test_distributional_pipeline, test_sequential_evidence*, test_phase2_readiness, test_s14027_readiness_label, test_architecture, test_count_guard_*, test_webapp_sequential_evidence_browser; 4 browser files) 1205 passed, 13 skipped (all 13 are the RETIRED cases of retired_wave3g and earlier lists, each listed with reason), 12 xfailed (strict), 0 failed in 43m48s; plus tests/test_verify_phase2_wave3u_measured.py run separately 5 passed 4 xfailed in 7m20s (the 4 failing pins fail as asserted). FRESH MCS KEEP-RATE (all identical chi-square(1) models inside, alpha 0.10, B=499, 4000 reps, seeds 64e6+), rate [Wilson 95%]. T_R: m2 n100/250/500 0.903/0.9038/0.8935 (uppers 0.912/0.9125/0.9027); m3 0.9093/0.897/0.9005; m5 0.905/0.891/0.901 (m5 n250 [0.881,0.9003]: passes the predeclared rule by 0.0003; point estimates 0.8935, 0.897, 0.891 are below 0.90). T_max: m2 n100 0.8875 [0.8773,0.8969] FAILS (whole interval below 0.90), n250 0.8932, n500 0.8982; m3 0.9223/0.9223/0.9163; m5 0.9565/0.9435. Dependent losses (square of AR(1) rho 0.5, m3, 3000 reps): T_R 0.807/0.8463/0.8613, T_max 0.8773/0.887/0.892: size far below nominal (limitation, not a literal criterion). Power (1000 reps, dominated model +margin 0.25/0.5/1.0 on chi-square(1)): T_R m5 n250 0.687/1.0/1.0; m2 n100 0.334/0.774/0.999; m5 n500 0.926/1.0/1.0; T_max m5 n250 0.708/1.0/1.0. HELD: elimination order deterministic given the seed; the shared bootstrap_means kernel is called once (fixed) or once with the augmented matrix; block_rule 'median' gives exactly the median optimal_block_length; hostile losses (NaN, 1 column, short, 10**400, bool, str, None) typed refusals; MCS route/card badge 'asymptotic only'. FAILED LITERAL CRITERIA: (1) size at least 1-alpha: T_max m=2 n=100 0.8875 with the whole Wilson interval below 0.90 (predeclared reading); under the point-estimate reading 6 of 18 cells are below 0.90 (T_R m2 n500, m3 n250, m5 n250; T_max m2 n100, n250, n500), and at '500 replications' the criterion has Monte Carlo SD 0.013, so no point reading is decidable; (2) 'bootstrap block length from the existing optimal_block_length': the default T_R block is 1.0 unless a Ljung-Box screen rejects, so on serially independent losses it does not come from optimal_block_length (pin). ",
+  "limitations": "T_R passes the predeclared whole-Wilson reading in all 9 cells, T_max fails 1 of 9; true size of both about 0.89 to 0.92. Not a bug in the harness: seeds differ from the implementer's (85e6) and the verifier's earlier (71e6-77e6). Serially dependent losses unresolved. Size tolerance needs an owner definition.",
+  "tests": [
+   "tests/test_verify_phase2_wave3u_measured.py",
+   "tests/test_verify_phase2_wave3u_hostile.py",
+   "tests/test_verify_phase2_wave3t_mcs.py"
+  ],
+  "evidence_commit": "6aec2ac",
+  "evidence_date": "2026-12-30"
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.3\\.08$",
+  "status": "In progress",
+  "files": [
+   "src/validation/testing_frontdoor.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 3u) of the Wave 3g fixes, tip 6aec2ac plus verifier tests only (src untouched), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, own fresh seeds 62e6-67e6 (coverage, MCS size, power, dependent), 71e6-77e6 and 92e6 (hostile, registry), statsmodels used as oracle only, synthetic data, no network, protected holdouts untouched. PREDECLARED before measuring: coverage passes iff 0.95 inside Wilson 95% over >=2000 reps; MCS keep-rate passes iff the whole Wilson 95% interval is not below 0.90 over >=3000 reps. Retirement audit: 7 retired old cases read against replacements; 6 faithful or stronger; (2) test_valid_results_pass_and_numpy_numbers_are_accepted lost its only positive mixed-result acceptance case: replaced by test_retirement_audit_the_mixed_valid_report_of_the_retired_test_is_still_accepted_with_the_new_i_i_d_rules; (4) the equal-model keep-rate replacement pins four cells on the implementer's favourable seeds 85e6 (m5 n500, a failing cell on the report seeds, is not pinned): selective, superseded by the fresh 9-cell grid here. Flip audit: on pre-fix commit 8a89177 with --runxfail 19 cases fail (18 flipped parametrised cases + the S28 registry pin that stays xfail) and all pass or stay xfail at the tip; the 14 deleted lines are decorators only. Regression: one worker, OMP_NUM_THREADS=1 PYTHONHASHSEED=0: 44 files (tests/test_inference_*, test_verify_phase2_wave3*, test_distributional_pipeline, test_sequential_evidence*, test_phase2_readiness, test_s14027_readiness_label, test_architecture, test_count_guard_*, test_webapp_sequential_evidence_browser; 4 browser files) 1205 passed, 13 skipped (all 13 are the RETIRED cases of retired_wave3g and earlier lists, each listed with reason), 12 xfailed (strict), 0 failed in 43m48s; plus tests/test_verify_phase2_wave3u_measured.py run separately 5 passed 4 xfailed in 7m20s (the 4 failing pins fail as asserted). HELD (fresh seeds 92.1e6+): front door equals the old p_adjust entry bit for bit and the statsmodels oracle (atol 1e-12) for bonferroni/holm/hochberg/bh/by over 60 random inputs each incl. ties; e_bh/e_bonferroni/e_lond/online_e_bh equal their delegates over 40 inputs; every method's output carries non-empty dependence assumption, error rate, delegate, invalid regimes (BH independence/PRDS, BY arbitrary, e-BH arbitrary); 13 hostile inputs typed refusals. GAP: knockoff_selection delegates to nothing (no knockoff implementation exists; P28.3.03 to .05 Not started), accepts any boolean vector as a selection with an FDR claim, records design 'unstated' when omitted (pin).",
+  "limitations": "Row text unifies 'knockoff selections ... delegating to existing implementations': none exist. Kept In progress, not Verified.",
+  "tests": [
+   "tests/test_verify_phase2_wave3u_registry.py",
+   "tests/test_verify_phase2_wave3t_frontdoor_registry.py"
+  ],
+  "evidence_commit": "6aec2ac",
+  "evidence_date": "2026-12-30"
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/validation/assumption_registry.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 3u) of the Wave 3g fixes, tip 6aec2ac plus verifier tests only (src untouched), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, own fresh seeds 62e6-67e6 (coverage, MCS size, power, dependent), 71e6-77e6 and 92e6 (hostile, registry), statsmodels used as oracle only, synthetic data, no network, protected holdouts untouched. PREDECLARED before measuring: coverage passes iff 0.95 inside Wilson 95% over >=2000 reps; MCS keep-rate passes iff the whole Wilson 95% interval is not below 0.90 over >=3000 reps. Retirement audit: 7 retired old cases read against replacements; 6 faithful or stronger; (2) test_valid_results_pass_and_numpy_numbers_are_accepted lost its only positive mixed-result acceptance case: replaced by test_retirement_audit_the_mixed_valid_report_of_the_retired_test_is_still_accepted_with_the_new_i_i_d_rules; (4) the equal-model keep-rate replacement pins four cells on the implementer's favourable seeds 85e6 (m5 n500, a failing cell on the report seeds, is not pinned): selective, superseded by the fresh 9-cell grid here. Flip audit: on pre-fix commit 8a89177 with --runxfail 19 cases fail (18 flipped parametrised cases + the S28 registry pin that stays xfail) and all pass or stay xfail at the tip; the 14 deleted lines are decorators only. Regression: one worker, OMP_NUM_THREADS=1 PYTHONHASHSEED=0: 44 files (tests/test_inference_*, test_verify_phase2_wave3*, test_distributional_pipeline, test_sequential_evidence*, test_phase2_readiness, test_s14027_readiness_label, test_architecture, test_count_guard_*, test_webapp_sequential_evidence_browser; 4 browser files) 1205 passed, 13 skipped (all 13 are the RETIRED cases of retired_wave3g and earlier lists, each listed with reason), 12 xfailed (strict), 0 failed in 43m48s; plus tests/test_verify_phase2_wave3u_measured.py run separately 5 passed 4 xfailed in 7m20s (the 4 failing pins fail as asserted). HELD: 26 entries, each with theorem_guarantee, conditions, empirical_observation, failure_modes non-empty and a valid badge; every implemented S28 method (DM, HLN, CW, GW, MCS, dependent bootstrap, leakage test, harness, report builder, 14 multiple-testing procedures) has an entry; the UI shows the evidence badge and the assumptions panel (browser tests). FINDINGS: (1) literal 'every S28 method has an entry' cannot hold: 24 of the 34 counted P28 rows (the brief said 36) are Not started, so their methods do not exist; (2) the registry labels the pass-through mt_knockoff_selection 'theorem' with no implementation (pin); (3) the registry gives model_confidence_set evidence_class 'theorem' while the route and card say 'asymptotic only; finite-sample size below nominal' (pin); the MCS entry's quoted keep-rates (0.89 to 0.91) do not include the T_max m=2 n=100 cell at 0.8875.",
+  "limitations": "Stays In progress by construction until the remaining S28 methods exist.",
+  "tests": [
+   "tests/test_verify_phase2_wave3u_registry.py",
+   "tests/test_verify_phase2_wave3u_browser.py",
+   "tests/test_verify_phase2_wave3t_frontdoor_registry.py"
+  ],
+  "evidence_commit": "6aec2ac",
+  "evidence_date": "2026-12-30"
+ }
+]
