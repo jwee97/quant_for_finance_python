@@ -1,0 +1,9 @@
+clean_a {'passed': 600, 'leak_detected': 0, 'inconclusive': 0}
+clean_b {'passed': 600, 'leak_detected': 0, 'inconclusive': 0}
+clean_c {'passed': 600, 'leak_detected': 0, 'inconclusive': 0}
+leak_a {'passed': 196, 'leak_detected': 404, 'inconclusive': 0}
+leak_a_sel_only {'passed': 171, 'leak_detected': 404, 'inconclusive': 25}
+leak_b {'passed': 165, 'leak_detected': 407, 'inconclusive': 28}
+leak_c {'passed': 600, 'leak_detected': 0, 'inconclusive': 0}
+leak_c_const {'passed': 0, 'leak_detected': 600, 'inconclusive': 0}
+leak_d {'passed': 19, 'leak_detected': 538, 'inconclusive': 43}
