@@ -11,5 +11,5 @@ from . import arima, factor, garch, statespace, var
 from .arima import fit_arima, rolling_forecasts, select_arima
 from .factor import bai_ng_criteria, fit_bvar, fit_dynamic_factor
 from .garch import ewma_volatility, fit_garch, qlike, walk_forward_volatility
-from .statespace import StateSpace, kalman_hedge_ratio, local_level, local_linear_trend, time_varying_regression
+from .statespace import StateSpace, kalman_hedge_ratio, refit_on_prefix, local_level, local_linear_trend, time_varying_regression
 from .var import error_correction_model, fit_var, fit_vecm, johansen, select_var_order

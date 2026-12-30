@@ -210,20 +210,54 @@ class UCResult:
         return self.model.forecast(f, steps)["mean"]
 
 
+_KAPPA = 1e7                                                                       # diffuse prior variance in UNITS of the data variance
+
+
+def _scale_of(yv: pd.Series, name: str) -> tuple[float, float]:
+    """Centre and scale of the observed values. The prior is N(0, kappa * (sd^2 + mean^2)) for the level, proportional to the squared units of ``y``, so the fit is invariant to rescaling and, to order 1/kappa, to shifting ``y``."""
+    obs = yv.dropna().to_numpy(float)
+    if len(obs) < 4:
+        raise ValueError(f"{name} needs at least 4 observed values")
+    sd = float(obs.std())
+    if not np.isfinite(sd) or sd <= 0.0 or sd <= 1e-12 * max(1.0, abs(float(obs.mean()))):
+        raise ValueError(f"{name} is constant (or numerically constant): a local level / trend model is not identified")
+    return float(obs.mean()), sd
+
+
+def _structural_fit(yv: pd.Series, k: int, build_unit, build_final, x0, names):
+    """Maximum likelihood on the standardised series ``(y - mean) / sd`` (unit scale), then the model is rebuilt in the units of ``y`` with variances multiplied by ``sd^2``, the
+    initial level at the sample mean and the diffuse prior ``kappa * sd^2``; the reported likelihood, filtered and smoothed states are computed on ``y`` itself.
+    The first ``k`` TIME STEPS are excluded from the likelihood (the statsmodels ``loglikelihood_burn`` convention), not the first ``k`` observations."""
+    mu, sd = _scale_of(yv, "y")
+    y = yv.to_numpy(float)
+    try:
+        res, _ = _fit(build_unit, (y - mu) / sd, x0, n_diffuse=k)
+        m = build_final(res.x, mu, sd)
+        f = m.filter(y, k)
+        sm = m.smooth(y, k)
+    except np.linalg.LinAlgError as e:
+        raise ValueError(f"state-space fit failed numerically: {e}") from e
+    return res, m, f, sm, sd
+
+
 def local_level(y: pd.Series) -> UCResult:
     """Local level model ``y_t = mu_t + eps_t``, ``mu_{t+1} = mu_t + eta_t``. Estimates ``sigma_eps^2`` and ``sigma_eta^2`` by ML; the filtered level is an adaptive
-    exponential smoother whose smoothing constant is implied by ``q = sigma_eta^2 / sigma_eps^2``."""
+    exponential smoother whose smoothing constant is implied by ``q = sigma_eta^2 / sigma_eps^2``. Initialisation: ``mu_0 ~ N(0, 1e7 (sd(y)^2 + mean(y)^2))`` (a diffuse prior in the
+    units of the data, so rescaling ``y`` rescales every output and shifting it shifts the levels, to order 1e-7); the first time step is excluded from the likelihood.
+    Interior missing values are marginalised, edge ones trimmed; a constant series raises ``ValueError``."""
     check_time_index(y, "y")
     yv = _trim_edges(y)
-    v = float(yv.dropna().var())
+    mu, sd = _scale_of(yv, "y")
+    v = float(((yv.dropna() - mu) / sd).var())
 
-    def build(th):
-        return StateSpace([[1.0]], [[1.0]], [[np.exp(th[0])]], [[np.exp(th[1])]], P0=[[1e7]])
+    def unit(th):
+        return StateSpace([[1.0]], [[1.0]], [[np.exp(th[0])]], [[np.exp(th[1])]], P0=[[_KAPPA]])
 
-    res, m = _fit(build, yv.to_numpy(), [np.log(v * 0.5), np.log(v * 0.1)], n_diffuse=1)
-    f = m.filter(yv.to_numpy(), 1)
-    s = m.smooth(yv.to_numpy(), 1)
-    out = UCResult({"sigma2_eps": float(np.exp(res.x[0])), "sigma2_eta": float(np.exp(res.x[1]))}, f.loglik, m,
+    def final(th, mu_, sd_):
+        return StateSpace([[1.0]], [[1.0]], [[np.exp(th[0]) * sd_ ** 2]], [[np.exp(th[1]) * sd_ ** 2]], P0=[[_KAPPA * (sd_ ** 2 + mu_ ** 2)]])
+
+    res, m, f, s, sd = _structural_fit(yv, 1, unit, final, [np.log(v * 0.5), np.log(v * 0.1)], ["level"])
+    out = UCResult({"sigma2_eps": float(np.exp(res.x[0]) * sd ** 2), "sigma2_eta": float(np.exp(res.x[1]) * sd ** 2)}, f.loglik, m,
                    pd.DataFrame({"level": f.filtered_state[:, 0]}, index=yv.index), pd.DataFrame({"level": s["smoothed_state"][:, 0]}, index=yv.index),
                    {"q": float(np.exp(res.x[1] - res.x[0]))}, yv.index)
     out._y = yv.to_numpy()
@@ -231,31 +265,45 @@ def local_level(y: pd.Series) -> UCResult:
 
 
 def local_linear_trend(y: pd.Series) -> UCResult:
-    """Local linear trend: level ``mu_t`` and slope ``beta_t``, both random walks. ``filtered['slope']`` is a causal trend estimate in units of ``y`` per step."""
+    """Local linear trend: level ``mu_t`` and slope ``beta_t``, both random walks. ``filtered['slope']`` is a causal trend estimate in units of ``y`` per step.
+    Initialisation as in :func:`local_level` (level prior variance ``1e7 (sd^2 + mean^2)``, slope prior variance ``1e7 sd^2``, both mean 0; unit-invariant); the first two time steps are excluded
+    from the likelihood. A constant series raises ``ValueError``."""
     check_time_index(y, "y")
     yv = _trim_edges(y)
-    v = float(yv.dropna().diff().var())
+    mu, sd = _scale_of(yv, "y")
+    v = float((((yv.dropna() - mu) / sd).diff()).var())
+    if not np.isfinite(v) or v <= 0:
+        raise ValueError("y has no variation in its first differences: a local linear trend is not identified")
     T = [[1.0, 1.0], [0.0, 1.0]]
 
-    def build(th):
-        return StateSpace(T, [[1.0, 0.0]], [[np.exp(th[0])]], np.diag([np.exp(th[1]), np.exp(th[2])]), P0=np.eye(2) * 1e7)
+    def unit(th):
+        return StateSpace(T, [[1.0, 0.0]], [[np.exp(th[0])]], np.diag([np.exp(th[1]), np.exp(th[2])]), P0=np.eye(2) * _KAPPA)
 
-    res, m = _fit(build, yv.to_numpy(), [np.log(v * 0.5), np.log(v * 0.1), np.log(v * 0.001)], n_diffuse=2)
-    f = m.filter(yv.to_numpy(), 2)
-    s = m.smooth(yv.to_numpy(), 2)
-    out = UCResult({"sigma2_eps": float(np.exp(res.x[0])), "sigma2_level": float(np.exp(res.x[1])), "sigma2_slope": float(np.exp(res.x[2]))}, f.loglik, m,
+    def final(th, mu_, sd_):
+        return StateSpace(T, [[1.0, 0.0]], [[np.exp(th[0]) * sd_ ** 2]], np.diag([np.exp(th[1]), np.exp(th[2])]) * sd_ ** 2, P0=np.diag([_KAPPA * (sd_ ** 2 + mu_ ** 2), _KAPPA * sd_ ** 2]))
+
+    res, m, f, s, sd = _structural_fit(yv, 2, unit, final, [np.log(v * 0.5), np.log(v * 0.1), np.log(v * 0.001)], ["level", "slope"])
+    out = UCResult({"sigma2_eps": float(np.exp(res.x[0]) * sd ** 2), "sigma2_level": float(np.exp(res.x[1]) * sd ** 2), "sigma2_slope": float(np.exp(res.x[2]) * sd ** 2)}, f.loglik, m,
                    pd.DataFrame(f.filtered_state, index=yv.index, columns=["level", "slope"]), pd.DataFrame(s["smoothed_state"], index=yv.index, columns=["level", "slope"]),
                    {"q_level": float(np.exp(res.x[1] - res.x[0])), "q_slope": float(np.exp(res.x[2] - res.x[0]))}, yv.index)
     out._y = yv.to_numpy()
     return out
 
 
-def time_varying_regression(y: pd.Series, X: pd.DataFrame, q: float | None = None, add_constant: bool = True, fit_q: bool = True) -> dict:
+def time_varying_regression(y: pd.Series, X: pd.DataFrame, q: float | None = None, add_constant: bool = True, fit_q: bool = True, causal_init: bool = False) -> dict:
     """``y_t = x_t' beta_t + e_t``, ``beta_{t+1} = beta_t + eta_t`` with ``Q = q^2 sigma_e^2 I`` (one signal-to-noise ratio for all coefficients).
 
     ``q`` is estimated by ML when ``fit_q`` (or fixed at the given value). Returns the FILTERED coefficients (causal, using data to ``t``), the smoothed ones and the
     one-step-ahead prediction errors ``v_t`` (standardised, which should be white if the model is right). Because ``beta_t`` at date ``t`` multiplies ``x_t`` already
     known at ``t - 1`` in a forecasting regression, pass lagged regressors if the coefficient is to predict the next return.
+
+    Causality. With ``causal_init=False`` (default, unchanged) the observation variance and the prior covariance ``P0`` are computed from the WHOLE sample (OLS residual variance,
+    variance of the regressors), so even with ``q`` fixed the filtered coefficients at date ``t`` depend slightly on later data. With ``causal_init=True`` the prior is
+    ``P0 = 1e6 * sigma_e^2 * I`` (a fixed diffuse prior in units of the observation variance, independent of the data) and, when ``q`` is fixed, the filtered coefficients
+    do not depend on the observation variance at all, so they depend on data up to ``t`` only (exactly causal). The observation variance reported then is the full-sample mean of the
+    scaled squared innovations (a summary, not used by the filter), and the standardised errors use an EXPANDING estimate of it from the innovations before ``t``
+    (NaN until ``k + 5`` innovations exist). When ``q`` is estimated (``fit_q``), the ML estimates of ``q`` and ``sigma_e^2`` use the whole sample: a hyper-parameter leak that
+    only a refit on the prefix removes (see :func:`refit_on_prefix`).
     """
     check_time_index(y, "y")
     check_time_index(X, "X")
@@ -276,11 +324,32 @@ def time_varying_regression(y: pd.Series, X: pd.DataFrame, q: float | None = Non
         names = ["const"] + names
     n, k = Xv.shape
     Z = Xv[:, None, :]
+    if obs.sum() < k + 3:
+        raise ValueError("too few complete observations for the regression")
     s2 = float(np.var(yv[obs] - Xv[obs] @ np.linalg.lstsq(Xv[obs], yv[obs], rcond=None)[0]))
+    if causal_init and not (q is None or fit_q):
+        fixed_q = float(q)
+        m = StateSpace(np.eye(k), Z, [[1.0]], np.eye(k) * fixed_q ** 2, P0=np.eye(k) * 1e6)       # observation variance 1: the filtered state does not depend on it
+        f = m.filter(yv, k)
+        sm = m.smooth(yv, k)
+        v, F = f.innovations[:, 0], f.innovation_var[:, 0, 0]
+        ok = np.isfinite(v)
+        ratio = np.where(ok, v ** 2 / np.where(ok, F, 1.0), 0.0)
+        cum, cnt = np.cumsum(ratio), np.cumsum(ok)
+        prev_cum, prev_cnt = np.r_[0.0, cum[:-1]], np.r_[0, cnt[:-1]]
+        se2_t = np.where(prev_cnt >= k + 5, prev_cum / np.maximum(prev_cnt, 1), np.nan)
+        z = v / np.sqrt(F * se2_t)
+        idx = frame.index
+        se2 = float(ratio[ok][k:].mean()) if ok.sum() > k else float("nan")
+        scale = np.sqrt(se2)
+        return {"filtered": pd.DataFrame(f.filtered_state, index=idx, columns=names), "smoothed": pd.DataFrame(sm["smoothed_state"], index=idx, columns=names),
+                "standardised_errors": pd.Series(z, index=idx), "sigma2": se2, "q": fixed_q, "loglik": f.loglik, "causal_init": True,
+                "filtered_std": pd.DataFrame(np.sqrt(np.einsum("tii->ti", f.filtered_cov)) * scale, index=idx, columns=names)}
 
     def build(th):
         se2, qq = np.exp(th[0]), np.exp(th[1]) if q is None or fit_q else q
-        return StateSpace(np.eye(k), Z, [[se2]], np.eye(k) * se2 * qq ** 2, P0=np.eye(k) * 1e3 * max(s2, 1e-12) / max(Xv[obs].var(axis=0).mean(), 1e-12))
+        P0 = np.eye(k) * 1e6 * se2 if causal_init else np.eye(k) * 1e3 * max(s2, 1e-12) / max(Xv[obs].var(axis=0).mean(), 1e-12)
+        return StateSpace(np.eye(k), Z, [[se2]], np.eye(k) * se2 * qq ** 2, P0=P0)
 
     x0 = [np.log(s2), np.log(q if q else 0.05)]
     if fit_q or q is None:
@@ -293,19 +362,36 @@ def time_varying_regression(y: pd.Series, X: pd.DataFrame, q: float | None = Non
     sm = m.smooth(yv, k)
     idx = frame.index
     return {"filtered": pd.DataFrame(f.filtered_state, index=idx, columns=names), "smoothed": pd.DataFrame(sm["smoothed_state"], index=idx, columns=names),
-            "standardised_errors": pd.Series(f.innovations[:, 0] / np.sqrt(f.innovation_var[:, 0, 0]), index=idx), "sigma2": se2, "q": qq, "loglik": f.loglik,
+            "standardised_errors": pd.Series(f.innovations[:, 0] / np.sqrt(f.innovation_var[:, 0, 0]), index=idx), "sigma2": se2, "q": qq, "loglik": f.loglik, "causal_init": bool(causal_init),
             "filtered_std": pd.DataFrame(np.sqrt(np.einsum("tii->ti", f.filtered_cov)), index=idx, columns=names)}
 
 
 def kalman_hedge_ratio(y: pd.Series, x: pd.Series, q: float | None = None) -> dict:
-    """Time-varying hedge ratio of ``y`` on ``x`` (with an intercept): returns ``beta`` (filtered, causal), the ``spread = y - alpha_t - beta_t x`` computed
-    from the PREVIOUS date's coefficients (the spread you could have known at the time) and its standardised version."""
+    """Time-varying hedge ratio of ``y`` on ``x`` (with an intercept): returns ``beta`` (filtered), the ``spread = y - alpha_t - beta_t x`` computed
+    from the PREVIOUS date's coefficients (the spread you could have known at the time) and its standardised version.
+
+    What is and is not causal. With ``q`` supplied the filtered ``alpha``/``beta`` at date ``t`` depend on data up to ``t`` only (fixed diffuse prior, no full-sample
+    moments; ``time_varying_regression(causal_init=True)``). With ``q=None`` the signal-to-noise ratio ``q`` and the observation variance are estimated by maximum likelihood on
+    the WHOLE sample, a hyper-parameter leak: the past coefficients then move when future data change. A point-in-time series must refit at each origin: use
+    :func:`refit_on_prefix`. ``zscore`` is the one-step innovation scaled by an expanding variance estimate when ``q`` is supplied (NaN early) and by the ML variance otherwise."""
     check_time_index(y, "y")
     check_time_index(x, "x")
-    res = time_varying_regression(y, x.to_frame("x"), q=q, fit_q=q is None)
+    res = time_varying_regression(y, x.to_frame("x"), q=q, fit_q=q is None, causal_init=True)
     f = res["filtered"]
     yy, xx = y.reindex(f.index), x.reindex(f.index)
     prev = f.shift(1)
     spread = yy - prev["const"] - prev["x"] * xx
     z = res["standardised_errors"]
-    return {"beta": f["x"], "alpha": f["const"], "spread": spread, "zscore": z, "q": res["q"], "sigma2": res["sigma2"]}
+    return {"beta": f["x"], "alpha": f["const"], "spread": spread, "zscore": z, "q": res["q"], "sigma2": res["sigma2"], "causal_given_q": True}
+
+
+def refit_on_prefix(y: pd.Series, x: pd.Series, origins, q: float | None = None) -> pd.DataFrame:
+    """Point-in-time hedge ratio: at every origin in ``origins`` (index labels) refit :func:`kalman_hedge_ratio` on the data up to and including that origin and keep the LAST
+    filtered ``beta`` and ``alpha``. With ``q=None`` the hyper-parameters are re-estimated on each prefix, so nothing after the origin influences the row. Cost: one ML fit per origin."""
+    check_time_index(y, "y")
+    check_time_index(x, "x")
+    rows = {}
+    for o in origins:
+        h = kalman_hedge_ratio(y.loc[:o], x.loc[:o], q=q)
+        rows[o] = {"beta": float(h["beta"].iloc[-1]), "alpha": float(h["alpha"].iloc[-1]), "q": float(h["q"])}
+    return pd.DataFrame.from_dict(rows, orient="index")
