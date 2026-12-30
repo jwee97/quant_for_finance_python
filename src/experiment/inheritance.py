@@ -249,6 +249,9 @@ def plan_roles(order: list, parents: Mapping, component_of: Mapping, requested: 
             tier, claim = (inherited or UNCLAIMED), inherited is not None
         else:
             own = req
+            _c = REGISTRY.get(component_of[n])
+            if own is None and role == "claim_bearing_artifact" and _c is not None and _c.policy_id is not None:
+                own = EXPLORATORY          # a policy-gated node with no tier is exploratory (as judge() applies at run time)
             if role == "reference_baseline":
                 cands = [x for x in (own, baseline_ceiling(component_of[n])) if x]
                 own = _weakest(cands) if cands else None

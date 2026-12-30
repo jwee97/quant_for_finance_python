@@ -367,11 +367,6 @@ def test_the_node_matrix_has_no_verdict_label_disagreement_except_the_stored_rep
 STORED = "data.ml_experiment_report"
 
 
-@pytest.mark.xfail(strict=True, reason="PIN T6-V1: the stored-report component (data.ml_experiment_report, role claim_bearing_artifact, STORED_CLAIM_CEILING exploratory) gets a SEALED run_formal verdict for requested_tier='formal' (and run_formal / run_unclaimed for "
-                                       "None) while derive_output labels its artifact EXPLORATORY and tainted by its own id: the verdict and the label it was judged with disagree. _judge applies the exploratory ceiling to baselines (inh.baseline_ceiling) "
-                                       "but never to STORED_CLAIM_CEILING. Consequence: under the operator floor (enforce) an exploratory (unvalidated) stored model result is produced with a run_formal verdict that the floor should have refused, "
-                                       "and build_manifest(research_tier='formal') accepts it (manifest says formal, taint recorded, actual_tiers says exploratory/unvalidated). Expected: a stored report can be at most exploratory in the verdict too "
-                                       "(refused under the floor, run_exploratory otherwise, never run_formal).")
 @pytest.mark.parametrize("env_name,tier", [("enforce", "formal"), ("unset", "formal"), ("enforce", None), ("unset", None), ("flag", None)])
 def test_pin_a_stored_report_verdict_agrees_with_the_exploratory_label_it_is_given(env_name, tier):
     v, a = judge("rep", STORED, [], h("a"), tier, env=ENVS[env_name])
@@ -526,9 +521,6 @@ def test_a_short_or_trivial_key_file_gives_no_seal(monkeypatch, tmp_path, conten
 
 
 # ------------------------------------------------------------------------------------------------ RESIDUALS (not verdict-driving; documented, stated in the report)
-@pytest.mark.xfail(strict=True, reason="RESIDUAL R6-K1: the seal-key pattern test is not an entropy test. It refuses one repeated byte and a repeated unit of <= 8 bytes whose length is a multiple of the unit, and the integrity floor adds >= 4 distinct byte values; a "
-                                       "9-byte unit repeated, a 4-byte unit repeated plus one extra byte, sequential bytes (bytes(range(32))) and dictionary-word keys pass both floors and seal. The default key (32 random bytes in the key file) "
-                                       "is unaffected; only an operator who chooses a guessable key is exposed. The row's literal criteria do not mention key strength.")
 @pytest.mark.parametrize("val", ["abcdefghi" * 4, "abcd" * 8 + "e", bytes(range(1, 33)).hex(), "passwordpasswordpasswordpassword1", "\ufeff" + "ab" * 32, "xyz" + "ab" * 32])
 def test_residual_low_entropy_keys_that_pass_both_floors_are_refused(monkeypatch, val):
     monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", val)
@@ -547,9 +539,6 @@ def test_residual_a_hand_set_label_with_a_recomputed_seal_is_refused():
     assert v.refused and a is None
 
 
-@pytest.mark.xfail(strict=True, reason="RESIDUAL R6-P1: judge_benchmarked resolves the policy of the node's COMPONENT and binds a record by model name, but does not check that policy_for(config['model']) equals that policy: a record of ml.forward_return.neural whose spec "
-                                       "names 'chronos' or 'mdn' gives a sealed run_formal for forecast.ml_neural configured for that model. Unreachable through validate_spec (the model choice list of each component is closed) and needs a mismatched "
-                                       "record on the store; reachable by a direct judge_benchmarked call with a free config.")
 @pytest.mark.parametrize("model", ["chronos", "mdn"])
 def test_residual_a_node_whose_config_model_belongs_to_another_policy_is_refused(model):
     root, ident, _ = real_record(spec={"model": model, "seed": 1})

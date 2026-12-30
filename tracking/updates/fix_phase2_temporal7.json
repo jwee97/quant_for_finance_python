@@ -1,0 +1,46 @@
+[
+ {
+  "section": "P25",
+  "match": "^P25\\.06\\.01$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "KNOWN_LIMITATIONS.md",
+   "docs/temporal_contract.md",
+   "src/dataplatform/identity_v3.py",
+   "src/dataplatform/latency.py",
+   "src/dataplatform/rawstore.py",
+   "src/dataplatform/temporal_v2.py",
+   "src/experiment/cache.py",
+   "src/experiment/identity_v2.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/nodes.py",
+   "src/experiment/registry.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/sealing.py",
+   "src/experiment/verdict.py",
+   "src/experiment/vintage.py",
+   "src/research/datalayer.py",
+   "src/research/dataplatform_bridge.py",
+   "src/research/temporal_bridge.py",
+   "tests/conftest.py"
+  ],
+  "tests": [
+   "tests/retired_temporal5.txt",
+   "tests/test_phase2_identity_v2.py",
+   "tests/test_phase2_latency_policy.py",
+   "tests/test_phase2_temporal_v2.py",
+   "tests/test_phase2_temporal_v2_fixes.py",
+   "tests/test_phase2_temporal_v2_fixes_r2.py",
+   "tests/test_phase2_temporal_v3_fixes.py",
+   "tests/test_phase2_temporal_v4_fixes.py",
+   "tests/test_phase2_temporal_v5_fixes.py",
+   "tests/test_phase2_temporal_v5_rerun_key.py",
+   "tests/test_phase2_temporal_v6_fixes.py",
+   "tests/test_phase2_tier_inheritance.py",
+   "tests/test_time_parse_sweep_temporal_v2.py",
+   "tests/test_time_parse_sweep_temporal_v2_fixes.py"
+  ],
+  "evidence": "one gated component per registry entry (11); judge_benchmarked: formal without a stored record refused, failed record refuses formal, not_implemented refuses formal, exploratory labelled unvalidated, operator floor refuses exploratory, covered architecture without a policy refused; policy registry read-only (policy.py untouched). Fix round after independent verification (2026-12-24): see tests/test_phase2_temporal_v2_fixes.py (100 passed) and the flipped pins in tests/test_verify_phase2_temporal_v2_*.py. : independent re-verification required. Round 2: a passing record authorises only the configuration it was run for (model and any shared key must match); an ungated forecaster-kind component is refused; unknown requested tiers are refused verdicts; a formal manifest needs a benchmark record for every gated node. Implementer, not verifier (2026-12-24): independent re-verification required. Round 4: judge() fails closed for policy-gated nodes (also when policy_id is omitted); every run_formal verdict is sealed (HMAC, durable integrity key, refused without a key); build_manifest verifies seals for formal/promotion; experiment.nodes.judge_spec walks a spec through judge_benchmarked (no component executor exists yet). Implementer, not verifier (2026-12-29): independent re-verification required. Round 5: a formal node over the output of an untiered gated node is refused (lineage guard); the verdict seal needs an integrity key of at least 32 bytes (empty / whitespace / one-byte keys give no seal and refuse formal); a fetch record with an unknown or missing field is RawStoreSchemaError and an audit finding; migrations must strictly advance; the cache refuses lone surrogates and long-double/wide numpy types, keeps dict insertion order, carries a file schema; a vintage receipt can be bound to its dataset hash. Implementer, not verifier (2026-12-30): independent re-verification required. Round 6 (2026-12-30): a policy-gated node with no tier takes the explicit exploratory status (refused under the operator floor); untiered_lineage data flag propagates through neutral/math nodes and bars formal descendants (judge and build_manifest); trivial seal keys refused (no environment switch: legacy trivial-key tests retired and re-run under a varied key). Pin T5-V1 flipped; T5-V2 pins and 11 superseded None-None replacements retired in tests/retired_temporal5.txt with unedited-body replacements in tests/test_phase2_temporal_v5_fixes.py. Implementer, not verifier: independent re-verification required. Round 7 (2026-12-30): judge() applies STORED_CLAIM_CEILING (stored report never sealed run_formal); build_manifest refuses verdict/label tier disagreement; judge_benchmarked checks the named architecture against the node's policy (R6-P1); plan_roles plans gated None-tier as exploratory; basic key entropy estimate. Pins T6-V1 (5 params) and residuals R6-K1 (6), R6-P1 (2) flipped; manifest pin (2 params) and stale premises retired in tests/retired_temporal5.txt with replacements in tests/test_phase2_temporal_v6_fixes.py. Implementer, not verifier: independent re-verification required.",
+  "limitations": "A gated trainer with no tier still resolves to run_unclaimed (the verifier's replacement oracle expects it); it is never accepted as formal or by a formal manifest. ml/deep/integrity.py is NOT edited here (the S14.0.27 fixer owns the key-length fix there): the 32-byte minimum is enforced inside experiment.verdict only. A receipt's dataset binding is optional (checked when present). The seal key is the lab integrity key file. Round 6: trivial-key check is a pattern test not entropy; no bypass of the trivial-key refusal exists; the T5-V2 pins were retired, not flipped. Round 7: entropy estimate is a heuristic; the label seal is unkeyed (R6 hand-set-label residual remains an expected failure)."
+ }
+]

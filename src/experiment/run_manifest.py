@@ -112,6 +112,10 @@ def build_manifest(canon_spec: Mapping, verdicts: Mapping, *, dataset_hashes: Ma
         raise iv.IdentityError(f"research_tier {research_tier!r} is claimed but a claim-bearing node is not run_formal: the run tier cannot exceed its weakest claim-bearing node")
     if research_tier in FORMAL_OR_ABOVE and any(v.label is not None and inh.UNTIERED_FLAG in v.label.data_flags for v in verdicts.values()):
         raise iv.IdentityError(f"a {research_tier} run cannot rest on a claim-bearing node that ran with no tier (untiered_lineage): it has no benchmark status")
+    _tier_of = {"run_formal": inh.FORMAL, "run_exploratory": inh.EXPLORATORY, "run_unclaimed": inh.UNCLAIMED}
+    for n, v in verdicts.items():
+        if v.label is not None and v.final_verdict in _tier_of and _tier_of[v.final_verdict] != v.label.tier:
+            raise iv.IdentityError(f"node {n!r}: the verdict says {v.final_verdict} but its label is {v.label.tier}: a verdict cannot exceed (or differ from) the label of its artifact")
     if "refused" in claim_final:
         raise iv.IdentityError("a refused claim-bearing node cannot be part of a recorded run")
     vintage_source = "declared"

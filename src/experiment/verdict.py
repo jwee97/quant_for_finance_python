@@ -15,6 +15,7 @@ intrinsically exploratory artifact formal.
 from __future__ import annotations
 
 import os
+import zlib
 from dataclasses import dataclass, field
 from typing import Mapping
 
@@ -98,6 +99,9 @@ MIN_SEAL_KEY_BYTES = 32
 def _trivial_key(k: bytes) -> bool:
     """Defence in depth: all-same-byte keys and keys that are a repeated unit of at most 8 bytes (``'z'*32``, ``b'abcd'*8``) are guessable whatever their length."""
     if len(set(k)) == 1:
+        return True
+    # basic entropy estimate (defence in depth, not a proof of strength): few distinct byte values, a constant step (bytes(range(1, 33))), or a key that deflate shrinks a lot is guessable
+    if len(set(k)) < 8 or len({(b - a) % 256 for a, b in zip(k, k[1:])}) == 1 or len(zlib.compress(k, 9)) < 0.75 * len(k):
         return True
     for u in range(1, 9):
         if len(k) % u == 0 and k == k[:u] * (len(k) // u):
@@ -226,7 +230,7 @@ def _judge(node_id: str, component_id: str, inputs, payload_hash: str | None, re
             final, reasons = "refused", ["a non-claim-bearing node cannot request a tier"]
     elif env.effective_mode == "invalid":
         final, reasons = "refused", reasons + [f"{GATE_ENV}={env.raw!r} is not one of {list(ENV_MODES)}: every claim-bearing run is refused (fail closed)"]
-    elif requested_tier is None and role == "claim_bearing_artifact" and not any(a.label.claim_bearing for a in inputs):
+    elif requested_tier is None and role == "claim_bearing_artifact" and not any(a.label.claim_bearing for a in inputs) and component_id not in inh.STORED_CLAIM_CEILING:
         final = "run_unclaimed"
     elif req == "formal" and "formal" not in pol["allowed_tiers"]:
         final = "refused"
@@ -238,6 +242,9 @@ def _judge(node_id: str, component_id: str, inputs, payload_hash: str | None, re
         weak = inh._weakest([t for t in (requested_tier, *(a.label.tier for a in inputs if a.label.claim_bearing)) if t])
         if role == "reference_baseline" and inh.baseline_ceiling(component_id):
             weak = inh.EXPLORATORY
+        if component_id in inh.STORED_CLAIM_CEILING:
+            weak = inh._weakest([weak or inh.STORED_CLAIM_CEILING[component_id], inh.STORED_CLAIM_CEILING[component_id]])
+            reasons.append(f"a stored model result is capped at {inh.STORED_CLAIM_CEILING[component_id]}: its verdict cannot exceed its label")
         final = {"formal": "run_formal", "exploratory": "run_exploratory", None: "run_unclaimed"}[weak]
         if final == "run_formal" and not env.formal_available:
             final, reasons = "refused", reasons + ["the environment lowers the benchmark gate: formal output (requested or inherited from a formal lineage) cannot be certified"]
@@ -318,6 +325,12 @@ def judge_benchmarked(node_id: str, component_id: str, inputs, payload_hash: str
     missing = covered_policy_without_gate(component_id, config, reg)
     if missing is not None:
         return refuse(f"the architecture {(config or {}).get('model')!r} is covered by benchmark policy {missing!r} but component {component_id!r} declares no policy: a node of a covered kind without a policy is refused")
+    named_model = (config or {}).get("model")
+    if pid is not None and isinstance(named_model, str):
+        _m = KIND_ALIASES.get(named_model, named_model)
+        other = bp.policy_for(_m)
+        if other is not None and other != pid and _m not in bp.get(pid).architectures:
+            return refuse(f"the architecture {named_model!r} belongs to benchmark policy {other!r} but component {component_id!r} is gated by {pid!r}: a node is judged under the policy of the architecture it trains")
     note = ""
     if pid is not None and requested_tier == "formal":
         if benchmark_root is None or not isinstance(benchmark_identity, str) or not benchmark_identity:
