@@ -1,0 +1,8 @@
+# RETIRED Wave 3e: (1) the HAC interval is prewhitened by default now; the old numbers (541/600) are reproduced by prewhiten=False and the new default is pinned in the replacement.
+tests/test_verify_phase2_wave3r2_studies.py::test_hac_interval_improves_on_iid_but_does_not_reach_nominal_at_phi_half
+# RETIRED Wave 3e: (2) build_report is legitimately used by research.ts_forecast and distributional.evidence; the replacement pins the exact allowed caller list.
+tests/test_verify_phase2_wave3s_panel_report_leakage.py::test_nothing_in_the_repository_outside_the_adapter_calls_build_report
+# RETIRED Wave 3e: (3) one fixed seed, three equal models: a single draw of a 10 percent type-I event under the median block rule; replaced by replication-based size and power tests.
+tests/test_verify_phase2_wave4p_compare.py::test_gw_and_mcs_are_present_and_mcs_drops_a_clearly_worse_model_and_keeps_equal_ones
+# RETIRED Wave 3e: (4) an unseeded random bit gives a pipeline that looks deterministic in all 12 calls with probability 2^-11 per run (about 3 percent over the 60 runs): chance, not load; replacement uses seeded generators.
+tests/test_inference_fixes_wave3.py::test_determinism_is_checked_with_at_least_twelve_calls_and_a_discrete_unseeded_pipeline_is_inconclusive
