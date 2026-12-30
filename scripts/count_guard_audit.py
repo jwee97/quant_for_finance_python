@@ -251,13 +251,34 @@ def _unconditional(test: ast.AST, taint: set[str]) -> bool:
     return True
 
 
+def _always_reached(func, node, taint: set[str]) -> bool:
+    """False when ``node`` (a raise-guard) sits under a branch / with-block that does not itself test the value: ``if strict:`` then ``if lag < 0: raise`` (nested flag), the ``else`` of an unrelated ``if``, a
+    walrus flag ``if (s := strict):`` and ``with contextlib.suppress(ValueError):`` all refuse nothing by default. An ancestor ``if`` whose test mentions the value (``if lag is not None:``) is fine."""
+    parents = {}
+    for p in ast.walk(func):
+        for c in ast.iter_child_nodes(p):
+            parents[c] = p
+    cur = node
+    while cur is not func and cur in parents:
+        par = parents[cur]
+        if isinstance(par, (ast.If, ast.While)) and par is not func and not (_names(par.test) & taint):
+            return False
+        if isinstance(par, (ast.With, ast.AsyncWith)):
+            for item in par.items:
+                ce = item.context_expr
+                if isinstance(ce, ast.Call) and _call_name(ce) in ("suppress", "contextlib.suppress"):
+                    return False
+        cur = par
+    return True
+
+
 def _guard(func, param: str, first_sink: int) -> str:
     if param in _decorator_names(func):
         return "decorator"
     taint = _tainted(func, param)
     for n in _own_nodes(func):
         line = getattr(n, "lineno", 0)
-        if isinstance(n, ast.If) and _tests_the_value(n.test, {param}) and _unconditional(n.test, taint) and any(isinstance(b, ast.Raise) for b in ast.walk(ast.Module(body=n.body, type_ignores=[]))) and line <= first_sink:
+        if isinstance(n, ast.If) and _tests_the_value(n.test, {param}) and _unconditional(n.test, taint) and any(isinstance(b, ast.Raise) for b in ast.walk(ast.Module(body=n.body, type_ignores=[]))) and line <= first_sink and _always_reached(func, n, taint):
             return "raise"
         if isinstance(n, ast.Call):
             name = _call_name(n)

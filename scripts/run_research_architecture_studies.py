@@ -60,7 +60,7 @@ def fx_study(seed: int, n: int = 2000) -> dict:
     ccys = ["EUR", "JPY", "GBP", "CHF"]
     for c, r0 in zip(ccys, (1.1, 0.0067, 1.27, 1.12)):
         for k in range(10):
-            b.add(c, pd.Timestamp("2024-01-01") + pd.Timedelta(days=k), r0 * float(np.exp(rng.normal(0, 0.005))), pd.Timestamp("2024-01-01") + pd.Timedelta(days=k, hours=17))
+            b.add(c, pd.Timestamp("2024-01-01") + pd.Timedelta(days=k), r0 * float(np.exp(rng.normal(0, 0.005))), pd.Timestamp("2024-01-01", tz="UTC") + pd.Timedelta(days=k, hours=17))      # an explicit zone: a zone-less clock time is refused by the strict gate
     pol = un.StalePolicy("carry_forward")
     worst_rt, worst_rec = 0.0, 0.0
     for _ in range(n):

@@ -360,8 +360,6 @@ def test_a_cache_hit_equals_a_recomputation_cache_transparency(tmp_path):
         assert _exact(got, compute(s))
 
 
-@pytest.mark.xfail(strict=True, reason="PIN T4-C1 (low): a payload holding a LONE-SURROGATE pair as text ('\\ud83d\\ude00', two code points) is stored as JSON with ensure_ascii escapes and read back as ONE code point (the emoji): the persisted hit is not the stored object, and "
-                                       "the two strings share one payload hash. encode_payload does not run the JSON text through a parse, and put()'s exactness check compares decode(encode(x)) (no JSON text step), so it cannot see it")
 def test_pin_a_lone_surrogate_pair_in_text_does_not_round_trip_exactly(tmp_path):
     p = {"k": "\ud83d\ude00"}
     try:
@@ -371,7 +369,6 @@ def test_pin_a_lone_surrogate_pair_in_text_does_not_round_trip_exactly(tmp_path)
     assert got == p, (got, p)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN T4-C2 (low): np.longdouble (float128) scalars and arrays escape as RecursionError (item() returns another longdouble, encode recurses), not as the named CacheRefusal; nothing is stored, but the refusal type is wrong")
 @pytest.mark.parametrize("p", [np.longdouble(1), np.array([1.0], dtype=np.longdouble)])
 def test_pin_longdouble_is_refused_by_name(tmp_path, p):
     c = cc.ArtifactCache(tmp_path / "ld")

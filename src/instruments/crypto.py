@@ -18,7 +18,7 @@ from dataclasses import dataclass
 import pandas as pd
 
 from .base import Instrument, register_kind
-from src.utils.timeparse import as_timestamp
+from src.utils.timeparse import as_timestamp, parse_time
 
 VENUES = {
     "BINANCE": {"perp_type": "linear", "quote": "USDT", "funding_hours": 8, "tick": 0.1, "lot": 0.001, "max_leverage": 125.0, "mmr": 0.004, "contract_size": 1.0, "taker_bps": 4.0},
@@ -105,8 +105,9 @@ class CryptoPerp(Instrument):
 
     def funding_times(self, start, end) -> pd.DatetimeIndex:
         """Funding timestamps in ``(start, end]`` (UTC, on the interval grid starting at 00:00)."""
-        grid = pd.date_range(as_timestamp(start).normalize(), as_timestamp(end).normalize() + pd.Timedelta(days=1), freq=f"{self.funding_interval_hours}h")
-        return grid[(grid > as_timestamp(start)) & (grid <= as_timestamp(end))]
+        lo, hi = parse_time(start, "start", ValueError), parse_time(end, "end", ValueError)      # NaT / '' / a number are refused with a domain error
+        grid = pd.date_range(lo.normalize(), hi.normalize() + pd.Timedelta(days=1), freq=f"{self.funding_interval_hours}h")
+        return grid[(grid > lo) & (grid <= hi)]
 
     def funding_payment(self, quantity: float, mark_price: float, funding_rate: float) -> float:
         """Cash paid (negative) or received (positive) by a position of ``quantity`` contracts: ``-q x notional x rate`` (in the settlement currency; coin for inverse)."""

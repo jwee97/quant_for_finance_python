@@ -346,8 +346,8 @@ def controls(seed: int = 7) -> list[dict]:
     add("closed market: June 2020, weekdays only, no holiday (clean)", True, closed_market(pd.bdate_range("2020-06-01", "2020-06-30"), "US"))
     add("closed market: Thanksgiving 2020 observed (planted)", False, closed_market(pd.bdate_range("2020-11-16", "2020-11-30"), "US"))
     # alignment
-    sa = {"jp": pd.DataFrame({"available_at": ["2020-01-03 06:00", "2020-01-06 06:00"], "value": [10.0, 20.0]})}
-    dt_ = ["2020-01-03 08:00", "2020-01-03 22:00"]
+    sa = {"jp": pd.DataFrame({"available_at": ["2020-01-03T06:00:00Z", "2020-01-06T06:00:00Z"], "value": [10.0, 20.0]})}
+    dt_ = ["2020-01-03T08:00:00Z", "2020-01-03T22:00:00Z"]
     add("alignment: value published later than the decision used (planted)", False, alignment(sa, dt_, pd.DataFrame({"jp": [10.0, 20.0]}, index=dt_)))
     add("alignment: latest available value (clean)", True, alignment(sa, dt_, pd.DataFrame({"jp": [10.0, 10.0]}, index=dt_)))
     # missing

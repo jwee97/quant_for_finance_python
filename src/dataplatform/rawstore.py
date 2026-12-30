@@ -119,9 +119,20 @@ def migrate_record(data: dict) -> dict:
     while v < SCHEMA:
         if v not in MIGRATIONS:
             raise RawStoreSchemaError(f"fetch record schema {v} has no migration path to {SCHEMA}")
-        data = MIGRATIONS[v](data)
-        v = data["schema"]
+        nxt = MIGRATIONS[v](data)
+        w = nxt.get("schema") if isinstance(nxt, dict) else None
+        if isinstance(w, bool) or not isinstance(w, int) or w <= v:
+            raise RawStoreSchemaError(f"the migration of fetch record schema {v} did not advance the version (got {w!r}): refused")
+        data, v = nxt, w
     return data
+
+
+def to_fetch_record(data: dict) -> "FetchRecord":
+    """A :class:`FetchRecord` from a stored record dict after migration; an unknown or missing field is :class:`RawStoreSchemaError` (never a raw ``TypeError``)."""
+    try:
+        return FetchRecord(**migrate_record(data))
+    except TypeError as exc:
+        raise RawStoreSchemaError(f"the fetch record does not match the record layout: {exc}") from None
 
 
 class RawStoreError(ValueError):
@@ -448,7 +459,7 @@ class RawStore:
             raise RawStoreError(f"no fetch record {fetch_id}")
         data = json.loads(p.read_text(encoding="utf-8"))
         self._verify_record(data, fetch_id)
-        return FetchRecord(**migrate_record(data))
+        return to_fetch_record(data)
 
     @staticmethod
     def _verify_record(data: dict, fetch_id: str) -> None:
@@ -583,7 +594,7 @@ class RawStore:
                 return
             try:
                 self._verify_record(data, path.stem)
-                migrate_record(data)
+                to_fetch_record(data)
             except RawStoreCorruption as error:
                 bad("record_corrupt", path, str(error))
                 return

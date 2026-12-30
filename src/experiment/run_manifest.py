@@ -117,6 +117,10 @@ def build_manifest(canon_spec: Mapping, verdicts: Mapping, *, dataset_hashes: Ma
         if data_vintage is not None:
             raise iv.IdentityError("give data_vintage OR vintage_receipts, not both: a receipt is the store's own statement of what was read")
         data_vintage, vintage_source = vintage.from_receipts(vintage_receipts), "store_receipt"
+        for k, r in dict(vintage_receipts).items():
+            bound = r.get("dataset_hash")
+            if bound is not None and bound != dict(dataset_hashes).get(k):
+                raise iv.IdentityError(f"the vintage receipt of input {k!r} was made for dataset {bound!r}, not this run's {dict(dataset_hashes).get(k)!r}: a receipt is bound to its dataset")
     if data_vintage is None:
         data_vintage = {k: "unspecified" for k in dataset_hashes}
         vintage_source = "unstated"
