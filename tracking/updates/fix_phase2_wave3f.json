@@ -1,0 +1,50 @@
+[
+ {
+  "section": "P28",
+  "match": "^P28\\.3\\.08$",
+  "references": "Benjamini & Hochberg (1995); Benjamini & Yekutieli (2001); Storey (2002); Holm (1979) [UNVERIFIED REFERENCE]",
+  "status": "In progress",
+  "evidence": "Row references field replaced by named citations (was the placeholder 'see registry', which the Wave 1 reference register could not resolve); register entries bh1995, by2001, storey2002, holm1979 (UNVERIFIED), am1992 (UNVERIFIED), cgm2011 (UNVERIFIED) added. No functional change.",
+  "limitations": "unchanged: knockoff pass-through only (P28.3.08); registry covers only implemented methods (P28.8.01).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "files": [
+   "docs/phase_ii/wave1_reference_register.csv"
+  ],
+  "tests": [
+   "tests/test_phase2_readiness.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.01$",
+  "references": "Benjamini & Hochberg (1995); Hansen, Lunde & Nason (2011); Diebold & Mariano (1995); Holm (1979) [UNVERIFIED REFERENCE]",
+  "status": "In progress",
+  "evidence": "Row references field replaced by named citations (was the placeholder 'see registry', which the Wave 1 reference register could not resolve); register entries bh1995, by2001, storey2002, holm1979 (UNVERIFIED), am1992 (UNVERIFIED), cgm2011 (UNVERIFIED) added. No functional change.",
+  "limitations": "unchanged: knockoff pass-through only (P28.3.08); registry covers only implemented methods (P28.8.01).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "files": [
+   "docs/phase_ii/wave1_reference_register.csv"
+  ],
+  "tests": [
+   "tests/test_phase2_readiness.py"
+  ]
+ }
+]
