@@ -252,8 +252,17 @@ class FxRateBook:
             return None
         return max(rows, key=lambda r: (r[1], r[0]))           # latest described time among what was public
 
-    def base_rate(self, ccy: str, at, policy: StalePolicy) -> tuple[float, pd.Timestamp | None, pd.Timestamp | None, bool]:
+    @staticmethod
+    def _gate_at(at, naive_clock: str) -> None:
+        """The strict READ gate: the valuation instant decides which rates were public, so a zone-less clock time is refused (legacy: ``naive_clock='utc'``)."""
+        if naive_clock not in ("refuse", "utc"):
+            raise UnitError("naive_clock must be 'refuse' or 'utc'")
+        if naive_clock == "refuse":
+            refuse_naive_clock_time(at, "at", UnitError)
+
+    def base_rate(self, ccy: str, at, policy: StalePolicy, naive_clock: str = "refuse") -> tuple[float, pd.Timestamp | None, pd.Timestamp | None, bool]:
         """``(base_per_unit, observed_at, available_at, stale)`` for ``ccy`` at instant ``at`` under ``policy``."""
+        self._gate_at(at, naive_clock)
         c = check_currency(ccy)
         if not isinstance(policy, StalePolicy):
             raise UnitError("a StalePolicy is required: missing and stale rates are never handled implicitly")
@@ -274,19 +283,20 @@ class FxRateBook:
             raise FxUnavailable(f"the latest {c}/{self.base} rate at {a} describes {valid} and is {age} old; the policy refuses a rate older than {policy.fresh_within}")
         return rate, valid, avail, stale
 
-    def rate(self, src: str, dst: str, at, policy: StalePolicy) -> Conversion:
+    def rate(self, src: str, dst: str, at, policy: StalePolicy, naive_clock: str = "refuse") -> Conversion:
         """The conversion factor from ``src`` to ``dst`` (a unit amount) with its audit trail."""
-        return self.convert(Money(1.0, src), dst, at, policy)
+        return self.convert(Money(1.0, src), dst, at, policy, naive_clock)
 
-    def convert(self, money: Money, dst: str, at, policy: StalePolicy) -> Conversion:
+    def convert(self, money: Money, dst: str, at, policy: StalePolicy, naive_clock: str = "refuse") -> Conversion:
+        self._gate_at(at, naive_clock)
         if not isinstance(money, Money):
             raise UnitError("convert takes Money: a bare number has no currency and may already be converted")
         dst = check_currency(dst)
         a = _t(at)
         if money.currency == dst:
             return Conversion(money.amount, dst, money.amount, dst, 1.0, a, None, None, 0.0, False, True)
-        r_src, o1, v1, s1 = self.base_rate(money.currency, a, policy)
-        r_dst, o2, v2, s2 = self.base_rate(dst, a, policy)
+        r_src, o1, v1, s1 = self.base_rate(money.currency, a, policy, "utc")
+        r_dst, o2, v2, s2 = self.base_rate(dst, a, policy, "utc")
         rate = r_src / r_dst
         out = money.amount * rate
         if not math.isfinite(rate) or rate <= 0 or not math.isfinite(out):
@@ -296,35 +306,37 @@ class FxRateBook:
         oldest = min(obs) if obs else None
         return Conversion(money.amount, money.currency, out, dst, rate, a, oldest, max(avs) if avs else None, float((a - oldest) / pd.Timedelta(hours=1)) if oldest is not None else 0.0, bool(s1 or s2), False)
 
-    def to_base(self, money: Money, at, policy: StalePolicy) -> Conversion:
-        return self.convert(money, self.base, at, policy)
+    def to_base(self, money: Money, at, policy: StalePolicy, naive_clock: str = "refuse") -> Conversion:
+        return self.convert(money, self.base, at, policy, naive_clock)
 
-    def amount_to_base(self, amount: float, currency: str, at, policy: StalePolicy) -> Conversion:
+    def amount_to_base(self, amount: float, currency: str, at, policy: StalePolicy, naive_clock: str = "refuse") -> Conversion:
         """:meth:`to_base` for callers that hold a number and its currency separately (so they need not import :class:`Money`)."""
-        return self.convert(Money(amount, currency), self.base, at, policy)
+        return self.convert(Money(amount, currency), self.base, at, policy, naive_clock)
 
-    def converter(self, at, policy: StalePolicy):
+    def converter(self, at, policy: StalePolicy, naive_clock: str = "refuse"):
         """A ``ledger.currency.CurrencyConverter`` holding this book's rates as usable at ``at`` (currencies without a usable rate are left out, so the ledger raises for them, as it does)."""
         from ..ledger.currency import CurrencyConverter
+
+        self._gate_at(at, naive_clock)
 
         cc = CurrencyConverter(self.base)
         for c in sorted(self._obs):
             try:
-                cc.set_pair(c, self.base, self.base_rate(c, at, policy)[0])
+                cc.set_pair(c, self.base, self.base_rate(c, at, policy, "utc")[0])
             except FxUnavailable:
                 continue
         return cc
 
 
-def roundtrip_error(book: FxRateBook, money: Money, via: str, at, policy: StalePolicy) -> float:
+def roundtrip_error(book: FxRateBook, money: Money, via: str, at, policy: StalePolicy, naive_clock: str = "refuse") -> float:
     """Relative error of ``money -> via -> money``: zero up to floating-point rounding because both legs use the same rate book at the same instant."""
-    there = book.convert(money, via, at, policy)
-    back = book.convert(Money(there.amount_out, via), money.currency, at, policy)
+    there = book.convert(money, via, at, policy, naive_clock)
+    back = book.convert(Money(there.amount_out, via), money.currency, at, policy, naive_clock)
     return abs(back.amount_out - money.amount) / max(abs(money.amount), 1e-300)
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ valuation
-def value_portfolio(positions: list[Position], book: FxRateBook, at, policy: StalePolicy, cash: list[Money] | None = None, tol: float = 1e-9) -> dict:
+def value_portfolio(positions: list[Position], book: FxRateBook, at, policy: StalePolicy, cash: list[Money] | None = None, tol: float = 1e-9, naive_clock: str = "refuse") -> dict:
     """The portfolio's value in the book's base currency at ``at`` with every conversion, and its reconciliation.
 
     Two routes must agree to ``tol`` (relative): the sum of each position's converted notional, and the conversion of each currency's subtotal. A position already priced in the base currency is not converted
@@ -334,14 +346,14 @@ def value_portfolio(positions: list[Position], book: FxRateBook, at, policy: Sta
     parts = []
     legs = [(p.symbol, p.notional()) for p in positions] + [(f"cash:{m.currency}", m) for m in (cash or [])]
     for sym, m in legs:
-        cv = book.to_base(m, at, policy)
+        cv = book.to_base(m, at, policy, naive_clock)
         parts.append({"symbol": sym, "local_amount": m.amount, "currency": m.currency, "rate_to_base": cv.rate, "base_amount": cv.amount_out, "stale": cv.stale, "noop": cv.noop, "rate_observed_at": None if cv.observed_at is None else str(cv.observed_at),
                       "rate_available_at": None if cv.available_at is None else str(cv.available_at)})
     total = math.fsum(p["base_amount"] for p in parts)
     by_ccy: dict[str, float] = {}
     for sym, m in legs:
         by_ccy[m.currency] = by_ccy.get(m.currency, 0.0) + m.amount
-    alt = math.fsum(book.to_base(Money(a, c), at, policy).amount_out for c, a in by_ccy.items())
+    alt = math.fsum(book.to_base(Money(a, c), at, policy, naive_clock).amount_out for c, a in by_ccy.items())
     scale = max(abs(total), abs(alt), math.fsum(abs(p["base_amount"]) for p in parts), 1e-300)
     diff = abs(total - alt)
     out = {"base_currency": book.base, "at": str(_t(at)), "total": total, "parts": parts, "by_currency_local": by_ccy,

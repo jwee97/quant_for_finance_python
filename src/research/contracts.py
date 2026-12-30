@@ -51,6 +51,28 @@ def time_index(idx, name: str = "index") -> pd.DatetimeIndex:
     return _tp.time_index(idx, name, ContractError)
 
 
+def _gate_clock(v, label: str) -> None:
+    """The strict instant gate of the contracts: a time OF DAY without a zone is not an instant (a Tokyo 20:00 stamped as UTC would pass a look-ahead check it should fail). A zone-less MIDNIGHT is the date
+    itself (what a date serialises to) and a date-only text is a date: both unchanged."""
+    if v is None:
+        return
+    try:
+        _tp.refuse_naive_clock_time(v, label, ContractError)
+    except ContractError:
+        t = None
+        try:
+            t = _tp.parse_time(v, label, ContractError)
+        except (ContractError, ValueError):
+            pass
+        if t is None or t.tzinfo is not None or t != t.normalize() or isinstance(v, (int, float)):
+            raise
+
+
+def _gate_as_of(v, label: str) -> None:
+    """The decision-time field ``as_of`` of every contract: the one place a zone-less clock time would be read as UTC against a look-ahead comparison (the same strict gate as the availability stamps)."""
+    _gate_clock(v, label)
+
+
 def _need(ok: bool, message: str) -> None:
     if not ok:
         raise ContractError(message)
@@ -132,6 +154,8 @@ def _typecheck(obj) -> None:
         elif k in ("text", "enum"):
             _need(isinstance(v, str), f"{label} must be a string, got {v!r}")
         elif k == "time":
+            if name == "as_of":
+                _gate_as_of(v, label)
             ts(v, label)
         elif k == "num":
             _need(not isinstance(v, (bool, str)) and isinstance(v, (int, float, np.number)), f"{label} must be a number, got {v!r}")
@@ -189,19 +213,7 @@ class Provenance:
         _typecheck(self)
         _need(self.source in SOURCES, f"provenance.source must be one of {SOURCES}, got {self.source!r}")
         for _n in ("observed_through", "available_through"):                  # the availability stamps pass the same strict gate as every store (a zone-less clock time has no instant)
-            _v = getattr(self, _n)
-            if _v is None:
-                continue
-            try:
-                _tp.refuse_naive_clock_time(_v, f"provenance.{_n}", ContractError)
-            except ContractError:
-                _t = None
-                try:
-                    _t = _tp.parse_time(_v, f"provenance.{_n}", ContractError)
-                except (ContractError, ValueError):
-                    pass
-                if _t is None or _t.tzinfo is not None or _t != _t.normalize() or isinstance(_v, (int, float)):
-                    raise                                                                      # a zone-less time of day is refused; a zone-less MIDNIGHT is the date itself (what a date serialises to)
+            _gate_clock(getattr(self, _n), f"provenance.{_n}")
         if self.observed_through is not None and self.available_through is not None:
             _need(ts(self.observed_through, "observed_through") <= ts(self.available_through, "available_through"),
                   "observed_through must not be after available_through: data cannot be available before it was observed")

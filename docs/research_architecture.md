@@ -152,3 +152,20 @@ Seven rounds of refusing ambiguous time texts one form at a time never converged
 * Prospective classification: a data or fit cutoff later than the moment of writing, or a fit cutoff after `model_created`, makes the commitment a replay.
 * `scripts/count_guard_audit.py` `_always_reached`: a refusal under an unrelated `if`/`else`, a walrus flag or `contextlib.suppress` is not a guard.
 * Tests: `tests/test_verify_phase2_section5r18_pins.py` (63 cases in 16 functions, xfail markers removed; 63 passed), `tests/test_section5_round18_legacy_replacements.py`, `tests/test_section5_round18_reads_and_stores.py`.
+
+## Section 5 round-19 fix (time contract; not independently re-verified)
+
+The round-18 principle (a zone-less clock time is not an instant; date-only and a zone-less midnight stay valid) is applied to the reads and stamps that round 18 left open. Policy name everywhere: `naive_clock` = `'refuse'` (default) or `'utc'` (explicit legacy).
+
+* FX: `FxRateBook.base_rate/rate/convert/to_base/amount_to_base/converter`, `roundtrip_error` and `value_portfolio` gate `at` once (`_gate_at`); the route `POST /api/datacontracts/fx` refuses a zone-less clock `at`. The shipped study script now states `tz="UTC"`.
+* `BitemporalStore.history` gates `valid_time` like `as_of`; `adjust_prices` gates `known_at` and the `recorded_at` column; `quality_score` gates `as_of`; `PitUniverse.eligible/coverage_on` gate their dates in decision mode; `PointInTimeStore.latest/history` gate a TEXT `ts` (the engine passes naive Timestamp objects as its own clock, so Timestamps are not refused there); `temporal_bridge.read_revisions` gates `known_at/valid_from/valid_to` unless an explicit `tz_policy` is given.
+* `MarketStore.read_bars`: for an INTRADAY series a text bound with a clock time must carry a zone; a date-only bound keeps its whole-day meaning; `naive_clock='utc'` is the legacy policy.
+* Contracts: `as_of` of every contract is gated like the availability stamps. A forecast stamped `2024-01-05 20:00` (Tokyo, 11:00Z) used to be read as 20:00Z and pass the look-ahead check; it is now refused, and the same stamp with `+09:00` fails the check as it should.
+* The universe route accepts an aware time-of-day `known_at` (Z or an offset) and refuses a zone-less one; the card label states it.
+* `fundamentals.PitStore`: every query holds a lock around the single DuckDB connection, so a store shared across threads never returns another thread's rows.
+* Hashes: `ml.provenance.frame_hash` has `FRAME_HASH_VERSION = 2`: a datetime COLUMN hashes by its instants, not by its unit (ns/us/ms/s give one hash, as an index already did). `version=1` is the labelled legacy hash; `DatasetVersions.verify/load` use the manifest's `hash_version` (absent = 1) and `integrity.dataset_mutation` / `provenance_match` still accept a legacy recorded hash. Old hashes are not reinterpreted.
+* The text of the NaT sentinel instant (`1677-09-21T00:12:43.145224192`) is refused by every entry point (was NaT in `as_datetime` and `time_index`).
+* `align_asof` merges in one unit (ns) whatever the unit of the availability column or the decision times, returns the index in the unit the decision times had, and returns an empty frame for an empty decision list.
+* `DatasetVersions` names: non-strings and names over 120 characters raise `DataLayerError`.
+* Tests: `tests/test_verify_phase2_section5r19_pins.py` (48 cases; the 44 xfail cases of 19 functions had their decorators removed, nothing else), `tests/test_section5_round19_additions.py`, `tests/test_section5_round19_legacy_replacements.py` (older bodies run unchanged under explicit policies; 45 old node ids retired in `tests/retired_round17.txt`, now 217 ids).
+* Single-connection limit: a `BitemporalStore` (SQLite) object holds ONE connection and is bound to the thread that created it; use from another thread raises `ProgrammingError` (loud, never wrong data). Concurrent writers need one store object (connection) per thread or process. Stress: 16 threads x 200 appends and 6 processes x 150 appends on one file lost nothing. A bigger or sustained load (network file systems, many hundreds of writers) was not tested.

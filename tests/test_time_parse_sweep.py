@@ -411,6 +411,7 @@ def P():
     t["src.dataplatform.revisions:RevisionStore.append_many"] = lambda p, v: _rev().append_many([("EURUSD", "2030-01-04", "2030-01-05", 1.2)], **{"received_at": None, p: v})
     t["src.dataplatform.revisions:RevisionStore.as_of"] = lambda p, v: _rev().as_of(**{"known_at": "2030-01-10", "valid_from": None, "valid_to": None, p: v})
     t["src.dataplatform.revisions:RevisionStore.first_release"] = lambda p, v: _rev().first_release(**{"known_at": None, p: v})
+    t["src.research.temporal_bridge:read_revisions"] = lambda p, v: _tb.read_revisions(_rev(), "point_in_time", **{"series": "EURUSD", "known_at": "2030-01-10T00:00:00Z", "valid_from": None, "valid_to": None, p: v})
     t["src.dataplatform.revisions:RevisionStore.history"] = lambda p, v: _rev().history(**{"series": "EURUSD", "valid_time": "2030-01-02", p: v})
 
     from src.instruments import master as im

@@ -19,6 +19,8 @@ Bitemporal store (``BitemporalStore.as_of`` / ``all_revisions`` rows: ``valid_ti
 
 from __future__ import annotations
 
+from ..utils.timeparse import refuse_naive_clock_time
+
 from collections.abc import Mapping
 
 import numpy as np
@@ -178,6 +180,13 @@ def read_revisions(store, mode: str, *, series: str | None = None, known_at=None
 
     if mode not in READ_MODES:
         raise TemporalError(f"mode must be one of {READ_MODES}, got {mode!r}")
+    if tz_policy is None:                                                                  # the strict READ gate; an explicit tz_policy is the documented legacy / zone choice
+        if known_at is not None:
+            refuse_naive_clock_time(known_at, "known_at", TemporalError)
+        if valid_from is not None:
+            refuse_naive_clock_time(valid_from, "valid_from", TemporalError)
+        if valid_to is not None:
+            refuse_naive_clock_time(valid_to, "valid_to", TemporalError)
     ka = None if known_at is None else to_utc_ns(known_at, "known_at", policy=tz_policy).isoformat()
     if mode in ("point_in_time", "as_of"):
         if ka is None:

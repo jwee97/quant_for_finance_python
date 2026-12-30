@@ -64,12 +64,12 @@ def fx_study(seed: int, n: int = 2000) -> dict:
     pol = un.StalePolicy("carry_forward")
     worst_rt, worst_rec = 0.0, 0.0
     for _ in range(n):
-        at = pd.Timestamp("2024-01-02 18:00") + pd.Timedelta(hours=float(rng.uniform(0, 160)))
+        at = pd.Timestamp("2024-01-02 18:00", tz="UTC") + pd.Timedelta(hours=float(rng.uniform(0, 160)))
         m = un.Money(float(rng.uniform(-1e9, 1e9)), str(rng.choice(ccys)))
         worst_rt = max(worst_rt, un.roundtrip_error(b, m, str(rng.choice(ccys + ["USD"])), at, pol))
     for _ in range(200):
         pos = [un.Position(f"P{i}", float(rng.normal(0, 1e3)), float(rng.uniform(1, 500)), str(rng.choice(ccys + ["USD"])), float(rng.choice([1, 10, 50]))) for i in range(int(rng.integers(2, 12)))]
-        v = un.value_portfolio(pos, b, pd.Timestamp("2024-01-05 12:00"), pol)
+        v = un.value_portfolio(pos, b, pd.Timestamp("2024-01-05 12:00", tz="UTC"), pol)
         worst_rec = max(worst_rec, v["reconciliation"]["relative_difference"])
     return {"conversions": n, "worst_relative_roundtrip_error": worst_rt, "valuations": 200, "worst_relative_reconciliation_difference": worst_rec, "label": "simulated rates"}
 

@@ -2,10 +2,10 @@
  "note": "Additive evidence metadata; the csv layer columns are not reinterpreted. See docs/tracker_evidence_semantics.md.",
  "rows": {
   "S05.1.03": {
-   "evidence_commit": "db7fd0c88987d4ae2696198e18c5b22d17322323",
+   "evidence_commit": "06fb6882ab675efe96c7decd524c6263402f1c75",
    "evidence_commit_source": "apply_head",
    "evidence_date": "2026-12-30",
-   "evidence_tree_dirty": false,
+   "evidence_tree_dirty": true,
    "layer_results": {
     "api": "failed",
     "backend": "failed",
@@ -18,10 +18,10 @@
    }
   },
   "S05.1.05": {
-   "evidence_commit": "db7fd0c88987d4ae2696198e18c5b22d17322323",
+   "evidence_commit": "06fb6882ab675efe96c7decd524c6263402f1c75",
    "evidence_commit_source": "apply_head",
    "evidence_date": "2026-12-30",
-   "evidence_tree_dirty": false,
+   "evidence_tree_dirty": true,
    "layer_results": {
     "api": "failed",
     "backend": "failed",
@@ -34,10 +34,10 @@
    }
   },
   "S05.1.07": {
-   "evidence_commit": "db7fd0c88987d4ae2696198e18c5b22d17322323",
+   "evidence_commit": "06fb6882ab675efe96c7decd524c6263402f1c75",
    "evidence_commit_source": "apply_head",
    "evidence_date": "2026-12-30",
-   "evidence_tree_dirty": false,
+   "evidence_tree_dirty": true,
    "layer_results": {
     "api": "failed",
     "backend": "failed",
@@ -50,10 +50,10 @@
    }
   },
   "S05.1.10": {
-   "evidence_commit": "db7fd0c88987d4ae2696198e18c5b22d17322323",
+   "evidence_commit": "06fb6882ab675efe96c7decd524c6263402f1c75",
    "evidence_commit_source": "apply_head",
    "evidence_date": "2026-12-30",
-   "evidence_tree_dirty": false,
+   "evidence_tree_dirty": true,
    "layer_results": {
     "api": "failed",
     "backend": "failed",

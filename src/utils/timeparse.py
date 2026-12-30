@@ -181,6 +181,8 @@ def canon_time_text(x: str, name: str = "timestamp", error: type[Exception] | No
     """The canonical ISO form of a time TEXT, or ``error``: the one reader every entry point uses. Inside a call that states the order itself (a real ``format=``, ``dayfirst=``) the text is left to pandas."""
     error = error or TimeInputError
     t = str(x).strip()
+    if t.startswith("1677-09-21") and re.match(r"1677-09-21[T ]00:12:43\.145224192", t):                   # the instant whose nanosecond count is pandas' NaT sentinel: pandas would read the TEXT as a missing time
+        raise error(f"{name}: {t!r} is the instant pandas uses as its missing-time marker (-2**63 ns); it cannot be told apart from NaT and is refused")
     if not t.isascii():
         raise (UnreadableTimeText if error is TimeInputError else error)(f"{name}: {t!r} holds non-ASCII characters (digits of another script look like digits but are different text); {GRAMMAR_HELP}")
     if t.lower() in _MISSING_TEXT:

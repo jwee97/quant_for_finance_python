@@ -175,6 +175,7 @@ class BitemporalStore:
 
     def history(self, series: str, entity: str, valid_time) -> pd.DataFrame:
         """Every revision of one value, oldest knowledge first: what was believed, and when."""
+        self._gate_reads(valid_time=valid_time)
         rows = self._db.execute("SELECT known_time,value,source,note FROM obs WHERE series=? AND entity=? AND valid_time=? ORDER BY known_time,id", (str(series), str(entity), _iso(valid_time))).fetchall()
         out = pd.DataFrame(rows, columns=["known_time", "value", "source", "note"])
         if len(out):
@@ -283,8 +284,8 @@ class DatasetVersions:
                 lock.close()                                                # closing releases the advisory lock
 
     def _commit(self, name: str, frame: pd.DataFrame, parent: str | None, meta: dict | None, known_at, source: str) -> dict:
-        if not name or "/" in name or name.startswith("."):
-            raise DataLayerError("dataset name must be a plain identifier")
+        if not isinstance(name, str) or not name or "/" in name or name.startswith(".") or len(name) > 120:
+            raise DataLayerError("dataset name must be a plain identifier (a string of at most 120 characters)")
         if parent is not None and not self._dir(name, parent).exists():
             raise DataLayerError(f"parent version {parent!r} of {name!r} does not exist")
         if known_at is not None:
@@ -325,7 +326,7 @@ class DatasetVersions:
         return hashlib.sha256(json.dumps(body, sort_keys=True, default=str, separators=(",", ":")).encode()).hexdigest()
 
     def _dir(self, name: str, version: str) -> Path:
-        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) or ".." in name or not isinstance(version, str) or not re.fullmatch(r"[0-9a-f]{16}", version):
+        if not isinstance(name, str) or len(name) > 120 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) or ".." in name or not isinstance(version, str) or not re.fullmatch(r"[0-9a-f]{16}", version):
             raise DataLayerError("dataset name must be a plain identifier and a version a 16-hex id (a path such as '../x' is refused)")
         return self.root / name / version
 
@@ -358,7 +359,7 @@ class DatasetVersions:
             if hashlib.sha256(data.read_bytes()).hexdigest() != m["file_sha256"]:
                 problems.append("file bytes differ from the manifest")
             try:
-                if frame_hash(pd.read_parquet(data))["sha256"] != m["content"]["sha256"]:
+                if frame_hash(pd.read_parquet(data), int(m["content"].get("hash_version", 1)))["sha256"] != m["content"]["sha256"]:
                     problems.append("content hash differs from the manifest")
             except Exception as exc:                                  # noqa: BLE001  (a destroyed footer: pyarrow raises ArrowInvalid, an OSError family or a ValueError)
                 problems.append(f"data file cannot be read as parquet ({type(exc).__name__})")
@@ -461,10 +462,16 @@ def _actions(actions: pd.DataFrame | None) -> pd.DataFrame:
     return a.sort_values("ex_date").reset_index(drop=True)
 
 
-def adjust_prices(close: pd.Series, actions: pd.DataFrame | None, known_at=None) -> pd.DataFrame:
+def adjust_prices(close: pd.Series, actions: pd.DataFrame | None, known_at=None, naive_clock: str = "refuse") -> pd.DataFrame:
     """Backward-adjusted prices from an UNADJUSTED close (see the module docstring for the convention). Returns ``close``, ``factor``, ``adjusted`` and ``total_return``.
 
     ``known_at``: the series and the actions are truncated to that date (and to ``recorded_at <= known_at`` when the actions carry it): the adjustment a researcher had on that day."""
+    if naive_clock not in NAIVE_CLOCK_POLICIES:
+        raise DataLayerError(f"naive_clock must be one of {NAIVE_CLOCK_POLICIES}, got {naive_clock!r}")
+    if naive_clock == "refuse":                                                                      # the strict READ and vector gates: known_at and the recorded_at column decide what is visible
+        refuse_zoneless_known(known_at, "known_at", "refuse") if known_at is not None else None
+        if actions is not None and "recorded_at" in getattr(actions, "columns", ()):
+            _tp.refuse_naive_clock_times(actions["recorded_at"], "recorded_at", DataLayerError)
     c = close.astype(float).copy()
     c.index = _tp.time_index(c.index, "close index", DataLayerError)          # a numeric (yyyymmdd) index would be read as 1970 instants and every ex-date would fall after the data
     c = c.sort_index()
@@ -535,6 +542,11 @@ def align_asof(series: dict[str, pd.DataFrame], decision_times, max_age: pd.Time
     if naive_clock == "refuse":                                          # the vector strict gate: the alignment IS the look-ahead decision (legacy: naive_clock='utc')
         _tp.refuse_naive_clock_times(decision_times, "decision_times", DataLayerError)
     t = _tp.time_list(decision_times, "decision_times", DataLayerError, utc=True).sort_values()
+    out_unit = t.unit                                                                                  # the answer keeps the unit the decision times arrived in
+    try:
+        t = t.as_unit("ns")                                                         # ONE merge unit: the answer must not depend on how a column or the text was parsed (ns / us / ms / s)
+    except (OverflowError, ValueError) as error:
+        raise DataLayerError(f"decision_times are outside the supported range: {error}") from None
     left = pd.DataFrame({"decision": t})
     for name, f in series.items():
         if not {"available_at", "value"} <= set(f.columns):
@@ -542,7 +554,12 @@ def align_asof(series: dict[str, pd.DataFrame], decision_times, max_age: pd.Time
         g = f[["available_at", "value"]].copy()
         if naive_clock == "refuse":
             _tp.refuse_naive_clock_times(g["available_at"], f"{name}.available_at", DataLayerError)
-        g["available_at"] = pd.Series(_tp.time_list(g["available_at"], f"{name}.available_at", DataLayerError, utc=True), index=g.index)
+        try:
+            g["available_at"] = pd.Series(_tp.time_list(g["available_at"], f"{name}.available_at", DataLayerError, utc=True).as_unit("ns"), index=g.index)
+        except (OverflowError, ValueError) as error:
+            if isinstance(error, DataLayerError):
+                raise
+            raise DataLayerError(f"{name}.available_at is outside the supported range: {error}") from None
         g = g.sort_values("available_at").rename(columns={"available_at": f"{name}__at", "value": name})
         left = pd.merge_asof(left, g, left_on="decision", right_on=f"{name}__at", direction="backward")
         age = (left["decision"] - left[f"{name}__at"]).dt.total_seconds() / 3600.0
@@ -552,6 +569,7 @@ def align_asof(series: dict[str, pd.DataFrame], decision_times, max_age: pd.Time
             age = age.where(~stale)
         left[f"{name}_age_hours"] = age
         left = left.drop(columns=[f"{name}__at"])
+    left["decision"] = left["decision"].dt.as_unit(out_unit)
     return left.set_index("decision")
 
 
@@ -569,7 +587,9 @@ QUALITY_DEFINITION = ("score = 100 * completeness * (1 - 0.25 * n_error_checks -
                       "checks from data.health.check_series. A transparent heuristic for ranking inputs and gating research; it has not been calibrated against forecast error.")
 
 
-def quality_score(frame: pd.DataFrame, name: str, asset_class: str = "equity", as_of=None, max_age_days: float | None = None) -> QualityScore:
+def quality_score(frame: pd.DataFrame, name: str, asset_class: str = "equity", as_of=None, max_age_days: float | None = None, naive_clock: str = "refuse") -> QualityScore:
+    if as_of is not None:
+        refuse_zoneless_known(as_of, "as_of", naive_clock)
     from ..data.health import check_series
 
     as_of = None if as_of is None else _stamp(as_of, "as_of")

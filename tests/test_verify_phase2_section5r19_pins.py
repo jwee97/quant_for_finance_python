@@ -39,9 +39,6 @@ def test_control_fx_conversion_with_an_explicit_zone_reads_the_rate_public_at_th
         b.convert(U.Money(100, "EUR"), "USD", "2024-01-02T08:00:00Z", pol)
 
 
-@_xf("READ-GAP (FX): FxRateBook.convert / rate / to_base / amount_to_base / base_rate / converter take the valuation instant `at` and answer from the rates PUBLIC at it, so `at` decides look-ahead exactly like a "
-     "known_at. A zone-less clock time ('2024-01-02 10:00') is accepted and read as UTC; for a Tokyo user 10:00 is 01:00Z and the 09:00Z rate would be used 8 hours before it existed. The write side "
-     "(FxRateBook.add valid_time / available_at) refuses the same text; the read side does not. POST /api/datacontracts/fx `at` inherits it.")
 @pytest.mark.parametrize("method", ["convert", "rate", "to_base", "amount_to_base", "base_rate", "converter"])
 @pytest.mark.parametrize("at", [ZL, pd.Timestamp(ZL), np.datetime64("2024-01-02T10:00")])
 def test_pin_a_zone_less_clock_valuation_instant_is_refused_by_every_fx_read(method, at):
@@ -53,8 +50,6 @@ def test_pin_a_zone_less_clock_valuation_instant_is_refused_by_every_fx_read(met
         call()
 
 
-@_xf("READ-GAP (FX route): POST /api/datacontracts/fx `at` is parsed by _date (any clock text) and handed to the unguarded library read, so a zone-less '2024-01-02 10:00' is a 200 that values the "
-     "portfolio at 10:00 UTC. Same text as available_at is a 400.")
 def test_pin_the_fx_route_refuses_a_zone_less_clock_valuation_instant():
     from src.webapp.api import ApiError
     from src.webapp.datacontracts_api import DataContractsApi
@@ -66,9 +61,6 @@ def test_pin_the_fx_route_refuses_a_zone_less_clock_valuation_instant():
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------- BitemporalStore.history valid_time
-@_xf("READ-GAP: BitemporalStore.history(series, entity, valid_time) is the one public read left out of the round-18 read gate. A zone-less clock valid_time is read as UTC (the same argument of "
-     "append() is refused with 'valid_time: ... has no zone', and valid_from / valid_to of as_of are refused). It returns the revisions of the wrong period or none, silently. The bitemporal "
-     "route's history query inherits it.")
 def test_pin_history_refuses_a_zone_less_clock_valid_time():
     from src.research import datalayer as dl
     s = dl.BitemporalStore()
@@ -78,7 +70,6 @@ def test_pin_history_refuses_a_zone_less_clock_valid_time():
         s.history("x", "e", ZL)
 
 
-@_xf("READ-GAP (API): the history query of POST /api/data/layer/bitemporal accepts a zone-less clock valid_time (200) although append refuses it.")
 def test_pin_the_bitemporal_route_history_refuses_a_zone_less_clock_valid_time():
     from src.webapp.api import ApiError
     from src.webapp.datalayer_api import DataLayerApi
@@ -96,8 +87,6 @@ def _close_and_actions(recorded_at):
     return close, act
 
 
-@_xf("READ-GAP: adjust_prices(known_at=...) 'the adjustment a researcher had on that day' takes a zone-less clock known_at ('2024-01-02 10:00') and reads it as UTC; it decides which corporate actions "
-     "are visible (ex_date and recorded_at <= known_at), i.e. look-ahead, and is not gated like every other known_at. POST /api/data/layer/adjust inherits it.")
 def test_pin_adjust_prices_refuses_a_zone_less_clock_known_at():
     from src.research import datalayer as dl
     close, act = _close_and_actions("2024-01-02T09:00:00Z")
@@ -106,8 +95,6 @@ def test_pin_adjust_prices_refuses_a_zone_less_clock_known_at():
         dl.adjust_prices(close, act, ZL)
 
 
-@_xf("VECTOR-GAP: the `recorded_at` column of the corporate-action frame is the knowledge time of each action (an action counts only when recorded_at <= known_at). A zone-less clock "
-     "'2024-01-02 10:00' in it is read as UTC with no refusal, unlike the available_at column of align_asof. A wrong zone makes an action look known hours earlier than it was.")
 def test_pin_adjust_prices_refuses_a_zone_less_clock_recorded_at_column():
     from src.research import datalayer as dl
     close, act = _close_and_actions("2024-01-02T09:00:00Z")
@@ -117,7 +104,6 @@ def test_pin_adjust_prices_refuses_a_zone_less_clock_recorded_at_column():
         dl.adjust_prices(close, act, "2024-01-03T00:00:00Z")
 
 
-@_xf("READ-GAP (API): POST /api/data/layer/adjust accepts a zone-less clock known_at (200).")
 def test_pin_the_adjust_route_refuses_a_zone_less_clock_known_at():
     from src.webapp.api import ApiError
     from src.webapp.datalayer_api import DataLayerApi
@@ -143,9 +129,6 @@ def test_control_decision_mode_membership_with_an_explicit_zone_follows_the_inst
     assert bool(u.eligible(["2016-01-05T15:00:00Z"], ["BBB"], as_known="decision")[0].iloc[0, 0]) is True
 
 
-@_xf("READ-GAP: PitUniverse.eligible / coverage_on gate known_at (round 18) but not the DATES. In as_known='decision' mode each date is the decision INSTANT: a record counts when known <= that instant. "
-     "A zone-less clock date ('2016-01-05 10:00' as text, a naive intraday DatetimeIndex) is read as UTC, so a Tokyo 10:00 (= 01:00Z) is read 9 hours late and a security announced at 08:00Z is a member "
-     "of a decision taken at 01:00Z. POST /api/datacontracts/universe query.dates inherits it. (A date alone is unaffected.)")
 @pytest.mark.parametrize("dates", [["2016-01-05 10:00"], pd.DatetimeIndex(["2016-01-05 10:00"])])
 def test_pin_decision_mode_refuses_zone_less_clock_dates(dates):
     u = _universe()
@@ -170,9 +153,6 @@ def test_control_the_universe_route_accepts_a_date_known_at_and_refuses_a_zone_l
         DataContractsApi().universe(_uni_body("2015-06-05 10:00"))
 
 
-@_xf("API-REFUSES-THE-DOCUMENTED-FORM: the universe card labels known_at '(a time of day needs a zone: Z or +00:00)', but POST /api/datacontracts/universe parses known_at with _date, which returns a NAIVE "
-     "Timestamp, and the library gate then refuses that as 'a naive datetime with a clock time has no zone' - for '2015-06-05T10:00:00Z' and '+09:00' as well. A time-of-day knowledge limit with an explicit "
-     "zone cannot be used at all, and the refusal text blames a zone the user gave (an unmapped DataLayerError, not the route's own 400 wording).")
 @pytest.mark.parametrize("known_at", ["2015-06-05T10:00:00Z", "2015-06-05T10:00:00+09:00"])
 def test_pin_the_universe_route_accepts_a_time_of_day_known_at_that_carries_a_zone(known_at):
     from src.webapp.datacontracts_api import DataContractsApi
@@ -191,8 +171,6 @@ def _events():
     return ev
 
 
-@_xf("READ-GAP: marketdata.store.PointInTimeStore.latest / history take the decision instant `ts` (the engine's no-look-ahead read) through parse_time only: a zone-less clock time ('2024-01-02 11:00') is "
-     "read as UTC with no refusal, unlike BitemporalStore.as_of and the DuckDB PitStore.as_of. A zone-less Tokyo 11:00 (= 02:00Z) would see the 10:00Z revision.")
 @pytest.mark.parametrize("method", ["latest", "history"])
 def test_pin_point_in_time_store_refuses_a_zone_less_clock_decision_time(method):
     from src.marketdata.store import PointInTimeStore
@@ -204,8 +182,6 @@ def test_pin_point_in_time_store_refuses_a_zone_less_clock_decision_time(method)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------- MarketStore.read_bars
-@_xf("READ-GAP: MarketStore.read_bars(start, end) for an INTRADAY key reads a zone-less clock bound ('2024-01-02 10:00') as UTC, silently (a Tokyo user's end='16:00' includes 9 hours of future bars). "
-     "The bound decides which observations a backtest sees, like every read the round-18 gate covers.")
 def test_pin_read_bars_refuses_a_zone_less_clock_bound_on_intraday_bars(tmp_path):
     from src.marketdata.storage import MarketStore
     ms = MarketStore(tmp_path)
@@ -220,7 +196,6 @@ def test_pin_read_bars_refuses_a_zone_less_clock_bound_on_intraday_bars(tmp_path
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------- quality_score as_of
-@_xf("READ-GAP: quality_score(as_of=...) takes a zone-less clock as_of ('2024-01-02 10:00') as UTC; the freshness verdict is then relative to the wrong instant.")
 def test_pin_quality_score_refuses_a_zone_less_clock_as_of():
     from src.research import datalayer as dl
     fr = pd.DataFrame({"close": [1.0, 2.0, 3.0]}, index=pd.to_datetime(["2024-01-01", "2024-01-02", "2024-01-03"]))
@@ -230,9 +205,6 @@ def test_pin_quality_score_refuses_a_zone_less_clock_as_of():
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------- DuckDB PitStore under threads
-@_xf("CONCURRENCY (silent wrong answer): ONE fundamentals.PitStore shared by threads returns ANOTHER thread's rows (a 2030-02-15T06:00Z query - when nothing is public - returned the 110.0 figure that is "
-     "public only from 2030-06-01) or raises ResourceInUseException / TypeError, because every call shares one non-thread-safe DuckDB connection (`self._con.execute(sql).df()`). A point-in-time store "
-     "that can answer with later-vintage data under concurrent use is a look-ahead path. Needs a lock or a cursor per call. Per-thread stores are correct (control).")
 def test_pin_a_shared_pit_store_gives_every_thread_its_own_answer():
     pytest.importorskip("duckdb")
     pytest.importorskip("pyarrow")
@@ -266,10 +238,6 @@ def test_pin_a_shared_pit_store_gives_every_thread_its_own_answer():
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------- dataset identity and datetime resolution (pandas 3)
-@_xf("IMMUTABLE-VERSION-UNREADABLE: DatasetVersions.commit accepts a frame whose datetime COLUMN has second resolution (numpy datetime64[s], a normal dtype in pandas 3) and returns a manifest, but "
-     "verify() reports 'content hash differs from the manifest' and load() raises 'failed its integrity check' for the version it just committed: the hash is taken before the frame is written "
-     "and the stored file does not round-trip to the same hash. ns, us and ms columns, and every index unit, round-trip. A committed version that cannot be read back is a broken immutable-version "
-     "guarantee (S05.1.04/.05).")
 def test_pin_a_committed_version_with_a_second_resolution_datetime_column_verifies_and_loads(tmp_path):
     from src.research import datalayer as dl
     v = dl.DatasetVersions(tmp_path)
@@ -285,9 +253,6 @@ def test_pin_a_committed_version_with_a_second_resolution_datetime_column_verifi
     assert len(v.load("sec", m["version"])) == 2
 
 
-@_xf("IDENTITY-DEPENDS-ON-REPRESENTATION: the same instants held in a datetime64 column of unit ns, us, ms or s get FOUR different content hashes (frame_hash of the column differs, while the same instants in "
-     "an INDEX hash identically), so DatasetVersions.commit makes four versions of one dataset. In pandas 3 pd.to_datetime(text) infers us for plain text and ns for nine-digit fractions, so the "
-     "version identity depends on how a frame was parsed, and a provenance content_hash computed on one route will not match the other (a false 'dataset mutated').")
 def test_pin_the_content_hash_of_a_datetime_column_does_not_depend_on_its_resolution():
     from src.ml.provenance import frame_hash
     base = pd.DataFrame({"t": pd.to_datetime(["2024-01-02 10:00", "2024-01-03 10:00"]), "a": [1.0, 2.0]})
@@ -313,8 +278,6 @@ def test_control_the_content_hash_of_a_datetime_index_does_not_depend_on_its_res
     assert frame_hash(a)["sha256"] != frame_hash(b)["sha256"]
 
 
-@_xf("TEXT-READ-AS-MISSING: the text '1677-09-21T00:12:43.145224192Z' (the instant whose nanosecond count is pandas' NaT sentinel) is refused by parse_time and time_list, but as_datetime and time_index "
-     "return NaT for it, i.e. a stated time silently becomes a MISSING time (time_index without required=True keeps NaT as a legal value). A stated instant must be read or refused, never missing.")
 def test_pin_a_time_text_is_never_silently_read_as_missing():
     from src.utils import timeparse as tp
     text = "2024-01-02T10:00:00Z"
@@ -329,9 +292,6 @@ def test_pin_a_time_text_is_never_silently_read_as_missing():
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------- contract as_of
-@_xf("GATE-GAP (contracts): Provenance.observed_through / available_through are gated (round 18) but the OTHER side of the same look-ahead comparison, the contracts' own `as_of` (DataSnapshot, "
-     "AlphaForecast, ...), is not: a zone-less clock as_of ('2024-01-05 12:00') is read as UTC. A Tokyo forecast stamped '2024-01-05 20:00' (= 11:00Z, BEFORE the data's 12:00Z availability) is read "
-     "as 20:00Z and ACCEPTED, so the look-ahead check passes the very leak it exists to catch. POST /api/datacontracts/validate inherits it.")
 @pytest.mark.parametrize("kind", ["DataSnapshot", "AlphaForecast"])
 def test_pin_a_contract_as_of_refuses_a_zone_less_clock_time(kind):
     from src.research import contracts as C
@@ -347,8 +307,6 @@ def test_pin_a_contract_as_of_refuses_a_zone_less_clock_time(kind):
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------- dataset-name validator
-@_xf("RAW-ERRORS: the round-18 dataset-name validator refuses '..', 'a/b', '' and non-identifier text with DataLayerError, but a 300-character identifier passes it and dies in the file system "
-     "(OSError 'File name too long'), and a non-string name (5, b'x') dies with a raw TypeError ('argument of type int is not iterable'). Each should be the domain error every other bad name gets.")
 @pytest.mark.parametrize("name", ["x" * 300, 5, b"x"])
 def test_pin_the_dataset_name_validator_gives_a_domain_error_for_overlong_and_non_string_names(tmp_path, name):
     from src.research import datalayer as dl
@@ -360,10 +318,6 @@ def test_pin_the_dataset_name_validator_gives_a_domain_error_for_overlong_and_no
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------- align_asof and datetime resolution
-@_xf("RESOLUTION-DEPENDENT: align_asof, the cross-market availability alignment behind POST /api/data/layer/align, raises pandas' MergeError ('incompatible merge keys datetime64[us, UTC] and "
-     "datetime64[ns, UTC]') whenever the availability column's datetime unit differs from the decision times' unit (it works only when both are the same: 4 of 16 unit pairs). A frame read from "
-     "parquet or numpy at ns (pandas 2 default, every numpy datetime64[ns] array) cannot be aligned to decision times given as text (us), and an EMPTY decision list fails the same way. A merge key must be "
-     "normalised to one unit before the merge; the answer must not depend on the unit.")
 @pytest.mark.parametrize("unit", ["ns", "ms", "s"])
 def test_pin_align_asof_gives_the_same_answer_whatever_the_datetime_unit_of_the_availability_column(unit):
     from src.research import datalayer as dl

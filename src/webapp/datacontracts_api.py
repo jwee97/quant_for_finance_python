@@ -308,20 +308,22 @@ class DataContractsApi:
             raise ApiError("securities must be non-empty strings of at most 20 characters")
         as_known = choice(q, "as_known", ("final", "decision"), "final")
         strict = boolean(q, "strict", False)
-        ka = _date(q["known_at"], "known_at") if "known_at" in q else None
+        ka = _instant(q["known_at"], "known_at") if "known_at" in q else None            # a time of day needs a zone (Z / +HH:MM); aware instants are accepted
         u = up.PitUniverse(text(body, "name", "universe", 60))
         try:
             for e in events:
                 if isinstance(e["security"], bool) or not isinstance(e["security"], str) or isinstance(e["kind"], bool) or not isinstance(e["kind"], str):
                     raise ApiError("security and kind must be strings")
-                u.record(e["security"], e["kind"], _date(e["effective"], "effective"), _date(e["known"], "known") if "known" in e else None)
+                u.record(e["security"], e["kind"], _instant(e["effective"], "effective"), _instant(e["known"], "known") if "known" in e else None)
             for c in cov:
                 if isinstance(c["status"], bool) or not isinstance(c["status"], str):
                     raise ApiError("status must be a string")
-                u.declare_coverage(_date(c["effective"], "effective"), c["status"], _date(c["known"], "known") if "known" in c else None)
+                u.declare_coverage(_instant(c["effective"], "effective"), c["status"], _instant(c["known"], "known") if "known" in c else None)
             el, rep = u.eligible(dates, secs, known_at=ka, as_known=as_known, strict=strict)
             covs = u.coverage_on(dates, ka, as_known)
-        except up.UniverseHistoryError as error:
+        except (up.UniverseHistoryError, ValueError) as error:
+            if isinstance(error, ApiError):
+                raise
             raise ApiError(str(error)) from None
         rows = [{"date": str(d.date()), "coverage": covs.loc[d], "members": int(el.loc[d].sum()), **{c: bool(el.loc[d, c]) for c in el.columns[:30]}} for d in el.index[:200]]
         return _env("datacontracts_universe", {"rows": rows, "report": rep}, [
@@ -343,7 +345,7 @@ class DataContractsApi:
                 if isinstance(r["currency"], bool) or not isinstance(r["currency"], str):
                     raise ApiError("currency must be a string")
                 book.add(r["currency"], _instant(r["valid_time"], "valid_time"), r["base_per_unit"], _instant(r["available_at"], "available_at") if "available_at" in r else None)
-            at = _date(body.get("at"), "at")
+            at = _instant(body.get("at"), "at")                                              # aware UTC: a zone-less clock time is a 400, as for the rates
             pos = []
             for r in (_rows(body, "positions", 200, {"symbol", "quantity", "price", "currency"}, {"multiplier", "allow_negative_price"}, minimum=0) if "positions" in body else []):
                 if isinstance(r["symbol"], bool) or not isinstance(r["symbol"], str) or isinstance(r["currency"], bool) or not isinstance(r["currency"], str):
