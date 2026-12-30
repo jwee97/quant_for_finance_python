@@ -97,8 +97,50 @@ MAX_AUDIT_ENTRIES = 2_000_000
 MAX_RECORD_BYTES = 4_000_000                                      # a fetch record is a few hundred bytes plus the params; anything larger is not one (audit reads at most this much)
 
 
+def _migrate_v0(data: dict) -> dict:
+    """Schema 0: a fetch record written before the ``schema`` field existed (it has no ``temporal`` either). The view carries schema 1 and ``temporal=None`` (missing stays missing); the stored file is never rewritten."""
+    out = dict(data)
+    out["schema"] = 1
+    out.setdefault("temporal", None)
+    return out
+
+
+MIGRATIONS = {0: _migrate_v0}                       # schema -> a function returning the record at the NEXT schema; schema == SCHEMA needs none
+
+
+def migrate_record(data: dict) -> dict:
+    """The record at the CURRENT schema, read through the migration registry. A missing ``schema`` is version 0; a version that is not an integer, is above ``SCHEMA`` (a future writer) or has no migration
+    path is refused by name (:class:`RawStoreSchemaError`): an unknown record is never returned as an ordinary one."""
+    v = data.get("schema", 0)
+    if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+        raise RawStoreSchemaError(f"fetch record schema {v!r} is not a version number")
+    if v > SCHEMA:
+        raise RawStoreSchemaError(f"fetch record schema {v} is newer than this reader (supports up to {SCHEMA}): refused")
+    while v < SCHEMA:
+        if v not in MIGRATIONS:
+            raise RawStoreSchemaError(f"fetch record schema {v} has no migration path to {SCHEMA}")
+        nxt = MIGRATIONS[v](data)
+        w = nxt.get("schema") if isinstance(nxt, dict) else None
+        if isinstance(w, bool) or not isinstance(w, int) or w <= v:
+            raise RawStoreSchemaError(f"the migration of fetch record schema {v} did not advance the version (got {w!r}): refused")
+        data, v = nxt, w
+    return data
+
+
+def to_fetch_record(data: dict) -> "FetchRecord":
+    """A :class:`FetchRecord` from a stored record dict after migration; an unknown or missing field is :class:`RawStoreSchemaError` (never a raw ``TypeError``)."""
+    try:
+        return FetchRecord(**migrate_record(data))
+    except TypeError as exc:
+        raise RawStoreSchemaError(f"the fetch record does not match the record layout: {exc}") from None
+
+
 class RawStoreError(ValueError):
     """A request the store refuses (unknown provider, bad hash, overwrite attempt, secret in the metadata)."""
+
+
+class RawStoreSchemaError(RawStoreError):
+    """A fetch record of an unknown, future or unmigratable schema version."""
 
 
 class RawStoreCorruption(RawStoreError):
@@ -417,7 +459,7 @@ class RawStore:
             raise RawStoreError(f"no fetch record {fetch_id}")
         data = json.loads(p.read_text(encoding="utf-8"))
         self._verify_record(data, fetch_id)
-        return FetchRecord(**data)
+        return to_fetch_record(data)
 
     @staticmethod
     def _verify_record(data: dict, fetch_id: str) -> None:
@@ -552,8 +594,12 @@ class RawStore:
                 return
             try:
                 self._verify_record(data, path.stem)
+                to_fetch_record(data)
             except RawStoreCorruption as error:
                 bad("record_corrupt", path, str(error))
+                return
+            except RawStoreSchemaError as error:
+                bad("record_schema", path, str(error))
                 return
             except (RecursionError, ValueError, TypeError, OverflowError) as error:
                 bad("record_unreadable", path, f"{type(error).__name__}: {str(error)[:160]}")

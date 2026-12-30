@@ -33,6 +33,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from ..utils.numeric import checked_counts
 from ..utils.logging import get_logger
 from ..utils.timeparse import date_label, parse_time, time_index, time_list
 
@@ -203,6 +204,7 @@ def check_jumps(frame: pd.DataFrame, ticker: str, report: ValidationReport,
         )
 
 
+@checked_counts(non_negative=('max_gap_days',), whole=('max_gap_days',), maximum={'max_gap_days': 100_000})
 def check_calendar_gaps(frame: pd.DataFrame, ticker: str, report: ValidationReport, max_gap_days: int = 5) -> None:
     index = time_index(frame.index, "frame index").sort_values()
     if len(index) < 2:

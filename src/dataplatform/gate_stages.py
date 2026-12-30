@@ -53,7 +53,7 @@ _EXPORT_ROUTE = dict(gate.ROUTE_OWNER_OPERATIONS)
 PATH_OWNER_OPERATIONS = {
     **{pid: ops for pid, ops in _EXPORT_ROUTE.items()},
     "route.storage_backups_list": ("internal_display",), "route.health_verify_backup": ("retention",),
-    "route.lab_dynamic": ("internal_display",),                 # result routes of the execution, fundamentals, options and systemic labs: JSON rendered to the operator's page (round 5: internal display, not an export)
+    "route.inference_report": ("internal_display",), "route.lab_dynamic": ("internal_display",),                 # result routes of the execution, fundamentals, options and systemic labs: JSON rendered to the operator's page (round 5: internal display, not an export)
     "route.storage_backup": ("retention", "repository_bundling"), "route.storage_backup_download": ("repository_bundling",), "route.training_archive": ("retention",),   # round 5 (V5-F2/F3): local housekeeping into the gitignored data/user; a destination that is tracked or served would be an export
     "client.download": ("derived_result_export",), "client.vendor_echarts": (),
     "bundle.rawstore_export": ("raw_data_export", "redistribution"), "bundle.any": ("repository_bundling", "redistribution"),
@@ -69,7 +69,7 @@ PATH_OWNER_OPERATIONS = {
 _INTERNAL = {"route.lab_dynamic", "route.training_archive", "route.health_report", "route.health_snapshots", "route.storage_backups_list", "route.health_verify_backup", "writer.route_modules", "writer.state", "writer.append_logs", "writer.model_serialisation",
              "writer.signalroute_user_records", "writer.experiment_cache"}
 _INGEST = {"writer.ingest"}                    # downloaders: they write provider data into the working tree, and historically into the git-TRACKED data/raw (V3-G-C1)
-_NOT_PROVIDER = {"client.vendor_echarts", "package.webapp_static"}
+_NOT_PROVIDER = {"client.vendor_echarts", "package.webapp_static", "route.inference_report"}
 GATE_CLASS = {p.id: ("not_provider_data" if p.id in _NOT_PROVIDER else "internal" if p.id in _INTERNAL else "ingest" if p.id in _INGEST else "export") for p in gate.PATHS}
 
 
@@ -332,6 +332,14 @@ def activation_state(root=None) -> dict:
     try:
         if path.is_symlink() or not path.is_file():
             raise GateStageError("the activation record must be a regular file")
+        base_real = Path(os.path.realpath(Path(root or ROOT)))                  # R7-C1: no directory between the repository root and the record may be a link, and the record must live inside the repository
+        cur = Path(root or ROOT)
+        for part in ACTIVATION_FILE.parts[:-1]:
+            cur = cur / part
+            if cur.is_symlink():
+                raise GateStageError(f"{part}/ is a symlink: the activation record must live inside the repository")
+        if not Path(os.path.realpath(path)).is_relative_to(base_real):
+            raise GateStageError("the activation record resolves outside the repository")
         rec = validate_activation_record(json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_no_duplicate_keys), root=root or ROOT)
     except GitFailure as error:
         return {"active": False, "present": True, "transient": True, "reason": f"activation record could not be validated now: {error}", "record": None, "schema": ACTIVATION_SCHEMA}

@@ -1,9 +1,9 @@
 {
- "files": 1011,
+ "files": 1013,
  "annotation": {
-  "fully_annotated_public_functions": 5510,
-  "public_functions": 9484,
-  "fraction": 0.581,
+  "fully_annotated_public_functions": 5520,
+  "public_functions": 9508,
+  "fraction": 0.5806,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -66,8 +66,8 @@
     "fraction": 0.777
    },
    "dataplatform": {
-    "annotated": 121,
-    "public": 182,
+    "annotated": 123,
+    "public": 185,
     "fraction": 0.665
    },
    "derivatives": {
@@ -87,8 +87,8 @@
    },
    "econometrics": {
     "annotated": 57,
-    "public": 81,
-    "fraction": 0.704
+    "public": 84,
+    "fraction": 0.679
    },
    "engine": {
     "annotated": 102,
@@ -106,9 +106,9 @@
     "fraction": 0.698
    },
    "experiment": {
-    "annotated": 74,
-    "public": 100,
-    "fraction": 0.74
+    "annotated": 77,
+    "public": 108,
+    "fraction": 0.713
    },
    "features": {
     "annotated": 72,
@@ -132,8 +132,8 @@
    },
    "fundamentals": {
     "annotated": 686,
-    "public": 954,
-    "fraction": 0.719
+    "public": 955,
+    "fraction": 0.718
    },
    "instruments": {
     "annotated": 88,
@@ -207,8 +207,8 @@
    },
    "research": {
     "annotated": 154,
-    "public": 254,
-    "fraction": 0.606
+    "public": 255,
+    "fraction": 0.604
    },
    "research_db": {
     "annotated": 6,
@@ -276,18 +276,18 @@
     "fraction": 0.778
    },
    "utils": {
-    "annotated": 73,
-    "public": 117,
-    "fraction": 0.624
+    "annotated": 74,
+    "public": 118,
+    "fraction": 0.627
    },
    "validation": {
-    "annotated": 117,
-    "public": 191,
-    "fraction": 0.613
+    "annotated": 119,
+    "public": 196,
+    "fraction": 0.607
    },
    "webapp": {
-    "annotated": 805,
-    "public": 1114,
+    "annotated": 807,
+    "public": 1116,
     "fraction": 0.723
    }
   }
@@ -357,11 +357,11 @@
   "examples": [
    "src/assets/free_data/finzdata_catalog.py:57 bundled",
    "src/assets/free_data/yahoo_futures.py:106 bundled",
-   "src/dataplatform/gate.py:475 _route_index",
-   "src/dataplatform/gate.py:522 _all_route_index",
-   "src/dataplatform/gate.py:807 ast_writes",
+   "src/dataplatform/gate.py:477 _route_index",
+   "src/dataplatform/gate.py:524 _all_route_index",
+   "src/dataplatform/gate.py:869 ast_writes",
    "src/execution_sim/settlement.py:44 _us_settlement_calendar",
-   "src/instruments/calendars.py:255 get_calendar",
+   "src/instruments/calendars.py:257 get_calendar",
    "src/ml/param_schema.py:331 schema",
    "src/ml/simplicity.py:101 _needs",
    "src/portfolio/engine/factors.py:27 french_factors",

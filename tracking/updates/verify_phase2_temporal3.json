@@ -1,0 +1,345 @@
+[
+ {
+  "section": "P24",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-29",
+  "match": "^P24\\.08\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/experiment/cache.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/verdict.py",
+   "src/experiment/vintage.py",
+   "src/experiment/inheritance.py",
+   "src/dataplatform/identity_v3.py",
+   "src/dataplatform/temporal_v2.py",
+   "src/dataplatform/latency.py",
+   "src/dataplatform/revisions.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v3_base.py",
+   "tests/test_verify_phase2_temporal_v3_cache.py",
+   "tests/test_verify_phase2_temporal_v3_manifest.py",
+   "tests/test_verify_phase2_temporal_v3_temporal.py",
+   "tests/test_verify_phase2_temporal_v3_identity.py",
+   "tests/test_verify_phase2_temporal_v3_api.py",
+   "tests/phase2_v3_helpers.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification round 3 at tip 44e612f (code identical to 4c5700c for the guarded files), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. New files tests/test_verify_phase2_temporal_v3_*.py: base 24, cache ~77, manifest 114 passed + 2 xfailed, temporal 234 + 1 xfailed, identity 39 + 1 xfailed, api 10-ish passed. Regression of v2/v2r2/v3 + fixes_r2 + cache_window_guard: 14 failed (all retired old tests, premise changes judged individually, replaced in new files), 1433 passed, 2 skipped, 7 xfailed. api/ui n/a: the only experiment route is read-only /api/experiment/validate; no route or page exists for manifest, cache, verdict or vintage. Store as_of/first_release/latest verified against planted-revision oracle (6 seeds, +-1 ms boundaries); first release not inferable from revised-only data; naive/back-dated/sub-ms refused.",
+  "limitations": "UNMET literal criterion: the 'revised-data' label is caller-declared (vintage.py), not derived from the store; omitting data_vintage records 'vintage-unspecified' and a formal manifest is still accepted; vintage is not part of the execution identity."
+ },
+ {
+  "section": "P24",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-29",
+  "match": "^P24\\.11\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/experiment/cache.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/verdict.py",
+   "src/experiment/vintage.py",
+   "src/experiment/inheritance.py",
+   "src/dataplatform/identity_v3.py",
+   "src/dataplatform/temporal_v2.py",
+   "src/dataplatform/latency.py",
+   "src/dataplatform/revisions.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v3_base.py",
+   "tests/test_verify_phase2_temporal_v3_cache.py",
+   "tests/test_verify_phase2_temporal_v3_manifest.py",
+   "tests/test_verify_phase2_temporal_v3_temporal.py",
+   "tests/test_verify_phase2_temporal_v3_identity.py",
+   "tests/test_verify_phase2_temporal_v3_api.py",
+   "tests/phase2_v3_helpers.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification round 3 at tip 44e612f (code identical to 4c5700c for the guarded files), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. New files tests/test_verify_phase2_temporal_v3_*.py: base 24, cache ~77, manifest 114 passed + 2 xfailed, temporal 234 + 1 xfailed, identity 39 + 1 xfailed, api 10-ish passed. Regression of v2/v2r2/v3 + fixes_r2 + cache_window_guard: 14 failed (all retired old tests, premise changes judged individually, replaced in new files), 1433 passed, 2 skipped, 7 xfailed. api/ui n/a: the only experiment route is read-only /api/experiment/validate; no route or page exists for manifest, cache, verdict or vintage. Dataset manifest schema 0/1/future verified; v0 manifest written by the old tree verifies unchanged and ids are stable; unknown versions raise named errors in datalayer/temporal/identity readers.",
+  "limitations": "UNMET: strict xfail pin S1: RawStore.record()/records() ignore the schema field, a re-sealed schema=99 fetch record is accepted; no registered migration registry and no backward migrations."
+ },
+ {
+  "section": "P25",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-29",
+  "match": "^P25\\.02\\.03$",
+  "status": "Verified",
+  "files": [
+   "src/experiment/cache.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/verdict.py",
+   "src/experiment/vintage.py",
+   "src/experiment/inheritance.py",
+   "src/dataplatform/identity_v3.py",
+   "src/dataplatform/temporal_v2.py",
+   "src/dataplatform/latency.py",
+   "src/dataplatform/revisions.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v3_base.py",
+   "tests/test_verify_phase2_temporal_v3_cache.py",
+   "tests/test_verify_phase2_temporal_v3_manifest.py",
+   "tests/test_verify_phase2_temporal_v3_temporal.py",
+   "tests/test_verify_phase2_temporal_v3_identity.py",
+   "tests/test_verify_phase2_temporal_v3_api.py",
+   "tests/phase2_v3_helpers.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification round 3 at tip 44e612f (code identical to 4c5700c for the guarded files), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. New files tests/test_verify_phase2_temporal_v3_*.py: base 24, cache ~77, manifest 114 passed + 2 xfailed, temporal 234 + 1 xfailed, identity 39 + 1 xfailed, api 10-ish passed. Regression of v2/v2r2/v3 + fixes_r2 + cache_window_guard: 14 failed (all retired old tests, premise changes judged individually, replaced in new files), 1433 passed, 2 skipped, 7 xfailed. api/ui n/a: the only experiment route is read-only /api/experiment/validate; no route or page exists for manifest, cache, verdict or vintage. Manifest id content-addressed; per-node typed hashes with edge consistency; name/notes excluded from spec hash while 12 behaviour fields included; verdict/environment/tier mismatch refused; manifest_version refused for 11 bad values across 5 readers; contract adapter validates and ids unchanged.",
+  "limitations": "Strict xfail N1: contract adapter accepts a naive 'created' text (low severity, not hashed). Seal is unkeyed tamper evidence unless keyed; nothing outside src/experiment imports the manifest library (no executor)."
+ },
+ {
+  "section": "P25",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-29",
+  "match": "^P25\\.03\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/experiment/cache.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/verdict.py",
+   "src/experiment/vintage.py",
+   "src/experiment/inheritance.py",
+   "src/dataplatform/identity_v3.py",
+   "src/dataplatform/temporal_v2.py",
+   "src/dataplatform/latency.py",
+   "src/dataplatform/revisions.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v3_base.py",
+   "tests/test_verify_phase2_temporal_v3_cache.py",
+   "tests/test_verify_phase2_temporal_v3_manifest.py",
+   "tests/test_verify_phase2_temporal_v3_temporal.py",
+   "tests/test_verify_phase2_temporal_v3_identity.py",
+   "tests/test_verify_phase2_temporal_v3_api.py",
+   "tests/phase2_v3_helpers.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification round 3 at tip 44e612f (code identical to 4c5700c for the guarded files), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. New files tests/test_verify_phase2_temporal_v3_*.py: base 24, cache ~77, manifest 114 passed + 2 xfailed, temporal 234 + 1 xfailed, identity 39 + 1 xfailed, api 10-ish passed. Regression of v2/v2r2/v3 + fixes_r2 + cache_window_guard: 14 failed (all retired old tests, premise changes judged individually, replaced in new files), 1433 passed, 2 skipped, 7 xfailed. api/ui n/a: the only experiment route is read-only /api/experiment/validate; no route or page exists for manifest, cache, verdict or vintage. 16-way key-part mutation table, torn writes, byte-flip sweep, concurrency (4 processes), bound/eviction determinism, pinning, ledger fail-closed all passed.",
+  "limitations": "UNMET: strict xfail pin D1: a persisted cache hit is not the stored object (int dict keys become text, tuples become lists) while the canonical payload hash is equal, so a hit is not the stored artifact. Ledger check is opt-in."
+ },
+ {
+  "section": "P25",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-29",
+  "match": "^P25\\.03\\.02$",
+  "status": "Verified",
+  "files": [
+   "src/experiment/cache.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/verdict.py",
+   "src/experiment/vintage.py",
+   "src/experiment/inheritance.py",
+   "src/dataplatform/identity_v3.py",
+   "src/dataplatform/temporal_v2.py",
+   "src/dataplatform/latency.py",
+   "src/dataplatform/revisions.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v3_base.py",
+   "tests/test_verify_phase2_temporal_v3_cache.py",
+   "tests/test_verify_phase2_temporal_v3_manifest.py",
+   "tests/test_verify_phase2_temporal_v3_temporal.py",
+   "tests/test_verify_phase2_temporal_v3_identity.py",
+   "tests/test_verify_phase2_temporal_v3_api.py",
+   "tests/phase2_v3_helpers.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification round 3 at tip 44e612f (code identical to 4c5700c for the guarded files), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. New files tests/test_verify_phase2_temporal_v3_*.py: base 24, cache ~77, manifest 114 passed + 2 xfailed, temporal 234 + 1 xfailed, identity 39 + 1 xfailed, api 10-ish passed. Regression of v2/v2r2/v3 + fixes_r2 + cache_window_guard: 14 failed (all retired old tests, premise changes judged individually, replaced in new files), 1433 passed, 2 skipped, 7 xfailed. api/ui n/a: the only experiment route is read-only /api/experiment/validate; no route or page exists for manifest, cache, verdict or vintage. Cache key includes research tier, policy version, operator floor and QUANT_BENCHMARK_GATE state; tier miss, floor refuses cached exploratory, lowered gate refuses cached formal, all tested.",
+  "limitations": "Library only; no executor uses the cache."
+ },
+ {
+  "section": "P25",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-29",
+  "match": "^P25\\.06\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/experiment/cache.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/verdict.py",
+   "src/experiment/vintage.py",
+   "src/experiment/inheritance.py",
+   "src/dataplatform/identity_v3.py",
+   "src/dataplatform/temporal_v2.py",
+   "src/dataplatform/latency.py",
+   "src/dataplatform/revisions.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v3_base.py",
+   "tests/test_verify_phase2_temporal_v3_cache.py",
+   "tests/test_verify_phase2_temporal_v3_manifest.py",
+   "tests/test_verify_phase2_temporal_v3_temporal.py",
+   "tests/test_verify_phase2_temporal_v3_identity.py",
+   "tests/test_verify_phase2_temporal_v3_api.py",
+   "tests/phase2_v3_helpers.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification round 3 at tip 44e612f (code identical to 4c5700c for the guarded files), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. New files tests/test_verify_phase2_temporal_v3_*.py: base 24, cache ~77, manifest 114 passed + 2 xfailed, temporal 234 + 1 xfailed, identity 39 + 1 xfailed, api 10-ish passed. Regression of v2/v2r2/v3 + fixes_r2 + cache_window_guard: 14 failed (all retired old tests, premise changes judged individually, replaced in new files), 1433 passed, 2 skipped, 7 xfailed. api/ui n/a: the only experiment route is read-only /api/experiment/validate; no route or page exists for manifest, cache, verdict or vintage. judge_benchmarked and build_manifest enforce a real benchmark record for 11 policies; hand-edited verdict ignored; 16 covered architectures in ungated components refused.",
+  "limitations": "UNMET: strict xfail pin R1: public judge() alone returns run_formal and a sealed formal artifact for a gated policy with no benchmark record; node verdicts are unsealed so a forged verdict with a record note is accepted; no executor calls judge_benchmarked."
+ },
+ {
+  "section": "P25",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-29",
+  "match": "^P25\\.06\\.02$",
+  "status": "Verified",
+  "files": [
+   "src/experiment/cache.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/verdict.py",
+   "src/experiment/vintage.py",
+   "src/experiment/inheritance.py",
+   "src/dataplatform/identity_v3.py",
+   "src/dataplatform/temporal_v2.py",
+   "src/dataplatform/latency.py",
+   "src/dataplatform/revisions.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v3_base.py",
+   "tests/test_verify_phase2_temporal_v3_cache.py",
+   "tests/test_verify_phase2_temporal_v3_manifest.py",
+   "tests/test_verify_phase2_temporal_v3_temporal.py",
+   "tests/test_verify_phase2_temporal_v3_identity.py",
+   "tests/test_verify_phase2_temporal_v3_api.py",
+   "tests/phase2_v3_helpers.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification round 3 at tip 44e612f (code identical to 4c5700c for the guarded files), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. New files tests/test_verify_phase2_temporal_v3_*.py: base 24, cache ~77, manifest 114 passed + 2 xfailed, temporal 234 + 1 xfailed, identity 39 + 1 xfailed, api 10-ish passed. Regression of v2/v2r2/v3 + fixes_r2 + cache_window_guard: 14 failed (all retired old tests, premise changes judged individually, replaced in new files), 1433 passed, 2 skipped, 7 xfailed. api/ui n/a: the only experiment route is read-only /api/experiment/validate; no route or page exists for manifest, cache, verdict or vintage. Transitive, mixed-input, neutral-utility laundering, trained-model-declared-neutral, replace/json/edit bypass all refused; clone/round-trip keeps taint; promotion refuses tainted; plan-time taint_conflict and run-time refusal tested; /api/experiment/validate reports exploratory/unvalidated tier.",
+  "limitations": "Interpretation: formal portfolio request cannot be declared in a spec, so criterion 1 is met via taint_conflict and run-time refusal. Label seal unkeyed (in-process attacker with _seal can forge)."
+ }
+]

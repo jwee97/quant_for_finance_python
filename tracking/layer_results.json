@@ -2,10 +2,10 @@
  "note": "Additive evidence metadata; the csv layer columns are not reinterpreted. See docs/tracker_evidence_semantics.md.",
  "rows": {
   "S05.1.03": {
-   "evidence_commit": "361e7f6",
-   "evidence_commit_source": "explicit",
-   "evidence_date": "2026-12-29",
-   "evidence_tree_dirty": false,
+   "evidence_commit": "f64f44a367ac86d7305878099cc71864c1e3c56b",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2026-12-30",
+   "evidence_tree_dirty": true,
    "layer_results": {
     "api": "failed",
     "backend": "failed",
@@ -18,10 +18,10 @@
    }
   },
   "S05.1.05": {
-   "evidence_commit": "361e7f6",
-   "evidence_commit_source": "explicit",
-   "evidence_date": "2026-12-29",
-   "evidence_tree_dirty": false,
+   "evidence_commit": "f64f44a367ac86d7305878099cc71864c1e3c56b",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2026-12-30",
+   "evidence_tree_dirty": true,
    "layer_results": {
     "api": "failed",
     "backend": "failed",
@@ -34,10 +34,10 @@
    }
   },
   "S05.1.07": {
-   "evidence_commit": "361e7f6",
-   "evidence_commit_source": "explicit",
-   "evidence_date": "2026-12-29",
-   "evidence_tree_dirty": false,
+   "evidence_commit": "f64f44a367ac86d7305878099cc71864c1e3c56b",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2026-12-30",
+   "evidence_tree_dirty": true,
    "layer_results": {
     "api": "failed",
     "backend": "failed",
@@ -50,9 +50,9 @@
    }
   },
   "S05.1.10": {
-   "evidence_commit": "76ec5e0e03f1c64ca16f75e293cd8c652925944f",
+   "evidence_commit": "f64f44a367ac86d7305878099cc71864c1e3c56b",
    "evidence_commit_source": "apply_head",
-   "evidence_date": "2026-12-25",
+   "evidence_date": "2026-12-30",
    "evidence_tree_dirty": true
   },
   "S07.0.23": {

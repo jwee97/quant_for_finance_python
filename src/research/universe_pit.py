@@ -128,7 +128,7 @@ class PitUniverse:
         want = {str(m).strip().upper() for m in members}
         if not want:
             raise UniverseHistoryError("a snapshot lists at least one member")
-        have = {s for s, v in self._state_at(eff.tz_convert(None), k.tz_convert(None) if k.tzinfo is not None else k).items() if v == "add"}
+        have = {s for s, v in self._state_at(eff.tz_convert(None), k).items() if v == "add"}
         added, removed = sorted(want - have), sorted(have - want)
         for s in added:
             self.record(s, "add", eff, k, note="snapshot")

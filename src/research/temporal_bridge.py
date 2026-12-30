@@ -155,3 +155,40 @@ def strict_append(store, series: str, valid_time, known_time, value, *, source: 
     if received_at is None:
         return _without_receipt(store).append(series, z(valid_time, "valid_time"), z(known_time, "known_time"), value, source=source, received_at=NO_RECEIPT_PLACEHOLDER)
     return store.append(series, z(valid_time, "valid_time"), z(known_time, "known_time"), value, source=source, received_at=z(received_at, "received_at"))
+
+
+# ------------------------------------------------------------------------------------------------------------------ vintage derived from the store read (P24.08.01)
+READ_MODES = ("point_in_time", "as_of", "first_release", "latest_vintage")
+
+
+class VintageReceipt(dict):
+    """What a store READ actually did, as a plain mapping ``{"vintage", "series", "known_at", "rows"}`` produced by :func:`read_revisions` (the caller does not type the vintage name: the function that performs
+    the read does). An unsealed value like every in-process record here: a hand-built one is possible, so a receipt is evidence of provenance in the same sense as a manifest label, not a security boundary."""
+
+
+def read_revisions(store, mode: str, *, series: str | None = None, known_at=None, valid_from=None, valid_to=None, tz_policy=None, dataset_hash: str | None = None) -> tuple:
+    """``(revisions, VintageReceipt)`` of a read of a :class:`~src.dataplatform.revisions.RevisionStore`; the vintage label of the receipt follows from the READ made, never from the caller's description:
+
+    * ``point_in_time``: every value as known at ``known_at``, the DECISION time (``known_at`` required): ``store.as_of(known_at)``;
+    * ``as_of``: the vintage known at one stated date (``known_at`` required) used for a whole sample: also ``store.as_of`` but labelled as a fixed-date vintage;
+    * ``first_release``: revision 0 of each value (``known_at`` optional);
+    ``dataset_hash`` (optional) binds the receipt to the identity of the dataset built from this read; a manifest then refuses the receipt for any other dataset input.
+    * ``latest_vintage``: ``store.latest()``, the current values read with hindsight (``known_at`` must not be given: it would be ignored)."""
+    from ..dataplatform.temporal_v2 import to_utc_ns
+
+    if mode not in READ_MODES:
+        raise TemporalError(f"mode must be one of {READ_MODES}, got {mode!r}")
+    ka = None if known_at is None else to_utc_ns(known_at, "known_at", policy=tz_policy).isoformat()
+    if mode in ("point_in_time", "as_of"):
+        if ka is None:
+            raise TemporalError(f"a {mode} read needs known_at (the decision time or the vintage date)")
+        rows = store.as_of(ka, series, valid_from, valid_to)
+    elif mode == "first_release":
+        rows = store.first_release(series, ka)
+    else:
+        if ka is not None:
+            raise TemporalError("a latest_vintage read has no known_at (the current values are read whatever was known when): give none")
+        rows = store.latest(series)
+    if dataset_hash is not None and (not isinstance(dataset_hash, str) or not dataset_hash.startswith(("dataset-v2:", "dataset-v3:"))):
+        raise TemporalError(f"dataset_hash is a dataset-v2 / dataset-v3 identity of the frame built from this read, got {dataset_hash!r}")
+    return rows, VintageReceipt(vintage=mode, series=series, known_at=ka, rows=len(rows), dataset_hash=dataset_hash)

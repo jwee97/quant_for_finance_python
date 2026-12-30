@@ -1,0 +1,77 @@
+# Old test cases whose premise the temporal round-4 fixes legitimately changed (one node id per line). Judged individually by the independent verifier (round 4); NO assertion of the old tests is edited.
+# Replacements: tests/test_verify_phase2_temporal4_replacements.py (and the new-behaviour tests in tests/test_verify_phase2_temporal4_{raw,cache,verdict}.py). 'R3' = already red at the round-3 tip 8275367 (retired by round 3 in words, formally listed here).
+
+# RETIRED A: judge() cannot produce a formal verdict for a policy-gated node without a benchmark record (P25.06.01 R1 fix); the same question is asked below of judge_benchmarked with a real record
+tests/test_phase2_temporal_v2_fixes.py::test_the_floor_and_the_lowered_gate_apply_to_pass_through_nodes
+# RETIRED B/C: formal manifest needs sealed verdicts, record-backed gated nodes and a stated vintage; contract adapter refuses zone-less created
+tests/test_phase2_temporal_v2_fixes.py::test_latest_vintage_data_is_labelled_revised_and_cannot_support_a_formal_run
+# RETIRED A: judge() cannot produce a formal verdict for a policy-gated node without a benchmark record (P25.06.01 R1 fix); the same question is asked below of judge_benchmarked with a real record
+tests/test_phase2_temporal_v2_fixes_r2.py::test_the_lowered_gate_matrix_is_consistent_for_requested_and_inherited_formal
+# RETIRED B/C: formal manifest needs sealed verdicts, record-backed gated nodes and a stated vintage; contract adapter refuses zone-less created
+tests/test_phase2_temporal_v2_fixes_r2.py::test_a_formal_manifest_needs_a_benchmark_record_for_every_gated_node
+tests/test_phase2_temporal_v2_fixes_r2.py::test_corrected_formal_with_an_unspecified_vintage_is_recorded_not_refused
+tests/test_phase2_temporal_v2_fixes_r2.py::test_corrected_a_forged_formal_verdict_without_a_record_note_is_refused_but_a_forged_note_is_trusted
+# RETIRED F: base-diff guard moved from ed7136e to the round-3 tip 8275367 (src diffs since ed7136e read in full: policy.py/experiments.py/identity.py/revisions.py changes are lead-approved tightening or additive; dataset-v2 hashes of 200 fixtures verified identical to BOTH bases)
+tests/test_verify_phase2_temporal_v2_governance.py::test_protected_files_are_untouched_since_the_base_commit
+tests/test_verify_phase2_temporal_v2_governance.py::test_the_implementers_sweep_edit_adds_two_modules_and_six_not_a_time_entries_and_removes_nothing
+tests/test_verify_phase2_temporal_v2_identity.py::test_legacy_source_files_are_unchanged_since_the_base_commit
+# RETIRED D/E: formal cache entry needs the ledger on put and get; judge() cannot make a formal gated artifact; numpy payloads are now cached exactly
+tests/test_verify_phase2_temporal_v2_identity.py::test_semantic_hash_bump_from_a_policy_version_change_makes_formal_entries_miss
+tests/test_verify_phase2_temporal_v2_identity.py::test_put_refuses_a_label_that_does_not_describe_the_payload_and_non_json_payloads
+# RETIRED A: judge() cannot produce a formal verdict for a policy-gated node without a benchmark record (P25.06.01 R1 fix); the same question is asked below of judge_benchmarked with a real record
+tests/test_verify_phase2_temporal_v2_tiers.py::test_raw_and_neutral_nodes_do_not_downgrade_a_formal_chain
+tests/test_verify_phase2_temporal_v2_tiers.py::test_mixed_claim_bearing_inputs_weakest_wins_and_unclaimed_inputs_never_weaken
+tests/test_verify_phase2_temporal_v2_tiers.py::test_data_flags_travel_separately_from_the_tier
+tests/test_verify_phase2_temporal_v2_tiers.py::test_documented_limitation_a_seal_is_unkeyed_so_an_in_process_forger_can_recompute_it
+tests/test_verify_phase2_temporal_v2_tiers.py::test_operator_floor_verdict_matrix_for_a_gated_forecaster[env0-formal-run_formal]
+tests/test_verify_phase2_temporal_v2_tiers.py::test_operator_floor_verdict_matrix_for_a_gated_forecaster[env3-formal-run_formal]
+# RETIRED D/E: formal cache entry needs the ledger on put and get; judge() cannot make a formal gated artifact; numpy payloads are now cached exactly
+tests/test_verify_phase2_temporal_v2_tiers.py::test_cache_reuse_is_re_judged_under_a_stricter_environment_via_the_cache
+# RETIRED A: judge() cannot produce a formal verdict for a policy-gated node without a benchmark record (P25.06.01 R1 fix); the same question is asked below of judge_benchmarked with a real record
+tests/test_verify_phase2_temporal_v2_tiers.py::test_every_gated_dag_component_obeys_the_formal_exploratory_floor_matrix[forecast.distribution_neural-dist.mdn_pnn]
+tests/test_verify_phase2_temporal_v2_tiers.py::test_every_gated_dag_component_obeys_the_formal_exploratory_floor_matrix[forecast.factor_mlp-ml.factor_mlp]
+tests/test_verify_phase2_temporal_v2_tiers.py::test_every_gated_dag_component_obeys_the_formal_exploratory_floor_matrix[forecast.ml_neural-ml.forward_return.neural]
+tests/test_verify_phase2_temporal_v2_tiers.py::test_every_gated_dag_component_obeys_the_formal_exploratory_floor_matrix[forecast.network_gnn-network.gnn]
+tests/test_verify_phase2_temporal_v2_tiers.py::test_every_gated_dag_component_obeys_the_formal_exploratory_floor_matrix[forecast.tsfm-tsfm.zero_shot]
+tests/test_verify_phase2_temporal_v2_tiers.py::test_every_gated_dag_component_obeys_the_formal_exploratory_floor_matrix[hedging.deep-hedging.deep]
+tests/test_verify_phase2_temporal_v2_tiers.py::test_every_gated_dag_component_obeys_the_formal_exploratory_floor_matrix[scenario.generative-scenario.generative]
+tests/test_verify_phase2_temporal_v2_tiers.py::test_gap_judge_takes_the_policy_id_from_the_caller_and_never_resolves_a_benchmark_record
+# RETIRED F: base-diff guard moved from ed7136e to the round-3 tip 8275367 (src diffs since ed7136e read in full: policy.py/experiments.py/identity.py/revisions.py changes are lead-approved tightening or additive; dataset-v2 hashes of 200 fixtures verified identical to BOTH bases)
+tests/test_verify_phase2_temporal_v2r2_identity.py::test_dataset_v2_hashes_of_200_fixtures_are_byte_identical_to_the_base_commit
+# RETIRED B/C: formal manifest needs sealed verdicts, record-backed gated nodes and a stated vintage; contract adapter refuses zone-less created
+tests/test_verify_phase2_temporal_v2r2_identity.py::test_control_a_formal_manifest_over_formal_verdicts_and_a_point_in_time_vintage_is_accepted
+tests/test_verify_phase2_temporal_v2r2_identity.py::test_the_execution_identity_changes_with_the_research_tier_and_the_formal_manifest_is_a_different_identity_from_the_exploratory_one
+tests/test_verify_phase2_temporal_v2r2_identity.py::test_a_manifest_validates_against_the_experiment_manifest_contract_and_a_naive_creation_time_is_refused
+tests/test_verify_phase2_temporal_v2r2_identity.py::test_documented_limitation_a_node_verdict_is_an_unsealed_value_and_the_manifest_trusts_it
+tests/test_verify_phase2_temporal_v2r2_identity.py::test_a_latest_vintage_input_is_labelled_revised_data_in_the_manifest_and_cannot_support_a_formal_run
+tests/test_verify_phase2_temporal_v2r2_identity.py::test_documented_limitation_formal_with_an_unspecified_vintage_is_recorded_not_refused
+# RETIRED A: judge() cannot produce a formal verdict for a policy-gated node without a benchmark record (P25.06.01 R1 fix); the same question is asked below of judge_benchmarked with a real record
+tests/test_verify_phase2_temporal_v2r2_identity.py::test_documented_limitation_a_pin_lives_in_one_instance_and_is_not_persisted
+# RETIRED E: round-3 cache premise (bounded per directory, pins and recency persisted, ledger+no-scope entry refused when the caller gives none)
+tests/test_verify_phase2_temporal_v2r2_identity.py::test_the_recency_of_gets_is_not_persisted_so_a_restart_forgets_it
+# RETIRED D/E: formal cache entry needs the ledger on put and get; judge() cannot make a formal gated artifact; numpy payloads are now cached exactly
+tests/test_verify_phase2_temporal_v2r2_identity.py::test_the_cache_never_serves_a_tier_the_current_environment_forbids_and_a_foreign_key_is_a_miss
+tests/test_verify_phase2_temporal_v2r2_identity.py::test_a_policy_version_bump_misses_a_formal_entry
+# RETIRED E: round-3 cache premise (bounded per directory, pins and recency persisted, ledger+no-scope entry refused when the caller gives none)
+tests/test_verify_phase2_temporal_v2r2_identity.py::test_holdout_ledger_state_is_recorded_on_put_and_checked_on_get_with_a_synthetic_ledger
+tests/test_verify_phase2_temporal_v2r2_identity.py::test_two_instances_on_one_root_each_respect_the_bound_in_their_own_view_only
+# RETIRED A: judge() cannot produce a formal verdict for a policy-gated node without a benchmark record (P25.06.01 R1 fix); the same question is asked below of judge_benchmarked with a real record
+tests/test_verify_phase2_temporal_v2r2_tiers.py::test_the_floor_matrix_for_neutral_and_raw_nodes_matches_the_oracle[formal-enforce]
+tests/test_verify_phase2_temporal_v2r2_tiers.py::test_the_floor_matrix_for_neutral_and_raw_nodes_matches_the_oracle[formal-unset]
+tests/test_verify_phase2_temporal_v2r2_tiers.py::test_the_floor_matrix_for_claim_bearing_nodes_matches_the_oracle[None-formal-enforce]
+tests/test_verify_phase2_temporal_v2r2_tiers.py::test_the_floor_matrix_for_claim_bearing_nodes_matches_the_oracle[None-formal-unset]
+tests/test_verify_phase2_temporal_v2r2_tiers.py::test_the_floor_matrix_for_claim_bearing_nodes_matches_the_oracle[exploratory-formal-flag]
+tests/test_verify_phase2_temporal_v2r2_tiers.py::test_the_floor_matrix_for_claim_bearing_nodes_matches_the_oracle[exploratory-formal-unset]
+tests/test_verify_phase2_temporal_v2r2_tiers.py::test_the_floor_matrix_for_claim_bearing_nodes_matches_the_oracle[formal-None-enforce]
+tests/test_verify_phase2_temporal_v2r2_tiers.py::test_the_floor_matrix_for_claim_bearing_nodes_matches_the_oracle[formal-None-unset]
+tests/test_verify_phase2_temporal_v2r2_tiers.py::test_the_floor_matrix_for_claim_bearing_nodes_matches_the_oracle[formal-formal-enforce]
+tests/test_verify_phase2_temporal_v2r2_tiers.py::test_the_floor_matrix_for_claim_bearing_nodes_matches_the_oracle[formal-formal-unset]
+tests/test_verify_phase2_temporal_v2r2_tiers.py::test_a_formal_request_over_an_exploratory_ancestor_is_refused_directly_transitively_and_through_neutral_nodes
+# RETIRED B/C: formal manifest needs sealed verdicts, record-backed gated nodes and a stated vintage; contract adapter refuses zone-less created
+tests/test_verify_phase2_temporal_v2r2_tiers.py::test_pin_a_formal_manifest_requires_benchmark_evidence_for_every_gated_node
+# RETIRED D/E: formal cache entry needs the ledger on put and get; judge() cannot make a formal gated artifact; numpy payloads are now cached exactly
+tests/test_verify_phase2_temporal_v3_cache.py::test_a_lowered_gate_refuses_a_cached_formal_entry
+# RETIRED B/C: formal manifest needs sealed verdicts, record-backed gated nodes and a stated vintage; contract adapter refuses zone-less created
+tests/test_verify_phase2_temporal_v3_manifest.py::test_the_per_node_gate_in_the_manifest_the_formal_flag_cannot_be_obtained_without_a_record_even_with_judge_alone
+tests/test_verify_phase2_temporal_v3_manifest.py::test_documented_limitation_a_node_verdict_is_an_unsealed_value_and_a_forged_record_note_is_trusted
+tests/test_verify_phase2_temporal_v3_manifest.py::test_formal_with_an_unspecified_vintage_is_recorded_with_its_label

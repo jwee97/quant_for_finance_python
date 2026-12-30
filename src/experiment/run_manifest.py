@@ -14,7 +14,7 @@ from . import identity_v2 as iv
 from . import inheritance as inh
 from . import sealing, vintage
 from .registry import REGISTRY
-from .verdict import EnvironmentRestrictions, NodeVerdict
+from .verdict import EnvironmentRestrictions, NodeVerdict, verify_verdict_seal
 
 MANIFEST_VERSION = 1
 REPORT_VERSION = 1
@@ -89,7 +89,8 @@ def ml_provenance_summary(record: Mapping) -> dict:
 
 
 def build_manifest(canon_spec: Mapping, verdicts: Mapping, *, dataset_hashes: Mapping, code_revision: str, dependency_versions: Mapping, seed: int, research_tier: str,
-                   env: EnvironmentRestrictions | None = None, artifact_hashes: Mapping | None = None, registry=None, data_vintage: Mapping | None = None, ml_provenance: Mapping | None = None) -> dict:
+                   env: EnvironmentRestrictions | None = None, artifact_hashes: Mapping | None = None, registry=None, data_vintage: Mapping | None = None, ml_provenance: Mapping | None = None,
+                   vintage_receipts: Mapping | None = None) -> dict:
     env = env or EnvironmentRestrictions.from_environ()
     for n, v in verdicts.items():
         if not isinstance(v, NodeVerdict):
@@ -111,8 +112,18 @@ def build_manifest(canon_spec: Mapping, verdicts: Mapping, *, dataset_hashes: Ma
         raise iv.IdentityError(f"research_tier {research_tier!r} is claimed but a claim-bearing node is not run_formal: the run tier cannot exceed its weakest claim-bearing node")
     if "refused" in claim_final:
         raise iv.IdentityError("a refused claim-bearing node cannot be part of a recorded run")
+    vintage_source = "declared"
+    if vintage_receipts is not None:
+        if data_vintage is not None:
+            raise iv.IdentityError("give data_vintage OR vintage_receipts, not both: a receipt is the store's own statement of what was read")
+        data_vintage, vintage_source = vintage.from_receipts(vintage_receipts), "store_receipt"
+        for k, r in dict(vintage_receipts).items():
+            bound = r.get("dataset_hash")
+            if bound is not None and bound != dict(dataset_hashes).get(k):
+                raise iv.IdentityError(f"the vintage receipt of input {k!r} was made for dataset {bound!r}, not this run's {dict(dataset_hashes).get(k)!r}: a receipt is bound to its dataset")
     if data_vintage is None:
         data_vintage = {k: "unspecified" for k in dataset_hashes}
+        vintage_source = "unstated"
     if not isinstance(data_vintage, Mapping) or set(data_vintage) != set(dataset_hashes):
         raise iv.IdentityError("data_vintage names exactly the dataset inputs")
     try:
@@ -121,7 +132,12 @@ def build_manifest(canon_spec: Mapping, verdicts: Mapping, *, dataset_hashes: Ma
         raise iv.IdentityError(str(exc)) from None
     if research_tier in FORMAL_OR_ABOVE and vintage.LABEL in vlabels:
         raise iv.IdentityError(f"a {research_tier} run cannot rest on {vintage.LABEL}: latest-vintage data is read with hindsight and is not point-in-time")
+    if research_tier in FORMAL_OR_ABOVE and vintage.UNSPECIFIED_LABEL in vlabels:
+        raise iv.IdentityError(f"a {research_tier} run needs the vintage of every dataset input (point_in_time, first_release, as_of): {vintage.UNSPECIFIED_LABEL} is refused (never assumed point-in-time); read the store with research.temporal_bridge.read_revisions and pass vintage_receipts")
     if research_tier in FORMAL_OR_ABOVE:
+        for n, v in verdicts.items():
+            if v.final_verdict == "run_formal" and not verify_verdict_seal(v):
+                raise iv.IdentityError(f"node {n!r} is run_formal but its verdict carries no valid seal (HMAC under the durable key): a hand-built or rewritten verdict cannot support a {research_tier} manifest")
         reg = registry or REGISTRY
         for n, v in verdicts.items():
             c = reg.get(comps[n])
@@ -132,6 +148,8 @@ def build_manifest(canon_spec: Mapping, verdicts: Mapping, *, dataset_hashes: Ma
     semantic = iv.semantic_spec_hash(canon_spec, registry)
     eff = {"environment": env_dict, "nodes": {n: v.effective_runtime_policy for n, v in sorted(verdicts.items())}}
     taint = {n: list(v.label.taint) for n, v in sorted(verdicts.items()) if v.label is not None and v.label.taint}
+    exec_v3 = iv.execution_identity_v3(semantic_hash=semantic, dataset_hashes=dataset_hashes, code_revision=code_revision, dependency_versions=dependency_versions, seed=seed,
+                                                                          research_tier=research_tier, policy_version=bp.VERSION, effective_policy=eff, data_vintage=data_vintage)
     m = {"manifest_version": MANIFEST_VERSION,
          "identities": {"semantic_spec_hash": semantic, "legacy_spec_hash_v1": iv.legacy_spec_hash(canon_spec), "dataset_hashes": dict(dataset_hashes),
                         "execution_identity": iv.execution_identity(semantic_hash=semantic, dataset_hashes=dataset_hashes, code_revision=code_revision, dependency_versions=dependency_versions, seed=seed,
@@ -140,6 +158,7 @@ def build_manifest(canon_spec: Mapping, verdicts: Mapping, *, dataset_hashes: Ma
          "presentation": iv.presentation(canon_spec),
          "environment_restrictions": env_dict,
          "data_vintage": {"by_input": {k: data_vintage[k] for k in sorted(data_vintage)}, "labels": vlabels},
+         "vintage_provenance": {"source": vintage_source, "execution_identity_v3": exec_v3},
          "taint": taint,
          "ml_provenance": ml,
          "inputs": {"code_revision": code_revision, "dependency_versions": dict(dependency_versions), "seed": seed, "research_tier": research_tier, "policy_version": bp.VERSION},
@@ -204,6 +223,8 @@ def to_experiment_manifest_contract(manifest: Mapping, *, created, evidence_kind
     dataset identities, ``code_hash`` = the code revision. ``created`` and ``evidence_kind`` are the caller's (the manifest is clock-free). A refusal is ``research.contracts.ContractError``."""
     from ..research import contracts as C
     check_manifest_version(manifest)
+    from ..dataplatform.temporal_v2 import to_utc_ns
+    to_utc_ns(created, "created", error=C.ContractError)               # the shared strict gate: a zone-less (naive) creation time is ambiguous and refused; the value passed on is the caller's
     ids = manifest["identities"]
     prov = C.Provenance(source=source, dataset_key=",".join(sorted(ids["dataset_hashes"].values())), content_hash=ids["execution_identity"], label=";".join(manifest["data_vintage"]["labels"]))
     return C.ExperimentManifest(experiment_id=manifest["manifest_id"], config_hash=ids["semantic_spec_hash"], dataset_key=",".join(f"{k}={v}" for k, v in sorted(ids["dataset_hashes"].items())), created=created,

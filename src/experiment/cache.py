@@ -27,6 +27,7 @@ from .verdict import EnvironmentRestrictions
 
 
 DEFAULT_MAX_ENTRIES = 1024
+FILE_SCHEMA = 1                      # version of a persisted entry file (a file without the field is version 0, read as before); a newer version is refused
 HOLDOUT_LEDGER_SCHEMA = "consumed-holdouts-v1"
 
 
@@ -34,8 +35,89 @@ class CacheRefusal(ValueError):
     """A hit that must not be served (corrupt entry, or the current environment forbids its tier)."""
 
 
+_TAG = "__t__"
+
+
+def _text_ok(t: str) -> str:
+    if any(0xD800 <= ord(ch) <= 0xDFFF for ch in t):
+        raise CacheRefusal("a text with a lone surrogate cannot be cached exactly (its escaped form would read back as another text): refused")
+    return t
+
+
+def encode_payload(obj, canonical: bool = False):
+    """Plain JSON data is unchanged; everything JSON would silently change is TAGGED so a persisted hit is EXACTLY the stored object: a tuple, a dict with a non-text key (or a ``__t__`` key), bytes, a numpy scalar or
+    array. Anything else (an object, a frame, a set) is refused: a payload that cannot round-trip is never cached."""
+    import numpy as np
+    if type(obj) is str:
+        return _text_ok(obj)
+    if obj is None or type(obj) is bool or type(obj) in (int, float):
+        return obj
+    if isinstance(obj, str) or isinstance(obj, bool):
+        raise CacheRefusal(f"a {type(obj).__name__} payload cannot be cached exactly")
+    if isinstance(obj, list) and type(obj) is list:
+        return [encode_payload(x, canonical) for x in obj]
+    if type(obj) is tuple:
+        return {_TAG: "tuple", "v": [encode_payload(x, canonical) for x in obj]}
+    if type(obj) is dict:
+        if all(type(k) is str and k != _TAG for k in obj):
+            return {_text_ok(k): encode_payload(v, canonical) for k, v in obj.items()}
+        items = [[encode_payload(k, canonical), encode_payload(v, canonical)] for k, v in obj.items()]
+        return {_TAG: "dict", "items": sorted(items, key=lambda kv: json.dumps(kv[0], sort_keys=True, separators=(",", ":"))) if canonical else items}
+    if type(obj) is bytes:
+        return {_TAG: "bytes", "v": obj.hex()}
+    if isinstance(obj, (np.generic, np.ndarray)) and (obj.dtype.kind not in "biuf" or obj.dtype.itemsize > 8):
+        raise CacheRefusal(f"a numpy {obj.dtype} value cannot be cached exactly (only bool, integer and float types up to 64 bits): refused")
+    if isinstance(obj, np.generic):
+        return {_TAG: "np", "dtype": obj.dtype.str, "v": encode_payload(obj.item())}
+    if type(obj) is np.ndarray:
+        return {_TAG: "ndarray", "dtype": obj.dtype.str, "shape": list(obj.shape), "v": [encode_payload(x, canonical) for x in obj.ravel().tolist()]}
+    raise CacheRefusal(f"a {type(obj).__name__} payload cannot be cached exactly: use plain JSON data, tuples, dicts with hashable plain keys, bytes or numpy scalars and arrays")
+
+
+def decode_payload(obj):
+    """Inverse of :func:`encode_payload`."""
+    import numpy as np
+    if isinstance(obj, list):
+        return [decode_payload(x) for x in obj]
+    if isinstance(obj, dict):
+        kind = obj.get(_TAG) if _TAG in obj else None
+        if kind == "tuple" and set(obj) == {_TAG, "v"}:
+            return tuple(decode_payload(x) for x in obj["v"])
+        if kind == "dict" and set(obj) == {_TAG, "items"}:
+            return {decode_payload(k): decode_payload(v) for k, v in obj["items"]}
+        if kind == "bytes" and set(obj) == {_TAG, "v"}:
+            return bytes.fromhex(obj["v"])
+        if kind == "np" and set(obj) == {_TAG, "dtype", "v"}:
+            return np.dtype(obj["dtype"]).type(decode_payload(obj["v"]))
+        if kind == "ndarray" and set(obj) == {_TAG, "dtype", "shape", "v"}:
+            return np.array(decode_payload(obj["v"]), dtype=np.dtype(obj["dtype"])).reshape(obj["shape"])
+        return {k: decode_payload(v) for k, v in obj.items()}
+    return obj
+
+
+def _exact(a, b) -> bool:
+    """Equal values of identical types, recursively (dict order is not part of a dict's value)."""
+    import numpy as np
+    if type(a) is not type(b):
+        return False
+    if type(a) is dict:
+        return a.keys() == b.keys() and all(_exact(a[k], b[k]) for k in a) and all(type(k1) is type(k2) for k1, k2 in zip(sorted(a, key=repr), sorted(b, key=repr)))
+    if type(a) in (list, tuple):
+        return len(a) == len(b) and all(_exact(x, y) for x, y in zip(a, b))
+    if type(a) is np.ndarray:
+        return a.dtype == b.dtype and a.shape == b.shape and bool(np.array_equal(a, b, equal_nan=a.dtype.kind == "f"))
+    return a == b
+
+
 def _payload_hash(payload) -> str:
-    return "artifact-v1:" + hashlib.sha256(("cache-payload/v1\n" + json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)).encode("ascii")).hexdigest()
+    """Hash of the TAGGED encoding: identical to the old spelling for plain JSON data, and different for {1: 'a'} and {'1': 'a'} (they used to collide)."""
+    try:
+        text = json.dumps(encode_payload(payload, True), sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
+    except (TypeError, ValueError, OverflowError) as exc:
+        if isinstance(exc, CacheRefusal):
+            raise
+        raise CacheRefusal(f"the payload is not cacheable: {exc}") from None
+    return "artifact-v1:" + hashlib.sha256(("cache-payload/v1\n" + text).encode("ascii")).hexdigest()
 
 
 def holdout_ledger_digest(ledger) -> str:
@@ -121,7 +203,7 @@ class ArtifactCache:
     def _scan(self) -> dict:
         """``{key: (seq, pinned)}`` of the entries on disk (under the lock)."""
         out = {}
-        for f in sorted(self.root.glob("exec-v2_*.json")):
+        for f in sorted(self.root.glob("exec-v*_*.json")):
             try:
                 e = json.loads(f.read_text(encoding="utf-8"))
                 out[e["key"]] = (int(e.get("seq", 0)), bool(e.get("pinned", False)))
@@ -140,8 +222,8 @@ class ArtifactCache:
 
     @staticmethod
     def _check_key(key) -> str:
-        if iv.parse_identity(key)[0] != "exec-v2":
-            raise iv.IdentityError("a cache key is an exec-v2 execution identity: a legacy dag-v1 or another scheme is never a key")
+        if iv.parse_identity(key)[0] not in ("exec-v2", "exec-v3"):
+            raise iv.IdentityError("a cache key is an exec-v2 or exec-v3 execution identity: a legacy dag-v1 or another scheme is never a key")
         return key
 
     def _path(self, key: str) -> Path:
@@ -152,7 +234,7 @@ class ArtifactCache:
         fd, tmp = tempfile.mkstemp(dir=self.root, suffix=".tmp")
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
-                json.dump(entry, f, sort_keys=True)
+                json.dump(entry, f)                                   # insertion order is kept: a persisted dict reads back in the order it was stored
             os.replace(tmp, self._path(key))
         except BaseException:
             Path(tmp).unlink(missing_ok=True)                # a failed write leaves no temporary file behind
@@ -223,6 +305,10 @@ class ArtifactCache:
         if artifact.payload_hash != h:
             raise CacheRefusal("the labelled artifact does not describe this payload")
         artifact.verify()
+        if not _exact(decode_payload(encode_payload(payload)), payload):
+            raise CacheRefusal("the payload does not round-trip exactly through the cache encoding: refused")
+        if artifact.label.tier == inh.FORMAL and holdout_ledger is None:
+            raise CacheRefusal("a formal-tier result is cached only together with the consumed-holdout ledger it was computed under (the ledger check is mandatory for the formal tier)")
         scope = None
         if window is not None:
             _check_window(window)
@@ -236,7 +322,7 @@ class ArtifactCache:
                 if len(self._view()) >= self.max_entries:
                     raise CacheRefusal("the cache is full and every entry is pinned by a manifest: nothing was evicted and nothing was stored")
             tick = self._next_tick(self._view())
-            entry = {"key": key, "payload": payload, "payload_hash": h, "artifact": json.loads(artifact.to_json()), "seq": tick, "pinned": key in self._pinned,
+            entry = {"key": key, "file_schema": FILE_SCHEMA, "payload": payload if self.root is None else encode_payload(payload), "payload_hash": h, "artifact": json.loads(artifact.to_json()), "seq": tick, "pinned": key in self._pinned,
                      "holdout_ledger": None if holdout_ledger is None else holdout_ledger_digest(holdout_ledger), "holdout_scope": scope}
             if self.root is not None:
                 self._write(key, entry)
@@ -277,7 +363,7 @@ class ArtifactCache:
         ``holdout_ledger`` (the READ-ONLY consumed-holdout ledger mapping): an entry stored under another ledger state, or under none, is refused; an entry stored under a ledger is refused to a caller
         that supplies none (omission never skips the check); the caller's ``assets`` / ``window=(start, end)`` and the scope the entry stored must both clear the consumed holdouts, and when neither
         is known the entry is refused (P25.03.02: a consumed holdout plan refuses cached results)."""
-        if iv.parse_identity(key)[0] != "exec-v2":
+        if iv.parse_identity(key)[0] not in ("exec-v2", "exec-v3"):
             self.events.append(("foreign_key", key))                  # a legacy / other-scheme value is never a v2 hit: a plain miss
             return None
         env = env or EnvironmentRestrictions.from_environ()
@@ -292,6 +378,16 @@ class ArtifactCache:
         e = self._load(key)
         if e is None:
             return None
+        if self.root is not None:
+            fs = e.get("file_schema", 0)
+            if isinstance(fs, bool) or not isinstance(fs, int) or fs < 0 or fs > FILE_SCHEMA:
+                self.events.append(("file_schema", key))
+                raise CacheRefusal(f"cache entry file schema {fs!r} is not supported (this reader supports up to {FILE_SCHEMA}): refused")
+            try:
+                e = {**e, "payload": decode_payload(e.get("payload"))}
+            except (ValueError, KeyError, TypeError):
+                self.events.append(("corrupt", key))
+                raise CacheRefusal("cache entry payload cannot be decoded: refused") from None
         if e.get("key") != key or _payload_hash(e.get("payload")) != e.get("payload_hash"):
             self.events.append(("corrupt", key))
             raise CacheRefusal("cache entry does not match its recorded hash: refused")
@@ -320,6 +416,9 @@ class ArtifactCache:
                     self.events.append(("holdout_consumed", key))
                     raise CacheRefusal(f"the entry was computed on consumed holdout(s) {hits}: not served")
         tier = art.label.tier
+        if tier == inh.FORMAL and digest is None:
+            self.events.append(("ledger_required", key))
+            raise CacheRefusal("a formal-tier entry is served only to a caller that supplies the consumed-holdout ledger (mandatory for the formal tier)")
         if tier == inh.EXPLORATORY and not env.exploratory_available:
             self.events.append(("floor", key))
             raise CacheRefusal("the current environment forbids exploratory results (QUANT_BENCHMARK_GATE): a cached exploratory artifact is not served")

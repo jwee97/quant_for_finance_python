@@ -7,11 +7,11 @@
   "use strict";
   const Q = window.QL, { h, api } = Q;
   const MODES = [["dm", "Forecast comparison: Diebold-Mariano (HLN)"], ["clark_west", "Nested models: Clark-West"], ["giacomini_white", "Conditional ability: Giacomini-White"], ["mcs", "Model confidence set"],
-    ["interval", "Interval for a dependent series"], ["testing", "Multiple testing (one front door)"], ["leakage", "Selection-leakage controls (synthetic)"]];
+    ["interval", "Interval for a dependent series"], ["testing", "Multiple testing (one front door)"], ["panel", "Panel mean: cluster-robust interval"], ["leakage", "Selection-leakage controls (synthetic)"]];
   const CLASS = { theorem: "theorem", simulation: "simulation", empirical: "empirical" };
   const S = { mode: "dm", reg: null }, loaded = {};                       // loaded[mode]: the form as the "Load a synthetic example" button left it, to tell an unedited example from numbers the user typed or changed
   const f = { a: "", b: "", actual: "", restricted: "", unrestricted: "", horizon: "1", kernel: "rectangular", hln: true, inst: "", losses: "", alpha: "0.10", stat: "T_R", series: "", method: "hac", statistic: "mean",
-    tmethod: "bh", pvals: "", control: "leaky_screen", seed: "7" };
+    tmethod: "bh", pvals: "", control: "leaky_screen", seed: "7", pvalues: "", pent: "", ptime: "", cluster: "two_way" };
   const nums = (t) => String(t).split(/[\s,;]+/).filter((x) => x !== "").map(Number);
   const fmt = (v, d = 4) => (v === null || v === undefined || (typeof v === "number" && !isFinite(v)) ? "n/a" : typeof v === "number" ? Q.num(v, d) : String(v));
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -24,6 +24,7 @@
     if (mode === "giacomini_white") { const x = Array.from({ length: n }, () => (r() < 0.5 ? -1 : 1)); f.a = join(x.map((v) => 0.4 * v + gauss(r))); f.b = join(x.map(() => 0)); f.inst = x.map((v) => `1, ${v}`).join("\n"); }
     if (mode === "mcs") { f.losses = Array.from({ length: 200 }, () => [0, 1, 2, 3].map((j) => (gauss(r) ** 2 + (j === 3 ? 0.6 : 0)).toFixed(4)).join(", ")).join("\n"); }
     if (mode === "interval") { let v = 0; f.series = join(Array.from({ length: 250 }, () => { v = 0.6 * v + gauss(r); return v; })); }
+    if (mode === "panel") { const N = 12, T = 10, a = Array.from({ length: N }, () => gauss(r)), c = Array.from({ length: T }, () => gauss(r)), v = [], en = [], ti = []; for (let t = 0; t < T; t++) for (let i = 0; i < N; i++) { v.push(0.1 + a[i] + 0.7 * c[t] + gauss(r)); en.push("e" + i); ti.push("t" + t); } f.pvalues = join(v); f.pent = en.join(", "); f.ptime = ti.join(", "); }
     if (mode === "testing") f.pvals = "0.0004, 0.003, 0.012, 0.03, 0.2, 0.45, 0.6, 0.81";
   }
   function badge(parent, text, kind) { const b = h("span", "badge " + (kind || ""), parent, text); b.dataset.role = "inference-badge"; b.style.cssText = "display:inline-block;padding:2px 8px;border-radius:10px;border:1px solid currentColor;margin-right:6px;font-size:12px"; return b; }
@@ -78,6 +79,7 @@
       if (m === "mcs") { area("Losses: one row per time, one column per model", "losses"); inp("Level alpha", "alpha"); sel("Statistic", "stat", [["T_R", "T_R (range)"], ["T_max", "T_max"]]); inp("Seed", "seed"); }
       if (m === "interval") { area("Series (returns, IC, ...)", "series"); sel("Statistic", "statistic", [["mean", "Mean"], ["std", "Standard deviation"], ["sharpe", "Sharpe ratio (per period)"]]); sel("Method", "method", [["hac", "HAC (Newey-West), mean only"], ["stationary", "Stationary bootstrap"], ["moving", "Moving-block bootstrap"], ["circular", "Circular-block bootstrap"], ["subsampling", "Subsampling"], ["iid", "i.i.d. bootstrap (refused if the series is serially correlated)"]]); inp("Seed", "seed"); }
       if (m === "testing") { sel("Procedure", "tmethod", [["bonferroni", "Bonferroni (FWER, any dependence)"], ["holm", "Holm (FWER, any dependence)"], ["bh", "Benjamini-Hochberg (FDR, independence or PRDS)"], ["by", "Benjamini-Yekutieli (FDR, any dependence)"], ["storey", "Storey q-values (asymptotic)"]]); area("p-values", "pvals"); inp("Level alpha", "alpha"); }
+      if (m === "panel") { area("Observations (one per entity and period)", "pvalues"); area("Entity label of each observation", "pent"); area("Period label of each observation", "ptime"); sel("Clustering", "cluster", [["two_way", "Two-way: entity and period"], ["entity", "Entity (serial dependence within an entity)"], ["time", "Period (cross-sectional dependence)"], ["none", "None (i.i.d., for comparison only)"]]); }
       if (m === "leakage") { sel("Pipeline (planted control)", "control", [["clean_screen", "Clean screen (negative control)"], ["leaky_screen", "Whole-sample screen (planted leak)"], ["clean_tuning", "Tuning inside the training window"], ["leaky_tuning", "Tuning on the evaluation window (planted leak)"], ["structural_clean", "Fit ledger: every fit inside the training window"], ["structural_leaky", "Fit ledger: whole-sample fit (planted leak)"]]); inp("Seed", "seed"); }
       const ex = h("button", "btn", row, m === "leakage" ? "Seed data are always synthetic" : "Load a synthetic example"); ex.dataset.role = "inference-example"; ex.type = "button"; ex.disabled = m === "leakage";
       ex.addEventListener("click", () => { example(m); loaded[m] = JSON.stringify(f); mk(); });
@@ -93,6 +95,7 @@
           if (m === "mcs") res = await api("/api/inference/mcs", { losses: f.losses.split("\n").filter((x) => x.trim()).map(nums), alpha: Number(f.alpha), statistic: f.stat, seed: Number(f.seed) });
           if (m === "interval") res = await api("/api/inference/interval", { series: nums(f.series), statistic: f.statistic, method: f.method, seed: Number(f.seed) });
           if (m === "testing") res = await api("/api/inference/multiple_testing", { method: f.tmethod, p: nums(f.pvals), alpha: Number(f.alpha) });
+          if (m === "panel") res = await api("/api/inference/panel_interval", { values: nums(f.pvalues), entity: f.pent.split(/[\s,;]+/).filter((x) => x), period: f.ptime.split(/[\s,;]+/).filter((x) => x), cluster: f.cluster });
           if (m === "leakage") res = await api("/api/inference/leakage_demo", { control: f.control, seed: Number(f.seed) });
           show(out, res, m, loaded[m] !== undefined && loaded[m] === JSON.stringify(f)); status.textContent = "";
         } catch (e) { out.replaceChildren(); const p = h("p", "error", out, "Refused or failed: " + e.message); p.dataset.role = "inference-error"; status.textContent = ""; }

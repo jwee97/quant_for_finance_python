@@ -43,7 +43,7 @@ SEMANTIC_PREFIX = "dag-v2:"
 LEGACY_PREFIX = vd.HASH_PREFIX                                   # "dag-v1:"
 EXECUTION_PREFIX = "exec-v2:"
 MANIFEST_PREFIX = "manifest-v1:"
-SCHEMES = ("dag-v1", "dag-v2", "dataset-v2", "dataset-v3", "schema-v1", "artifact-v1", "artifact-frame-v1", "exec-v2", "manifest-v1")
+SCHEMES = ("dag-v1", "dag-v2", "dataset-v2", "dataset-v3", "schema-v1", "artifact-v1", "artifact-frame-v1", "exec-v2", "exec-v3", "manifest-v1")
 
 HASHED_TOP_KEYS = ("spec_version", "root_seed", "nodes", "edges")
 DESCRIPTIVE_TOP_KEYS = ("name", "notes")
@@ -246,6 +246,18 @@ def execution_identity(*, semantic_hash: str, dataset_hashes: Mapping, code_revi
         return EXECUTION_PREFIX + canonical_hash({"semantic_hash": semantic_hash, "dataset_hashes": dict(dataset_hashes), "code_revision": code_revision, "dependency_versions": dict(dependency_versions),
                                                    "seed": seed, "research_tier": research_tier, "policy_version": policy_version, "effective_policy": _jsonable(effective_policy), "node_id": node_id,
                                                    "input_hashes": ins}, "experiment-execution-v2")
+    except ConfigError as exc:
+        raise IdentityError(str(exc)) from None
+
+
+def execution_identity_v3(*, data_vintage: Mapping, **parts) -> str:
+    """``exec-v3``: the :func:`execution_identity` parts PLUS the data vintage of each input (a model trained on the latest vintage and one trained point-in-time are different executions even over the same
+    dataset hash). A new scheme: the ``exec-v2`` value of the same parts is unchanged and is not reinterpreted."""
+    base = execution_identity(**parts)
+    if not isinstance(data_vintage, Mapping) or not data_vintage or any(not isinstance(k, str) or not isinstance(v, str) or not v for k, v in data_vintage.items()):
+        raise IdentityError("data_vintage maps input role to a vintage name (at least one)")
+    try:
+        return "exec-v3:" + canonical_hash({"exec_v2": base, "data_vintage": dict(data_vintage)}, "experiment-execution-v3")
     except ConfigError as exc:
         raise IdentityError(str(exc)) from None
 

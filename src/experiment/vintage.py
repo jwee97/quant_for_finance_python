@@ -34,3 +34,15 @@ def labels(by_input) -> list:
 def data_flags(by_input) -> tuple:
     """The ``data_flags`` to pass to ``verdict.judge`` / ``inheritance.derive_output`` (underscore form of the labels)."""
     return tuple(x.replace("-", "_") for x in labels(by_input))
+
+
+def from_receipts(receipts) -> dict:
+    """``{input role: vintage}`` from the receipts :func:`src.research.temporal_bridge.read_revisions` returned (the vintage is what the READ was, not what the caller says). A receipt that is not one is refused."""
+    from ..research.temporal_bridge import READ_MODES, VintageReceipt
+
+    out = {}
+    for k, r in dict(receipts).items():
+        if type(r) is not VintageReceipt or r.get("vintage") not in READ_MODES:
+            raise VintageError(f"the receipt of input {k!r} is not a store-read VintageReceipt")
+        out[k] = r["vintage"]
+    return out
