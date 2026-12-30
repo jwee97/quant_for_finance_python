@@ -109,10 +109,30 @@ Per-replication streams `SeedSequence(seed).spawn(n_reps)[r]`: results do not de
 
 **P28.4.01 size, negative result.** Two further finite-sample corrections were tried on fresh seeds (1500 replications, n = 250, m = 2, chi-square(1) losses, B = 299; size of the all-models-contained event, MC SE about 0.008): per-replicate studentised statistics (bootstrap-t with the dependence ratio held fixed) 0.884 against 0.882 uncorrected; fast double bootstrap (Davidson-MacKinnon, one second-level draw per first-level sample) 0.890 against 0.887 uncorrected. Neither moves the size outside Monte Carlo noise and neither reaches 0.90, so neither is shipped. The default procedure is unchanged from round 3 (median block rule, 999 draws): size 0.8993 [0.888, 0.910] at n = 250, m = 5 (3000 replications), but about 0.886 at m = 2 (verifier). The uncorrected path is the oracle-equal reference. The likely cause is the heavy-tailed loss differential (kurtosis of a difference of chi-square(1) variables is about 12): the studentised statistic converges slowly, an effect no one-step bootstrap tried here removes.
 
+## Round 5 (Wave 3g): fixes after the Wave 3t verdict
+
+**Constant series.** `series_interval` / `dependent_interval` refuse a constant series for every method and statistic (it returned a zero-width interval, or NaN for the Sharpe ratio, as a valid result) and refuse any bootstrap interval that is not finite or has zero width.
+
+**Report builder.** An interval must have positive width; for HAC, Diebold-Mariano, Giacomini-White, cluster and i.i.d. stamps (estimate plus or minus a critical value times a standard error) it must also contain its estimate. Percentile-bootstrap and subsampling intervals need only be finite with positive width, because bias can legitimately put the estimate outside. An integer too large for a float is a typed refusal. **An i.i.d. stamp is an attestation the builder could not check**, so it now commits to its series by SHA-256 digest and `build_report` requires the result to carry that series (30 to 20000 numbers), re-runs the Ljung-Box guard on it and refuses on a digest mismatch, a missing series or p < 0.01. A forged `{"p_value": 0.9}` is refused. The model-confidence-set entry of `research.ts_forecast.comparison_report` no longer passes alpha as its estimate: it carries the benchmark's MCS p-value (a quantity the procedure produces).
+
+**HAC coverage, root cause.** The Wave 3e prewhitening had two avoidable biases: (i) the OLS AR(1) coefficient is biased downward by about (1 + 3 phi) / n (Kendall 1954), so the filter under-removes persistence at n = 100; (ii) the fixed Newey-West bandwidth was applied to an already nearly white series, adding noise. The fix is the bias-corrected coefficient and the Andrews (1991) AR(1) plug-in bandwidth on the prewhitened series (usually 0 or 1), always applied. Measured on disclosed seeds 51_000_000 + i and 91_000_000 + i (2000 replications, scratch study over variants): current rule 0.936 / 0.944 (phi 0.5, n 100 / 250), bias correction alone 0.944 / 0.946, plus Andrews bandwidth 0.947 / 0.947; phi 0.8: 0.906 / 0.934 became 0.936 / 0.949. The reported study (`mean_interval_ar1`, 2000 replications per cell, harness seeds) gives coverage of the 0.95 interval for the prewhitened `hac` interval at phi = 0.5: 0.941 (n 100), 0.942 (n 250), 0.948 (n 1000); phi = 0.8: 0.937, 0.944, 0.951; phi = 0: 0.945, 0.951, 0.952; phi = -0.5: 0.945, 0.946, 0.952 (MC SE 0.005 each). Under the predeclared reading (0.95 inside the Wilson 95% interval at 2000 replications) the cells at n = 1000 and phi = 0 pass; the cells at phi = 0.5 and 0.8 with n = 100 and 250 sit 0.5 to 1.3 points below 0.95 and, depending on the seed set, are inside or just outside the interval: on the verifier's seeds (31_400_250 + r) phi = 0.5, n = 250 is 0.938, Wilson upper 0.9455, so that pin is NOT flipped. Plain Newey-West (`prewhiten=False`) remains available and undercovers badly at phi = 0.8 (0.77 to 0.83) and overcovers at phi = -0.5. The percentile stationary bootstrap interval stays short of nominal (phi 0.5: 0.848 / 0.888 / 0.916 at n 100 / 250 / 1000; phi 0.8: 0.79 / 0.84 / 0.90); a studentised variant (per-replicate variance times the observed dependence ratio) measured 0.895 vs 0.893 at n = 250 and 0.917 vs 0.911 at n = 1000, no material gain, not shipped. The row's "Monte Carlo tolerance" is still undefined and no tolerance is invented.
+
+**P28.4.01 size, root cause and fix.** Checks on identical chi-square(1) losses: (a) more bootstrap draws do not matter (m = 5, n = 250: 0.909 at B = 1999 against 0.903 at B = 499, within noise); (b) a plain i.i.d. t-test of the loss differential has keep-rate 0.8985 / 0.8968 / 0.8968 at n = 100 / 250 / 500 (4000 replications), i.e. no procedure that studentises with an estimated variance can be expected to exceed about 0.90; (c) the MCS draw-based statistic (observed t uses the bootstrap variance of the mean, replicates are divided by the same fixed variance, as in the paper) was 0.008 lower at n = 100 (0.8912) than bootstrap-t with a per-replicate standard error (0.8988); (d) the estimated Politis-White block is above 1 on white losses (estimation noise) and inflates the resampling variance. Two changes follow, both for `T_R` with the automatic block: the block is 1 unless a Ljung-Box screen (familywise 5 percent over the models) finds serial correlation in a deviation series (`block_rule='detect'`, otherwise the median Politis-White length), and the replicates are studentised by their own standard errors (`studentisation='bootstrap_t'`: sqrt(vhat s2*_b / s2_obs), the variance of the resampled loss differential per replicate, from bootstrap means of the cross products over the same resampled rows). A user-supplied `mean_block` keeps the paper's fixed-variance procedure (hand-coded oracle equality on the same draws is unchanged: `studentisation='fixed'`). `T_max` keeps the fixed procedure and the median block (bootstrap-t made it undersized: 0.888 against 0.91 at m = 3, n = 250). Measured keep-rate (all models contained), `T_R`, alpha = 0.10, B = 499, 3000 replications, seeds 85_000_000 + i (scratch grid) and the report study (harness seeds):
+
+| m | n = 100 (scratch / report) | n = 250 | n = 500 |
+|---|---|---|---|
+| 2 | 0.8947 / 0.9033 | 0.894 / 0.9093 | 0.896 / 0.896 |
+| 3 | 0.901 / 0.9073 | 0.899 / 0.8983 | 0.9053 / 0.9073 |
+| 5 | 0.907 / 0.901 | 0.903 / 0.8897 | 0.8953 / 0.888 |
+
+Every scratch cell has a Wilson 95% upper bound of at least 0.90 (lowest: 0.9045); in the report study m = 5 at n = 500 (0.888, Wilson [0.876, 0.899]) is wholly below 0.90 and m = 5, n = 250 touches it (upper 0.900). The true size of the procedure is therefore about 0.89 to 0.91, depending on the seeds: a residual shortfall of up to 0.01 at some cells, not removed. Power (m = 5, n = 250, margin 0.25 / 0.5 / 1.0): the dominated model is eliminated in 0.673 / 0.998 / 1.0 of replications. Serially dependent losses (squared AR(1), rho 0.5, m = 3): keep-rate 0.808 / 0.838 / 0.857 at n = 100 / 250 / 500: the MCS remains badly undersized under dependence of this strength and a larger B (1999: 0.846 against 0.836) or the maximum block rule (0.849) does not repair it; this failure case is unresolved. Not tried: iterated or prepivoted p-values, a minimum block tied to the estimated autocorrelation beyond the screen.
+
+**Registry and badges.** The `panel_interval` and `inference_report` entries describe the current behaviour; the MCS route and card are badged "asymptotic only (finite-sample size below nominal)" with the measured numbers rather than "theorem". The pin "every S28 method has an entry" remains a strict xfail: 24 of the 36 S28 rows are Not started, so their methods do not exist. Knockoff selection stays a pass-through label (P28.3.03 to P28.3.05 are Not started).
+
 ## Simulation results (synthetic generators only)
 
 <!-- sim-tables:begin -->
-Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale 1.0, runtime 1479.0 s on one core, Python 3.13.18, NumPy 2.5.3). simulation recovery under assumed generator (synthetic; not empirical evidence). Each entry is a rate with its Monte Carlo standard error.
+Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale 1.0, runtime 1257.8 s on one core, Python 3.13.18, NumPy 2.5.3). simulation recovery under assumed generator (synthetic; not empirical evidence). Each entry is a rate with its Monte Carlo standard error.
 
 **bootstrap_coverage_ar1** (replications per cell: 400; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
 
@@ -164,23 +184,39 @@ Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale
 
 | cell | all_best_inside | dominated_eliminated |
 |---|---|---|
-| `{"m": 5, "n": 1000, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.901 (MC SE 0.005) | 0.033 (MC SE 0.003) |
-| `{"m": 5, "n": 1000, "rho": 0.0, "shift": 0.0, "statistic": "T_max"}` | 0.918 (MC SE 0.005) | 0.017 (MC SE 0.002) |
-| `{"m": 5, "n": 250, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.899 (MC SE 0.005) | 0.031 (MC SE 0.003) |
-| `{"m": 5, "n": 250, "rho": 0.0, "shift": 0.0, "statistic": "T_max"}` | 0.946 (MC SE 0.004) | 0.012 (MC SE 0.002) |
-| `{"m": 5, "n": 250, "rho": 0.0, "shift": 0.5, "statistic": "T_R"}` | 0.887 (MC SE 0.006) | 0.999 (MC SE 0.001) |
-| `{"m": 5, "n": 250, "rho": 0.0, "shift": 0.5, "statistic": "T_max"}` | 0.931 (MC SE 0.005) | 1.000 (MC SE 0.000) |
-| `{"m": 5, "n": 250, "rho": 0.5, "shift": 0.0, "statistic": "T_R"}` | 0.820 (MC SE 0.007) | 0.061 (MC SE 0.004) |
-| `{"m": 5, "n": 250, "rho": 0.5, "shift": 0.0, "statistic": "T_max"}` | 0.922 (MC SE 0.005) | 0.017 (MC SE 0.002) |
+| `{"m": 2, "n": 100, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.903 (MC SE 0.005) | 0.045 (MC SE 0.004) |
+| `{"m": 2, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.909 (MC SE 0.005) | 0.041 (MC SE 0.004) |
+| `{"m": 2, "n": 500, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.896 (MC SE 0.006) | 0.052 (MC SE 0.004) |
+| `{"m": 3, "n": 100, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.907 (MC SE 0.005) | 0.042 (MC SE 0.004) |
+| `{"m": 3, "n": 100, "n_boot": 499, "rho": 0.5, "shift": 0.0, "statistic": "T_R"}` | 0.808 (MC SE 0.007) | 0.086 (MC SE 0.005) |
+| `{"m": 3, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.898 (MC SE 0.006) | 0.043 (MC SE 0.004) |
+| `{"m": 3, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_max"}` | 0.915 (MC SE 0.005) | 0.030 (MC SE 0.003) |
+| `{"m": 3, "n": 250, "n_boot": 499, "rho": 0.5, "shift": 0.0, "statistic": "T_R"}` | 0.838 (MC SE 0.007) | 0.073 (MC SE 0.005) |
+| `{"m": 3, "n": 500, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.907 (MC SE 0.005) | 0.032 (MC SE 0.003) |
+| `{"m": 3, "n": 500, "n_boot": 499, "rho": 0.5, "shift": 0.0, "statistic": "T_R"}` | 0.857 (MC SE 0.006) | 0.063 (MC SE 0.004) |
+| `{"m": 5, "n": 100, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.901 (MC SE 0.005) | 0.031 (MC SE 0.003) |
+| `{"m": 5, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.890 (MC SE 0.006) | 0.031 (MC SE 0.003) |
+| `{"m": 5, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.25, "statistic": "T_R"}` | 0.908 (MC SE 0.005) | 0.673 (MC SE 0.009) |
+| `{"m": 5, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.5, "statistic": "T_R"}` | 0.899 (MC SE 0.006) | 0.998 (MC SE 0.001) |
+| `{"m": 5, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 1.0, "statistic": "T_R"}` | 0.895 (MC SE 0.006) | 1.000 (MC SE 0.000) |
+| `{"m": 5, "n": 500, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.888 (MC SE 0.006) | 0.035 (MC SE 0.003) |
 
 **mean_interval_ar1** (replications per cell: 2000; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
 
 | cell | hac | hac_plain | iid_t | stationary |
 |---|---|---|---|---|
-| `{"n": 1000, "rho": 0.0}` | 0.952 (MC SE 0.005) | 0.952 (MC SE 0.005) | 0.951 (MC SE 0.005) | 0.944 (MC SE 0.005) |
-| `{"n": 1000, "rho": 0.5}` | 0.953 (MC SE 0.005) | 0.923 (MC SE 0.006) | 0.737 (MC SE 0.010) | 0.920 (MC SE 0.006) |
-| `{"n": 250, "rho": 0.0}` | 0.949 (MC SE 0.005) | 0.949 (MC SE 0.005) | 0.953 (MC SE 0.005) | 0.941 (MC SE 0.005) |
-| `{"n": 250, "rho": 0.5}` | 0.938 (MC SE 0.005) | 0.902 (MC SE 0.007) | 0.747 (MC SE 0.010) | 0.889 (MC SE 0.007) |
+| `{"n": 100, "rho": -0.5}` | 0.945 (MC SE 0.005) | 0.962 (MC SE 0.004) | 1.000 (MC SE 0.000) | 0.901 (MC SE 0.007) |
+| `{"n": 100, "rho": 0.0}` | 0.945 (MC SE 0.005) | 0.933 (MC SE 0.006) | 0.945 (MC SE 0.005) | 0.929 (MC SE 0.006) |
+| `{"n": 100, "rho": 0.5}` | 0.941 (MC SE 0.005) | 0.886 (MC SE 0.007) | 0.749 (MC SE 0.010) | 0.848 (MC SE 0.008) |
+| `{"n": 100, "rho": 0.8}` | 0.937 (MC SE 0.005) | 0.766 (MC SE 0.009) | 0.498 (MC SE 0.011) | 0.791 (MC SE 0.009) |
+| `{"n": 1000, "rho": -0.5}` | 0.952 (MC SE 0.005) | 0.969 (MC SE 0.004) | 0.999 (MC SE 0.001) | 0.949 (MC SE 0.005) |
+| `{"n": 1000, "rho": 0.0}` | 0.952 (MC SE 0.005) | 0.950 (MC SE 0.005) | 0.952 (MC SE 0.005) | 0.941 (MC SE 0.005) |
+| `{"n": 1000, "rho": 0.5}` | 0.948 (MC SE 0.005) | 0.926 (MC SE 0.006) | 0.746 (MC SE 0.010) | 0.916 (MC SE 0.006) |
+| `{"n": 1000, "rho": 0.8}` | 0.951 (MC SE 0.005) | 0.833 (MC SE 0.008) | 0.476 (MC SE 0.011) | 0.899 (MC SE 0.007) |
+| `{"n": 250, "rho": -0.5}` | 0.946 (MC SE 0.005) | 0.969 (MC SE 0.004) | 0.999 (MC SE 0.001) | 0.938 (MC SE 0.005) |
+| `{"n": 250, "rho": 0.0}` | 0.951 (MC SE 0.005) | 0.947 (MC SE 0.005) | 0.953 (MC SE 0.005) | 0.936 (MC SE 0.005) |
+| `{"n": 250, "rho": 0.5}` | 0.942 (MC SE 0.005) | 0.900 (MC SE 0.007) | 0.741 (MC SE 0.010) | 0.888 (MC SE 0.007) |
+| `{"n": 250, "rho": 0.8}` | 0.944 (MC SE 0.005) | 0.767 (MC SE 0.009) | 0.487 (MC SE 0.011) | 0.839 (MC SE 0.008) |
 
 **multiple_testing_front_door** (replications per cell: 1000; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
 

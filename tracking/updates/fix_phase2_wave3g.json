@@ -1,0 +1,178 @@
+[
+ {
+  "section": "P26",
+  "match": "^P26\\.00\\.04$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/distributional/evidence.py",
+   "src/research/ts_forecast.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/dm_tests.py",
+   "src/validation/inference_adapter.py",
+   "src/validation/inference_report.py",
+   "src/validation/inference_studies.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/testing_frontdoor.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js"
+  ],
+  "tests": [
+   "tests/test_inference_wave3g.py",
+   "tests/test_verify_phase2_wave3t_hostile.py",
+   "tests/test_verify_phase2_wave3t_mcs.py",
+   "tests/test_verify_phase2_wave3t_frontdoor_registry.py",
+   "tests/test_verify_phase2_wave3t_coverage.py"
+  ],
+  "evidence": "Wave 3t defects fixed: constant series refused by every interval method and statistic (typed, route 400); zero-width intervals refused and, for HAC/DM/GW/cluster/iid stamps, intervals that do not contain the estimate; 10**400 typed; i.i.d. stamps commit to the series by digest and build_report re-runs Ljung-Box on the carried series (forged p-values refused); comparison_report MCS entry carries the benchmark MCS p-value. HAC interval: bias-corrected AR(1) prewhitening + Andrews bandwidth; AR(1) coverage (2000 reps/cell, harness seeds): phi 0.5: 0.941/0.942/0.948 (n 100/250/1000); phi 0.8: 0.937/0.944/0.951; phi 0: 0.945/0.951/0.952; phi -0.5: 0.945/0.946/0.952. 14 strict xfail pins flipped (decorators only). Independent verification NOT done.",
+  "limitations": "COVERAGE CRITERION NOT REACHED where it matters: on the verifier's seeds prewhitened HAC at phi 0.5, n 250 is 0.938 (Wilson upper 0.9455 < 0.95), so that pin stays strict xfail; the stationary percentile bootstrap interval stays below nominal (phi 0.5: 0.848/0.888/0.916; a studentised variant gave no gain) and its n = 1000 pin stays xfail; plain HAC (prewhiten=False) kept. 'Monte Carlo tolerance' remains undefined by the row; none invented. Enforcement covers two producers only. Not an experiment-DAG node.",
+  "references": "Andrews & Monahan (1992), Cameron-Gelbach-Miller (2011): [UNVERIFIED REFERENCE]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/distributional/evidence.py",
+   "src/research/ts_forecast.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/dm_tests.py",
+   "src/validation/inference_adapter.py",
+   "src/validation/inference_report.py",
+   "src/validation/inference_studies.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/testing_frontdoor.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js"
+  ],
+  "tests": [
+   "tests/test_inference_wave3g.py",
+   "tests/test_verify_phase2_wave3t_hostile.py",
+   "tests/test_verify_phase2_wave3t_mcs.py",
+   "tests/test_verify_phase2_wave3t_frontdoor_registry.py",
+   "tests/test_verify_phase2_wave3t_coverage.py"
+  ],
+  "evidence": "Root cause analysed: (1) estimated Politis-White block above 1 on white losses inflates resampling variance; (2) fixed-variance studentisation vs per-replicate standard error cost about 0.008 at n = 100. Fix for T_R with automatic block: block_rule 'detect' (Ljung-Box screen, else block 1) + bootstrap-t studentisation; given mean_block keeps the paper's fixed procedure (oracle equality unchanged, studentisation='fixed'); T_max unchanged. T_R keep-rate (3000 reps, B = 499, alpha 0.10; report study): m2 n100 0.9033, m2 n250 0.9093, m2 n500 0.896, m3 n100 0.9073, m3 n250 0.8983, m3 n500 0.9073, m5 n100 0.901, m5 n250 0.8897 [0.878, 0.900], m5 n500 0.888 [0.876, 0.899]; scratch grid (seeds 85_000_000+i) m2 n100 0.8947, m2 n250 0.894, m5 n250 0.903. Power m5 n250 margins 0.25/0.5/1.0: 0.673/0.998/1.0. T_max m3 n250 0.915 [0.904, 0.924]. 2 strict xfail pins flipped. Independent verification NOT done.",
+  "limitations": "RESIDUAL SHORTFALL: T_R true size is about 0.89 to 0.91 depending on seeds; in the report study m = 5, n = 500 (0.888) is wholly below 0.90 and m = 5, n = 250 touches it; the literal 'at least 1 - alpha' is not met as a point estimate at every cell. Serially dependent losses (squared AR(1) 0.5, m = 3): 0.808/0.838/0.857 at n 100/250/500, unresolved (larger B, max block, fixed studentisation do not help). A plain i.i.d. t-test has keep-rate only 0.8968 to 0.8985, so procedures of this kind cannot be expected to exceed about 0.90. Owner question (tolerance) stays open; not relaxed.",
+  "references": "Hansen, Lunde & Nason (2011) [bibliographic]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.01$",
+  "status": "In progress",
+  "files": [
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/distributional/evidence.py",
+   "src/research/ts_forecast.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/dm_tests.py",
+   "src/validation/inference_adapter.py",
+   "src/validation/inference_report.py",
+   "src/validation/inference_studies.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/testing_frontdoor.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js"
+  ],
+  "tests": [
+   "tests/test_inference_wave3g.py",
+   "tests/test_verify_phase2_wave3t_hostile.py",
+   "tests/test_verify_phase2_wave3t_mcs.py",
+   "tests/test_verify_phase2_wave3t_frontdoor_registry.py",
+   "tests/test_verify_phase2_wave3t_coverage.py"
+  ],
+  "evidence": "panel_interval, inference_report and model_confidence_set registry entries and the MCS route/card badge ('asymptotic only; finite-sample size below nominal' with the measured numbers) updated; 2 registry pins flipped.",
+  "limitations": "'Every S28 method has an entry' cannot hold while 24 of 36 S28 rows are Not started: that pin stays strict xfail.",
+  "references": "Benjamini & Hochberg (1995); Hansen, Lunde & Nason (2011); Diebold & Mariano (1995); Holm (1979) [UNVERIFIED REFERENCE]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.3\\.08$",
+  "status": "In progress",
+  "files": [
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/distributional/evidence.py",
+   "src/research/ts_forecast.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/dm_tests.py",
+   "src/validation/inference_adapter.py",
+   "src/validation/inference_report.py",
+   "src/validation/inference_studies.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/testing_frontdoor.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js"
+  ],
+  "tests": [
+   "tests/test_inference_wave3g.py",
+   "tests/test_verify_phase2_wave3t_hostile.py",
+   "tests/test_verify_phase2_wave3t_mcs.py",
+   "tests/test_verify_phase2_wave3t_frontdoor_registry.py",
+   "tests/test_verify_phase2_wave3t_coverage.py"
+  ],
+  "evidence": "Unchanged: knockoff selection remains a pass-through label (no implementation; P28.3.03 to P28.3.05 Not started).",
+  "limitations": "unchanged",
+  "references": "Benjamini & Hochberg (1995); Benjamini & Yekutieli (2001); Storey (2002); Holm (1979) [UNVERIFIED REFERENCE]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

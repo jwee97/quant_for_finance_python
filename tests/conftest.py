@@ -422,12 +422,26 @@ def _retire_wave3e(items) -> None:
             item.add_marker(skip)
 
 
+def _retire_wave3g(items) -> None:
+    """Wave 3g: skip the OLD cases listed in tests/retired_wave3g.txt (premises superseded by the bootstrap-t MCS, the committed-series i.i.d. stamp and the bias-corrected prewhitened HAC). Old assertions untouched; replacements in tests/test_inference_wave3g.py."""
+    path = os.path.join(os.path.dirname(__file__), "retired_wave3g.txt")
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as fh:
+        retired = {ln.strip() for ln in fh if ln.strip() and not ln.startswith("#")}
+    skip = pytest.mark.skip(reason="RETIRED Wave 3g: premise superseded; replacement in tests/test_inference_wave3g.py")
+    for item in items:
+        if item.nodeid in retired:
+            item.add_marker(skip)
+
+
 def pytest_collection_modifyitems(config, items):
     """Skip the OLD tests listed in tests/retired_round17.txt (premise legitimately changed by the strict scalar-time gate; the unchanged bodies run under the explicit legacy policy in tests/test_section5_round16_legacy_policy.py)."""
     _retire_gatestage6(items)
     _retire_temporal4(items)
     _retire_temporal5(items)
     _retire_wave3e(items)
+    _retire_wave3g(items)
     path = os.path.join(os.path.dirname(__file__), "retired_round17.txt")
     if not os.path.exists(path):
         return

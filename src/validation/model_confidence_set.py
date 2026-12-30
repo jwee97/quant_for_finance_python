@@ -30,6 +30,7 @@ import numpy as np
 
 from ..probability import resampling as rs
 from ..utils.numeric import checked_counts
+from . import dependent_resampling as dr
 from . import multiple_testing as mt
 from .dm_tests import InferenceError, explicit_seed
 
@@ -59,23 +60,34 @@ def _loss_matrix(losses: Any) -> np.ndarray:
     return a
 
 
-BLOCK_RULES = ("median", "max")
+BLOCK_RULES = ("auto", "detect", "median", "max")
+STUDENTISATIONS = ("auto", "fixed", "bootstrap_t")
+DETECT_LEVEL = 0.05      # familywise level of the serial-correlation screen behind the "detect" block rule
 
 
-def automatic_block(losses: np.ndarray, rule: str = "median") -> float:
+def automatic_block(losses: np.ndarray, rule: str = "detect") -> float:
     """Politis-White stationary block length of each model's loss minus the cross-sectional mean loss, aggregated over models by ``rule``: ``median`` (default) or ``max``. The maximum of m noisy estimates is
-    biased upwards (on i.i.d. losses it averages about 2.6 against a true block of 1 for m = 5, and the resulting bootstrap is liberal for T_R); the median is robust to one noisy estimate."""
+    biased upwards (on i.i.d. losses it averages about 2.6 against a true block of 1 for m = 5, and the resulting bootstrap is liberal for T_R); the median is robust to one noisy estimate.
+
+    ``detect`` (default since Wave 3g): the Politis-White block (median over models) is used ONLY when a Ljung-Box screen finds serial correlation in some model's deviation series (smallest p-value times the number
+    of models below :data:`DETECT_LEVEL`, a Bonferroni screen); otherwise the block is 1 (the i.i.d. bootstrap). An estimated block above 1 on i.i.d. data is estimation noise, and it inflates the resampling variance of the
+    studentised statistic; the screen does not impose dependence the data do not show. A dependence too weak to pass the screen is treated as absent."""
     if rule not in BLOCK_RULES:
         raise InferenceError(f"block_rule must be one of {BLOCK_RULES}")
     dev = losses - losses.mean(axis=1, keepdims=True)
+    if rule == "detect":
+        ps = [dr.ljung_box(dev[:, i])["p_value"] for i in range(losses.shape[1]) if float(dev[:, i].std()) > 0.0]
+        if not ps or min(ps) * len(ps) >= DETECT_LEVEL:
+            return 1.0
     lengths = [rs.optimal_block_length(dev[:, i], kind="stationary") if float(dev[:, i].std()) > 0.0 else 1.0 for i in range(losses.shape[1])]   # a constant deviation has no dependence to estimate
-    return float(max(lengths) if rule == "max" else np.median(lengths))
+    return float(max(lengths) if rule == "max" else np.median(lengths))   # detect: reached only when dependence was found: median Politis-White length
 
 
-def _step(dbar: np.ndarray, boot: np.ndarray, idx: np.ndarray, statistic: str) -> tuple[float, float, int]:
+def _step(dbar: np.ndarray, boot: np.ndarray, idx: np.ndarray, statistic: str, cross: np.ndarray | None = None, s2_obs: np.ndarray | None = None) -> tuple[float, float, int]:
     """Statistic, bootstrap p-value and eliminated model (an index into ``idx``) for the current set ``idx``.
 
-    ``dbar``: (m,) column means; ``boot``: (B, m) bootstrap column means."""
+    ``dbar``: (m,) column means; ``boot``: (B, m) bootstrap column means. ``cross`` (B, m, m): bootstrap means of the loss cross-products L_a L_b, given only for the bootstrap-t studentisation (see
+    :func:`model_confidence_set`); ``s2_obs`` (m, m): the observed loss covariance matrix (ddof 0)."""
     mu, bm = dbar[idx], boot[:, idx]
     tol = 1e-12 * (1.0 + float(np.abs(dbar).max()))                 # a loss difference below this is a tie
     k = len(idx)
@@ -87,7 +99,16 @@ def _step(dbar: np.ndarray, boot: np.ndarray, idx: np.ndarray, statistic: str) -
         ok = v > EPS
         t = np.where(ok, d / np.sqrt(np.where(ok, v, 1.0)), 0.0)
         t = np.where(~ok & (np.abs(d) > tol), np.where(d > 0, np.inf, -np.inf), t)          # zero-variance differential with a nonzero margin: infinitely significant, not a tie
-        tstar = np.where(ok[None], np.abs(dev) / np.sqrt(np.where(ok, v, 1.0))[None], 0.0).reshape(len(bm), -1).max(axis=1)
+        se = np.sqrt(np.where(ok, v, 1.0))[None]
+        if cross is not None:                                       # bootstrap-t: replicate b is divided by ITS OWN standard error, sqrt(vhat * s2*_b / s2_obs): the bootstrap variance of the mean scaled by the
+            cs = cross[:, idx][:, :, idx]                           # ratio of the resampled differential's variance to the observed one (the dependence factor vhat n / s2_obs is held fixed)
+            dg = np.einsum("bii->bi", cs)
+            s2b = dg[:, :, None] + dg[:, None, :] - 2.0 * cs - db ** 2
+            so = np.diag(s2_obs)[idx]
+            s2o = so[:, None] + so[None, :] - 2.0 * s2_obs[np.ix_(idx, idx)]
+            good = (s2b > EPS) & (s2o > EPS)[None] & ok[None]
+            se = np.sqrt(np.where(good, v[None] * s2b / np.where(s2o > EPS, s2o, 1.0)[None], np.where(ok, v, 1.0)[None]))
+        tstar = np.where(ok[None], np.abs(dev) / se, 0.0).reshape(len(bm), -1).max(axis=1)
         stat = float(np.abs(t).max())
         e = int(np.argmax(t.max(axis=1)))                           # e_R = argmax_i max_j t_ij
     else:
@@ -99,7 +120,15 @@ def _step(dbar: np.ndarray, boot: np.ndarray, idx: np.ndarray, statistic: str) -
         sd = np.sqrt(np.where(ok, v, 1.0))
         t = np.where(ok, di / sd, 0.0)
         t = np.where(~ok & (np.abs(di) > tol), np.where(di > 0, np.inf, -np.inf), t)
-        tstar = np.where(ok[None], devi / sd[None], 0.0).max(axis=1)
+        sdb = sd[None]
+        if cross is not None:
+            cs = cross[:, idx][:, :, idx]
+            W = np.eye(k) - 1.0 / k                                 # row i: e_i - (1/k) 1  (d_i. = L_i - the mean loss of the current set)
+            s2b = np.einsum("ia,bac,ic->bi", W, cs, W) - dib ** 2
+            s2o = np.einsum("ia,ac,ic->i", W, s2_obs[np.ix_(idx, idx)], W)
+            good = (s2b > EPS) & (s2o > EPS)[None] & ok[None]
+            sdb = np.sqrt(np.where(good, v[None] * s2b / np.where(s2o > EPS, s2o, 1.0)[None], sd[None] ** 2))
+        tstar = np.where(ok[None], devi / sdb, 0.0).max(axis=1)
         stat = float(t.max())
         e = int(np.argmax(t))
     # tied models: the observed statistic is zero (no pair differs): nothing distinguishes them, so p = 1 and none is eliminated; a zero-variance differential with a NONZERO margin has t = +-inf and is eliminated
@@ -109,13 +138,15 @@ def _step(dbar: np.ndarray, boot: np.ndarray, idx: np.ndarray, statistic: str) -
 
 @checked_counts(positive=("n_boot",), whole=("n_boot", "seed"), non_negative=("seed",), error=InferenceError)
 @explicit_seed(InferenceError)
-def model_confidence_set(losses: Any, alpha: float = 0.10, statistic: str = "T_R", n_boot: int = 999, mean_block: float | None = None, seed: int = 7, names: list | None = None, block_rule: str = "median") -> dict:
+def model_confidence_set(losses: Any, alpha: float = 0.10, statistic: str = "T_R", n_boot: int = 999, mean_block: float | None = None, seed: int = 7, names: list | None = None, block_rule: str = "auto", studentisation: str = "auto") -> dict:
     """The Hansen-Lunde-Nason model confidence set of the columns of ``losses`` (lower loss is better). Returns ``members`` (the MCS), the ``elimination`` order with the statistic and step p-value of each
     step, ``mcs_pvalues`` per model, and the block length and bootstrap size used. See the module docstring for the equations and the guarantee."""
     if statistic not in STATISTICS:
         raise InferenceError(f"statistic must be one of {STATISTICS}")
     if isinstance(alpha, bool) or not isinstance(alpha, (int, float)) or not 0.0 < alpha < 1.0:
         raise InferenceError("alpha must be in (0, 1)")
+    if studentisation not in STUDENTISATIONS:
+        raise InferenceError(f"studentisation must be one of {STUDENTISATIONS}")
     if n_boot > MAX_BOOT:
         raise InferenceError(f"n_boot is capped at {MAX_BOOT}")
     L = _loss_matrix(losses)
@@ -125,14 +156,28 @@ def model_confidence_set(losses: Any, alpha: float = 0.10, statistic: str = "T_R
     labels = [str(x) for x in names] if names is not None else [f"model_{i}" for i in range(m)]
     if mean_block is not None and (isinstance(mean_block, bool) or not isinstance(mean_block, (int, float)) or not 1.0 <= mean_block <= n / 2):
         raise InferenceError("mean_block must be between 1 and n / 2")
-    block = float(mean_block) if mean_block is not None else automatic_block(L, block_rule)
-    boot = mt.bootstrap_means(L, int(n_boot), block, seed)         # (B, m): validation.multiple_testing.bootstrap_means, unchanged
+    rule = ("detect" if statistic == "T_R" else "median") if block_rule == "auto" else block_rule        # T_max keeps the median Politis-White block: its size is conservative (0.91 to 0.95) and was not improved
+    block = float(mean_block) if mean_block is not None else automatic_block(L, rule)
     dbar = L.mean(axis=0)
+    if studentisation == "auto":                                    # an explicit block is the paper's procedure (fixed bootstrap variance); the automatic block gets the bootstrap-t correction
+        studentisation = "bootstrap_t" if (mean_block is None and statistic == "T_R") else "fixed"      # bootstrap-t only for T_R with the automatic block: it made T_max undersized (0.888 against 0.91 uncorrected at m = 3, n = 250)
+    cross, s2_obs = None, None
+    boot = None
+    if studentisation == "fixed":
+        boot = mt.bootstrap_means(L, int(n_boot), block, seed)     # (B, m): validation.multiple_testing.bootstrap_means, unchanged
+    else:
+        iu = np.triu_indices(m)
+        aug = mt.bootstrap_means(np.hstack([L, L[:, iu[0]] * L[:, iu[1]]]), int(n_boot), block, seed)      # the SAME resampled rows (same seed, same block): means of the columns and of their products
+        boot = aug[:, :m]
+        cross = np.zeros((int(n_boot), m, m))
+        cross[:, iu[0], iu[1]] = aug[:, m:]
+        cross[:, iu[1], iu[0]] = aug[:, m:]
+        s2_obs = np.cov(L, rowvar=False, ddof=0).reshape(m, m)
     alive = list(range(m))
     steps, mcs_p = [], np.ones(m)
     running = 0.0
     while len(alive) > 1:
-        stat, p, e = _step(dbar, boot, np.array(alive), statistic)
+        stat, p, e = _step(dbar, boot, np.array(alive), statistic, cross, s2_obs)
         running = max(running, p)
         if p >= alpha:                                            # cannot reject equal predictive ability of the remaining set: stop
             steps.append({"step": len(steps) + 1, "n_models": len(alive), "statistic": stat, "p_value": p, "eliminated": None})
@@ -144,7 +189,7 @@ def model_confidence_set(losses: Any, alpha: float = 0.10, statistic: str = "T_R
     for i in alive:
         mcs_p[i] = 1.0 if len(alive) == 1 else max(running, steps[-1]["p_value"] if steps else 1.0)
     members = [labels[i] for i in alive]
-    return {"method": "model_confidence_set", "statistic_type": statistic, "alpha": alpha, "n": n, "n_models": m, "n_boot": int(n_boot), "mean_block": block, "seed": seed, "members": members,
+    return {"method": "model_confidence_set", "statistic_type": statistic, "alpha": alpha, "n": n, "n_models": m, "n_boot": int(n_boot), "mean_block": block, "block_rule": rule if mean_block is None else "given", "studentisation": studentisation, "seed": seed, "members": members,
             "eliminated_order": [s["eliminated"] for s in steps if s["eliminated"] is not None], "steps": steps, "mcs_pvalues": {labels[i]: float(mcs_p[i]) for i in range(m)},
             "mean_loss": {labels[i]: float(dbar[i]) for i in range(m)}, "bootstrap": "stationary bootstrap, validation.multiple_testing.bootstrap_means",
             "guarantee": "asymptotic: P(set of best models inside the MCS) >= 1 - alpha (Hansen-Lunde-Nason 2011); finite-sample size is approximate and measured by simulation only",
