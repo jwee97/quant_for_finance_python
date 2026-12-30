@@ -1,0 +1,46 @@
+[
+ {
+  "section": "P24",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-30",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/dataplatform/gate.py",
+   "src/dataplatform/gate_stages.py",
+   "src/dataplatform/route_classes.py",
+   "src/dataplatform/gate_scripts.py",
+   "src/webapp/server.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_gatestage_r9_scan.py",
+   "tests/test_verify_phase2_gatestage_r9_shapes.py",
+   "tests/test_verify_phase2_gatestage_r9_digest.py",
+   "tests/test_verify_phase2_gatestage_r9_http.py",
+   "tests/test_verify_phase2_gatestage_r9_records.py",
+   "tests/test_verify_phase2_gatestage_r9_sweep.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "failed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "STAGE 4 FAIL. Independent gate verification round 9 at tip d4b3ca4, one worker, synthetic temp-root records only, no config/gate_activation.json, nothing activated, outbound blocked. mapping_digest ae18cddf7ea373cc3c018c2b09e586ecf936db955462bbd6d595fce89348dfa2 (recomputed, matches fixer). Round-8: 35 pins fail on 008626a under --runxfail (35 failed, 178 passed), pass at the tip (211 passed, 2 skipped); decorator-only diff; 3 retirements and 5 fixture edits judged legitimate. New: 206 fresh writer idioms, 158 detected (76.7 percent), 21 pinned; 74 fresh display/default-deny shapes, 13 pinned (dict-key-borne data also served 200 over real HTTP, chunked base64 under 200 chars, base64 with spaces, letter/underscore-delimited numeric text); digest does not cover the regexes defining number and blob (3 pins). Total 38 strict-xfail pins. Held: URL spellings x methods over HTTP, 63-case forged-record battery, real bind mount refused, per-route limits exact. Sweep 313/545 exercised (300 x 200, 13 refused), 232 unexercised. Report docs/phase_ii/gate_stage4_report_r9.md.",
+  "limitations": "STAGE 4 FAIL: 38 strict pins stand, 14 paths without runtime check (8 are the tracked provider files), 232 routes unexercised, text never measured, classified routes not inspected, verifier identity self-declared, digest binds constants not logic. Stage 5 not done. Not Verified."
+ }
+]
