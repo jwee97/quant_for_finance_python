@@ -93,6 +93,17 @@ def _verdict_bytes(v: NodeVerdict) -> bytes:
 
 
 MIN_SEAL_KEY_BYTES = 32
+ALLOW_TRIVIAL_KEY_ENV = "QUANT_ALLOW_TRIVIAL_SEAL_KEY"   # test harness only (tests/conftest.py sets it so legacy fixed test keys such as 'ab'*32 keep working); never set in production
+
+
+def _trivial_key(k: bytes) -> bool:
+    """Defence in depth: all-same-byte keys and keys that are a repeated unit of at most 8 bytes (``'z'*32``, ``b'abcd'*8``) are guessable whatever their length."""
+    if len(set(k)) == 1:
+        return True
+    for u in range(1, 9):
+        if len(k) % u == 0 and k == k[:u] * (len(k) // u):
+            return True
+    return False
 
 
 def _seal_key() -> bytes:
@@ -102,6 +113,8 @@ def _seal_key() -> bytes:
     k = integrity.durable_key()
     if len(k) < MIN_SEAL_KEY_BYTES:
         raise integrity.KeyUnavailable(f"the integrity key is {len(k)} byte(s); a seal needs at least {MIN_SEAL_KEY_BYTES}")
+    if _trivial_key(k) and os.environ.get(ALLOW_TRIVIAL_KEY_ENV) != "1":
+        raise integrity.KeyUnavailable("the integrity key is a trivial pattern (one repeated byte or a short repeating unit): a byte floor is not entropy")
     return k
 
 
@@ -177,6 +190,10 @@ def _judge(node_id: str, component_id: str, inputs, payload_hash: str | None, re
     inputs = list(inputs)
     role = inh.role_of(component_id)
     reasons: list = []
+    if requested_tier is None and policy_id is not None and role == "claim_bearing_artifact":
+        # a policy-gated trainer always obtains the formal verdict or the EXPLICIT exploratory status: no tier means exploratory (unvalidated, tainted, unsealed; the operator floor refuses it)
+        requested_tier = inh.EXPLORATORY
+        reasons.append("no tier was requested for a policy-gated node: the explicit exploratory status applies (unvalidated; a formal claim needs a verified benchmark record)")
     if not (requested_tier is None or (isinstance(requested_tier, str) and requested_tier in inh.CLAIM_TIERS)):
         return NodeVerdict(node_id, component_id, role, "ineligible", "invalid", {"allowed_tiers": [], "gate_mode": env.effective_mode, "operator_floor": env.operator_floor}, env.as_dict(), "refused",
                            (f"requested_tier must be None, 'formal' or 'exploratory', got {requested_tier!r}",)), None
@@ -228,7 +245,7 @@ def _judge(node_id: str, component_id: str, inputs, payload_hash: str | None, re
         if final == "run_exploratory" and requested_tier != inh.EXPLORATORY:
             if not env.exploratory_available:
                 final, reasons = "refused", reasons + ["the output would be exploratory but the operator floor removes the exploratory mode"]
-    if final == "run_formal" and any(a.label.role == "claim_bearing_artifact" and not a.label.claim_bearing for a in inputs):
+    if final == "run_formal" and any((a.label.role == "claim_bearing_artifact" and not a.label.claim_bearing) or inh.UNTIERED_FLAG in a.label.data_flags for a in inputs):
         final, reasons = "refused", reasons + ["an input is the output of a claim-bearing node that ran with no tier (no benchmark status): a formal result cannot be built on it"]
     if final == "run_formal" and policy_id is not None and not _record_verified:
         final, reasons = "refused", reasons + [f"formal output of the policy-gated node needs a verified benchmark record of policy {policy_id}: use judge_benchmarked (judge() cannot look a record up)"]

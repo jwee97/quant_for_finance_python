@@ -34,6 +34,7 @@ ROLES = ("neutral_library_utility", "raw_data_source", "mathematical_operator", 
 CLAIM_ROLES = ("claim_bearing_artifact", "reference_baseline")
 PASS_THROUGH_ROLES = ("neutral_library_utility", "mathematical_operator")
 UNCLAIMED, EXPLORATORY, FORMAL = "unclaimed", "exploratory", "formal"
+UNTIERED_FLAG = "untiered_lineage"   # data flag: a claim-bearing ancestor ran with no tier; travels through every node (neutral and mathematical ones included) and bars a formal descendant
 CLAIM_TIERS = (EXPLORATORY, FORMAL)
 RANK = {EXPLORATORY: 1, FORMAL: 2}
 LABEL_VERSION = 1
@@ -192,6 +193,8 @@ def derive_output(node_id: str, component_id: str, inputs: Iterable, payload_has
     flags = set(data_flags)
     for a in ins:
         flags |= set(a.label.data_flags)
+    if any(a.label.role == "claim_bearing_artifact" and not a.label.claim_bearing for a in ins):
+        flags.add(UNTIERED_FLAG)       # legacy unclaimed claim-bearing lineage
     claims = [a.label for a in ins if a.label.claim_bearing]
     inherited = _weakest(c.tier for c in claims)
     taint = {t for c in claims for t in c.taint}
@@ -218,7 +221,7 @@ def derive_output(node_id: str, component_id: str, inputs: Iterable, payload_has
             raise TaintError(f"node {node_id} is formal but consumes exploratory output of {sorted(taint)}: a formal node cannot consume an exploratory output without a recorded formal re-run of the upstream node")
         tier = _weakest([t for t in (own, inherited) if t is not None])
         if tier is None:
-            label = Label(UNCLAIMED, False, (), tuple(flags), role)
+            label = Label(UNCLAIMED, False, (), tuple(flags | {UNTIERED_FLAG}), role)
         else:
             t = set(taint)
             if own == EXPLORATORY:
