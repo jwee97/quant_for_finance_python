@@ -709,6 +709,7 @@ def _compare_core(cfg: dict, ds: Dataset, train: TrainResult, scores: pd.DataFra
     return out
 
 
+@checked_counts(positive=("step",), whole=("step",), maximum={"step": MAX_COUNT})
 def calibration_saved(registry: Registry, exp_id: str, variants: dict, *, select_on: str = "validation", step: int = 5, allocation: dict | None = None, acknowledge_unvalidated: bool = False) -> dict:
     """Compare calibration methods on a saved experiment's forecasts, chronologically and out of sample, on the selection segment only (see ``allocator_compare.compare_calibration``)."""
     from ..benchmarks import validation_status as vs

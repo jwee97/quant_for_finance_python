@@ -30,7 +30,7 @@ import pandas as pd
 from . import canonical
 from .quality import DEFAULT_EXCLUDE
 from .store import FundamentalsStore
-from src.utils.timeparse import as_datetime64, as_datetime_index, as_timestamp
+from src.utils.timeparse import as_datetime64, as_datetime_index, as_timestamp, refuse_naive_clock_times
 
 QUARTERS = ("Q1", "Q2", "Q3", "Q4")
 HALVES = ("H1", "H2")
@@ -82,13 +82,17 @@ def availability(periods: pd.DataFrame, settings: PitSettings) -> tuple[pd.Serie
     return available, estimated
 
 
-def step_panel(events: pd.DataFrame, dates: pd.DatetimeIndex, columns: list[int], value: str = "value", max_age_days: int | None = None) -> pd.DataFrame:
+def step_panel(events: pd.DataFrame, dates: pd.DatetimeIndex, columns: list[int], value: str = "value", max_age_days: int | None = None, naive_clock: str = "refuse") -> pd.DataFrame:
     """Dates by securities: the ``value`` of the latest period that was public on each date.
 
     ``events`` has ``security_id``, ``available_date``, ``period_end`` and ``value``. On a date, the value is that of the event with the latest period end among those already public (so a late
     restatement of an old year never replaces a newer year); it is kept until the next event and dropped when that period is older than ``max_age_days``. An event whose value is missing **stays
     missing**: the figure of an earlier period is never carried over it, so two figures read on the same date always describe the same period and a ratio of them is a ratio of one set of accounts.
     """
+    if naive_clock not in ("refuse", "utc"):
+        raise ValueError("naive_clock must be 'refuse' or 'utc'")
+    if naive_clock == "refuse":
+        refuse_naive_clock_times(dates, "dates", ValueError)                                      # the decision dates: a zone-less clock time grid is not a set of instants (midnight dates pass)
     dates = as_datetime_index(dates)
     out = pd.DataFrame(np.nan, index=dates, columns=columns)
     ev = events.sort_values(["security_id", "available_date", "period_end"])
@@ -304,7 +308,7 @@ class PeriodTables:
                                                       "reporting_currency", "provider", "vintage", "pit_quality", "available_date", "pit_estimated", "rank", "basis")]
 
     # ------------------------------------------------------------------------------------------------------------ panels
-    def panel(self, name: str, dates: pd.DatetimeIndex, basis: str = "ttm", security_ids: list[int] | None = None, lag_years: int = 0) -> pd.DataFrame:
+    def panel(self, name: str, dates: pd.DatetimeIndex, basis: str = "ttm", security_ids: list[int] | None = None, lag_years: int = 0, naive_clock: str = "refuse") -> pd.DataFrame:
         """Dates by securities: ``name`` as known on each date. ``lag_years=1`` gives the figure for the period a year before the latest one (period-aligned, as known now)."""
         table = self.table(basis)
         if name not in table.columns:
@@ -312,7 +316,7 @@ class PeriodTables:
         cols = list(security_ids if security_ids is not None else (self.security_ids or sorted(table["security_id"].unique())))
         frame = table[["security_id", "available_date", "period_end"]].copy()
         frame["value"] = table[name] if lag_years == 0 else self.prior_col(basis, name, lag_years)
-        return step_panel(frame, dates, cols, "value", self.settings.age_for(basis))
+        return step_panel(frame, dates, cols, "value", self.settings.age_for(basis), naive_clock)
 
     def estimated_share(self) -> float:
         """The share of annual periods whose availability date had to be assumed."""

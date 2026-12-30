@@ -33,7 +33,7 @@ from pathlib import Path
 from urllib import parse
 
 from ..utils.providers import read_secret, redact
-from ..utils.timeparse import parse_time
+from ..utils.timeparse import parse_time, refuse_naive_clock_time
 from . import registry
 from .temporal import RAWSTORE as _RAWSTORE_PROFILE
 from .temporal import TemporalRecord, iso_ms, normalise_utc
@@ -218,11 +218,15 @@ class RawStore:
                 pass
 
     # ------------------------------------------------------------------------------------------------------------------ put
-    def put(self, body: bytes, *, provider: str, dataset: str, endpoint: str, retrieved_at: object, params: dict | None = None, http_status: int = 200, content_type: str = "", secrets: tuple = (), temporal: dict | None = None) -> FetchRecord:
+    def put(self, body: bytes, *, provider: str, dataset: str, endpoint: str, retrieved_at: object, params: dict | None = None, http_status: int = 200, content_type: str = "", secrets: tuple = (), temporal: dict | None = None, naive_clock: str = "refuse") -> FetchRecord:
         """Store ``body`` exactly as received and its fetch record. ``retrieved_at`` is required (the store never reads the wall clock). Returns the record; ``record.sha256`` is the content address."""
         if not isinstance(body, (bytes, bytearray)):
             raise RawStoreError("the body is bytes exactly as received (decode and parse AFTER storing)")
         body = bytes(body)
+        if naive_clock not in ("refuse", "utc"):
+            raise RawStoreError("naive_clock must be 'refuse' or 'utc'")
+        if naive_clock == "refuse":
+            refuse_naive_clock_time(retrieved_at, "retrieved_at", RawStoreError)             # the receipt stamp of a stored response: a zone-less clock time is not an instant
         row = registry.get(provider, dataset)
         when = parse_time(retrieved_at, "retrieved_at", RawStoreError)
         if isinstance(http_status, bool) or not isinstance(http_status, int) or not 100 <= http_status <= 599:

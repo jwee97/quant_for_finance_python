@@ -93,8 +93,34 @@ class BitemporalStore:
     def __init__(self, path: str | Path | None = None, naive_clock: str = "refuse"):
         refuse_zoneless_known(None, "naive_clock", naive_clock)
         self.naive_clock = naive_clock
-        self._db = sqlite3.connect(":memory:" if path is None else str(path))
-        self._db.executescript(self.SCHEMA)
+        self._db = sqlite3.connect(":memory:" if path is None else str(path), timeout=self.BUSY_SECONDS)       # SQLite waits this long for a lock itself ...
+        self._run(lambda: self._db.executescript(self.SCHEMA))
+        if path is not None:
+            try:
+                self._run(lambda: self._db.execute("PRAGMA journal_mode=WAL").fetchone())                         # readers do not block the writer; a file system without WAL keeps the default mode
+            except DataLayerError:
+                pass
+
+    BUSY_SECONDS = 30.0            # ... and the store retries a lock error with a bounded back-off on top (a busy machine can hold a lock longer than the engine's own wait)
+    RETRY_SECONDS = 120.0
+
+    def _run(self, fn):
+        """Run one SQLite operation, retrying ``database is locked`` / ``busy`` with an exponential back-off (0.01 s doubling to 1 s) for at most ``RETRY_SECONDS``; then a typed ``DataLayerError``. An append is never
+        dropped silently: it either completes or this raises (the caller sees it)."""
+        import time
+        delay, waited = 0.01, 0.0
+        while True:
+            try:
+                return fn()
+            except sqlite3.OperationalError as error:
+                msg = str(error).lower()
+                if "locked" not in msg and "busy" not in msg:
+                    raise
+                if waited >= self.RETRY_SECONDS:
+                    raise DataLayerError(f"the observation store stayed locked for {self.RETRY_SECONDS:.0f} s ({error}); the write was NOT made") from None
+                time.sleep(delay)
+                waited += delay
+                delay = min(delay * 2.0, 1.0)
 
     def append(self, series: str, entity: str, valid_time, known_time, value: float | None, source: str = "", note: str = "") -> int:
         """One observation. A value cannot be known before the instant it describes: ``known_time < valid_time`` is refused (a forecast or a scheduled value is a different series, labelled as such)."""
@@ -105,10 +131,17 @@ class BitemporalStore:
             raise DataLayerError(f"known_time {k} precedes valid_time {v}: a value cannot be known before the period it describes ends")
         if value is not None and not np.isfinite(float(value)):
             raise DataLayerError("a non-finite value is stored as None (missing), never as inf or NaN")
-        cur = self._db.execute("INSERT INTO obs(series,entity,valid_time,known_time,value,source,note) VALUES (?,?,?,?,?,?,?)",
-                               (str(series), str(entity), _iso(v), _iso(k, ceil=True), None if value is None else float(value), str(source), str(note)))
-        self._db.commit()
-        return int(cur.lastrowid)
+        row = (str(series), str(entity), _iso(v), _iso(k, ceil=True), None if value is None else float(value), str(source), str(note))
+
+        def write() -> int:
+            try:
+                cur = self._db.execute("INSERT INTO obs(series,entity,valid_time,known_time,value,source,note) VALUES (?,?,?,?,?,?,?)", row)
+                self._db.commit()
+                return int(cur.lastrowid)
+            except sqlite3.OperationalError:
+                self._db.rollback()                                                                       # a failed attempt leaves no half-open transaction; the retry repeats the whole write
+                raise
+        return self._run(write)
 
     def append_frame(self, series: str, frame: pd.DataFrame, source: str = "") -> int:
         """``frame`` has ``entity``, ``valid_time``, ``known_time``, ``value``."""
@@ -135,7 +168,7 @@ class BitemporalStore:
         if valid_to is not None:
             q += " AND valid_time<=?"
             args.append(_iso(valid_to))
-        rows = self._db.execute(q + " ORDER BY entity, valid_time, known_time, id", args).fetchall()
+        rows = self._run(lambda: self._db.execute(q + " ORDER BY entity, valid_time, known_time, id", args).fetchall())
         cols = ["entity", "valid_time", "known_time", "value", "revision"]
         if not rows:
             return pd.DataFrame(columns=cols)
@@ -157,7 +190,7 @@ class BitemporalStore:
         if entity is not None:
             q += " AND entity=?"
             args.append(str(entity))
-        rows = self._db.execute(q + " ORDER BY entity, valid_time, known_time, id", args).fetchall()
+        rows = self._run(lambda: self._db.execute(q + " ORDER BY entity, valid_time, known_time, id", args).fetchall())
         cols = ["id", "entity", "valid_time", "known_time", "value", "revision"]
         if not rows:
             return pd.DataFrame(columns=cols)
@@ -176,7 +209,7 @@ class BitemporalStore:
     def history(self, series: str, entity: str, valid_time) -> pd.DataFrame:
         """Every revision of one value, oldest knowledge first: what was believed, and when."""
         self._gate_reads(valid_time=valid_time)
-        rows = self._db.execute("SELECT known_time,value,source,note FROM obs WHERE series=? AND entity=? AND valid_time=? ORDER BY known_time,id", (str(series), str(entity), _iso(valid_time))).fetchall()
+        rows = self._run(lambda: self._db.execute("SELECT known_time,value,source,note FROM obs WHERE series=? AND entity=? AND valid_time=? ORDER BY known_time,id", (str(series), str(entity), _iso(valid_time))).fetchall())
         out = pd.DataFrame(rows, columns=["known_time", "value", "source", "note"])
         if len(out):
             out["known_time"] = as_datetime(out["known_time"], utc=True)
@@ -185,7 +218,7 @@ class BitemporalStore:
     def revisions(self, series: str, known_from, known_to) -> pd.DataFrame:
         """Values restated inside a knowledge window: rows whose valid_time had an earlier revision before ``known_from``."""
         self._gate_reads(known_from=known_from, known_to=known_to)
-        rows = self._db.execute("SELECT id,entity,valid_time,known_time,value FROM obs WHERE series=? ORDER BY entity,valid_time,known_time,id", (str(series),)).fetchall()
+        rows = self._run(lambda: self._db.execute("SELECT id,entity,valid_time,known_time,value FROM obs WHERE series=? ORDER BY entity,valid_time,known_time,id", (str(series),)).fetchall())
         df = pd.DataFrame(rows, columns=["id", "entity", "valid_time", "known_time", "value"])
         if df.empty:
             return df
@@ -200,7 +233,7 @@ class BitemporalStore:
         return {"series": series, "known_at": _iso(known_at), "rows": int(len(df)), "sha256": h["sha256"], "frame": df}
 
     def count(self) -> int:
-        return int(self._db.execute("SELECT COUNT(*) FROM obs").fetchone()[0])
+        return int(self._run(lambda: self._db.execute("SELECT COUNT(*) FROM obs").fetchone()[0]))
 
 
 class FeatureStore:
@@ -257,6 +290,28 @@ except ImportError:                                                         # no
 _COMMIT_LOCK = threading.RLock()
 
 
+def _same_content(a: pd.DataFrame, b: pd.DataFrame) -> bool:
+    """Equality of two frames by VALUE and TYPE of every label and cell, independent of the content hash (so a hash collision cannot pass it): labels with their types, index levels with their zone-awareness, every cell
+    exactly (integers as integers, instants and durations by exact seconds + nanoseconds, missing equals missing only)."""
+    from ..ml.provenance import _enc_cell, _time_parts
+    if a.shape != b.shape or a.index.nlevels != b.index.nlevels:
+        return False
+    if [_enc_cell(c) for c in a.columns] != [_enc_cell(c) for c in b.columns]:
+        return False
+
+    def col(x) -> list:
+        x = pd.Series(x)
+        if getattr(x.dtype, "kind", "O") in "Mm":
+            m, sec, frac = _time_parts(x)
+            tz = getattr(x.dtype, "tz", None) is not None
+            return [(tz, bool(mm), int(ss), int(ff)) for mm, ss, ff in zip(m, sec, frac)]
+        return [_enc_cell(v) for v in x.tolist()]
+    for i in range(a.index.nlevels):
+        if col(a.index.get_level_values(i)) != col(b.index.get_level_values(i)):
+            return False
+    return all(col(a.iloc[:, j]) == col(b.iloc[:, j]) for j in range(a.shape[1]))
+
+
 class DatasetVersions:
     """Content-addressed, write-once dataset versions on disk: ``<root>/<name>/<version>/{data.parquet,manifest.json}``. Committing the same content under the same parent returns the same version; a version is never rewritten (files are made read-only and ``verify`` recomputes the hash)."""
 
@@ -302,6 +357,10 @@ class DatasetVersions:
         d = self._dir(name, vid)
         if d.exists():
             have = self.manifest(name, vid)
+            if int(have.get("content", {}).get("hash_version", 1)) < 3:
+                raise DataLayerError(f"{name}@{vid} was committed with the legacy content hash (version {have.get('content', {}).get('hash_version', 1)}), which can give two different frames one id: it is not trusted to say this frame is the same; commit the frame under a new name or verify the stored one")
+            if not _same_content(pd.read_parquet(d / "data.parquet"), frame):                  # the id is a hash: equal ids are accepted only when the stored frame really equals the new one
+                raise DataLayerError(f"{name}@{vid}: the stored frame differs from the frame being committed although the content hashes are equal (identity collision); refused, nothing returned")
             if stamp is not None or have.get("known_at") is not None:                  # the version id does not cover known_at: a second commit that states a DIFFERENT availability is a conflict, never silently dropped
                 same = stamp is None or (have.get("known_at") is not None and _stamp(stamp, "known_at") == _stamp(have["known_at"], "known_at"))
                 if not same:

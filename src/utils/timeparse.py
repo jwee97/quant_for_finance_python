@@ -254,6 +254,11 @@ def refuse_naive_clock_time(x: object, name: str, error: type[Exception]) -> obj
     return x
 
 
+def refuse_naive_clock_text(x: object, name: str, error: type[Exception]) -> object:
+    """The gate for a caller whose OWN clock is a naive Timestamp object (the engine, the replay): a zone-less clock TEXT is refused (it is what a user types), a Timestamp / datetime object is unchanged."""
+    return refuse_naive_clock_time(x, name, error) if isinstance(x, str) else x
+
+
 def refuse_naive_clock_times(values: object, name: str, error: type[Exception]) -> object:
     """The vector form of :func:`refuse_naive_clock_time`: every element is judged by the same grammar and rules. A naive datetime-typed collection holding a clock time, and any text without an explicit zone
     that carries a clock, is refused; a zone-aware collection, dates at midnight and date-only texts pass. Returns ``values`` unchanged. ``None`` and a scalar are judged by the scalar gate."""

@@ -507,7 +507,6 @@ src/ml/alloc_distribution.py:DistributionPanel.scenarios_at:i
 src/ml/alloc_horizon.py:horizon_covariance:L
 src/ml/alloc_horizon.py:variance_ratio:L
 src/ml/alloc_horizon.py:variance_ratio:window
-src/ml/allocator_compare.py:compare_calibration:step
 src/ml/alpha.py:redundancy_report:every
 src/ml/alpha.py:stability_report:blocks
 src/ml/audit.py:feature_dependencies:cutoff_pos

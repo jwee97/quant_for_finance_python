@@ -427,3 +427,13 @@ What was implemented, without weakening the default and without editing MASTER_S
 * Classified routes (none, internal) are still not content-inspected; the verifier found 58 routes returning more than 250 numbers, 43 of them class none.
 * The validator trusts a self-declared verifier name and the report's own verdict line; it cannot prove the report is genuine.
 
+
+## Section 5 round-20 fix (Implemented, unverified)
+
+* Scope of the rebuilt gate guard: the strict scope is the stores and readers of `src/research`, `src/marketdata`, `src/dataplatform`, `src/fundamentals/{pitstore,pit,store}.py` and `src/ml/{provenance,pit}.py`. The other 13 package prefixes are listed in `tests/strict_time_gate_scope_r20.txt` and are NOT claimed gated, in particular the 46 flagged functions of `src/fundamentals/lab` (their `day` is read by `ts()`, so a zone-less clock TEXT there is read as UTC) and `src/ml/realism.py` (except `FXBook.rate_at/convert`), `src/ml/sessions.py`. The guard decides STATIC dominance only: it cannot prove a policy default is respected by a caller, and `self.naive_clock == 'refuse'` is accepted without checking the store's constructor default.
+* A guard that accepts the callee-receives-the-policy form (`naive_clock` passed along with the parameter) trusts the callee to gate: a callee that accepts `naive_clock` and ignores it would pass.
+* `PointInTimeStore`, `UniverseHistory`, `ReplayStream` and `ml.realism.FXBook` gate zone-less TEXT only; a zone-less Timestamp OBJECT with a clock time is still read as naive UTC (the engine's own clock).
+* Hash version 3 gives a NEW version id to every frame committed from now on; versions committed with v1 or v2 stay readable under their stored `hash_version` but are collision-prone (v2) and are never returned for a new commit. A frame the legacy forms cannot represent (a datetime outside the nanosecond range in a us column) has only a v3 hash. v3 treats None, NaN and pd.NA as one missing value (pandas semantics; a parquet round trip may turn one into another) but keeps `''` and `0` distinct from it; `-0.0` and `0.0` in a float column have distinct bytes.
+* The per-cell object-column encoding is a Python loop: hashing a very large object column is slower than the v2 join.
+* `BitemporalStore`: still one SQLite connection per object, bound to its creating thread; the retry bound is 120 s and the typed error is `DataLayerError`. The loaded-machine test uses 16 threads x 60 appends and 6 busy processes; a heavier or networked file system was not tested. WAL leaves `-wal` and `-shm` files beside the database.
+* Retired older tests: see `tests/retired_round17.txt` (now with the round-15 hash control replaced in `tests/test_section5_round20_additions.py`).

@@ -341,6 +341,7 @@ def value_portfolio(positions: list[Position], book: FxRateBook, at, policy: Sta
 
     Two routes must agree to ``tol`` (relative): the sum of each position's converted notional, and the conversion of each currency's subtotal. A position already priced in the base currency is not converted
     (a recorded no-op), so the base value cannot be converted twice."""
+    FxRateBook._gate_at(at, naive_clock)                                                              # gate once, before any use (a loop below converts every leg)
     if not positions and not cash:
         raise UnitError("nothing to value")
     parts = []

@@ -58,6 +58,7 @@ class _Visitor(ast.NodeVisitor):
         self.path, self.stack, self.hits, self.sites = path, [], [], []
         self.mods: dict[str, str] = {}                       # local name -> 'pandas' | 'numpy'
         self.names: dict[str, str] = {}                      # local name -> canonical target ('pandas.Timestamp' ...)
+        self.returns: dict[str, str] = {}                    # name of a lambda / one-line def -> canonical target it RETURNS (g = lambda: pd.Timestamp; g()(x))
         self.attr_names: dict[str, str] = {}                 # attribute name (self.parse) -> canonical target it was assigned
         self.dt_mods: set[str] = set()                       # local names of the stdlib datetime module
         self.dt_classes: set[str] = set()                    # local names of datetime.datetime / datetime.date
@@ -80,6 +81,9 @@ class _Visitor(ast.NodeVisitor):
             if fn in DYNAMIC_IMPORTS or fn.endswith(".import_module"):
                 m = node.args[0].value.split(".")[0]
                 return m if m in MODULES else None
+        if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name) and node.value.func.id in ("globals", "locals", "vars") \
+                and not node.value.args and isinstance(node.slice, ast.Constant) and isinstance(node.slice.value, str):                    # globals()['pd']: the module bound to that name
+            return self.mods.get(node.slice.value)
         if isinstance(node, ast.Subscript) and ast.unparse(node.value).endswith("sys.modules") and isinstance(node.slice, ast.Constant) and isinstance(node.slice.value, str):
             m = node.slice.value.split(".")[0]
             return m if m in MODULES else None
@@ -107,6 +111,11 @@ class _Visitor(ast.NodeVisitor):
                 return c if c in ALL_TARGETS else None
             if node.attr in self.attr_names:                  # self.parse = pd.Timestamp in one method, self.parse(x) in another
                 return self.attr_names[node.attr]
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in self.returns and not node.args:        # g()(x) with g returning the class
+            return self.returns[node.func.id]
+        if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name) and node.value.func.id in ("globals", "locals", "vars") \
+                and not node.value.args and isinstance(node.slice, ast.Constant) and isinstance(node.slice.value, str):
+            return self.names.get(node.slice.value)                                                   # globals()['T'] for an aliased target
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "getattr" and len(node.args) >= 2:
             m, a = self._module_of(node.args[0]), node.args[1]
             if m and isinstance(a, ast.Constant) and isinstance(a.value, str):
@@ -144,8 +153,19 @@ class _Visitor(ast.NodeVisitor):
                     for a in n.names:
                         if a.name in ("datetime", "date"):
                             self.dt_classes.add(a.asname or a.name)
+                elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    body = [b for b in n.body if not (isinstance(b, ast.Expr) and isinstance(b.value, ast.Constant))]
+                    if len(body) == 1 and isinstance(body[0], ast.Return) and body[0].value is not None and not n.args.args:
+                        c = self._resolve(body[0].value)
+                        if c:
+                            self.returns[n.name] = c
                 elif isinstance(n, (ast.Assign, ast.AnnAssign)):
                     value = n.value
+                    if isinstance(value, ast.Lambda) and not value.args.args:
+                        cl = self._resolve(value.body)
+                        for t in (n.targets if isinstance(n, ast.Assign) else [n.target]):
+                            if cl and isinstance(t, ast.Name):
+                                self.returns[t.id] = cl
                     targets = n.targets if isinstance(n, ast.Assign) else [n.target]
                     c = self._resolve(value) if value is not None else None
                     m = self._module_of(value) if value is not None else None

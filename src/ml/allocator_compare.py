@@ -236,7 +236,7 @@ def public(result: dict) -> dict:
     return {k: v for k, v in result.items() if not k.startswith("_")}
 
 
-@checked_counts(non_negative=('lag',), whole=('lag',))
+@checked_counts(non_negative=('lag',), positive=('step',), whole=('lag', 'step'), maximum={'step': MAX_COUNT})
 def compare_calibration(score: pd.DataFrame, returns: pd.DataFrame, sig: dict, lag: int, labels: pd.Series, groups: dict | None = None, *, variants: dict, select_on: str = "validation", step: int = 5,
                         prices: pd.DataFrame | None = None, probability: pd.DataFrame | None = None, predictive_sd: pd.DataFrame | None = None, baseline: str = "pooled_sqrt_horizon") -> dict:
     """Calibration methods on chronological out-of-sample data. At every ``step``-th decision row of the ``select_on`` segment whose whole outcome window lies inside that segment, each variant calibrates from the
