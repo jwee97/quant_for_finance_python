@@ -1,0 +1,52 @@
+[
+ {
+  "section": "P25",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-30",
+  "match": "^P25\\.06\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/experiment/verdict.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/nodes.py",
+   "src/ml/deep/integrity.py",
+   "docs/temporal_contract.md"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal6_verdict.py",
+   "tests/test_verify_phase2_temporal6_matrices.py",
+   "tests/test_verify_phase2_temporal4_raw.py",
+   "tests/test_verify_phase2_temporal4_cache.py",
+   "tests/test_verify_phase2_temporal4_verdict.py",
+   "tests/test_verify_phase2_temporal4_replacements.py",
+   "tests/retired_temporal4.txt",
+   "tests/test_phase2_temporal_v3_fixes.py",
+   "tests/retired_temporal5.txt",
+   "tests/test_phase2_temporal_v5_fixes.py",
+   "tests/test_phase2_temporal_v5_rerun_key.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification round 6 at tip 1d5dcda (python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data, no network). T5-V1 pin (3 cases): FAILS under --runxfail on a worktree of aa4110e (run_unclaimed) and PASSES at the tip; the flip is decorator-only (git diff aa4110e..HEAD shows only the 3 removed xfail lines). New files tests/test_verify_phase2_temporal6_verdict.py (290 passed, 16 strict xfails: PIN T6-V1 x7 [5 verdict + 2 manifest], RESIDUALS R6-K1 x6, R6-S1, R6-P1 x2) and tests/test_verify_phase2_temporal6_matrices.py (161 passed: independent-oracle matrices for gated, ungated claim-bearing and neutral nodes over 7 environments x 3 lineages x 3 tiers, field separation, lowered gate). Held: explicit exploratory resolution for all 11 gated components x 3 envs (None == 'exploratory' verdict and label; enforce refuses; unset/flag run exploratory, unsealed, tainted by own id, labelled unvalidated); 30 requested_tier values (None, '', 'None', case/space/unicode variants, bool, int, numpy str/bool/float, bytes, list, str subclasses incl. an __eq__-once subclass) x 6 components x judge/judge_benchmarked x 8 environments incl. garbage gate values: no gated node ever run_formal or run_unclaimed, no formal under flag/invalid, no exploratory under enforce/invalid, no exception; unknown policy ids raise (no verdict); a caller-supplied policy_id cannot unlock a not_implemented component; untiered_lineage propagates through features/risk/adapters at depth 1-6 (and JSON round trip, clone, cache), judge refuses formal over flagged inputs and over a legacy claim-bearing unclaimed input, gated formal with a valid record is refused over a flagged input, build_manifest refuses formal AND promotion over a flagged node; implicit exploratory trainer never reaches a formal consumer through neutral nodes in any env; component missing from the registry gets no verdict (judge raises TaintError, judge_benchmarked and judge_spec refuse); judge/judge_benchmarked/judge_spec agree; verdict tier == label tier for every component x tier x env x single input EXCEPT data.ml_experiment_report. No bypass: grep finds QUANT_ALLOW_TRIVIAL_SEAL_KEY only in tests/test_phase2_temporal_v5_fixes.py (a fixture delenv and the assertion that 1/true/yes/on still refuses); not in src/, scripts/, tests/conftest.py; new test tries 4 variable names x 7 values x 3 trivial keys. Regression (one worker): tests/test_verify_phase2_temporal*, test_phase2_temporal_*, test_phase2_tier_inheritance, test_experiment*, test_architecture, test_verify_s14027_r7_status_integrity: 2833 passed, 12 failed, 217 skipped, 31 xfailed (472 s). The 12 reds are all UNRETIRED stale-premise tests at the tip (3 in test_verify_phase2_temporal_v2_tiers floor matrix None-row, 3 in test_verify_phase2_temporal_v2r2_tiers [None-None-*], test_verify_phase2_temporal5_verdict::test_no_path_in_experiment_seals_a_verdict_under_a_short_key and its rerun copy, and 4 of the fixer's own NEW replacements in test_phase2_temporal_v5_fixes.py); all 12 pass or are absent at aa4110e. Re-pinned under the new premise in the two new files. Other 4 reds named by the lead: test_phase2_readiness generated_blocks_are_not_stale and register_covers_every_p01_reference (deterministic, red at aa4110e and tip, missing P28.3.08 reference: Wave 3 owner); test_phase2_wave1c_fixes audit unknown_provider (deterministic, red at aa4110e: a record missing 'dataset' is now a record_schema finding since round 5, premise drift owned by the temporal/rawstore implementer); test_phase2_wave1e_fixes spec-route (BrokenPipeError on a loopback urlopen: environment/timing dependent, 3 of 3 failed at the tip, 2 of 3 at aa4110e, owner wave1e).",
+  "limitations": "HELD, one defect (strict-xfail pins in tests/test_verify_phase2_temporal6_verdict.py): PIN T6-V1 the stored-report component data.ml_experiment_report (STORED_CLAIM_CEILING exploratory) gets a SEALED run_formal verdict for requested_tier='formal' (and run_formal / run_unclaimed for None) while derive_output labels the artifact EXPLORATORY and tainted by its own id; _judge caps baselines but not stored claims. Under the operator floor an exploratory (unvalidated) stored model result is produced with a verdict the floor should have refused, and build_manifest(research_tier='formal') accepts it (taint recorded, actual_tiers exploratory/unvalidated). Fix: apply STORED_CLAIM_CEILING in _judge like baseline_ceiling, and make build_manifest compare each verdict's final tier with its label tier. Round-6 claims otherwise confirmed. Retirement audit: 160 retired ids judged by class (function-identity programmatic proof for the 58 that re-run unedited under the varied key; bodies read for the controls, matrices and key tests; >=40 individually named in the report): 58 equivalent re-runs; 12 T5-V2 pins replaced by the unedited bodies over a legacy producer (equivalent for the legacy form of the attack; the copies inside tests/test_phase2_temporal_v5_rerun_key.py are strict xfails that fail at SETUP for the wrong reason: they are not evidence); 17 matrix cases and tier_inheritance matrix had NO replacement (re-pinned in test_verify_phase2_temporal6_matrices.py); the manifest control (control_manifest_refuses_a_formal_tier_over_an_untiered_trainer) was replaced by a test that never calls build_manifest (re-pinned); 4 of the fixer's replacements for the key tests are red at the tip (stale after the S14.0.27 floor of >=4 distinct bytes; re-pinned). RESIDUALS (not verdict-driving; the row's literal criteria do not mention key strength or label forgery): R6-K1 the trivial-key test is a pattern test, not entropy: a 9-byte unit repeated, a 4-byte unit repeated plus one byte, a BOM or short prefix plus 'ab'*32, sequential bytes and dictionary-word keys pass both floors (units of 1-8 bytes whose length divides the key, and keys with <4 distinct byte values, are refused); acceptable only as defence in depth: the default key is 32 random bytes; R6-S1 the artifact label seal is an unkeyed sha256 (an in-process caller can mint a clean label; documented since round 3); R6-P1 judge_benchmarked does not check policy_for(config['model']) against the component's policy (a record of ml.forward_return.neural naming chronos/mdn gives sealed formal for forecast.ml_neural; unreachable through validate_spec, which closes the model choice list); detection of covered architecture for ungated kinds is exact-match on config['model'] only; experiment.inheritance.plan_roles (unused in src) still plans a gated None-tier node as unclaimed with no lineage guard. No component executor exists, so 'before running' is only the permission the verdict walk grants."
+ }
+]
