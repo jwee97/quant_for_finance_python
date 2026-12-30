@@ -24,9 +24,14 @@ from .dm_tests import InferenceError
 INTERVALS = ("hac", "stationary", "moving", "circular", "subsampling", "iid")
 
 
-def series_interval(series, statistic: str = "mean", method: str = "hac", level: float = 0.95, n_boot: int = 999, seed: int = 0) -> dict:
+def series_interval(series, statistic: str = "mean", method: str = "hac", level: float = 0.95, n_boot: int = 999, seed: int = 0, prewhiten: bool = True) -> dict:
     """Interval for a statistic of a return / IC series. ``hac``: the mean with a Newey-West (Bartlett, ``nw94`` lag) standard error and a Student t(n-1) reference (mean only); the others go to
-    ``dependent_resampling.dependent_interval``. ``iid`` is accepted only when the series shows no serial correlation."""
+    ``dependent_resampling.dependent_interval``. ``iid`` is accepted only when the series shows no serial correlation.
+
+    ``hac`` is by default PREWHITENED (Andrews-Monahan 1992 [UNVERIFIED REFERENCE]): an AR(1) filter u_t = x_t - phi x_{t-1} (phi = the OLS slope of the demeaned series, clipped to +-0.97), the Newey-West
+    variance of u, and the long-run variance of x recovered as LRV(u) / (1 - phi)^2. On AR(1) data with phi = 0.5 the plain Newey-West interval covers about 0.90 (n = 250) against nominal 0.95; the prewhitened
+    one covers 0.944 (own-seed study, ``mean_interval_ar1``). ``prewhiten=False`` gives the plain Newey-West interval. No prewhitening is applied when the AR(1) coefficient is not distinguishable from zero
+    at about 2 standard errors."""
     if method not in INTERVALS:
         raise InferenceError(f"method must be one of {INTERVALS}")
     if method != "hac":
@@ -37,14 +42,24 @@ def series_interval(series, statistic: str = "mean", method: str = "hac", level:
     if isinstance(level, bool) or not isinstance(level, (int, float)) or not 0.5 <= level < 1.0:
         raise InferenceError("level must be in [0.5, 1)")
     n = len(x)
-    L, rule = dm.resolve_lag("nw94", 1, n, "bartlett")
-    v = dm.hac_variance(x, int(L), "bartlett")
+    if not isinstance(prewhiten, bool):
+        raise InferenceError("prewhiten must be true or false")
+    xc = x - x.mean()
+    phi = 0.0
+    if prewhiten:
+        denom = float(xc[:-1] @ xc[:-1])
+        phi_hat = float(xc[1:] @ xc[:-1]) / denom if denom > 0 else 0.0
+        if abs(phi_hat) > 2.0 / math.sqrt(n):                       # prewhiten only an AR(1) coefficient that is distinguishable from zero
+            phi = float(np.clip(phi_hat, -0.97, 0.97))
+    z = xc[1:] - phi * xc[:-1] if phi != 0.0 else x
+    L, rule = dm.resolve_lag("nw94", 1, len(z), "bartlett")
+    v = dm.hac_variance(z, int(L), "bartlett") / (1.0 - phi) ** 2
     if not v > 0:
         raise InferenceError("the long-run variance is zero (a constant series)")
     se = math.sqrt(v / n)
     crit = float(stats.t.ppf(0.5 + level / 2.0, n - 1))
     m = float(x.mean())
-    return {"estimate": m, "lower": m - crit * se, "upper": m + crit * se, "method": "hac", "lag": int(L), "lag_rule": rule, "se": se, "level": level, "n": n, "delegated_to": "validation.dm_tests.hac_variance",
+    return {"estimate": m, "lower": m - crit * se, "upper": m + crit * se, "method": "hac", "lag": int(L), "lag_rule": rule, "prewhitened": phi != 0.0, "ar1_coefficient": phi, "se": se, "level": level, "n": n, "delegated_to": "validation.dm_tests.hac_variance",
             "ljung_box": dr.ljung_box(x)}
 
 

@@ -109,8 +109,8 @@ Counts and tables are generated from `tracking/phase_ii_requirements.csv` (the P
 | Priority | Rows | Not started | Existing — unverified | Existing — verified | In progress | Implemented — unverified | Verified | Blocked | Failed verification |
 |---|---|---|---|---|---|---|---|---|---|
 | P0 | 15 | 8 | 0 | 0 | 2 | 0 | 5 | 0 | 0 |
-| P1 | 79 | 48 | 0 | 0 | 8 | 5 | 17 | 0 | 1 |
-| **P0+P1** | 94 | 56 | 0 | 0 | 10 | 5 | 22 | 0 | 1 |
+| P1 | 79 | 48 | 0 | 0 | 8 | 6 | 17 | 0 | 0 |
+| **P0+P1** | 94 | 56 | 0 | 0 | 10 | 6 | 22 | 0 | 0 |
 
 All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). The CSV has 287 rows; 17 are consolidation work items or pointers to original rows and are not counted.
 <!-- END GENERATED:counts -->
@@ -195,7 +195,7 @@ All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). 
 | Id | Pri | Status | Workstream | depends_on | Requirement (abridged) |
 |---|---|---|---|---|---|
 | P28.3.08 | P1 | In progress | WS-SL-C hd-inference | P28.3.03 | Single multiple-testing front door: one result type unifying p_adjust (Bonfer… |
-| P28.4.01 | P1 | Failed verification | WS-SL-D comparison | P28.5.01 | Model confidence set (Hansen-Lunde-Nason) with T_R and T_max statistics and b… |
+| P28.4.01 | P1 | Implemented — unverified | WS-SL-D comparison | P28.5.01 | Model confidence set (Hansen-Lunde-Nason) with T_R and T_max statistics and b… |
 | P28.4.03 | P1 | Verified | WS-SL-D comparison | none | Independent verification of Diebold-Mariano and Clark-West tests, with Harvey… |
 | P28.5.02 | P1 | Verified | WS-SL-E bootstrap | P28.5.01 | Independent verification of dependent-bootstrap coverage: mean/variance/Sharp… |
 | P28.6.01 | P1 | Not started | WS-SL-F online | none | Online convex optimisation toolkit: projected online gradient descent, expone… |
@@ -571,7 +571,7 @@ The records are in `docs/adr/` (index `docs/adr/README.md`). Each states the own
 **Layering result.** `experiment: 6` and `dataplatform: 2` are already in `LAYERS`. The block below re-derives, from the import graph, whether each package joins the existing module-level cycle, and prints the exact diff still needed (`rates`). `dataplatform` imports `marketdata` and `instruments` lazily inside functions; that keeps the module-level cycle unchanged, as the simulation shows, and the negative control shows what a module-level `marketdata` import would do.
 
 <!-- BEGIN GENERATED:layers -->
-Baseline (current tree, `python scripts/check_architecture.py`): 2157 cross-package imports; module-level import cycle(s): `[['alphalab', 'derivatives', 'distributional', 'equity', 'forecast', 'fundamentals', 'ml', 'models', 'portfolio', 'signals']]`.
+Baseline (current tree, `python scripts/check_architecture.py`): 2159 cross-package imports; module-level import cycle(s): `[['alphalab', 'derivatives', 'distributional', 'equity', 'forecast', 'fundamentals', 'ml', 'models', 'portfolio', 'signals']]`.
 
 Packages that can reach that cycle by module-level imports (30): __main__, algo, alphalab, assets, cli, derivatives, distributional, engine, equity, execution_sim, experiment, finml, forecast, framework, fundamentals, marketdata, mathlib, microstructure, ml, mllab, models, portfolio, research, risk, signals, strategies, swaps, systemic, universelab, webapp. A new package P joins the cycle only if it can reach the cycle AND the cycle can reach it; every package at a higher layer may legally import P, so the cycle reaches P as soon as one cycle member does. The safe rule is therefore: **a new package may import at module level only packages outside this set.**
 

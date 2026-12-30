@@ -1,0 +1,174 @@
+[
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/distributional/evidence.py",
+   "src/research/ts_forecast.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/dm_tests.py",
+   "src/validation/inference_adapter.py",
+   "src/validation/inference_report.py",
+   "src/validation/inference_studies.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/testing_frontdoor.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js"
+  ],
+  "tests": [
+   "tests/test_inference_wave3e.py",
+   "tests/test_inference_wave3d.py",
+   "tests/test_inference_mcs_size_wave3d.py",
+   "tests/test_verify_phase2_wave3s_panel_report_leakage.py"
+  ],
+  "evidence": "No size change this round: two corrections tried on fresh seeds (bootstrap-t 0.884 vs 0.882, fast double bootstrap 0.890 vs 0.887 at n = 250, m = 2, 1500 reps, MC SE 0.008) were not shipped. Round-3 default stands: T_R 0.8993 [0.888, 0.910] n = 250, m = 5, 3000 reps; 0.9007 [0.889, 0.911] n = 1000. Oracle-equal uncorrected path unchanged. Independent verification NOT done.",
+  "limitations": "LITERAL CRITERION NOT MET: T_R size at m = 2 is about 0.886 (verifier, upper Wilson below 0.90) and m = 5 n = 250 is 0.8993 (point estimate under 0.90); serially dependent losses 0.82. Pin test_pin_T_R_at_m2... remains a strict xfail. Corrections that did not work are documented in docs/inference_foundations.md. Owner question open: accept a stated finite-sample tolerance for T_R?",
+  "references": "Hansen, Lunde & Nason (2011) [bibliographic]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P26",
+  "match": "^P26\\.00\\.04$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/distributional/evidence.py",
+   "src/research/ts_forecast.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/dm_tests.py",
+   "src/validation/inference_adapter.py",
+   "src/validation/inference_report.py",
+   "src/validation/inference_studies.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/testing_frontdoor.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js"
+  ],
+  "tests": [
+   "tests/test_inference_wave3e.py",
+   "tests/test_inference_wave3d.py",
+   "tests/test_inference_mcs_size_wave3d.py",
+   "tests/test_verify_phase2_wave3s_panel_report_leakage.py"
+  ],
+  "evidence": "Wave 3s defects fixed: strict stamp and estimate validation in library and route (validate_stamp); two-way negative variance falls back to the larger one-way variance and is flagged, constant data refused; iid stamps need the series (Ljung-Box p stored and re-checked by build_report), comparison_only stamps refused as results; build_report wired into research.ts_forecast.comparison_report and distributional.evidence.compare_scores; HAC interval prewhitened. 12 xfail pins flipped (decorators only). AR(1) phi = 0.5 coverage, own seeds, 2000 reps: HAC prewhitened 0.938 (SE 0.005) n = 250, 0.953 n = 1000; plain 0.902/0.923; bootstrap 0.889/0.920; iid 0.747/0.737. Independent verification NOT done.",
+  "limitations": "Coverage criterion: prewhitened HAC is 2.4 MC SE below nominal at n = 250 (within 1 SE at n = 1000); the bootstrap interval is still well short; 'Monte Carlo tolerance' is undefined in the row and no tolerance was invented. Enforcement covers two producers (ts_forecast comparison report, distributional compare_scores); sequential evidence, portfolio, fundamentals, options and ML reports do not route through build_report. Not an experiment-DAG node. Fact test tests/test_verify_phase2_wave3s_panel_report_leakage.py::test_nothing_in_the_repository_outside_the_adapter_calls_build_report fails (already failing from dataplatform references; now also research and distributional use it) and needs lead re-baselining.",
+  "references": "Andrews & Monahan (1992), Cameron-Gelbach-Miller (2011): [UNVERIFIED REFERENCE]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.3\\.08$",
+  "status": "In progress",
+  "files": [
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/distributional/evidence.py",
+   "src/research/ts_forecast.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/dm_tests.py",
+   "src/validation/inference_adapter.py",
+   "src/validation/inference_report.py",
+   "src/validation/inference_studies.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/testing_frontdoor.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js"
+  ],
+  "tests": [
+   "tests/test_inference_wave3e.py",
+   "tests/test_inference_wave3d.py",
+   "tests/test_inference_mcs_size_wave3d.py",
+   "tests/test_verify_phase2_wave3s_panel_report_leakage.py"
+  ],
+  "evidence": "Unchanged this round.",
+  "limitations": "Knockoff selection is pass-through only (no knockoff code in the repository).",
+  "references": "see registry",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.01$",
+  "status": "In progress",
+  "files": [
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/distributional/evidence.py",
+   "src/research/ts_forecast.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/dm_tests.py",
+   "src/validation/inference_adapter.py",
+   "src/validation/inference_report.py",
+   "src/validation/inference_studies.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/testing_frontdoor.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js"
+  ],
+  "tests": [
+   "tests/test_inference_wave3e.py",
+   "tests/test_inference_wave3d.py",
+   "tests/test_inference_mcs_size_wave3d.py",
+   "tests/test_verify_phase2_wave3s_panel_report_leakage.py"
+  ],
+  "evidence": "Unchanged this round; registry has the e_process label via the report builder only.",
+  "limitations": "see round 3",
+  "references": "see registry",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

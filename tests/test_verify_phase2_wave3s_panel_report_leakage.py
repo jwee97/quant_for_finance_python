@@ -101,7 +101,6 @@ def test_fewer_than_five_clusters_is_refused_but_exactly_five_is_accepted():
 
 
 # ----------------------------------------------------------------------------------------------------------------- P26.00.04 pins (real defects)
-@pytest.mark.xfail(strict=True, reason="DEFECT (P26.00.04, Wave 3s): two-way variance V_e + V_t - V_white is clamped at 0 (max(v, 0.0)), so a negative estimate returns a ZERO-WIDTH interval [m, m] with se = 0 and the stamp of a valid cluster-robust interval; it must be refused or repaired (eigenvalue fix), never reported as exact")
 def test_pin_two_way_negative_variance_does_not_return_a_zero_width_interval():
     G, T = 5, 40
     rng = np.random.default_rng(5555237)             # first replication of the verifier's study with se == 0
@@ -120,13 +119,11 @@ def _stamp(**kw):
 
 @pytest.mark.parametrize("bad", [{"lag": True}, {"lag": -3}, {"lag": "abc"}, {"lag": float("nan")}, {"lag": 3.5}, {"level": 7}, {"method": "stationary_bootstrap", "lag": None, "block": 0},
                                  {"method": "stationary_bootstrap", "lag": None, "block": -2}, {"method": "cluster", "lag": None, "cluster": "zzz"}])
-@pytest.mark.xfail(strict=True, reason="DEFECT (P26.00.04, Wave 3s): build_report checks only that the lag/block/cluster is PRESENT (not None); a hand-written stamp with lag=True, -3, 'abc', NaN, 3.5, block<=0, an unknown cluster kind or level 7 is accepted and printed as the inference line, although inference_stamp refuses every one of them")
 def test_pin_report_builder_validates_the_stamp_it_is_given(bad):
     with pytest.raises(InferenceError):
         ir.build_report("P4", [{"name": "a", "estimate": 0.1, "inference": _stamp(**bad)}])
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (P26.00.04, Wave 3s): build_report accepts estimate None, a string or NaN: a 'result' with no number passes the protocol check")
 @pytest.mark.parametrize("est", [None, "abc", float("nan")])
 def test_pin_report_builder_requires_a_finite_numeric_estimate(est):
     with pytest.raises(InferenceError):
@@ -153,7 +150,6 @@ def test_iid_stamp_refused_on_serially_correlated_series_with_ar1_half():
     assert ir.inference_stamp("iid", reason="white noise by construction", series=e)["method"] == "iid"
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (P26.00.04, Wave 3s): an inference_stamp('iid', reason=...) WITHOUT a series is accepted for anything (the serial-correlation guard is optional) and build_report never re-runs the guard on the result; the 'iid refused on serially dependent series' protocol is enforceable only if the caller volunteers the series")
 def test_pin_iid_stamp_without_series_is_not_accepted_silently():
     with pytest.raises(InferenceError):
         ir.inference_stamp("iid", reason="trust me")
@@ -356,7 +352,6 @@ def test_iid_interval_undercovers_at_phi_half_and_hac_is_far_better():
     assert hac - iid > 0.12                          # measured 0.884 vs 0.714
 
 
-@pytest.mark.xfail(strict=True, reason="CRITERION NOT MET (P26.00.04, Wave 3s): 'the HAC/block interval covers within the Monte Carlo tolerance' at AR(1) phi = 0.5, n = 250: verifier's own seeds give HAC 0.884 and stationary-bootstrap 0.880 (1200 replications, MC SE 0.009) against nominal 0.95, i.e. about 7 MC SEs short; at n = 1000 HAC 0.931 (2.6 SEs short). The i.i.d. interval is 0.714 / 0.736")
 def test_pin_hac_coverage_at_phi_half_n250_is_within_monte_carlo_tolerance_of_nominal():
     R = 600
     c = _ar1_cover(250, 0.5, R, 4_400_000, "hac")
