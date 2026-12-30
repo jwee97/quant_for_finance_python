@@ -199,7 +199,7 @@ def _assumptions(a: dict) -> dict:
     pit = (cfg.get("fundamental") or {}).get("pit_status") or ("past-only" if (a.get("validation") or {}).get("point_in_time") else "")
     return {"kind": a["kind"], "assets": len(c.get("assets") or []), "start": c.get("start") or "", "end": c.get("end") or "", "dataset": c.get("dataset_version") or "", "horizon": cfg.get("horizon") or "",
             "costs": ("; ".join(f"{k} {v}" for k, v in (a.get("costs") or {}).items() if v is not None)) or "", "benchmark": a.get("benchmark") or "", "construction": construction, "mu": cfg.get("mu_source") or "",
-            "evidence": EVIDENCE_TEXT.get(a["evidence"], a["evidence"]), "pit": pit, "version": a.get("version", 1)}
+            "evidence": EVIDENCE_TEXT.get(a["evidence"], a["evidence"]) + (", UNVALIDATED" if (a.get("refs") or {}).get("validation_status") == "unvalidated" else ""), "pit": pit, "version": a.get("version", 1)}
 
 
 def study_comparison(arts: list[dict]) -> dict:
@@ -327,7 +327,7 @@ def compare(arts: list[dict], *, benchmark: str = "", start: str = "", end: str 
     levels = {a["id"]: _levels(a) for a in arts}
     bad = [i for i, lv in levels.items() if lv is not None and (lv <= 0).any()]
     have = {k: v for k, v in levels.items() if v is not None and len(v) >= 2 and k not in bad}
-    out = {"studies": study_comparison(arts), "artifacts": [{"id": a["id"], "title": a["title"], "kind": a["kind"], "version": a.get("version", 1), "parent": a.get("parent", ""), "hypothesis": a.get("hypothesis", ""), "evidence": a["evidence"], "evidence_text": EVIDENCE_TEXT.get(a["evidence"], a["evidence"]), "data_kind": a["data_kind"], "validation_status": (a.get("refs") or {}).get("validation_status", ""),
+    out = {"studies": study_comparison(arts), "artifacts": [{"id": a["id"], "title": a["title"], "kind": a["kind"], "version": a.get("version", 1), "parent": a.get("parent", ""), "hypothesis": a.get("hypothesis", ""), "evidence": a["evidence"], "evidence_text": EVIDENCE_TEXT.get(a["evidence"], a["evidence"]) + (", UNVALIDATED" if (a.get("refs") or {}).get("validation_status") == "unvalidated" else ""), "data_kind": a["data_kind"], "validation_status": (a.get("refs") or {}).get("validation_status", ""),
                           "context": a["context"], "refs": a["refs"], "reported": a["metrics"], "has_series": a["id"] in have} for a in arts], "missing_series": [i for i in levels if i not in have]}
     out["metric_registry"] = metric_registry.describe()
     if not have:

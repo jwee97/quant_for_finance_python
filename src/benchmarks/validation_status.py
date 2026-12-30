@@ -13,6 +13,8 @@ output is then labelled exploratory with the WEAKEST status of its inputs.
 """
 from __future__ import annotations
 
+import threading
+
 from typing import Iterable
 
 UNVALIDATED = "unvalidated"
@@ -50,15 +52,59 @@ def order_sql(column: str) -> str:
     return f"(CASE COALESCE({column}, 'unknown/legacy') {arms} ELSE {UNKNOWN_RANK} END)"
 
 
+# ---- the runtime chokepoint: every status read (Registry.benchmark_status_of) leaves a trace here, so a route test can assert that a handler that read an experiment also CONSULTED its status
+_TRACE_LOCK = threading.Lock()
+_CONSULTED: set = set()
+_LOCAL = threading.local()
+
+
+def note_consulted(experiment_id: str) -> None:
+    _LOCAL.consulted = True                                                                 # thread-local flag: this thread consulted a status
+    with _TRACE_LOCK:
+        _CONSULTED.add(experiment_id)
+
+
+def consulted_ids() -> set:
+    with _TRACE_LOCK:
+        return set(_CONSULTED)
+
+
+def consulted_in_this_thread() -> bool:
+    return bool(getattr(_LOCAL, "consulted", False))
+
+
+def reset_trace() -> None:
+    _LOCAL.consulted = False
+    with _TRACE_LOCK:
+        _CONSULTED.clear()
+
+
+def status_of_id(registry, experiment_id: str) -> str:
+    """The status of ONE experiment id, never raising: a stored experiment reads its sealed record; a DELETED one reads the status kept (sealed) in its tombstone (``unvalidated`` when the tombstone has none or the seal fails); an id the registry
+    never knew is ``unknown/legacy``; any other failure reads ``unvalidated`` (fail closed)."""
+    try:
+        row = registry.get_experiment(i := experiment_id)
+    except Exception as exc:                                                                # noqa: BLE001
+        if type(exc).__name__ == "RegistryError" or "unknown experiment" in str(exc):
+            tomb = getattr(registry, "tombstone_status", None)
+            if tomb is not None:
+                try:
+                    t = tomb(i)
+                except Exception:                                                           # noqa: BLE001
+                    return UNVALIDATED
+                if t is not None:
+                    return t
+            return "unknown/legacy"
+        return UNVALIDATED
+    try:
+        return registry.benchmark_status_of(row)
+    except Exception:                                                                       # noqa: BLE001
+        return UNVALIDATED
+
+
 def statuses_of(registry, ids: Iterable[str]) -> dict:
-    """``{experiment id: status}`` of saved experiments (an id that cannot be read is ``unknown/legacy``)."""
-    out = {}
-    for i in ids:
-        try:
-            out[i] = registry.benchmark_status_of(registry.get_experiment(i))
-        except Exception:
-            out[i] = "unknown/legacy"
-    return out
+    """``{experiment id: status}`` of saved experiments (an id never known to the registry is ``unknown/legacy``; a deleted one reads its tombstone's sealed status; any failure reads ``unvalidated``)."""
+    return {i: status_of_id(registry, i) for i in ids}
 
 
 def refuse_unvalidated(statuses: dict, *, acknowledged: bool, what: str) -> dict:

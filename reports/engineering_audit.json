@@ -1,8 +1,8 @@
 {
- "files": 1013,
+ "files": 1014,
  "annotation": {
-  "fully_annotated_public_functions": 5520,
-  "public_functions": 9508,
+  "fully_annotated_public_functions": 5527,
+  "public_functions": 9520,
   "fraction": 0.5806,
   "by_package": {
    "algo": {
@@ -31,9 +31,9 @@
     "fraction": 0.786
    },
    "benchmarks": {
-    "annotated": 37,
-    "public": 43,
-    "fraction": 0.86
+    "annotated": 41,
+    "public": 48,
+    "fraction": 0.854
    },
    "books": {
     "annotated": 1,
@@ -161,9 +161,9 @@
     "fraction": 0.529
    },
    "ml": {
-    "annotated": 835,
-    "public": 1339,
-    "fraction": 0.624
+    "annotated": 836,
+    "public": 1341,
+    "fraction": 0.623
    },
    "mllab": {
     "annotated": 72,
@@ -286,17 +286,17 @@
     "fraction": 0.607
    },
    "webapp": {
-    "annotated": 807,
-    "public": 1116,
-    "fraction": 0.723
+    "annotated": 809,
+    "public": 1121,
+    "fraction": 0.722
    }
   }
  },
  "print_calls_outside_cli": {
-  "total": 50,
+  "total": 51,
   "by_package": {
    "ml": 37,
-   "webapp": 7,
+   "webapp": 8,
    "algo": 1,
    "alphalab": 1,
    "books": 1,
@@ -311,7 +311,7 @@
    "examples": []
   },
   "except_exception_pass": {
-   "count": 14,
+   "count": 15,
    "examples": [
     "src/__init__.py:7",
     "src/alphalab/dashboard.py:101",

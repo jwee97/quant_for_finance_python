@@ -112,15 +112,11 @@ def deep_experiment(live):
     mp.undo()
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R7-4: route-level consequence of PIN R7-1. POST /api/evidence/sequential/risk {experiment: <unvalidated, record replaced by deeply nested JSON>} is not refused: statuses_of reports 'unknown/legacy' (rank 2) and the handler "
-                   "computes the formal sequential-evidence series from returns.parquet. The same file edit on a truncated record is refused today")
 def test_pin_a_sequential_evidence_request_over_an_unreadable_record_is_refused(deep_experiment):
     kind, out = _outcome(deep_experiment, "/api/evidence/sequential/risk", {"experiment": "exp_deep"})
     assert kind == "refused", (kind, str(out)[:300])
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R7-5: route-level consequence of PIN R7-1 at the SAVE surface: POST /api/research/artifact/save {experiment: <unvalidated, unreadable record>} saves a study with refs.validation_status 'unknown/legacy' and no EXPLORATORY note "
-                   "(extract.ml_artifact adds the note only for 'unvalidated'); the saved study then enters every comparison and export labelled legacy")
 def test_pin_saving_a_study_over_an_unreadable_record_is_refused_or_labelled_unvalidated(deep_experiment):
     kind, out = _outcome(deep_experiment, "/api/research/artifact/save", {"new_session": "r7deep", "experiment": "exp_deep"})
     if kind == "ok":
@@ -188,16 +184,12 @@ def test_control_the_ops_registry_refuses_a_plainly_named_neural_spec_and_an_unv
     assert _promotable(r, "d", {"kind": "ridge"})[0] is True
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R7-7: ops.store._names_neural compares the spec's kind with an EXACT, case-sensitive string. A spec registered as {'model': {'kind': 'LSTM'}} (or ' lstm') names the same architecture but is classed non-neural, so "
-                   "promotion_check returns eligible with no benchmark record. The spellings the ML lab accepts are lower-case, but a library caller registering a spec by hand (register(...) takes any params dict) is not normalised")
 def test_pin_a_differently_cased_or_padded_neural_kind_is_still_neural_for_promotion(tmp_path):
     r = _ops(tmp_path)
     for i, kind in enumerate(("LSTM", " lstm", "Lstm", "lstm\n")):
         assert _promotable(r, f"n{i}", {"model": {"kind": kind}})[0] is False, kind
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R7-8: _names_neural looks only at the keys 'name', 'kind', 'model', 'architecture'. The ML registry's own column and the experiment report use `model_kind`; specs that name the network under `model_kind`, "
-                   "`estimator`, `net`, `type` or `family` are classed non-neural and are promotable with no benchmark record. The neural inventory is a deny-list of key names AND values, checked only for the shapes the authors thought of")
 def test_pin_a_neural_architecture_named_under_another_key_is_still_neural_for_promotion(tmp_path):
     r = _ops(tmp_path)
     for i, key in enumerate(("model_kind", "estimator", "net", "type", "family", "algo")):

@@ -25,20 +25,40 @@ def key_path() -> Path:
     return Path(__file__).resolve().parents[3] / "data" / "user" / ".integrity_key"
 
 
+MIN_KEY_BYTES = 32                                                                                    # a hex key must decode to at least 32 bytes; any other text must be at least MIN_KEY_CHARS long
+MIN_KEY_CHARS = 32                                                                                    # kept for readers of the module: a text key is its UTF-8 bytes, so it needs 32 characters
+MIN_DISTINCT_BYTES = 4
+
+
+def _parse(raw: str) -> tuple[bytes, bool]:
+    """``(key bytes, acceptable)``: a hex string decoding to >= 32 bytes, or any other text of >= 32 characters (its UTF-8 bytes), with at least 4 distinct byte values (an empty, whitespace, short or trivially repeated key is NOT acceptable: anyone can compute a seal under it)."""
+    raw = (raw or "").strip()
+    try:
+        k = bytes.fromhex(raw)
+    except ValueError:
+        k = raw.encode()
+    return k, len(k) >= MIN_KEY_BYTES and len(set(k)) >= MIN_DISTINCT_BYTES                         # >= 32 bytes AND not a trivial repetition ('00' * 32, 'aa' * 32)
+
+
+def _fallback(p) -> bytes:
+    _volatile.add(str(p))                                                                               # guessable: usable for local checkpoint tags only, never for a status seal (see sign_durable)
+    return hashlib.sha256((str(p) + str(os.getpid())).encode()).digest()
+
+
 def key() -> bytes:
     env = os.environ.get(ENV)
-    if env:
-        try:
-            return bytes.fromhex(env.strip())
-        except ValueError:
-            return env.strip().encode()
+    if env is not None and env != "":
+        k, ok = _parse(env)
+        return k if ok else _fallback("env:" + ENV)                                                       # a blank / short operator key is refused (checkpoints fall back to the volatile key)
     p = key_path()
     k = _cache.get(str(p))
     if k:
         return k
     try:
         if p.is_file():
-            k = bytes.fromhex(p.read_text().strip())
+            k, ok = _parse(p.read_text())
+            if not ok:
+                k = _fallback(p)                                                                          # an empty / truncated / short key file is not a key
         else:
             p.parent.mkdir(parents=True, exist_ok=True)
             k = secrets.token_bytes(32)
@@ -52,10 +72,11 @@ def key() -> bytes:
                 os.replace(tmp, p)                                                                           # two processes starting together: the first key wins, the other reads it
             except OSError:
                 tmp.unlink(missing_ok=True)
-            k = bytes.fromhex(p.read_text().strip())
+            k, ok = _parse(p.read_text())
+            if not ok:
+                k = _fallback(p)
     except (OSError, ValueError):
-        k = hashlib.sha256((str(p) + str(os.getpid())).encode()).digest()                                    # an unwritable disk: a key valid for this process only (nothing written earlier verifies)
-        _volatile.add(str(p))                                                                               # guessable: usable for local checkpoint tags only, never for a status seal (see sign_durable)
+        k = _fallback(p)                                                                                  # an unwritable disk: a key valid for this process only (nothing written earlier verifies)
     _cache[str(p)] = k
     return k
 
@@ -70,8 +91,13 @@ class KeyUnavailable(RuntimeError):
 def durable_key() -> bytes:
     """The key, or ``KeyUnavailable`` when only the guessable per-process fallback exists (an unwritable disk). Status seals use this: no key means no seal, which the readers treat as unvalidated."""
     k = key()
-    if not os.environ.get(ENV) and str(key_path()) in _volatile:
-        raise KeyUnavailable("no durable integrity key (the key file cannot be written and QUANT_LAB_INTEGRITY_KEY is not set): a status seal cannot be made or verified")
+    env = os.environ.get(ENV)
+    if env is not None and env != "":
+        if not _parse(env)[1]:
+            raise KeyUnavailable("QUANT_LAB_INTEGRITY_KEY is blank or too short (a durable key is >= 32 bytes: 64 hex digits, or a text of >= 32 characters, not a trivial repetition): a status seal cannot be made or verified")
+        return k
+    if str(key_path()) in _volatile:
+        raise KeyUnavailable("no durable integrity key (the key file cannot be written, is empty or too short, and QUANT_LAB_INTEGRITY_KEY is not set): a status seal cannot be made or verified")
     return k
 
 

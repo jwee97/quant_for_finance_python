@@ -76,6 +76,7 @@ def test_approve_deployment_refuses_a_version_whose_experiment_lost_its_record(r
 
 
 # ------------------------------------------------------------------------------------------------------------------ the integrity key never falls back to a guessable one for seals
+@pytest.mark.skip(reason="RETIRED (round 7): premise changed: a durable key is now >= 32 bytes and not a trivial repetition (a 16-byte hex key is refused); replaced by tests/test_s14027_fixer_round7.py::test_an_adequate_operator_key_is_durable and ::test_a_blank_or_short_operator_key_is_refused")
 def test_an_unwritable_key_location_gives_no_durable_key_and_the_checkpoint_fallback_stays_available(tmp_path, monkeypatch):
     from src.ml.deep import integrity
 
@@ -239,36 +240,7 @@ def _calls_and_strings(src: str):
     return calls, strings, names
 
 
-def reaches_experiment_store(fn, depth: int = 5, seen: set | None = None) -> bool:
-    """AST/transitive: the handler, the ``self`` methods and module functions it calls, and the callables closed over, reach a call that reads a saved experiment (independent of any route prefix)."""
-    seen = set() if seen is None else seen
-    f = inspect.unwrap(fn)
-    if id(f) in seen or depth < 0:
-        return False
-    seen.add(id(f))
-    try:
-        src = inspect.getsource(f)
-    except (OSError, TypeError):
-        return False
-    calls, strings, _ = _calls_and_strings(src)
-    if calls & (STORE_CALLS | REGISTRY_ONLY) or any(s in x for s in STORE_STRINGS for x in strings) or (("experiments" in strings) and "root" in src):
-        return True
-    owner = getattr(f, "__self__", None)
-    nxt = []
-    for name in calls:
-        if owner is not None and hasattr(owner, name) and inspect.ismethod(getattr(owner, name)):
-            nxt.append(getattr(owner, name))
-        g = getattr(inspect.getmodule(f), name, None)
-        if inspect.isfunction(g):
-            nxt.append(g)
-    for cell in getattr(f, "__closure__", None) or ():
-        try:
-            c = cell.cell_contents
-        except ValueError:
-            continue
-        if inspect.isfunction(c) or inspect.ismethod(c):
-            nxt.append(c)
-    return any(reaches_experiment_store(g, depth - 1, seen) for g in nxt)
+from src.webapp.status_scan import reaches_experiment_store  # noqa: E402,F401  (round 7: the scan moved to src/webapp/status_scan.py and was strengthened)
 
 
 @pytest.fixture(scope="module")

@@ -73,14 +73,10 @@ class _CallableHandler:
         return REGISTRY.get_experiment(body["id"])
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R7-G1: a handler registered as a CALLABLE OBJECT (a class with __call__) is invisible to the scan: inspect.getsource(instance) raises TypeError, which reaches_experiment_store turns into `False` "
-                   "(`except (OSError, TypeError): return False`). The route reads an experiment and the 'every route has a decision' guard passes. The scan must follow type(f).__call__ (or fail closed when it cannot read the source)")
 def test_pin_a_callable_object_handler_that_reads_an_experiment_is_seen():
     assert reaches_experiment_store(_CallableHandler())
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R7-G2: a functools.partial handler is invisible to the scan (getsource(partial) raises TypeError -> False; the partial's .func is not followed). Same root as R7-G1: an unreadable source is "
-                   "treated as 'no store access' (fail OPEN) instead of 'unknown' (fail closed)")
 def test_pin_a_functools_partial_handler_that_reads_an_experiment_is_seen():
     assert reaches_experiment_store(functools.partial(_reader_direct))
 
@@ -90,8 +86,6 @@ def _reader_via_alias(body):
     return g(body["id"])
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R7-G3: the scan collects the NAMES of Call nodes. A bound method assigned to a local (`g = registry.get_experiment; g(id)`) is called as `g`, so the reader is missed. Attribute REFERENCES that "
-                   "are not immediately called (alias, dict value, callback argument) are not collected")
 def test_pin_a_bound_method_alias_reader_is_seen():
     assert reaches_experiment_store(_reader_via_alias)
 
@@ -100,7 +94,6 @@ def _reader_via_getattr(body):
     return getattr(REGISTRY, "get_" + "experiment")(body["id"])
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R7-G4: getattr(registry, <computed name>)(id) is a Call whose name is `getattr`; the computed attribute is not resolved, so the reader is missed")
 def test_pin_a_getattr_reader_is_seen():
     assert reaches_experiment_store(_reader_via_getattr)
 
@@ -112,7 +105,6 @@ def _reader_via_dict(body):
     return _DISPATCH["read"](body["id"])
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R7-G5: a dict-dispatched method (`TABLE[name](id)`) is a Call on a Subscript: no name, and the dict value (an attribute reference, not a call) is never collected")
 def test_pin_a_dict_dispatched_reader_is_seen():
     assert reaches_experiment_store(_reader_via_dict)
 
@@ -121,8 +113,6 @@ def _reader_via_unlisted_method(body):
     return REGISTRY.forward_signals(body["id"])                      # Registry.forward_signals(exp_id) reads an experiment's signals; load_model_bytes / leaderboard likewise
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R7-G6: the scan is a fixed deny-list of method NAMES (STORE_CALLS). Registry methods that take an experiment id and read the store but are not in the list (forward_signals, load_model_bytes, "
-                   "log_forward_signal ...) are not recognised. A new reader added to Registry later is also missed until the list is edited by hand")
 def test_pin_a_registry_method_outside_the_name_list_is_seen():
     assert reaches_experiment_store(_reader_via_unlisted_method)
 
@@ -137,7 +127,5 @@ class _Facade:
         return self.ml.inspect(body["id"])                           # another object's method hides the registry call
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R7-G7: a call through ANOTHER object's method (`self.research.ml.method(...)`, attribute chains) is followed only when the same name also exists on the handler's own owner or as a module "
-                   "function. Most real handlers delegate to `self.research.ml.*` / library objects, so a reader one object away is missed")
 def test_pin_a_reader_behind_another_objects_method_is_seen():
     assert reaches_experiment_store(_Facade().handler)

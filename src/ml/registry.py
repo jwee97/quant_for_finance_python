@@ -134,6 +134,45 @@ def status_seal(exp_id: str, rec: dict) -> str:
     return integrity.sign_durable(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode())
 
 
+MAX_STATUS_BYTES = 262_144                                                                           # a real record is a few hundred bytes; anything larger is hostile
+MAX_STATUS_NESTING = 64
+
+
+def read_status_record(path) -> dict | None:
+    """The parsed ``benchmark_status.json`` or ``None`` for ANYTHING unreadable (oversized, deeply nested, not UTF-8, not JSON, not an object, any decode failure including RecursionError / MemoryError). Size and bracket nesting
+    are bounded BEFORE parsing."""
+    try:
+        path = Path(path)
+        if path.stat().st_size > MAX_STATUS_BYTES:
+            return None
+        raw = path.read_text(encoding="utf-8")
+        depth = peak = 0
+        in_str = esc = False
+        for ch in raw:                                                                                    # bounded by MAX_STATUS_BYTES
+            if in_str:
+                if esc:
+                    esc = False
+                elif ch == "\\":
+                    esc = True
+                elif ch == '"':
+                    in_str = False
+            elif ch == '"':
+                in_str = True
+            elif ch in "[{":
+                depth += 1
+                peak = max(peak, depth)
+                if peak > MAX_STATUS_NESTING:
+                    return None
+            elif ch in "]}":
+                depth -= 1
+        rec = json.loads(raw)
+    except BaseException as exc:                                                                          # noqa: BLE001
+        if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            raise
+        return None
+    return rec if isinstance(rec, dict) else None
+
+
 def seal_ok(exp_id: str, rec: dict) -> bool | None:
     """``None`` for a record written before seals existed (unsealed: read as before, flagged), ``True`` / ``False`` for a sealed one."""
     if "seal" not in rec:
@@ -386,18 +425,28 @@ class Registry:
 
     @staticmethod
     def benchmark_status_of(row: dict) -> str:
-        """The benchmark / validation status of a stored experiment from its ``benchmark_status.json``: ``unvalidated`` (a neural member trained opted down, an unreadable record or an unrecorded ensemble),
-        ``benchmark_recorded`` (neural, trained under the enforce gate: a ladder record, no acceptance evidence for the network), ``unknown/legacy`` (a neural experiment saved before the record existed; never read as
-        validated) or ``not_applicable`` (no neural architecture)."""
+        """The benchmark / validation status of a stored experiment from its ``benchmark_status.json``: ``unvalidated`` (a neural member trained opted down, an unreadable / oversized / hostile / unsealed record, a missing record of a
+        neural experiment or an unrecorded ensemble), ``benchmark_recorded`` (neural, trained under the enforce gate: a ladder record, no acceptance evidence for the network) or ``not_applicable`` (no neural architecture). It NEVER
+        raises: any failure to read or decode the record (a deeply nested file raises RecursionError, a huge one MemoryError) reads ``unvalidated`` (fail closed)."""
+        try:
+            return Registry._benchmark_status_unsafe(row)
+        except BaseException as exc:                                                                      # noqa: BLE001 - RecursionError, MemoryError and anything else: fail closed
+            if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+                raise
+            return "unvalidated"
+        finally:
+            vs.note_consulted(str((row or {}).get("id") or ""))                                          # the runtime chokepoint: every status read leaves a trace for the route backstop test
+
+    @staticmethod
+    def _benchmark_status_unsafe(row: dict) -> str:
         path = Path(str(row.get("artifact_dir") or "")) / "benchmark_status.json"
         from ..mllab import gate as bench_gate
 
         kind = row.get("model_kind")
         row_neural = kind == "model_ensemble" or bool(bench_gate.neural_in(bench_gate.model_kinds({"kind": kind})))        # from the registry row, which a file edit cannot reach
         if path.is_file():
-            try:
-                rec = json.loads(path.read_text())
-            except (ValueError, OSError):
+            rec = read_status_record(path)
+            if rec is None:
                 return "unvalidated"
             if not isinstance(rec, dict):
                 return "unvalidated"
@@ -413,10 +462,43 @@ class Registry:
             return vs.inherit(own, [inh]) if inh is not None else own                       # a child is never stronger than its parents
         return "unvalidated" if row_neural else "not_applicable"                              # R6-2: a neural experiment with no record (deleted, or never written) fails closed; migrate legacy ones with scripts/seal_legacy_status.py
 
+    @staticmethod
+    def _tomb_seal(exp_id: str, status: str) -> str | None:
+        from .deep import integrity
+
+        try:
+            return integrity.sign_durable(json.dumps({"tombstone": exp_id, "status": status}, sort_keys=True).encode())
+        except integrity.KeyUnavailable:
+            return None
+
+    def _keep_tombstone_status(self, c, exp_id: str, status: str) -> None:
+        c.execute("CREATE TABLE IF NOT EXISTS tombstone_status (experiment_id TEXT PRIMARY KEY, validation_status TEXT, seal TEXT)")
+        c.execute("INSERT OR REPLACE INTO tombstone_status VALUES (?,?,?)", (exp_id, status, self._tomb_seal(exp_id, status)))
+
+    def tombstone_status(self, exp_id: str) -> str | None:
+        """``None`` when ``exp_id`` has no tombstone; otherwise the status kept when it was deleted, ``unvalidated`` when the tombstone predates this record, carries no valid seal or cannot be read (fail closed)."""
+        with self._conn() as c:
+            if c.execute("SELECT 1 FROM experiment_tombstones WHERE experiment_id=?", (exp_id,)).fetchone() is None:
+                return None
+            try:
+                row = c.execute("SELECT validation_status, seal FROM tombstone_status WHERE experiment_id=?", (exp_id,)).fetchone()
+            except Exception:                                                                              # noqa: BLE001 - no table: a tombstone from before this record
+                return "unvalidated"
+        if row is None or not row["seal"] or not isinstance(row["validation_status"], str):
+            return "unvalidated"
+        from .deep import integrity
+
+        try:
+            ok = integrity.hmac.compare_digest(self._tomb_seal(exp_id, row["validation_status"]) or "", row["seal"])
+        except Exception:                                                                                  # noqa: BLE001
+            ok = False
+        return row["validation_status"] if ok else "unvalidated"
+
     def delete_experiment(self, exp_id: str) -> None:
         """Remove an experiment's files and rows. What the research record needs survives it: a tombstone (its look still counts toward the trial count), the lineage events, the provenance record, the holdout
         access log, the gate decisions and the stage history are append-only and are not touched."""
         record = self.get_experiment(exp_id)
+        kept_status = self.benchmark_status_of(record)                                                   # the status the experiment HAD, kept (sealed) in its tombstone: a deleted unvalidated trial stays unvalidated
         report_file = self.root / "experiments" / exp_id / "report.json"
         digest = hashlib.sha256(report_file.read_bytes()).hexdigest() if report_file.exists() else None
         with self._lock, self._conn() as c:
@@ -427,6 +509,7 @@ class Registry:
             for t in ("metrics", "artifacts", "predictions"):
                 c.execute(f"DELETE FROM {t} WHERE experiment_id=?", (exp_id,))
             c.execute("DELETE FROM experiments WHERE id=?", (exp_id,))
+            self._keep_tombstone_status(c, exp_id, kept_status)
         shutil.rmtree(self.root / "experiments" / exp_id, ignore_errors=True)
 
     # ------------------------------------------------------------------------------------------------------------ trials
