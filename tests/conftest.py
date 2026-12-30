@@ -394,12 +394,6 @@ def _retire_temporal4(items) -> None:
             item.add_marker(skip)
 
 
-@pytest.fixture(autouse=True)
-def _allow_trivial_seal_key_in_tests(monkeypatch):
-    """Legacy tests seal verdicts with fixed repeating keys ('ab'*32); production refuses trivial keys (src/experiment/verdict._trivial_key). Tests of the refusal delete this variable."""
-    monkeypatch.setenv("QUANT_ALLOW_TRIVIAL_SEAL_KEY", "1")
-
-
 def _retire_temporal5(items) -> None:
     """Temporal round 5/6: skip the OLD cases in tests/retired_temporal5.txt (premise superseded: a policy-gated node with no tier now gets the explicit exploratory status, never 'run_unclaimed'). Old assertions untouched;
     replacements in tests/test_phase2_temporal_v5_fixes.py."""

@@ -172,10 +172,94 @@ def test_a_varied_key_of_at_least_32_bytes_seals_and_round_trips(monkeypatch, va
     assert v.final_verdict == "run_formal" and verify_verdict_seal(v)
 
 
-def test_the_test_harness_allowance_is_the_only_way_to_accept_a_trivial_key(monkeypatch):
+# ------------------------------------------------------------------------------------------------ key matrix replacements (the verifier's bodies with varied keys instead of 'ab'*32 / 'cd'*32)
+A = VARIED            # 32 bytes, no repetition
+B = "c19e52a7f03b6d84e2a1750c9b3f84d6e07a21c5d98b4f3e6a0172cb85d4e90f"
+
+
+def _formal_verdict():
+    return judge("pf", "portfolio.construct", [], t5.h("a"), "formal", env=ENF)
+
+
+@pytest.mark.parametrize("val", [" ", "   ", "\n", "0", "00", A[:30], A[:60], "ab" * 15, "z" * 31, "é" * 11, "abcdefghijklmnopqrstuvwxyz0123"])
+def test_a_short_or_blank_key_gives_no_seal_and_refuses_formal(monkeypatch, val):
+    import dataclasses, hashlib, hmac
+    from src.experiment.verdict import _verdict_bytes
+    monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", val)
+    v, a = _formal_verdict()
+    assert v.refused and a is None and v.seal is None and "sealed" in " ".join(v.reasons)
+    monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", A)
+    good, art = _formal_verdict()
+    assert good.final_verdict == "run_formal"
+    for k in (b"", b"\x00", val.encode(), bytes.fromhex("00")):
+        forged = dataclasses.replace(good, seal=hmac.new(k, _verdict_bytes(good), hashlib.sha256).hexdigest())
+        assert not verify_verdict_seal(forged)
+
+
+@pytest.mark.parametrize("val", [A, B, "é" * 16 + "x", "\ufeff" + A, A + "\n", "  " + A + "  ", A * 1000, "abcdefghijklmnopqrstuvwxyz012345"])
+def test_a_varied_key_of_at_least_32_bytes_seals_and_round_trips_with_another_key_failing(monkeypatch, val):
+    import dataclasses
+    monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", val)
+    assert len(integrity.key()) >= 32
+    v, a = _formal_verdict()
+    assert v.final_verdict == "run_formal" and verify_verdict_seal(v) and not verify_verdict_seal(dataclasses.replace(v, reasons=(*v.reasons, "x")))
+    monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", "5d0e9a41b7c3f286e1a40d9c73b52f68a0e1d47c9b35f2806a1e4d7c0b93f5a2")
+    assert not verify_verdict_seal(v)
+    monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", "ab")
+    assert not verify_verdict_seal(v)
+
+
+def test_the_thirty_one_and_thirty_two_byte_boundary(monkeypatch):
+    monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", A[:62])
+    assert len(integrity.key()) == 31 and _formal_verdict()[0].refused
+    monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", A)
+    assert len(integrity.key()) == 32 and _formal_verdict()[0].final_verdict == "run_formal"
+    with pytest.raises(VerdictSealError):
+        monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", A[:62])
+        seal_verdict(_formal_verdict()[0])
+
+
+def test_a_short_env_key_does_not_fall_back_to_a_good_key_file(monkeypatch, tmp_path):
+    p = tmp_path / "k"
+    p.write_text(B)
+    monkeypatch.setattr(integrity, "key_path", lambda: p)
+    monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", "00")
+    assert _formal_verdict()[0].refused
+    monkeypatch.delenv("QUANT_LAB_INTEGRITY_KEY")
+    integrity._cache.clear()
+    v, _ = _formal_verdict()
+    assert v.final_verdict == "run_formal" and verify_verdict_seal(v)
+
+
+def test_the_env_key_takes_precedence_over_the_file_key(monkeypatch, tmp_path):
+    p = tmp_path / "k"
+    p.write_text(B)
+    monkeypatch.setattr(integrity, "key_path", lambda: p)
+    monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", A)
+    v, _ = _formal_verdict()
+    assert v.final_verdict == "run_formal" and verify_verdict_seal(v)
+    monkeypatch.delenv("QUANT_LAB_INTEGRITY_KEY")
+    integrity._cache.clear()
+    assert not verify_verdict_seal(v)
+
+
+def test_a_trivial_key_file_gives_no_seal(monkeypatch, tmp_path):
+    for content in ("ab" * 32, "cd" * 32):
+        p = tmp_path / "k"
+        p.write_text(content)
+        monkeypatch.setattr(integrity, "key_path", lambda p=p: p)
+        monkeypatch.delenv("QUANT_LAB_INTEGRITY_KEY", raising=False)
+        integrity._cache.clear()
+        v, a = _formal_verdict()
+        assert v.refused and a is None and v.seal is None
+
+
+def test_no_environment_variable_switches_the_trivial_key_refusal_off(monkeypatch):
+    import os
+    from src.experiment import verdict
     monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", "ab" * 32)
-    assert judge("pf", "portfolio.construct", [], t5.h("a"), "formal", env=ENF)[0].refused
-    monkeypatch.setenv("QUANT_ALLOW_TRIVIAL_SEAL_KEY", "1")
-    assert judge("pf", "portfolio.construct", [], t5.h("a"), "formal", env=ENF)[0].final_verdict == "run_formal"
-    monkeypatch.setenv("QUANT_ALLOW_TRIVIAL_SEAL_KEY", "true")
-    assert judge("pf", "portfolio.construct", [], t5.h("a"), "formal", env=ENF)[0].refused
+    for name in [n for n in dir(verdict) if "TRIVIAL" in n.upper() and n.isupper()]:
+        assert False, f"verdict exposes {name}"
+    for val in ("1", "true", "yes", "on"):
+        monkeypatch.setenv("QUANT_ALLOW_TRIVIAL_SEAL_KEY", val)
+        assert _formal_verdict()[0].refused

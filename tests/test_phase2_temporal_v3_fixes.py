@@ -29,7 +29,7 @@ HASHES = {n: "p" + n for n in ("snap", "feat", "fc", "pf")}
 
 @pytest.fixture(autouse=True)
 def _key(monkeypatch):
-    monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", "ab" * 32)
+    monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", "3fa81c07d2e94b6e5a10c9f2b87d4e63a1f05c92e7b84d3016fa29cb58e07d41")
 
 
 def _k(i):

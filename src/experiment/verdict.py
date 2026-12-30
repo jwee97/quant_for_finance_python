@@ -93,7 +93,6 @@ def _verdict_bytes(v: NodeVerdict) -> bytes:
 
 
 MIN_SEAL_KEY_BYTES = 32
-ALLOW_TRIVIAL_KEY_ENV = "QUANT_ALLOW_TRIVIAL_SEAL_KEY"   # test harness only (tests/conftest.py sets it so legacy fixed test keys such as 'ab'*32 keep working); never set in production
 
 
 def _trivial_key(k: bytes) -> bool:
@@ -113,7 +112,7 @@ def _seal_key() -> bytes:
     k = integrity.durable_key()
     if len(k) < MIN_SEAL_KEY_BYTES:
         raise integrity.KeyUnavailable(f"the integrity key is {len(k)} byte(s); a seal needs at least {MIN_SEAL_KEY_BYTES}")
-    if _trivial_key(k) and os.environ.get(ALLOW_TRIVIAL_KEY_ENV) != "1":
+    if _trivial_key(k):
         raise integrity.KeyUnavailable("the integrity key is a trivial pattern (one repeated byte or a short repeating unit): a byte floor is not entropy")
     return k
 
