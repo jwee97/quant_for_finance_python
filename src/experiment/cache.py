@@ -27,6 +27,7 @@ from .verdict import EnvironmentRestrictions
 
 
 DEFAULT_MAX_ENTRIES = 1024
+FILE_SCHEMA = 1                      # version of a persisted entry file (a file without the field is version 0, read as before); a newer version is refused
 HOLDOUT_LEDGER_SCHEMA = "consumed-holdouts-v1"
 
 
@@ -37,27 +38,39 @@ class CacheRefusal(ValueError):
 _TAG = "__t__"
 
 
-def encode_payload(obj):
+def _text_ok(t: str) -> str:
+    if any(0xD800 <= ord(ch) <= 0xDFFF for ch in t):
+        raise CacheRefusal("a text with a lone surrogate cannot be cached exactly (its escaped form would read back as another text): refused")
+    return t
+
+
+def encode_payload(obj, canonical: bool = False):
     """Plain JSON data is unchanged; everything JSON would silently change is TAGGED so a persisted hit is EXACTLY the stored object: a tuple, a dict with a non-text key (or a ``__t__`` key), bytes, a numpy scalar or
     array. Anything else (an object, a frame, a set) is refused: a payload that cannot round-trip is never cached."""
     import numpy as np
-    if obj is None or isinstance(obj, (bool, str)) or type(obj) in (int, float):
+    if type(obj) is str:
+        return _text_ok(obj)
+    if obj is None or type(obj) is bool or type(obj) in (int, float):
         return obj
+    if isinstance(obj, str) or isinstance(obj, bool):
+        raise CacheRefusal(f"a {type(obj).__name__} payload cannot be cached exactly")
     if isinstance(obj, list) and type(obj) is list:
-        return [encode_payload(x) for x in obj]
+        return [encode_payload(x, canonical) for x in obj]
     if type(obj) is tuple:
-        return {_TAG: "tuple", "v": [encode_payload(x) for x in obj]}
+        return {_TAG: "tuple", "v": [encode_payload(x, canonical) for x in obj]}
     if type(obj) is dict:
         if all(type(k) is str and k != _TAG for k in obj):
-            return {k: encode_payload(v) for k, v in obj.items()}
-        items = [[encode_payload(k), encode_payload(v)] for k, v in obj.items()]
-        return {_TAG: "dict", "items": sorted(items, key=lambda kv: json.dumps(kv[0], sort_keys=True, separators=(",", ":")))}
+            return {_text_ok(k): encode_payload(v, canonical) for k, v in obj.items()}
+        items = [[encode_payload(k, canonical), encode_payload(v, canonical)] for k, v in obj.items()]
+        return {_TAG: "dict", "items": sorted(items, key=lambda kv: json.dumps(kv[0], sort_keys=True, separators=(",", ":"))) if canonical else items}
     if type(obj) is bytes:
         return {_TAG: "bytes", "v": obj.hex()}
+    if isinstance(obj, (np.generic, np.ndarray)) and (obj.dtype.kind not in "biuf" or obj.dtype.itemsize > 8):
+        raise CacheRefusal(f"a numpy {obj.dtype} value cannot be cached exactly (only bool, integer and float types up to 64 bits): refused")
     if isinstance(obj, np.generic):
         return {_TAG: "np", "dtype": obj.dtype.str, "v": encode_payload(obj.item())}
-    if type(obj) is np.ndarray and obj.dtype.kind in "biuf":
-        return {_TAG: "ndarray", "dtype": obj.dtype.str, "shape": list(obj.shape), "v": [encode_payload(x) for x in obj.ravel().tolist()]}
+    if type(obj) is np.ndarray:
+        return {_TAG: "ndarray", "dtype": obj.dtype.str, "shape": list(obj.shape), "v": [encode_payload(x, canonical) for x in obj.ravel().tolist()]}
     raise CacheRefusal(f"a {type(obj).__name__} payload cannot be cached exactly: use plain JSON data, tuples, dicts with hashable plain keys, bytes or numpy scalars and arrays")
 
 
@@ -99,7 +112,7 @@ def _exact(a, b) -> bool:
 def _payload_hash(payload) -> str:
     """Hash of the TAGGED encoding: identical to the old spelling for plain JSON data, and different for {1: 'a'} and {'1': 'a'} (they used to collide)."""
     try:
-        text = json.dumps(encode_payload(payload), sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
+        text = json.dumps(encode_payload(payload, True), sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
     except (TypeError, ValueError, OverflowError) as exc:
         if isinstance(exc, CacheRefusal):
             raise
@@ -221,7 +234,7 @@ class ArtifactCache:
         fd, tmp = tempfile.mkstemp(dir=self.root, suffix=".tmp")
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
-                json.dump(entry, f, sort_keys=True)
+                json.dump(entry, f)                                   # insertion order is kept: a persisted dict reads back in the order it was stored
             os.replace(tmp, self._path(key))
         except BaseException:
             Path(tmp).unlink(missing_ok=True)                # a failed write leaves no temporary file behind
@@ -309,7 +322,7 @@ class ArtifactCache:
                 if len(self._view()) >= self.max_entries:
                     raise CacheRefusal("the cache is full and every entry is pinned by a manifest: nothing was evicted and nothing was stored")
             tick = self._next_tick(self._view())
-            entry = {"key": key, "payload": payload if self.root is None else encode_payload(payload), "payload_hash": h, "artifact": json.loads(artifact.to_json()), "seq": tick, "pinned": key in self._pinned,
+            entry = {"key": key, "file_schema": FILE_SCHEMA, "payload": payload if self.root is None else encode_payload(payload), "payload_hash": h, "artifact": json.loads(artifact.to_json()), "seq": tick, "pinned": key in self._pinned,
                      "holdout_ledger": None if holdout_ledger is None else holdout_ledger_digest(holdout_ledger), "holdout_scope": scope}
             if self.root is not None:
                 self._write(key, entry)
@@ -366,6 +379,10 @@ class ArtifactCache:
         if e is None:
             return None
         if self.root is not None:
+            fs = e.get("file_schema", 0)
+            if isinstance(fs, bool) or not isinstance(fs, int) or fs < 0 or fs > FILE_SCHEMA:
+                self.events.append(("file_schema", key))
+                raise CacheRefusal(f"cache entry file schema {fs!r} is not supported (this reader supports up to {FILE_SCHEMA}): refused")
             try:
                 e = {**e, "payload": decode_payload(e.get("payload"))}
             except (ValueError, KeyError, TypeError):

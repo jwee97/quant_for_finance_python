@@ -92,13 +92,28 @@ def _verdict_bytes(v: NodeVerdict) -> bytes:
     return b"node-verdict/v1\n" + json.dumps(v.content_dict(), sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False).encode("ascii")
 
 
+MIN_SEAL_KEY_BYTES = 32
+
+
+def _seal_key() -> bytes:
+    """The durable integrity key, but only when it is at least 32 bytes: an empty, whitespace-only or one-byte operator key (``QUANT_LAB_INTEGRITY_KEY='   '`` or ``'00'``) would make every seal computable by
+    anyone, so it is treated as NO durable key. (``ml.deep.integrity`` is not edited here; the S14.0.27 fixer owns the same defect there.)"""
+    from ..ml.deep import integrity
+    k = integrity.durable_key()
+    if len(k) < MIN_SEAL_KEY_BYTES:
+        raise integrity.KeyUnavailable(f"the integrity key is {len(k)} byte(s); a seal needs at least {MIN_SEAL_KEY_BYTES}")
+    return k
+
+
 def seal_verdict(v: NodeVerdict) -> NodeVerdict:
     """The verdict with an HMAC-SHA-256 seal under the DURABLE lab integrity key (``ml.deep.integrity.durable_key``: the operator key or a persisted key file; never the guessable per-process fallback). Raises
     :class:`VerdictSealError` when no durable key exists: a formal verdict is then refused by the caller rather than left unsealed."""
     import dataclasses
     from ..ml.deep import integrity
+    import hashlib
+    import hmac
     try:
-        sig = integrity.sign_durable(_verdict_bytes(v))
+        sig = hmac.new(_seal_key(), _verdict_bytes(v), hashlib.sha256).hexdigest()
     except integrity.KeyUnavailable as exc:
         raise VerdictSealError(str(exc)) from None
     return dataclasses.replace(v, seal=sig)
@@ -110,8 +125,9 @@ def verify_verdict_seal(v: NodeVerdict) -> bool:
     from ..ml.deep import integrity
     if not isinstance(v.seal, str) or not v.seal:
         return False
+    import hashlib
     try:
-        return hmac.compare_digest(integrity.sign_durable(_verdict_bytes(v)), v.seal)
+        return hmac.compare_digest(hmac.new(_seal_key(), _verdict_bytes(v), hashlib.sha256).hexdigest(), v.seal)
     except integrity.KeyUnavailable:
         return False
 
@@ -212,6 +228,8 @@ def _judge(node_id: str, component_id: str, inputs, payload_hash: str | None, re
         if final == "run_exploratory" and requested_tier != inh.EXPLORATORY:
             if not env.exploratory_available:
                 final, reasons = "refused", reasons + ["the output would be exploratory but the operator floor removes the exploratory mode"]
+    if final == "run_formal" and any(a.label.role == "claim_bearing_artifact" and not a.label.claim_bearing for a in inputs):
+        final, reasons = "refused", reasons + ["an input is the output of a claim-bearing node that ran with no tier (no benchmark status): a formal result cannot be built on it"]
     if final == "run_formal" and policy_id is not None and not _record_verified:
         final, reasons = "refused", reasons + [f"formal output of the policy-gated node needs a verified benchmark record of policy {policy_id}: use judge_benchmarked (judge() cannot look a record up)"]
     label = None
