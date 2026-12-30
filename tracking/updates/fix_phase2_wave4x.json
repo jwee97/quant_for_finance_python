@@ -1,0 +1,57 @@
+[
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.02$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/econometrics/statespace.py",
+   "src/webapp/tsresearch_statespace.py",
+   "src/webapp/tsresearch_api.py",
+   "src/webapp/static/ts_research.js"
+  ],
+  "tests": [
+   "tests/test_ts_wave4x_exposure.py",
+   "tests/test_ts_wave4x_localmean_prior.py",
+   "tests/test_webapp_ts_wave4x_browser.py",
+   "tests/test_verify_phase2_wave4w_statespace.py",
+   "tests/test_ts_wave4h_statespace_units.py",
+   "tests/test_verify_phase2_wave4v_statespace.py"
+  ],
+  "evidence": "Wave 4x fixer, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data, no network. Shift pin test_pin_local_level_shift_invariance_holds_for_a_large_mean_to_sd_ratio: --runxfail failed before (max level error 1.17 = 0.77 sd at mean/sd 3e4 on the pin series); decorator-only removal, now passes. Fix: the filter starts at the sample mean (a0 = mean, P0 = 1e7 sd^2) so it sees the centred series. Against the independent mpmath exact-diffuse oracle (tests/wave4w_dk_oracle.py, not production code): smoothed level within 1e-8 sd and loglik within 1e-7 at mean/sd 1e2..1e5 (tests assert 1e-6 sd / 1e-5; LLT 1e-6 sd / 1e-4). Invariant: innovations, loglik, variances, q; levels move by the shift. tests/test_verify_phase2_wave4w_statespace.py 52 passed 2 xfailed (IC3 pin and policy pin, not flipped). Six 4v scenarios hard-coded a0=0, P0=1e7 in the oracle and were retired (tests/retired_wave4x.txt) with same-assertion replacements in tests/test_ts_wave4x_localmean_prior.py (6 passed). Exposure: POST /api/tsresearch/statespace (local_level, local_linear_trend, time_varying_regression, kalman_hedge_ratio; strict typed body, unknown/duplicate keys, nulls, floats and q for the wrong model refused; causal flags; exploratory; simulated) and Forecast Lab mode 'State space / Kalman'; tests/test_ts_wave4x_exposure.py 30 passed, browser test tests/test_webapp_ts_wave4x_browser.py statespace 1 passed (payload equals display, mutation control, error state). 4h units 23 passed, 4g 6 passed, trackers 6 passed. Wider regression 172 passed 7 failed: 6 alpha-ledger prospective/replay tests (test_alpha_ml_fixes, test_verify_alpha_round2/3; they assert 'prospective' and get 'replay', alpha code untouched, date dependent) and test_route_inventory_after_wave4e (premise superseded, retired and replaced). Row P29.2.01 NOT claimed (only the routes this row needs).",
+  "limitations": "Exact diffuse initialisation not implemented: a missing observation inside the first k time steps still leaves the likelihood 4 to 24 from the exact diffuse one (smoother exact); documented. Filtered states use variances estimated on the whole sample (hyper-parameter leak, flagged in the route reply). The Joseph form was not adopted (not needed: error 1e-8 sd). Parameter standard errors / CI coverage remain test-side. Independent re-verification required; nothing here is Verified."
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.4\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/webapp/tsresearch_factor.py",
+   "src/webapp/tsresearch_api.py",
+   "src/webapp/static/ts_research.js",
+   "docs/phase_ii/ts_forecast_policy_proposal.md"
+  ],
+  "tests": [
+   "tests/test_ts_wave4x_exposure.py",
+   "tests/test_webapp_ts_wave4x_browser.py",
+   "tests/test_verify_phase2_wave4w_statespace.py"
+  ],
+  "evidence": "Wave 4x fixer, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data, no network. IC3 formula checked term by term against Bai & Ng (2002) eq. (9)-(11) on a non-square panel (test_bai_ng_penalties_equal_the_paper_definitions_written_out_term_by_term, agreement 1e-12): no bug, IC3 unchanged, criterion unchanged. Pin test_pin_ic3_selects_the_planted_r_at_n_t_200 NOT flipped (still XFAIL strict). Measured selection rates (offline, planted r=3, 200 replications, verifier seeds): IC1 and IC2 1.00 at N=T=200, IC3 0.35 at N=T=200, 0.895 at 300, 1.00 at 400; route measurement with 20 replications at N=60, T=200: IC1 1.0, IC2 1.0, IC3 0.75. Exposure: POST /api/tsresearch/dfm (Bai-Ng IC1/IC2/IC3 table and picks, two-step DFM fit with n_factors or the criterion's choice, principal angle to the truth, ragged-edge nowcast with the unconditional-mean benchmark, optional measured selection rates, causal flags: filtered causal given fitted parameters estimated on the whole panel, smoothed not) and Forecast Lab mode 'Dynamic factor model'; strict body; 30 exposure tests passed, browser dfm test 1 passed.",
+  "limitations": "The literal 95 percent criterion is met by IC1 and IC2 but not IC3 at N=T=200 (met only from N,T>=400); the owner decision on the criterion wording stays open and the row is not claimed complete. DFM parameters (loadings, VAR) are estimated on the whole panel: the nowcast is causal only given them; refit on the prefix for point-in-time use. n/a for any layer was not set."
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.02$",
+  "status": "In progress",
+  "files": [
+   "src/forecast/evaluate.py",
+   "docs/phase_ii/ts_forecast_policy_proposal.md"
+  ],
+  "tests": [
+   "tests/test_ts_wave4x_exposure.py",
+   "tests/test_ts_fair_protocol.py",
+   "tests/test_verify_phase2_wave4w_statespace.py"
+  ],
+  "evidence": "Wave 4x fixer, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data, no network. Fail-closed behaviour unchanged. Exact proposed policy id ts.forecast.protocol (ladder random_walk, drift, ar_bic; har for variance targets; metrics CRPS/pinball/QLIKE; HLN-DM vs random walk, Holm, Bonferroni over search, MCS; no economic gate) recorded in docs/phase_ii/ts_forecast_policy_proposal.md with a draft ADR text; src/benchmarks/policy.py NOT edited. Optional hook evaluate_fair(..., policy_ref=...) records status.proposed_policy_ref and policy_registered false only: promotion_eligible stays false, blockers and evidence hash unchanged (test_policy_ref_hook_is_recorded_only_never_grants_eligibility_and_is_not_in_the_hash). Pin test_pin_a_time_series_forecast_task_family_is_registered_in_the_benchmark_policy_registry NOT flipped (strict xfail remains).",
+  "limitations": "The literal criterion requires a registered policy entry: unmet until the owner decides (OWNER DECISION on the new policy family). Row stays In progress."
+ }
+]

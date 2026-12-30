@@ -68,10 +68,6 @@ def test_gap_inside_the_diffuse_window_smoother_is_still_exact_but_the_likelihoo
     assert abs(r.loglik - ll) > 1.0                  # the burn is the first k TIME steps, so the unresolved diffuse directions leave prior terms in the sum (documented in the row's limitations)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02 (shift invariance is not accurate for a large mean-to-sd ratio): the row and the docstring claim local_level / local_linear_trend are invariant to shifting y 'to order 1e-7' because the level prior is "
-                   "N(0, 1e7 (sd^2 + mean^2)). In float64 the filter then carries P0/H of about 1e7 (1 + (mean/sd)^2): catastrophic cancellation in P - K Z P. Against the exact diffuse batch oracle (mpmath, kappa 1e40) the smoothed level is off by "
-                   "6.8e-5 to 1e-3 sd at mean/sd = 1e3 (series dependent), 7e-4 at 3e3, 1.5e-2 at 1e4 and 4.4e-2 sd at 3e4 (log-likelihood off by 0.58 at 3e4), against a documented 1e-7 and the 1e-3 sd the Wave 4h tests use. "
-                   "Fix: filter the CENTRED series in the final model and add the mean back (a0 = mean already has no cost). Fails under --runxfail.")
 def test_pin_local_level_shift_invariance_holds_for_a_large_mean_to_sd_ratio():
     s = make_series(n=40, gaps=(10, 11, 25))
     z = s + 3e4 * float(s.std())

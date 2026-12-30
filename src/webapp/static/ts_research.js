@@ -7,11 +7,12 @@
 (() => {
   "use strict";
   const Q = window.QL, { h, api } = Q;
-  const MODES = [["compare", "Fair comparison of forecasters"], ["causality", "Causality harness (scramble the future)"], ["diagnostics", "Time-series tests"], ["var", "VAR: impulse responses and variance decomposition"], ["johansen", "Johansen cointegration test"], ["vecm", "Vector error-correction model"], ["bvar", "Bayesian VAR (Minnesota prior)"], ["arima", "ARIMA / ARMA (exact likelihood)"], ["protocol", "Protocol cards"]];
+  const MODES = [["compare", "Fair comparison of forecasters"], ["causality", "Causality harness (scramble the future)"], ["diagnostics", "Time-series tests"], ["var", "VAR: impulse responses and variance decomposition"], ["johansen", "Johansen cointegration test"], ["vecm", "Vector error-correction model"], ["bvar", "Bayesian VAR (Minnesota prior)"], ["arima", "ARIMA / ARMA (exact likelihood)"], ["statespace", "State space / Kalman (local level, trend, time-varying regression, hedge ratio)"], ["dfm", "Dynamic factor model (Bai-Ng, nowcast)"], ["protocol", "Protocol cards"]];
   const S = { plan: null }, f = { mode: "compare", dgp: "random_walk", phi: "0.0", horizon: "5", tier: "formal", metric: "crps", methods: ["riskmetrics", "hull_white"], model: "var", seed: "0",
     mdgp: "var1", n: "400", k: "2", p: "1", steps: "12", level: "0.9", n_boot: "99", bias_correct: "true", orthogonal: "true", k_ar_diff: "1", det_order: "0", drift: "auto", rank: "1", deterministic: "ci",
     lam: "0.2", theta: "1", decay: "1", sum_coef_mu: "0", co_persistence: "0", random_walk_mean: "1", scale: "legacy", irf_resp: "0", irf_shock: "0",
-    adgp: "arma", aphi: "0.6", atheta: "0.3", ap: "1", ad: "0", aq: "1", atrend: "c", asteps: "10", aalpha: "0.05", alags: "10", amissing: "none" };
+    adgp: "arma", aphi: "0.6", atheta: "0.3", ap: "1", ad: "0", aq: "1", atrend: "c", asteps: "10", aalpha: "0.05", alags: "10", amissing: "none",
+    smodel: "local_level", sn: "300", sshift: "0", ssteps: "5", sq: "", smissing: "none", dN: "60", dn: "200", dr: "3", drho: "0.5", dkmax: "8", dcrit: "ic2", dk: "", dfo: "1", dmiss: "0.1", dh: "3", drep: "0" };
   const fmt = (v, d = 4) => (v === null || v === undefined || (typeof v === "number" && !isFinite(v)) ? "n/a" : typeof v === "number" ? Q.num(v, d) : String(v));
   const pv = (v) => (v === null || v === undefined ? "n/a" : v < 0.001 ? "<0.001" : v.toFixed(3));
   function badge(parent, text, role) { const b = h("span", "badge", parent, text); b.dataset.role = role; b.style.cssText = "display:inline-block;padding:2px 8px;border-radius:10px;border:1px solid currentColor;margin-right:6px;font-size:12px"; return b; }
@@ -122,6 +123,33 @@
     h("h4", "", out, "Forecast with " + Math.round((1 - res.alpha) * 100) + "% intervals (last observed value " + fmt(res.last_observed, 4) + ")");
     Q.simpleTable(out, [{ label: "Step", get: (x) => String(x.step) }, { label: "Mean", num: true, get: (x) => fmt(x.mean, 4) }, { label: "Lower", num: true, get: (x) => fmt(x.lower, 4) }, { label: "Upper", num: true, get: (x) => fmt(x.upper, 4) }, { label: "Standard error", num: true, get: (x) => fmt(x.se, 4) }], res.forecast);
   }
+  function causalLine(out, res) {
+    const c = res.causal || {};
+    h("p", "hint", out, "Causality: filtered " + (c.filtered ? "causal" : "NOT causal") + "; smoothed " + (c.smoothed ? "causal" : "NOT causal (description only)") + "; parameters estimated on the whole sample: " + (c.parameters_estimated_on_full_sample ? "yes (hyper-parameter leak: refit on the prefix for a point-in-time series)" : "no (fixed q)") + ".");
+  }
+  function renderStateSpace(out, res) {
+    head(out, res); warnings(out, res); causalLine(out, res);
+    h("p", "hint", out, "Generating process: " + res.truth.process + ". Seed " + res.truth.seed + ", " + res.n_series + " observations, missing values: " + res.missing + ".");
+    if (res.params) h("p", "", out, "Estimated variances " + Object.keys(res.params).map((k) => k + " " + fmt(res.params[k], 4)).join(", ") + "; log-likelihood " + fmt(res.loglik, 3) + "; level RMSE against the truth: filtered " + fmt(res.rmse_filtered_level_vs_truth, 4) + ", smoothed " + fmt(res.rmse_smoothed_level_vs_truth, 4) + ".");
+    else h("p", "", out, "Signal-to-noise q " + fmt(res.q, 4) + (res.q_fixed ? " (fixed by the request)" : " (estimated on the whole sample)") + ", observation variance " + fmt(res.sigma2, 4) + (res.loglik !== undefined ? ", log-likelihood " + fmt(res.loglik, 3) : "") + ".");
+    const tail = res.filtered_tail || res.tail, cols = Object.keys(tail[0]).filter((c) => c !== "date");
+    h("h4", "", out, "Last dates (filtered)");
+    Q.simpleTable(out, [{ label: "Date", get: (x) => x.date }, ...cols.map((c) => ({ label: c, num: true, get: (x) => fmt(x[c], 4) }))], tail);
+    if (res.forecast) { h("h4", "", out, "Forecast"); Q.simpleTable(out, [{ label: "Step", get: (x) => String(x.step) }, { label: "Mean", num: true, get: (x) => fmt(x.mean, 4) }], res.forecast); h("p", "hint", out, res.forecast_note); }
+    if (res.shift_note) h("p", "hint", out, res.shift_note);
+  }
+  function renderDfm(out, res) {
+    head(out, res); warnings(out, res); causalLine(out, res);
+    h("p", "hint", out, "Generating process: " + res.truth.process + ". Seed " + res.truth.seed + ", " + res.n_series_panel + " series, " + res.n_obs + " observations.");
+    h("p", "", out, `Bai-Ng selects IC1 ${res.selected.ic1}, IC2 ${res.selected.ic2}, IC3 ${res.selected.ic3} factors (planted ${res.truth.r_true}); fitted ${res.n_factors_fitted} (criterion ${res.criterion} selected ${res.n_factors_selected_by_criterion}).`);
+    h("p", "hint", out, res.ic_note);
+    Q.simpleTable(out, [{ label: "k", get: (x) => String(x.k) }, { label: "IC1", num: true, get: (x) => fmt(x.ic1, 4) }, { label: "IC2", num: true, get: (x) => fmt(x.ic2, 4) }, { label: "IC3", num: true, get: (x) => fmt(x.ic3, 4) }, { label: "Variance share", num: true, get: (x) => fmt(x.variance_share, 4) }], res.bai_ng);
+    h("p", "", out, `Largest principal angle between the estimated and the true factor space: ${fmt(res.max_principal_angle_degrees_missing_panel, 2)} degrees on the panel with ${res.missing_cells} removed cells, ${fmt(res.max_principal_angle_degrees_dense_panel, 2)} on the dense panel. Log-likelihood ${fmt(res.loglik, 2)}.`);
+    const nc = res.nowcast;
+    if (nc.h) { h("h4", "", out, "Ragged-edge nowcast of " + nc.series); Q.simpleTable(out, [{ label: "Date", get: (x) => x.date }, { label: "Nowcast", num: true, get: (x) => fmt(x.nowcast, 4) }, { label: "Removed value", num: true, get: (x) => fmt(x.truth, 4) }], nc.values);
+      h("p", "", out, `Nowcast RMSE ${fmt(nc.rmse, 4)} against ${fmt(nc.rmse_unconditional_mean_benchmark, 4)} for the unconditional-mean benchmark.`); }
+    if (res.selection_rates) { const sr = res.selection_rates; h("p", "", out, `Measured selection rates over ${sr.replications} replications (N ${sr.n_series}, T ${sr.n_obs}, r ${sr.r_true}): IC1 ${fmt(sr.rates.ic1, 3)}, IC2 ${fmt(sr.rates.ic2, 3)}, IC3 ${fmt(sr.rates.ic3, 3)}.`); h("p", "hint", out, sr.note); }
+  }
   function renderPlan(out) {
     const p = S.plan; if (!p) { h("p", "hint", out, "The plan could not be loaded."); return; }
     h("p", "hint", out, p.policy.note);
@@ -161,6 +189,16 @@
         sel("Mean", "atrend", [["c", "include a mean"], ["n", "no mean"]]); inp("Forecast steps", "asteps"); inp("Interval alpha", "aalpha"); inp("Ljung-Box lags", "alags");
         sel("Missing values", "amissing", [["none", "none"], ["edges", "at the start and end (trimmed)"], ["interior", "inside the sample (refused)"]]); inp("Seed", "seed");
       }
+      if (f.mode === "statespace") {
+        sel("Model", "smodel", [["local_level", "local level"], ["local_linear_trend", "local linear trend"], ["time_varying_regression", "time-varying regression"], ["kalman_hedge_ratio", "Kalman hedge ratio"]]);
+        inp("Observations", "sn"); inp("Shift of the series in standard deviations (local level / trend)", "sshift"); inp("Forecast steps", "ssteps"); inp("Fixed q (regression / hedge ratio; empty = estimate)", "sq");
+        sel("Missing values", "smissing", [["none", "none"], ["edges", "at the start and end (trimmed)"], ["interior", "inside the sample (marginalised)"]]); inp("Seed", "seed");
+      }
+      if (f.mode === "dfm") {
+        inp("Series N", "dN"); inp("Observations T", "dn"); inp("True number of factors", "dr"); inp("Factor persistence rho", "drho"); inp("Largest k tried", "dkmax");
+        sel("Criterion choosing the fitted number", "dcrit", [["ic1", "IC1"], ["ic2", "IC2 (recommended)"], ["ic3", "IC3 (weak penalty)"]]); inp("Fitted factors (empty = chosen by the criterion)", "dk"); inp("Factor VAR order", "dfo");
+        inp("Share of cells missing at random", "dmiss"); inp("Nowcast: last values of series 0 removed", "dh"); inp("Replications for measured selection rates (0-50)", "drep"); inp("Seed", "seed");
+      }
       if (f.mode === "protocol") { out.replaceChildren(); renderPlan(out); return; }
       const run = h("button", "primary", row, "Run"); run.type = "button"; run.dataset.role = "ts-run";
       run.addEventListener("click", async () => {
@@ -179,7 +217,10 @@
             res = await api("/api/tsresearch/" + f.mode, b);
           }
           if (f.mode === "arima") res = await api("/api/tsresearch/arima", { dgp: f.adgp, n: Number(f.n), phi: Number(f.aphi), theta: Number(f.atheta), p: Number(f.ap), d: Number(f.ad), q: Number(f.aq), trend: f.atrend, steps: Number(f.asteps), alpha: Number(f.aalpha), lags: Number(f.alags), missing: f.amissing, seed: Number(f.seed) });
+          if (f.mode === "statespace") { const b = { model: f.smodel, n: Number(f.sn), shift: Number(f.sshift), steps: Number(f.ssteps), missing: f.smissing, seed: Number(f.seed) }; if (String(f.sq).trim() !== "") b.q = Number(f.sq); res = await api("/api/tsresearch/statespace", b); }
+          if (f.mode === "dfm") { const b = { n_series: Number(f.dN), n: Number(f.dn), r_true: Number(f.dr), rho: Number(f.drho), kmax: Number(f.dkmax), criterion: f.dcrit, factor_order: Number(f.dfo), missing_frac: Number(f.dmiss), nowcast_h: Number(f.dh), replications: Number(f.drep), seed: Number(f.seed) }; if (String(f.dk).trim() !== "") b.n_factors = Number(f.dk); res = await api("/api/tsresearch/dfm", b); }
           out.replaceChildren();
+          if (f.mode === "statespace") renderStateSpace(out, res); if (f.mode === "dfm") renderDfm(out, res);
           if (f.mode === "arima") renderArima(out, res);
           if (f.mode === "var") renderVar(out, res); if (f.mode === "johansen") renderJohansen(out, res); if (f.mode === "vecm") renderVecm(out, res); if (f.mode === "bvar") renderBvar(out, res);
           if (f.mode === "compare") renderCompare(out, res); if (f.mode === "causality") renderCausality(out, res); if (f.mode === "diagnostics") renderDiag(out, res);
