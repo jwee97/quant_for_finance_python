@@ -123,6 +123,7 @@ def forecasts_from_panel(panel: pd.DataFrame, as_of, horizon_days: float, model_
     """:class:`AlphaForecast` objects from a date x asset prediction/signal panel (an ML experiment's predictions, an Alpha Lab signal): the row at the last date ``<= as_of``. A panel with no row by
     ``as_of`` is refused; a row older than the horizon is flagged in the assumptions (stale signal). ``assumptions`` is REQUIRED (MASTER_SPEC 5.2: every forecast carries them): the caller says what the score assumes."""
     a = _ts(as_of)
+    a_out = a.tz_localize("UTC") if getattr(pd.Timestamp(as_of), "tzinfo", None) is not None and a != a.normalize() else a          # an AWARE clock time stays an instant (UTC); the naive-UTC form used for the comparisons below is not a valid contract time
     if isinstance(assumptions, str) or not len(tuple(assumptions)) or not all(isinstance(x, str) and x.strip() for x in assumptions):
         raise AdapterError("state the forecast's assumptions: a non-empty list of non-blank strings (model class, what the score means, data treatment); the adapter does not invent them")
     idx = time_index(panel.index, "panel index", AdapterError)               # a number is refused; date strings are read as dates
@@ -144,7 +145,7 @@ def forecasts_from_panel(panel: pd.DataFrame, as_of, horizon_days: float, model_
     for asset, v in row.items():
         if v is None or not np.isfinite(float(v)):
             continue                                                                       # no forecast for an asset with no score: absent, not zero
-        kw = dict(asset=str(asset), as_of=a, horizon_days=float(horizon_days), value=float(v), unit=unit, model_version=model_version, provenance=provenance, assumptions=notes, scale=scale)
+        kw = dict(asset=str(asset), as_of=a_out, horizon_days=float(horizon_days), value=float(v), unit=unit, model_version=model_version, provenance=provenance, assumptions=notes, scale=scale)
         if srow is not None and np.isfinite(float(srow.get(asset, np.nan))):
             kw.update(uncertainty_status="estimated", uncertainty_sd=float(srow[asset]))
         else:

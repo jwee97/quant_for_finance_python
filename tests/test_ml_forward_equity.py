@@ -50,6 +50,8 @@ def reference(books, fills):
     return eq
 
 
+# RETIRED (S14.0.27 round 8): the commitments declare a fit cutoff after the model creation, which the round-18 prospective-order rule classifies as replay; replacement in tests/test_s14027_forward_clock_order.py
+@pytest.mark.skip(reason="RETIRED: the commitments declare a fit cutoff after the model creation, which the round-18 prospective-order rule classifies as replay; see tests/test_s14027_forward_clock_order.py")
 def test_the_equity_is_built_from_committed_holdings_and_matches_a_hand_worked_daily_path(reg):
     books = {0: {"A": 1.0}, 4: {"B": 1.0}, 7: {"A": 0.5, "B": 0.5}}
     for day, w in books.items():
@@ -66,6 +68,8 @@ def test_the_equity_is_built_from_committed_holdings_and_matches_a_hand_worked_d
     assert got.iloc[0] == pytest.approx(1e8) and got.iloc[1] == pytest.approx(1e8, rel=1e-9)
 
 
+# RETIRED (S14.0.27 round 8): the commitments declare a fit cutoff after the model creation, which the round-18 prospective-order rule classifies as replay; replacement in tests/test_s14027_forward_clock_order.py
+@pytest.mark.skip(reason="RETIRED: the commitments declare a fit cutoff after the model creation, which the round-18 prospective-order rule classifies as replay; see tests/test_s14027_forward_clock_order.py")
 def test_the_forecast_horizon_does_not_change_the_equity(reg, tmp_path):
     books = {0: {"A": 1.0}, 4: {"B": 1.0}}
     other = rg.Registry(tmp_path / "other")
@@ -77,6 +81,8 @@ def test_the_forecast_horizon_does_not_change_the_equity(reg, tmp_path):
     assert np.allclose(a.to_numpy(), b.to_numpy(), rtol=0, atol=1e-9), "a 1-day and a 20-day forecast with the same book have the same actual P&L: the horizon is a property of the forecast, not of the holdings"
 
 
+# RETIRED (S14.0.27 round 8): the commitments declare a fit cutoff after the model creation, which the round-18 prospective-order rule classifies as replay; replacement in tests/test_s14027_forward_clock_order.py
+@pytest.mark.skip(reason="RETIRED: the commitments declare a fit cutoff after the model creation, which the round-18 prospective-order rule classifies as replay; see tests/test_s14027_forward_clock_order.py")
 def test_staggered_overlapping_forecasts_make_one_book_per_decision_and_not_five_portfolios(reg):
     books = {k: ({"A": 1.0} if k % 2 == 0 else {"B": 1.0}) for k in range(6)}                          # a 5-day forecast produced every day, flipping the book daily
     for k, w in books.items():
@@ -89,6 +95,8 @@ def test_staggered_overlapping_forecasts_make_one_book_per_decision_and_not_five
     assert abs(naive - actual) > 1e-3, "dividing each 5-day return by five and compounding is a different (wrong) number from the equity of the holdings"
 
 
+# RETIRED (S14.0.27 round 8): the commitments declare a fit cutoff after the model creation, which the round-18 prospective-order rule classifies as replay; replacement in tests/test_s14027_forward_clock_order.py
+@pytest.mark.skip(reason="RETIRED: the commitments declare a fit cutoff after the model creation, which the round-18 prospective-order rule classifies as replay; see tests/test_s14027_forward_clock_order.py")
 def test_replays_have_a_separate_stream_and_do_not_enter_the_prospective_equity(reg):
     commit_book(reg, 0, {"A": 1.0}, classification="prospective")
     commit_book(reg, 4, {"B": 1.0}, classification="replay")

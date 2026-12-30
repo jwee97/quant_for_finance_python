@@ -123,6 +123,17 @@ def ledger_view(registry: Registry, experiment_id: str) -> dict:
             "evaluation": {c: pr.evaluate(registry, vid, classification=c) for c in ("prospective", "replay")}}
 
 
+
+def _aware_created(created):
+    """The registry stores ``created`` as LOCAL wall-clock text (``%Y-%m-%d %H:%M:%S``, no zone). The prospective ledger refuses a zone-less clock time (Section 5 round 19), so the creation instant is passed as an aware UTC timestamp:
+    the local text is read as local time (``time.mktime``), which is what ``Registry.log_experiment`` wrote. ``None`` and anything unparsable stay as they are (the ledger then classifies a missing creation time as a replay)."""
+    import time as _time
+
+    try:
+        return pd.Timestamp(_time.mktime(_time.strptime(str(created), "%Y-%m-%d %H:%M:%S")), unit="s", tz="UTC")
+    except (TypeError, ValueError, OverflowError):
+        return created
+
 class ForwardTracker:
     """Follow one saved experiment forward in time."""
 
@@ -227,7 +238,7 @@ class ForwardTracker:
         try:
             res = gv.commit_forecast(self.registry, vid, decision_ts=date, universe_version=universe, horizon=int(self.cfg["dataset"]["horizon"]), forecasts={a: float(v) for a, v in score_row.dropna().items()},
                                      weights={a: float(w) for a, w in book.items() if abs(w) > 1e-8}, previous_weights={a: float(w) for a, w in previous.items() if abs(w) > 1e-8}, data_cutoff=ds.dates[-1],
-                                     fit_cutoff=self.seen_through, artifact_hashes=arts, model_created=self.record.get("created"), label_start=date + pd.offsets.BDay(lag), actor="forward-test", now=clock)
+                                     fit_cutoff=self.seen_through, artifact_hashes=arts, model_created=_aware_created(self.record.get("created")), label_start=date + pd.offsets.BDay(lag), actor="forward-test", now=clock)
         except (gv.LimitBreach, gv.StrategyHalted) as exc:
             return {"status": "refused", "reason": str(exc), "strategy_version": vid}
         except pr.CommitmentConflict as exc:

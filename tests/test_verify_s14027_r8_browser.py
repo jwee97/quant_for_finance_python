@@ -68,7 +68,6 @@ def test_control_a_clean_study_shows_no_unvalidated_label_in_payload_or_display(
 
 
 # ------------------------------------------------------------------------------------------------------------------ pins
-@pytest.mark.xfail(strict=True, reason="R8-10: the comparison page draws the assumptions block only when studies differ and issues_for returns early for fewer than two studies")
 def test_pin_the_comparison_page_labels_a_single_exploratory_study_wherever_it_shows_its_numbers(browser, live):  # noqa: F811
     """Payload versus display: `studies.assumptions.values[id].evidence` says `walk-forward (out-of-sample), UNVALIDATED` and the metrics table prints that study's Sharpe, but the page draws the assumptions block only
     when two studies DIFFER, and `issues_for` returns before its `unvalidated_member` issue when fewer than two studies are compared. The page shows `Evidence: Walk-forward` and no label."""
@@ -82,7 +81,6 @@ def test_pin_the_comparison_page_labels_a_single_exploratory_study_wherever_it_s
     pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="R8-10: the picker row's Evidence badge is the plain walk-forward badge")
 def test_pin_the_comparison_page_picker_row_of_an_exploratory_study_is_labelled(browser, live):  # noqa: F811
     running, _ = live
     pg = _page(browser, running)
@@ -95,7 +93,6 @@ def test_pin_the_comparison_page_picker_row_of_an_exploratory_study_is_labelled(
     pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="R8-11: the chart CSV is date,title plus numbers with no label")
 def test_pin_a_chart_csv_downloaded_from_the_comparison_page_of_an_exploratory_study_carries_the_label(browser, live):  # noqa: F811
     """The chart toolbar's CSV is `date,<study title>` plus numbers: nothing in the file says the series is an unvalidated network's walk-forward return."""
     running, _ = live

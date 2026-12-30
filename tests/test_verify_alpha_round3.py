@@ -210,6 +210,8 @@ def test_the_drift_is_an_absolute_sd_per_period_and_the_semantic_change_is_visib
 
 
 # ---------------------------------------------------------------------------------------------------------------------- (3) ledger: one business day
+# RETIRED (S14.0.27 round 8): the premise (model_created before an unstated fit cutoff that defaults to the decision) violates the round-18 prospective-order rule (commit 8eac5c1); the same body runs with an explicit fit cutoff in tests/test_s14027_alpha_ledger_order.py
+@pytest.mark.skip(reason="RETIRED: model created before its fit cutoff; see tests/test_s14027_alpha_ledger_order.py")
 def test_the_cap_is_one_business_day_after_the_decision_and_closes_the_two_round_2_cases(tmp_path):
     assert pr.MAX_FILL_LAG_BDAYS == 1
     reg = _ledger(tmp_path)
@@ -248,6 +250,8 @@ def test_the_cap_is_one_business_day_after_the_decision_and_closes_the_two_round
     assert c["prospective"]["settled"] == 0 and c["replay"]["settled"] == 1
 
 
+# RETIRED (S14.0.27 round 8): the premise (model_created before an unstated fit cutoff that defaults to the decision) violates the round-18 prospective-order rule (commit 8eac5c1); the same body runs with an explicit fit cutoff in tests/test_s14027_alpha_ledger_order.py
+@pytest.mark.skip(reason="RETIRED: model created before its fit cutoff; see tests/test_s14027_alpha_ledger_order.py")
 def test_random_search_for_a_replay_that_counts_every_commitment_whose_outcome_was_observable_is_a_replay(tmp_path):
     """Property test: for random decision dates, label starts, horizons and clocks, a commitment the ledger calls prospective was written strictly before the first session AFTER the decision (the first return day of the settled outcome)."""
     reg = _ledger(tmp_path)
@@ -267,6 +271,8 @@ def test_random_search_for_a_replay_that_counts_every_commitment_whose_outcome_w
     assert prospective > 40                                                       # the search was not vacuous
 
 
+# RETIRED (S14.0.27 round 8): the premise (model_created before an unstated fit cutoff that defaults to the decision) violates the round-18 prospective-order rule (commit 8eac5c1); the same body runs with an explicit fit cutoff in tests/test_s14027_alpha_ledger_order.py
+@pytest.mark.skip(reason="RETIRED: model created before its fit cutoff; see tests/test_s14027_alpha_ledger_order.py")
 def test_the_sixty_on_time_commitments_still_count_and_one_business_day_commitments_count_but_not_after_the_first_return_day_starts(tmp_path):
     reg = _ledger(tmp_path)
     sig, px = _world()

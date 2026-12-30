@@ -65,16 +65,24 @@ def readers() -> frozenset:
 
 
 # ------------------------------------------------------------------------------------------------------------------ static helpers
-def _fold(node):
-    """Constant-fold a string expression (literal, ``+`` concatenation, f-string of constants, ``str.join`` of constants); ``None`` when it cannot be folded."""
+def _fold(node, aliases=None, _d=0):
+    """Constant-fold a string expression (literal, ``+`` concatenation, f-string of constants, ``"".join`` / ``"%s"`` / ``.format`` of constants, a local name bound to a foldable expression); ``None`` when it cannot be folded."""
+    if _d > 6:
+        return None
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
-    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
-        a, b = _fold(node.left), _fold(node.right)
-        return a + b if a is not None and b is not None else None
+    if isinstance(node, ast.Name) and aliases and node.id in aliases:
+        return _fold(aliases[node.id], aliases, _d + 1)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Div)):
+        a, b = _fold(node.left, aliases, _d + 1), _fold(node.right, aliases, _d + 1)
+        return a + ("/" if isinstance(node.op, ast.Div) else "") + b if a is not None and b is not None else None
     if isinstance(node, ast.JoinedStr):
-        parts = [_fold(v) for v in node.values]
+        parts = [_fold(v.value if isinstance(v, ast.FormattedValue) else v, aliases, _d + 1) for v in node.values]
         return "".join(parts) if all(p is not None for p in parts) else None
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "join" and len(node.args) == 1 and isinstance(node.args[0], (ast.List, ast.Tuple)):
+        sep = _fold(node.func.value, aliases, _d + 1)
+        parts = [_fold(e, aliases, _d + 1) for e in node.args[0].elts]
+        return sep.join(parts) if sep is not None and all(p is not None for p in parts) else None
     return None
 
 
@@ -108,6 +116,32 @@ def _static_attr(obj, name):
     return attr
 
 
+def _property_getter(base, name):
+    try:
+        attr = inspect.getattr_static(base, name)
+    except AttributeError:
+        return None
+    return attr.fget if isinstance(attr, property) and attr.fget is not None else None
+
+
+def _property_value(fget, base, depth):
+    """What a property statically returns: the first ``return <expr>`` of its source resolved against the instance (not executed)."""
+    src = _source(fget)
+    tree = _parse(src) if src else None
+    if tree is None:
+        return None
+    env = _Env(types.MethodType(fget, base))
+    for a in ast.walk(tree):
+        if isinstance(a, ast.Assign) and len(a.targets) == 1 and isinstance(a.targets[0], ast.Name):
+            env.aliases[a.targets[0].id] = a.value
+    for a in ast.walk(tree):
+        if isinstance(a, ast.Return) and a.value is not None:
+            got = env.resolve(a.value, depth)
+            if got is not None:
+                return got
+    return None
+
+
 class _Env:
     """What a name means inside the handler being scanned: its owner (``self``), closure cells, globals and local ``x = <expr>`` aliases."""
 
@@ -124,10 +158,36 @@ class _Env:
             except ValueError:
                 pass
         self.aliases: dict[str, ast.AST] = {}
+        self.imports: dict[str, object] = {}
+
+    def add_imports(self, tree) -> None:
+        """Function-local ``import`` / ``from ... import`` statements bind names the closure and globals do not hold; resolve them (repository modules only)."""
+        import importlib
+        import importlib.util
+
+        pkg = (getattr(self.f, "__module__", None) or "")
+        for n in ast.walk(tree):
+            try:
+                if isinstance(n, ast.ImportFrom):
+                    name = ("." * n.level) + (n.module or "")
+                    mod = importlib.util.resolve_name(name, pkg.rpartition(".")[0] if n.level else None) if n.level else (n.module or "")
+                    if not mod.startswith(_IN_REPO) and mod not in ("src", "tests"):
+                        continue
+                    m = importlib.import_module(mod)
+                    for a in n.names:
+                        self.imports[a.asname or a.name] = getattr(m, a.name, None) if hasattr(m, a.name) else importlib.import_module(f"{mod}.{a.name}")
+                elif isinstance(n, ast.Import):
+                    for a in n.names:
+                        if a.name.startswith(_IN_REPO) or a.name in ("src", "tests"):
+                            self.imports[a.asname or a.name.split(".")[0]] = importlib.import_module(a.name if a.asname else a.name.split(".")[0])
+            except Exception:                                                               # noqa: BLE001 - an import that fails here fails at run time too
+                continue
 
     def lookup(self, name):
         if name == "self" and self.owner is not None:
             return self.owner
+        if name in self.imports:
+            return self.imports[name]
         if name in self.closure:
             return self.closure[name]
         if name in self.globals:
@@ -144,7 +204,14 @@ class _Env:
             return self.lookup(node.id)
         if isinstance(node, ast.Attribute):
             base = self.resolve(node.value, depth - 1)
-            return None if base is None else _static_attr(base, node.attr)
+            if base is None:
+                return None
+            got = _static_attr(base, node.attr)
+            if got is None:
+                prop = _property_getter(base, node.attr)
+                if prop is not None:                                                         # a property: do not run it, read what it returns
+                    return _property_value(prop, base, depth - 1)
+            return got
         if isinstance(node, ast.Subscript):
             base = self.resolve(node.value, depth - 1)
             key = _fold(node.slice) if not isinstance(node.slice, ast.Constant) else node.slice.value
@@ -225,14 +292,21 @@ def reaches_experiment_store(handler, depth: int = 7, _seen: set | None = None) 
         for a in ast.walk(tree):                                                             # local aliases first: ``g = registry.get_experiment`` / ``r = self.registry``
             if isinstance(a, ast.Assign) and len(a.targets) == 1 and isinstance(a.targets[0], ast.Name):
                 env.aliases[a.targets[0].id] = a.value
+        env.add_imports(tree)
         if _scan(tree, env, readers()):
             return True
         refs = []
         for n in ast.walk(tree):
             if isinstance(n, (ast.Name, ast.Attribute, ast.Subscript, ast.Call)):
-                obj = env.resolve(n.func if isinstance(n, ast.Call) else n)
+                node = n.func if isinstance(n, ast.Call) else n
+                obj = env.resolve(node)
                 if obj is not None:
                     refs.append(obj)
+                if isinstance(node, ast.Attribute):                                          # the body of a property is code that runs: scan it too
+                    base = env.resolve(node.value)
+                    fget = _property_getter(base, node.attr) if base is not None else None
+                    if fget is not None and _in_repo(fget):
+                        refs.append(types.MethodType(fget, base))
         for obj in refs:
             for t in _targets(obj):
                 if _holds_reader(t):
@@ -283,6 +357,13 @@ def _receiver_is_registry(node, env: _Env) -> bool:
     return obj is not None and _is_registry_obj(obj)
 
 
+NAME_CALLERS = frozenset({"methodcaller", "attrgetter", "getattr", "callmethod", "invoke"})
+
+
+def _callee_name(node) -> str:
+    return node.id if isinstance(node, ast.Name) else node.attr if isinstance(node, ast.Attribute) else ""
+
+
 def _docstrings(tree) -> set:
     out = set()
     for n in ast.walk(tree):
@@ -306,6 +387,17 @@ def _scan(tree, env: _Env, names: frozenset) -> bool:
         if isinstance(n, ast.Constant) and id(n) not in docs and isinstance(n.value, str) and any(s in n.value for s in STORE_STRINGS):
             _log(f"{env.f.__qualname__}: store string {n.value[:60]!r}")
             return True
+        if isinstance(n, (ast.BinOp, ast.JoinedStr, ast.Call)) and id(n) not in docs:                  # R8-5: a store file name assembled from parts ('returns' + '.parquet', f-string, join, a local name)
+            folded = _fold(n, env.aliases)
+            if folded is not None and any(s in folded for s in STORE_STRINGS):
+                _log(f"{env.f.__qualname__}: folded store string {folded[:60]!r}")
+                return True
+        if isinstance(n, ast.Call) and _callee_name(n.func) in NAME_CALLERS:                           # R8-7: a method named by a string literal (operator.methodcaller / attrgetter / getattr on anything)
+            for arg in n.args:
+                folded = _fold(arg, env.aliases)
+                if folded is not None and (folded in names or any(folded.endswith("." + r) for r in names)) and folded not in GENERIC_REGISTRY_NAMES:
+                    _log(f"{env.f.__qualname__}: reader named by a string {folded!r}")
+                    return True
         if isinstance(n, ast.Name) and n.id in ("load_run", "_experiment_returns"):
             return True
         if isinstance(n, ast.Attribute) and n.attr in ("load_run", "_experiment_returns"):

@@ -9,6 +9,9 @@
   const root = $("#rcompare");
   const S = { picked: new Set(), bench: "", start: "", end: "", rf: "", result: null, list: [], group: null, seq: 0 };
   const colorOf = (i) => css(`--s${(i % 8) + 1}`);
+  // S14.0.27 (A-001): a result whose model was trained without the benchmark gate is EXPLORATORY wherever it is shown: the picker, the metrics, every chart and every download say so.
+  const unvalidated = (a) => !!a && (a.validation_status === "unvalidated" || ((a.refs || {}).validation_status === "unvalidated"));
+  const tag = (p, a) => { if (unvalidated(a)) { const b = h("span", "ev na", p, "UNVALIDATED"); b.dataset.role = "unvalidated-label"; b.title = "Exploratory: a neural network trained without a benchmark ladder. Not formal evidence, not promotion eligible."; } };
 
   async function load(args) {
     const my = ++S.seq;
@@ -37,7 +40,7 @@
     for (const a of S.list) {
       const tr = h("tr", "", body), c0 = h("td", "", tr), cb = h("input", "", c0); cb.type = "checkbox"; cb.checked = S.picked.has(a.id); cb.dataset.id = a.id; cb.setAttribute("aria-label", "compare " + a.title);
       cb.addEventListener("change", () => { cb.checked ? S.picked.add(a.id) : S.picked.delete(a.id); });
-      tr.dataset.id = a.id; h("td", "", tr, a.title); h("td", "", tr, a.kind.replace("_", " ")); h("td", "", tr, a.version && a.version > 1 ? `v${a.version}` : "v1"); B.evidence(h("td", "", tr), a.evidence); B.data(h("td", "", tr), a.data_kind); h("td", "", tr, `${a.context.start || "?"} to ${a.context.end || "?"}`);
+      tr.dataset.id = a.id; h("td", "", tr, a.title); h("td", "", tr, a.kind.replace("_", " ")); h("td", "", tr, a.version && a.version > 1 ? `v${a.version}` : "v1"); B.evidence(h("td", "", tr), a.evidence); tag(tr.lastChild, a); B.data(h("td", "", tr), a.data_kind); h("td", "", tr, `${a.context.start || "?"} to ${a.context.end || "?"}`);
       const act = h("td", "", tr), op = h("button", "btn small", act, "Open"); op.type = "button"; op.dataset.action = "open-study"; op.setAttribute("aria-label", "open " + a.title); op.addEventListener("click", () => openStudy(a.id));
       const rr = h("button", "btn small", act, "Run again"); rr.type = "button"; rr.dataset.action = "rerun-study"; rr.title = "Runs the request that produced this study again with the current data, and saves the result as a new version beside it"; rr.setAttribute("aria-label", "run again " + a.title); rr.addEventListener("click", () => rerun(a, session));
     }
@@ -64,6 +67,7 @@
     mk("Download report (Markdown)", async () => { const x = await api("/api/research/export", { ...body(session), format: "markdown", session: S.group ? session.id : undefined, group: S.group ? S.group.id : undefined }); download(x.filename, x.text); });
     Q.declareOrigin(out, r);                                                                   // each saved result names its data kind; one common kind is the class, a mixture or an unknown is visibly unlabelled
     for (const m of r.missing_series) h("div", "banner", out, `${(r.artifacts.find((a) => a.id === m) || {}).title || m} has no return series and is listed but not measured.`);
+    exploratoryNote(out, r);
     issues(out, r);
     studiesBlock(out, r);
     if (!r.window || !Object.keys(r.metrics).length) return;
@@ -75,7 +79,7 @@
     const lines = (k) => ids.map((id) => ({ name: title(id), color: colorFor[id], values: r.series[k][id] }));
     const rowsFor = (k, f) => (b) => Q.simpleTable(b, [{ label: "Date", get: (i) => dates[i] }, ...ids.map((id) => ({ label: title(id), num: true, get: (i) => f(r.series[k][id][i]) }))], Q.sampleRows(dates, null, Math.max(1, Math.ceil(dates.length / 60))));
     const chart = (name, role, k, o, f) => { const c = Q.chartCard(out, name, "One window for every chart: change From and To above to move all of them together.", { wide: true, draw: (b) => C.line(b, { dates, series: lines(k), height: 260, sync: "compare", ...o }), table: rowsFor(k, f) }); c.dataset.role = role;
-      const ex = h("button", "btn", c._extra, "CSV"); ex.type = "button"; ex.addEventListener("click", () => { const head = ["date", ...ids.map(title)].join(","), rows = dates.map((d, i) => [d, ...ids.map((id) => r.series[k][id][i] ?? "")].join(",")); download(`${role}.csv`, [head, ...rows].join("\n")); }); };
+      const ex = h("button", "btn", c._extra, "CSV"); ex.type = "button"; ex.addEventListener("click", () => { const head = ["date", ...ids.map((id) => title(id) + (unvalidated(r.artifacts.find((a) => a.id === id)) ? " [UNVALIDATED exploratory]" : ""))].join(","), rows = dates.map((d, i) => [d, ...ids.map((id) => r.series[k][id][i] ?? "")].join(",")); download(`${role}.csv`, [head, ...rows].join("\n")); }); };
     chart("Growth of 1 (rebased to the start of the window)", "compare-equity", "equity", { yFormat: (v) => v.toFixed(2), tipFormat: (v) => v.toFixed(3), label: "Equity curves over the shared window" }, (v) => num(v, 3));
     chart("Drawdown", "compare-drawdown", "drawdown", { area: false, yFormat: (v) => (v * 100).toFixed(0) + "%", tipFormat: (v) => pct(v), baseline: 0, ceil: 0, label: "Drawdowns" }, (v) => pct(v));
     chart(`Rolling Sharpe (${r.series.roll_window} observations)`, "compare-rolling-sharpe", "rolling_sharpe", { baseline: 0, include: 0, yFormat: (v) => v.toFixed(1), tipFormat: (v) => v.toFixed(2), label: "Rolling Sharpe ratios" }, (v) => num(v));
@@ -149,6 +153,12 @@
     } catch (e) { say("The new run failed: " + e.message, "banner err"); }
   }
 
+  function exploratoryNote(out, r) {                                                              // drawn for ONE exploratory study too: the assumptions block and the issues list need two studies
+    const names = r.artifacts.filter(unvalidated).map((a) => a.title); if (!names.length) return;
+    const d = h("div", "banner", out); d.dataset.role = "compare-exploratory"; d.setAttribute("role", "note");
+    h("b", "", d, "EXPLORATORY (unvalidated): "); d.appendChild(document.createTextNode(`${names.join(", ")} ${names.length === 1 ? "is" : "are"} an unvalidated neural experiment (trained without a benchmark ladder). The numbers below are not formal evidence, are not promotion eligible and cannot be ranked as a formal result.`));
+  }
+
   function issues(out, r) {
     const card = h("div", "card", out); card.dataset.role = "compare-issues"; h("h3", "", card, "Differences in assumptions");
     if (!r.issues.length) { h("p", "empty-note", card, "None found among the saved assumptions. That is not proof the results are alike: only what was saved can be compared."); return; }
@@ -163,7 +173,7 @@
     const t = h("div", "scroll", card), tb = h("table", "data", t), hd = h("tr", "", h("thead", "", tb)); h("th", "", hd, "Metric");
     ids.forEach((id) => { const th = h("th", "num", hd, title(id)); const rank = r.ranking ? r.ranking.indexOf(id) + 1 : 0; if (rank) th.title = `Ranked ${rank} by ${(r.rank_by || {}).label || "Sharpe"}`; });
     const body = h("tbody", "", tb);
-    const ev = h("tr", "", body); h("td", "", ev, "Evidence"); ids.forEach((id) => B.evidence(h("td", "num", ev), (r.artifacts.find((a) => a.id === id) || {}).evidence));
+    const ev = h("tr", "", body); h("td", "", ev, "Evidence"); ids.forEach((id) => { const a = r.artifacts.find((x) => x.id === id) || {}, td = h("td", "num", ev); B.evidence(td, a.evidence); tag(td, a); });
     const dk = h("tr", "", body); h("td", "", dk, "Data"); ids.forEach((id) => B.data(h("td", "num", dk), (r.artifacts.find((a) => a.id === id) || {}).data_kind));
     if (r.ranking) { const rk = h("tr", "", body); h("td", "", rk, "Rank by " + ((r.rank_by || {}).label || "Sharpe") + ((r.rank_by || {}).direction === "lower" ? " (lowest first)" : "")); ids.forEach((id) => h("td", "num", rk, String(r.ranking.indexOf(id) + 1))); }
     for (const [key, label, f] of rows) { const tr = h("tr", "", body); h("td", "", tr, label); ids.forEach((id) => h("td", "num", tr, f(r.metrics[id][key]))); }
