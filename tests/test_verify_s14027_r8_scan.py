@@ -31,7 +31,6 @@ def _lazy_plain(body):
     return read_returns_plain(ROOT, body["id"])
 
 
-@pytest.mark.xfail(strict=True, reason="R8-4: a function-local import is not resolved by the scan (env.lookup knows only closure and globals)")
 def test_pin_a_function_local_import_of_a_helper_that_reads_the_store_is_seen():
     assert scan(_lazy_plain)
 
@@ -42,7 +41,6 @@ def _lazy_row(body):
     return read_experiment_row(REG, body["id"])
 
 
-@pytest.mark.xfail(strict=True, reason="R8-4: same, for a helper that calls a Registry reader")
 def test_pin_a_function_local_import_of_a_helper_that_calls_a_registry_reader_is_seen():
     assert scan(_lazy_row)
 
@@ -51,7 +49,6 @@ def _concat_filename(body):
     return pd.read_parquet(ROOT / "experiments" / body["id"] / ("returns" + ".parquet"))     # the store file name assembled from two constants
 
 
-@pytest.mark.xfail(strict=True, reason="R8-5: store strings are matched per constant, a file name built by + is not folded")
 def test_pin_a_store_file_name_assembled_by_concatenation_is_seen():
     assert scan(_concat_filename)
 
@@ -69,7 +66,6 @@ class _Facade:
         return self.svc.store.get_experiment(body["id"])                           # the registry reached through a property of another object
 
 
-@pytest.mark.xfail(strict=True, reason="R8-6: properties are not followed (_static_attr returns None for a property)")
 def test_pin_a_registry_reached_through_a_property_chain_is_seen():
     assert scan(_Facade().handler)
 
@@ -78,7 +74,6 @@ def _methodcaller(body):
     return operator.methodcaller("get_experiment", body["id"])(REG)               # the reader named by a string literal
 
 
-@pytest.mark.xfail(strict=True, reason="R8-7: reader names are matched only as attributes, not as string literals")
 def test_pin_a_reader_named_by_a_string_literal_through_methodcaller_is_seen():
     assert scan(_methodcaller)
 

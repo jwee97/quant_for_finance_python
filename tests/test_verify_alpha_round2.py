@@ -398,6 +398,8 @@ def test_typed_evidence_is_strictly_validated_at_module_and_api_level(app):
 
 
 # ---------------------------------------------------------------------------------------------------------------------- S13.0.24 ledger
+# RETIRED (S14.0.27 round 8): the premise (model_created before an unstated fit cutoff that defaults to the decision) violates the round-18 prospective-order rule (commit 8eac5c1); the same body runs with an explicit fit cutoff in tests/test_s14027_alpha_ledger_order.py
+@pytest.mark.skip(reason="RETIRED: model created before its fit cutoff; see tests/test_s14027_alpha_ledger_order.py")
 def test_legitimate_prospective_commitments_still_count_sixty_on_time_and_forty_replays(tmp_path):
     reg = _ledger(tmp_path)
     sig, px = _world()
@@ -453,6 +455,8 @@ def test_a_commitment_written_after_its_one_day_outcome_was_observable_cannot_co
     assert r["classification"] == "replay", r["why"]
 
 
+# RETIRED (S14.0.27 round 8): the premise (model_created before an unstated fit cutoff that defaults to the decision) violates the round-18 prospective-order rule (commit 8eac5c1); the same body runs with an explicit fit cutoff in tests/test_s14027_alpha_ledger_order.py
+@pytest.mark.skip(reason="RETIRED: model created before its fit cutoff; see tests/test_s14027_alpha_ledger_order.py")
 def test_ledger_evidence_thins_by_the_largest_of_the_stored_and_the_passed_horizon_and_says_so(tmp_path):
     reg = _ledger(tmp_path)
     sig, px = _world(160)

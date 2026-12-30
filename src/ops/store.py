@@ -16,6 +16,7 @@ import hashlib
 import io
 import json
 import re
+import unicodedata
 import pickle
 import sqlite3
 import subprocess
@@ -45,31 +46,84 @@ MODEL_KEYS = frozenset({"model", "model_kind", "estimator", "net", "network", "a
 KNOWN_NON_NEURAL = frozenset({"ridge", "lasso", "enet", "elasticnet", "ols", "linear", "naive", "mean", "persistence", "random_walk", "seasonal_naive", "gbm", "lightgbm", "xgboost", "rf", "random_forest", "extra_trees", "logit",
                               "logistic", "knn", "svr", "svm", "tree", "arima", "ets", "var", "har", "garch", "kalman", "momentum", "reversal", "equal_weight", "none"})
 _SPLIT = re.compile(r"[\s,;/+|:&()\[\]{}\"']+")
+_PARTS = re.compile(r"[^0-9a-z]+")
+NEURAL_ALIASES = frozenset({"gnn", "pinn", "rnn", "cnn", "dnn", "bilstm", "bigru", "convlstm", "transformer", "neuralnet", "neuralnetwork"})   # names outside the inventory that are plainly networks
+# Latin lookalikes of Cyrillic and Greek letters (a confusables fold, not a full table); the Greek iota and the Cyrillic i / palochka may stand for 'i' or 'l', so both foldings are tried
+_CONFUSABLE = {"а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "ѕ": "s", "ј": "j", "к": "k", "м": "m", "т": "t", "н": "h", "ԁ": "d", "ԛ": "q", "ԝ": "w", "ɡ": "g",
+               "α": "a", "ο": "o", "ν": "v", "ρ": "p", "τ": "t", "κ": "k", "η": "n", "ε": "e", "υ": "u", "χ": "x", "γ": "y", "β": "b", "ς": "s", "σ": "o", "μ": "u", "ω": "w", "θ": "o", "δ": "d"}
+_ILIKE = {"ι": ("i", "l"), "і": ("i", "l"), "ӏ": ("l", "l"), "ı": ("i", "l"), "ǀ": ("l", "l"), "ℓ": ("l", "l")}
+
+
+def _canon_forms(value: str) -> list[str]:
+    """The canonical spellings of a string: NFKD-normalised (fullwidth and other compatibility forms become ASCII), zero-width and other format characters and combining marks removed, lower-cased, Cyrillic / Greek
+    lookalikes folded to Latin (two foldings for the ambiguous i / l lookalikes), ``-`` and ``.`` and ``_`` kept as separators."""
+    text = "".join(ch for ch in unicodedata.normalize("NFKD", value) if unicodedata.category(ch) not in ("Cf", "Mn", "Cc") or ch in "\t\n ").lower()
+    return [text.translate(str.maketrans({**_CONFUSABLE, **{k: v[j] for k, v in _ILIKE.items()}})) for j in (0, 1)]
+
+
+def _compact(token: str) -> str:
+    return _PARTS.sub("", token)
+
+
+_INVENTORY_COMPACT = frozenset(_compact(x) for x in NEURAL_KINDS | NEURAL_STRATEGIES) | NEURAL_ALIASES
+_KNOWN_COMPACT = frozenset(_compact(x) for x in KNOWN_NON_NEURAL)
+
+
+def _neural_part(p: str) -> bool:
+    if not p:
+        return False
+    cands = {p, re.sub(r"(v?\d+)$", "", p)}
+    if p.startswith("bi") and len(p) > 4:
+        cands.add(p[2:])
+    return any(c in _INVENTORY_COMPACT and (len(c) > 2 or c == p) for c in cands)
 
 
 def _norm_tokens(value: str) -> list[str]:
-    """The lower-cased, trimmed tokens of a string value (spaces, commas, slashes, plus, ... separate members); ``-`` and ``.`` count as ``_`` so 'Recurrent-PPO' and 'recurrent_ppo' meet."""
-    whole = value.strip().lower().replace("-", "_").replace(".", "_")
-    return [t for t in {whole, *(_SPLIT.split(whole))} if t]
+    """The canonical tokens of a string value: the whole string and its separator-split pieces, each compacted (case, spaces, ``-``, ``_``, ``.``, zero-width characters and fullwidth or lookalike letters do not matter)."""
+    out = set()
+    for form in _canon_forms(value):
+        whole = form.strip()
+        out.add(_compact(whole))
+        out.update(_compact(t) for t in _SPLIT.split(whole))
+    return [t for t in out if t]
+
+
+def _is_neural_string(value: str) -> bool:
+    """A neural inventory name, alias or dotted class path (``torch.nn.LSTM``), a versioned (``lstm2``) or ``bi``-prefixed (``bilstm``) one, in any spelling of ``_norm_tokens``; two-word names such as ``neural sde`` meet ``neural_sde``."""
+    for form in _canon_forms(value):
+        whole = form.strip()
+        if _compact(whole) in _INVENTORY_COMPACT:
+            return True
+        for piece in _SPLIT.split(whole):
+            if _compact(piece) in _INVENTORY_COMPACT or any(_neural_part(p) for p in _PARTS.split(piece)):
+                return True
+            words = [w for w in _PARTS.split(piece) if w]
+            for i in range(len(words) - 1):                                                       # adjacent words that together spell a two-word name: 'neural sde', 'deep hedging', 'recurrent ppo'
+                if _compact(words[i] + words[i + 1]) in _INVENTORY_COMPACT:
+                    return True
+        words = [w for w in _PARTS.split(whole) if w]
+        if any(_compact(words[i] + words[i + 1]) in _INVENTORY_COMPACT for i in range(len(words) - 1)):
+            return True
+    return False
 
 
 def _names_neural(node, key: str | None = None) -> bool:
-    """True when a spec / params structure names a neural strategy or neural kind: a RECURSIVE walk of every string value (and every key) against the neural inventory, case- and padding-insensitive, whatever the key is called
-    (``kind``, ``model_kind``, ``estimator``, ``net``, ``type``, ``family``, ...). A string under a model-naming key (MODEL_KEYS) that is neither a known neural nor a known non-neural kind is treated as neural: unknown fails closed."""
-    inventory = NEURAL_KINDS | NEURAL_STRATEGIES
+    """True when a spec / params structure names a neural strategy or neural kind: a RECURSIVE walk of every string value (and every key) against the neural inventory, whatever the key is called (``kind``,
+    ``model_kind``, ``estimator``, ``net``, ``type``, ``family``, ...), insensitive to case, padding, separators (space, ``-``, ``_``, ``.``), Unicode compatibility forms (fullwidth), zero-width characters and Cyrillic / Greek
+    lookalikes. A string under a model-naming key (MODEL_KEYS) that is neither a known neural nor a known non-neural kind is treated as neural: unknown fails closed."""
     if isinstance(node, dict):
         for k, v in node.items():
-            if isinstance(k, str) and any(t in inventory for t in _norm_tokens(k)):
+            if isinstance(k, str) and _is_neural_string(k):
                 return True
-            if _names_neural(v, k.strip().lower() if isinstance(k, str) else None):
+            if _names_neural(v, _canon_forms(k)[0].strip() if isinstance(k, str) else None):
                 return True
     elif isinstance(node, (list, tuple, set, frozenset)):
         return any(_names_neural(v, key) for v in node)
     elif isinstance(node, str):
-        toks = _norm_tokens(node)
-        if any(t in inventory for t in toks):
+        if _is_neural_string(node):
             return True
-        if key in MODEL_KEYS and toks and not all(t in KNOWN_NON_NEURAL for t in toks if t):
+        toks = _norm_tokens(node)
+        if key in MODEL_KEYS and toks and not all(t in _KNOWN_COMPACT for t in toks if t):
             return True
     return False
 

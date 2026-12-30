@@ -215,6 +215,107 @@ def fit_evidence_of(train) -> dict:
     return out
 
 
+COMPOSITE_KINDS = ("stable_select", "model_ensemble")                                               # a registry row of one of these kinds names its networks only in the config: their neural-ness is never read from the row alone
+MAX_LINEAGE_DEPTH = 16
+FACTS_TABLE = "status_facts"
+
+
+def _facts_seal(exp_id: str, facts: dict) -> str | None:
+    """A seal over the facts written into the REGISTRY DATABASE at log time (kinds, own status, lineage). ``None`` when there is no durable key (the facts are then used only to STRENGTHEN a reading, never to relax it)."""
+    from .deep import integrity
+
+    body = {"facts": exp_id, **{k: facts.get(k) for k in ("model_kinds", "neural_kinds", "validation_status", "derived_from")}}
+    try:
+        return integrity.sign_durable(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode())
+    except integrity.KeyUnavailable:
+        return None
+
+
+def _db_of(row: dict):
+    """The registry database of a row (``<root>/registry.sqlite``, the root being two levels above ``artifact_dir``), or ``None`` when the row names none that exists."""
+    try:
+        d = Path(str(row.get("artifact_dir") or ""))
+        db = d.parent.parent / "registry.sqlite"
+        return db if str(row.get("artifact_dir") or "") and db.is_file() else None
+    except Exception:                                                                                  # noqa: BLE001
+        return None
+
+
+def _db_query(db, sql: str, args: tuple = ()):
+    import sqlite3
+
+    conn = sqlite3.connect(str(db), timeout=30)
+    conn.row_factory = sqlite3.Row
+    try:
+        return conn.execute(sql, args).fetchall()
+    finally:
+        conn.close()
+
+
+def _facts_of(db, exp_id: str) -> dict | None:
+    """The facts of an experiment as written into the registry database: ``{..., 'trusted': bool}`` (trusted = the seal verifies), ``None`` when no row exists (a legacy experiment) or the table cannot be read."""
+    if db is None:
+        return None
+    try:
+        rows = _db_query(db, f"SELECT model_kinds, neural_kinds, validation_status, derived_from, seal FROM {FACTS_TABLE} WHERE experiment_id=?", (exp_id,))
+    except Exception:                                                                                  # noqa: BLE001 - no table: legacy
+        return None
+    if not rows:
+        return None
+    r = rows[0]
+    try:
+        f = {"model_kinds": json.loads(r["model_kinds"] or "[]"), "neural_kinds": json.loads(r["neural_kinds"] or "[]"), "validation_status": r["validation_status"], "derived_from": json.loads(r["derived_from"] or "[]")}
+    except Exception:                                                                                  # noqa: BLE001
+        return {"model_kinds": [], "neural_kinds": ["unreadable"], "validation_status": "unvalidated", "derived_from": [], "trusted": False}
+    from .deep import integrity
+
+    try:
+        f["trusted"] = bool(r["seal"]) and integrity.hmac.compare_digest(_facts_seal(exp_id, f) or "", r["seal"])
+    except Exception:                                                                                  # noqa: BLE001
+        f["trusted"] = False
+    return f
+
+
+def _tombstone_of(db, exp_id: str) -> str | None:
+    """The sealed status kept in a deleted experiment's tombstone: ``None`` when it has no tombstone, ``unvalidated`` when the tombstone's status is missing, unsealed or forged."""
+    if db is None:
+        return None
+    try:
+        if not _db_query(db, "SELECT 1 FROM experiment_tombstones WHERE experiment_id=?", (exp_id,)):
+            return None
+    except Exception:                                                                                  # noqa: BLE001
+        return None
+    try:
+        rows = _db_query(db, "SELECT validation_status, seal FROM tombstone_status WHERE experiment_id=?", (exp_id,))
+    except Exception:                                                                                  # noqa: BLE001 - a tombstone from before the status was kept
+        return "unvalidated"
+    if not rows or not rows[0]["seal"] or not isinstance(rows[0]["validation_status"], str):
+        return "unvalidated"
+    from .deep import integrity
+
+    try:
+        ok = integrity.hmac.compare_digest(Registry._tomb_seal(exp_id, rows[0]["validation_status"]) or "", rows[0]["seal"])
+    except Exception:                                                                                  # noqa: BLE001
+        ok = False
+    return rows[0]["validation_status"] if ok else "unvalidated"
+
+
+def _config_neural(row: dict) -> list:
+    """The neural kinds named in the experiment's ``config.yaml`` (bounded read). Used only to STRENGTHEN a reading: the file is editable, so it can add a neural kind, never remove one."""
+    try:
+        p = Path(str(row.get("artifact_dir") or "")) / "config.yaml"
+        if not p.is_file() or p.stat().st_size > MAX_STATUS_BYTES:
+            return []
+        cfg = yaml.safe_load(p.read_text(encoding="utf-8"))
+        from ..mllab import gate as bench_gate
+
+        return bench_gate.neural_in(bench_gate.model_kinds(cfg["model"])) if isinstance(cfg, dict) and isinstance(cfg.get("model"), dict) else []
+    except BaseException as exc:                                                                       # noqa: BLE001
+        if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            raise
+        return []
+
+
 class RegistryError(ValueError):
     """A request the user can fix (an unknown experiment, a bad stage)."""
 
@@ -325,10 +426,7 @@ class Registry:
         inherited = None
         genuinely_retrained = bool(retrained) and fit_evidence_attested(fit_evidence)
         if parent_id and not genuinely_retrained:
-            try:
-                inherited = self.benchmark_status_of(self.get_experiment(parent_id))
-            except Exception:                                                              # a parent that cannot be read gives nothing to rely on: legacy (never silently clean)
-                inherited = "unknown/legacy"
+            inherited = vs.status_of_id(self, parent_id)                                   # a stored parent reads its record, lineage and tombstone; a DELETED parent reads its sealed tombstone status; an unknown one is legacy (never silently clean)
         own_unval = bool(bench_gate.neural_in(kinds)) and bench_gate.scope_mode() != "enforce"
         rec_status = {"model_kinds": kinds, "neural_kinds": bench_gate.neural_in(kinds), "gate_mode": bench_gate.scope_mode(),
                                                              "validation_status": "unvalidated" if own_unval or (inherited is not None and vs.rank(inherited) == vs.UNKNOWN_RANK) else None,
@@ -343,7 +441,10 @@ class Registry:
                 raise
         (d / "benchmark_status.json").write_text(json.dumps(rec_status, indent=1))
         uni = cfg["dataset"]["universe"]
+        facts = {"model_kinds": kinds, "neural_kinds": rec_status["neural_kinds"], "validation_status": rec_status["validation_status"], "derived_from": rec_status["derived_from"]}
         with self._lock, self._conn() as c:
+            c.execute(f"CREATE TABLE IF NOT EXISTS {FACTS_TABLE} (experiment_id TEXT PRIMARY KEY, model_kinds TEXT, neural_kinds TEXT, validation_status TEXT, derived_from TEXT, seal TEXT)")
+            c.execute(f"INSERT OR REPLACE INTO {FACTS_TABLE} VALUES (?,?,?,?,?,?)", (exp_id, json.dumps(kinds), json.dumps(rec_status["neural_kinds"]), rec_status["validation_status"], json.dumps(rec_status["derived_from"]), _facts_seal(exp_id, facts)))
             c.execute("INSERT OR REPLACE INTO experiments (id, name, created, status, config_hash, dataset_key, universe, model_kind, target, horizon, signal_method, trials_at_run, notes, artifact_dir, parent_id, "
                       "seconds, source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                       (exp_id, cfg["name"], time.strftime("%Y-%m-%d %H:%M:%S"), status, config_hash, dataset_key, uni if isinstance(uni, str) else f"{len(uni)} tickers", cfg["model"]["kind"],
@@ -425,9 +526,10 @@ class Registry:
 
     @staticmethod
     def benchmark_status_of(row: dict) -> str:
-        """The benchmark / validation status of a stored experiment from its ``benchmark_status.json``: ``unvalidated`` (a neural member trained opted down, an unreadable / oversized / hostile / unsealed record, a missing record of a
-        neural experiment or an unrecorded ensemble), ``benchmark_recorded`` (neural, trained under the enforce gate: a ladder record, no acceptance evidence for the network) or ``not_applicable`` (no neural architecture). It NEVER
-        raises: any failure to read or decode the record (a deeply nested file raises RecursionError, a huge one MemoryError) reads ``unvalidated`` (fail closed)."""
+        """The benchmark / validation status of a stored experiment: ``unvalidated`` (a neural member trained opted down, an unreadable / oversized / hostile / unsealed record, a missing record of a neural experiment or
+        an unrecorded ensemble, or an unvalidated ANCESTOR), ``benchmark_recorded`` (neural, trained under the enforce gate: a ladder record, no acceptance evidence for the network) or ``not_applicable`` (no neural
+        architecture). Neural-ness is decided from the REGISTRY (the row's ``model_kind``, the sealed facts written into the database at log time, the lineage in ``parent_id``, the tombstone of the id), never from the
+        status file alone, which a person with file access can edit; the ``config.yaml`` can only strengthen a reading. It NEVER raises: any failure reads ``unvalidated`` (fail closed)."""
         try:
             return Registry._benchmark_status_unsafe(row)
         except BaseException as exc:                                                                      # noqa: BLE001 - RecursionError, MemoryError and anything else: fail closed
@@ -438,29 +540,60 @@ class Registry:
             vs.note_consulted(str((row or {}).get("id") or ""))                                          # the runtime chokepoint: every status read leaves a trace for the route backstop test
 
     @staticmethod
-    def _benchmark_status_unsafe(row: dict) -> str:
+    def _benchmark_status_unsafe(row: dict, _path: tuple = ()) -> str:
+        exp_id = str(row.get("id") or Path(str(row.get("artifact_dir") or "")).name)
+        if exp_id in _path or len(_path) >= MAX_LINEAGE_DEPTH:                                          # a cycle or an absurd depth in the lineage: fail closed
+            return "unvalidated"
+        _path = (*_path, exp_id)
         path = Path(str(row.get("artifact_dir") or "")) / "benchmark_status.json"
         from ..mllab import gate as bench_gate
 
+        db = _db_of(row)
         kind = row.get("model_kind")
-        row_neural = kind == "model_ensemble" or bool(bench_gate.neural_in(bench_gate.model_kinds({"kind": kind})))        # from the registry row, which a file edit cannot reach
+        facts = _facts_of(db, exp_id)
+        row_neural = kind == "model_ensemble" or bool(bench_gate.neural_in(bench_gate.model_kinds({"kind": kind})))
+        facts_neural = bool(facts and (facts["neural_kinds"] or facts["validation_status"] == "unvalidated"))
+        composite_unknown = kind in COMPOSITE_KINDS and not (facts and facts["trusted"])                # a composite kind whose members the sealed facts do not vouch for: assume a network
+        neural = row_neural or composite_unknown or facts_neural or bool(_config_neural(row))
+        if facts and facts["trusted"] and facts["validation_status"] == "unvalidated":                  # the database says opted down, whatever the file now says
+            return "unvalidated"
+        tomb = _tombstone_of(db, exp_id)                                                                 # an id that was deleted and re-used keeps its tombstone's status: delete + re-log never clears it
+        out = None
         if path.is_file():
             rec = read_status_record(path)
             if rec is None:
                 return "unvalidated"
-            if not isinstance(rec, dict):
-                return "unvalidated"
-            sealed = seal_ok(str(row.get("id") or path.parent.name), rec)
+            sealed = seal_ok(exp_id, rec)
             if sealed is False:                                                                      # a sealed record that no longer verifies was edited: fail closed
                 return "unvalidated"
-            if sealed is None and (row_neural or rec.get("neural_kinds")):                           # R6-1: a neural record with NO seal is never trusted (deleting the seal and clearing the status must not launder it)
+            if sealed is None and (neural or rec.get("neural_kinds")):                               # R6-1 / R8-1: a neural record (by the registry, not only by the file) with NO seal is never trusted
                 return "unvalidated"
             if rec.get("validation_status") == "unvalidated":
                 return "unvalidated"
-            own = "benchmark_recorded" if rec.get("neural_kinds") else "not_applicable"
+            own = "benchmark_recorded" if (rec.get("neural_kinds") or (facts and facts["neural_kinds"])) else "not_applicable"
             inh = rec.get("inherited_status")
-            return vs.inherit(own, [inh]) if inh is not None else own                       # a child is never stronger than its parents
-        return "unvalidated" if row_neural else "not_applicable"                              # R6-2: a neural experiment with no record (deleted, or never written) fails closed; migrate legacy ones with scripts/seal_legacy_status.py
+            out = vs.inherit(own, [inh]) if inh is not None else own                                  # a child is never stronger than its parents
+        elif neural:
+            return "unvalidated"                                                                      # R6-2 / R8-1: a neural experiment with no record (deleted, or never written) fails closed
+        else:
+            out = "not_applicable"
+        if facts and facts["trusted"]:
+            parents = [str(p) for p in (facts["derived_from"] or []) if p]                              # sealed: a genuinely retrained child derives from nothing even though parent_id links it
+        else:
+            parents = [str(row["parent_id"])] if row.get("parent_id") else []                           # no sealed facts (legacy / edited): the registry row's parent_id is the lineage
+        statuses = [out] + ([tomb] if tomb is not None else [])
+        for pid in parents[:MAX_LINEAGE_DEPTH]:                                                         # R8-2: the lineage comes from the registry, so a file edit cannot cut it
+            try:
+                prow = _db_query(db, "SELECT * FROM experiments WHERE id=?", (pid,)) if db else None
+            except Exception:                                                                          # noqa: BLE001
+                statuses.append("unvalidated")
+                continue
+            if prow:
+                statuses.append(Registry._benchmark_status_unsafe(dict(prow[0]), _path))
+            elif db is not None:
+                t = _tombstone_of(db, pid)                                                              # R8-12: a deleted parent keeps its sealed status
+                statuses.append(t if t is not None else "unknown/legacy")
+        return vs.inherit(statuses[0], statuses[1:])
 
     @staticmethod
     def _tomb_seal(exp_id: str, status: str) -> str | None:

@@ -31,7 +31,6 @@ def test_control_an_unregistered_recurrent_name_under_a_model_key_fails_closed_a
 
 # ------------------------------------------------------------------------------------------------------------------ pins
 @pytest.mark.parametrize("value", ["ｌｓｔｍ", "ＬＳＴＭ", "ls\u200btm", "l\u200ds\u2060tm", "\ufefflstm"])
-@pytest.mark.xfail(strict=True, reason="R8-8: no NFKC normalisation and zero-width characters are not removed in _norm_tokens")
 def test_pin_a_fullwidth_or_zero_width_spelling_of_a_neural_kind_under_the_kind_key_is_still_neural(tmp_path, value):
     """The walk claims to be 'case- and padding-insensitive'; it lower-cases and strips whitespace but does no Unicode normalisation (NFKC) and does not drop zero-width characters, so `{"kind": "ｌｓｔｍ"}` is promotable
     without a benchmark record (the same value under a MODEL_KEYS key such as `model` is caught only because unknown values there fail closed)."""
@@ -39,7 +38,6 @@ def test_pin_a_fullwidth_or_zero_width_spelling_of_a_neural_kind_under_the_kind_
 
 
 @pytest.mark.parametrize("value", ["neural sde", "Neural  SDE", "deep hedging", "Deep   Hedging"])
-@pytest.mark.xfail(strict=True, reason="R8-9: a space separates tokens but is not folded to underscore for the two-word inventory names")
 def test_pin_a_space_separated_spelling_of_a_neural_inventory_name_under_the_kind_key_is_still_neural(tmp_path, value):
     """`neural-sde` meets `neural_sde` (hyphen and dot are folded to underscore) but a space is only a separator, so the two-word names of the inventory (`neural_sde`, `deep_hedging`) never meet their spaced spelling."""
     assert _promotable(tmp_path, {"model": {"kind": value}}) is False
@@ -49,6 +47,8 @@ def test_pin_a_space_separated_spelling_of_a_neural_inventory_name_under_the_kin
 @pytest.mark.parametrize("value,why", [("ѕtm", "Cyrillic homoglyph: not normalisable; only an unknown-value-fails-closed rule would catch it, and 'kind' is not a MODEL_KEYS key (real platform kinds such as hist_gb / catboost / ngboost are not in KNOWN_NON_NEURAL and would be over-blocked)"),
                                        ("ιstm", "Greek homoglyph, same reason"), ("gnn", "alias outside the inventory (the platform's own kinds are gcn / gat)"), ("pinn", "alias outside the inventory"),
                                        ("lstm2", "versioned name"), ("bilstm", "compound name"), ("torch.nn.LSTM", "dotted class path")])
+# RETIRED (round 8 fixer): the listed aliases, versioned, compound and dotted names are now classified neural (fixed); the one remaining case (a lookalike that is not an lstm spelling) and the new cases are in tests/test_s14027_ops_spellings_round8.py
+@pytest.mark.skip(reason="RETIRED: premise changed by the R8-8/R8-9 fix; see tests/test_s14027_ops_spellings_round8.py")
 def test_characterise_names_outside_the_inventory_under_the_kind_key_are_not_classified(tmp_path, value, why):
     assert _promotable(tmp_path, {"kind": value}) is True, why
 

@@ -18,6 +18,7 @@ from src.webapp import status_scan
 from tests.test_verify_s14027_r5_surfaces import ENV, _log, isolated, live  # noqa: F401
 
 X = "exp_unval"
+MIN_EXERCISED = 12                                                                                               # calibrated on the first full run of round 8: 15 of the 83 flagged routes read the synthetic experiment and returned; the rest refuse, need richer bodies or read nothing for a generic body (listed in the printed line)
 MAX_BODIES = 4                                                                                                   # a route is driven with at most this many id-shaped bodies (the full set made the test take 20 minutes on a loaded machine)
 IDKEYS = ("id", "experiment", "experiment_a", "experiment_b", "champion", "challenger")
 
@@ -105,7 +106,7 @@ def test_every_route_that_reads_an_unvalidated_experiment_and_returns_consulted_
         monkeypatch.setattr(app, "submit", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("backtest jobs are not run by the backstop")))
     signal.signal(signal.SIGALRM, _alarm)
     mp2 = pytest.MonkeyPatch()
-    violations, driven, read_returned = [], 0, 0
+    violations, driven, read_returned, exercised = [], 0, 0, set()
     try:
         for method, table in (("GET", app.extra_get), ("POST", app.extra_post)):
             for path, fn in sorted(table.items()):
@@ -132,7 +133,8 @@ def test_every_route_that_reads_an_unvalidated_experiment_and_returns_consulted_
                     driven += 1
                     if returned and trace.reads:
                         read_returned += 1
-                        consulted = X in vs.consulted_ids() or "validation_status" in str(out) or "unvalidated" in str(out).lower()
+                        exercised.add((method, path))
+                        consulted = X in vs.consulted_ids()                                                  # round 8: ONLY a real consultation through the chokepoint counts; text in the output no longer does
                         if not consulted and (method, path) not in ALLOWED_UNCONSULTED:
                             violations.append((method, path, body, trace.reads[:2]))
     finally:
@@ -140,6 +142,10 @@ def test_every_route_that_reads_an_unvalidated_experiment_and_returns_consulted_
         signal.alarm(0)
     assert driven > 300, driven
     assert read_returned > 5, f"the backstop must actually exercise reads (saw {read_returned})"
+    flagged = {(m, p) for m, table in (("GET", app.extra_get), ("POST", app.extra_post)) for p, fn in table.items() if status_scan.reaches_experiment_store(fn)}
+    never_driven = sorted(flagged - exercised)
+    print("backstop: routes flagged by the scan", len(flagged), "exercised with a real read that returned", len(exercised), "flagged but not exercised", never_driven)
+    assert len(exercised) >= MIN_EXERCISED, f"only {len(exercised)} distinct routes were exercised with a returning read"
     assert sorted({(m, p) for m, p, _b, _r in violations}) == [], violations[:5]
 
 

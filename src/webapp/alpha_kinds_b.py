@@ -212,11 +212,11 @@ def _ledger_demo(p) -> Result:
         reg = rg.Registry(Path(d) / "ml")
         for i in range(10, 10 + p["n_decisions"]):
             dts = sig.index[i]
-            c = lc.commit_signal(reg, "demo", "1", dts, sig.loc[dts], 1, model_created=dts - pd.Timedelta(days=5), now=(dts + pd.Timedelta(hours=20)).timestamp())
+            c = lc.commit_signal(reg, "demo", "1", dts, sig.loc[dts], 1, fit_cutoff=dts - pd.Timedelta(days=5), model_created=dts - pd.Timedelta(days=5), now=(dts + pd.Timedelta(hours=20)).timestamp())
             lc.settle_from_prices(reg, c["commitment_id"], dts, 1, px)
         for i in range(10 + p["n_decisions"], 10 + p["n_decisions"] + p["n_late"]):
             dts = sig.index[i]
-            c = lc.commit_signal(reg, "demo", "1", dts, sig.loc[dts], 1, model_created=dts - pd.Timedelta(days=5), now=(sig.index[-1] + pd.Timedelta(days=3)).timestamp())
+            c = lc.commit_signal(reg, "demo", "1", dts, sig.loc[dts], 1, fit_cutoff=dts - pd.Timedelta(days=5), model_created=dts - pd.Timedelta(days=5), now=(sig.index[-1] + pd.Timedelta(days=3)).timestamp())
             lc.settle_from_prices(reg, c["commitment_id"], dts, 1, px)
         out = lc.prospective_evidence(reg, "demo", "1", 1)
     summ = lc.evidence_summary(out)

@@ -208,6 +208,8 @@ def test_a_child_of_the_real_unvalidated_run_is_unvalidated_for_every_later_view
     assert gates.benchmark_promotion_block(r, kid)
 
 
+# RETIRED (S14.0.27 round 8): a stripped seal on a child of an unvalidated parent no longer reads not_applicable (R8-2: the lineage comes from the registry); replacement in tests/test_s14027_forward_clock_order.py
+@pytest.mark.skip(reason="RETIRED: a stripped seal on a child of an unvalidated parent no longer reads not_applicable (R8-2: the lineage comes from the registry); see tests/test_s14027_forward_clock_order.py")
 def test_an_edited_sealed_status_record_fails_closed(reg, monkeypatch):
     from pathlib import Path
 

@@ -235,6 +235,8 @@ def committed_kwargs(day: int, now_offset_hours: float = 20.0, **over):
     return kw
 
 
+# RETIRED (S14.0.27 round 8): the premise (model created 60 days before a fit cutoff 30 days before the decision) is an impossible timeline under the round-18 prospective-order rule; replacement in tests/test_s14027_governance_prospective_order.py
+@pytest.mark.skip(reason="RETIRED: impossible model/fit timeline; see tests/test_s14027_governance_prospective_order.py")
 def test_the_service_function_refuses_a_breach_a_halt_and_a_rollback_and_records_every_refusal(world):
     reg, exp = world
     v = gv.register_version(reg, exp.id, actor="jo", risk_limits=gv.RiskLimits({"max_gross": 1.2, "max_position": 0.6, "max_turnover": 1.5}))["version_id"]
@@ -292,6 +294,8 @@ def test_monitoring_halts_on_a_limit_breach_and_only_alerts_on_drift(world):
 
 
 # --------------------------------------------------------------------------------------------------------------------- Gate C
+# RETIRED (S14.0.27 round 8): the premise (model created 60 days before a fit cutoff 30 days before the decision) is an impossible timeline under the round-18 prospective-order rule; replacement in tests/test_s14027_governance_prospective_order.py
+@pytest.mark.skip(reason="RETIRED: impossible model/fit timeline; see tests/test_s14027_governance_prospective_order.py")
 def test_gate_c_reads_the_operating_controls_and_genuine_prospective_evidence(world):
     reg, exp = world
     pol.adopt(reg, pol.ValidationPolicy("ops", "v1", {"prospective_min_days": 2, "prospective_min_settled": 2, "monitoring_max_age_days": 30}), "jo", "operations bar, declared in advance")

@@ -102,6 +102,8 @@ def test_decision_record_hash_covers_cost_and_capital_and_evidence_domain_is_enf
     assert lc.evaluate_stage("research", {**good, "marginal_t": None, "ic_stability": float("nan")})["decision"] == "hold"        # missing evidence is not an error: it fails its criterion
 
 
+# RETIRED (S14.0.27 round 8): the premise (model_created before an unstated fit cutoff that defaults to the decision) violates the round-18 prospective-order rule (commit 8eac5c1); the same body runs with an explicit fit cutoff in tests/test_s14027_alpha_ledger_order.py
+@pytest.mark.skip(reason="RETIRED: model created before its fit cutoff; see tests/test_s14027_alpha_ledger_order.py")
 def test_a_commitment_cannot_become_prospective_by_declaring_a_later_label_start():
     created = pd.Timestamp("2026-12-01 10:00")
     dec = pd.Timestamp("2024-03-01")

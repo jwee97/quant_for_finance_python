@@ -147,6 +147,8 @@ def test_macro_vintages_show_the_value_public_at_the_time_and_hide_later_revisio
 NOTES = ("test fixture: score of a random panel",)
 
 
+# RETIRED (S14.0.27 round 8): it passes a zone-less clock time as as_of, which the round-19 clock gate refuses; replacement in tests/test_s14027_forward_clock_order.py
+@pytest.mark.skip(reason="RETIRED: it passes a zone-less clock time as as_of, which the round-19 clock gate refuses; see tests/test_s14027_forward_clock_order.py")
 def test_signals_become_forecasts_with_horizon_provenance_and_uncertainty_status(dataset):
     d, _ = dataset
     panel = pd.DataFrame(np.random.default_rng(0).standard_normal((50, 4)), index=pd.bdate_range("2021-01-04", periods=50), columns=list("ABCD"))

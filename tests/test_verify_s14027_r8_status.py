@@ -169,7 +169,6 @@ def test_characterise_read_status_record_itself_blocks_on_a_fifo_but_no_consumer
 
 
 # ------------------------------------------------------------------------------------------------------------------ pins
-@pytest.mark.xfail(strict=True, reason="R8-1: a key-less edit of the record (drop seal, clear neural_kinds) turns a stable_select over lstm into not_applicable / formal; the neural base is recorded only in the file")
 def test_pin_stripping_the_seal_of_a_stable_select_over_lstm_does_not_turn_it_into_formal_evidence(reg, monkeypatch):
     """The registry row says `stable_select`, whose neural base lives only in config/params, so `row_neural` is False; the record is the only place the neural kind is recorded and a key-less edit of it removes it."""
     _log_stable_select(reg, "ss", "flag", monkeypatch)
@@ -177,14 +176,12 @@ def test_pin_stripping_the_seal_of_a_stable_select_over_lstm_does_not_turn_it_in
     assert not _formal(reg, "ss"), (_st(reg, "ss"), gates.benchmark_promotion_block(reg, "ss"))
 
 
-@pytest.mark.xfail(strict=True, reason="R8-1: deleting the record of a stable_select over lstm reads not_applicable (row_neural is computed from the row's model_kind only)")
 def test_pin_deleting_the_record_of_a_stable_select_over_lstm_does_not_turn_it_into_formal_evidence(reg, monkeypatch):
     _log_stable_select(reg, "ss", "flag", monkeypatch)
     _rec(reg, "ss").unlink()
     assert not _formal(reg, "ss"), (_st(reg, "ss"), gates.benchmark_promotion_block(reg, "ss"))
 
 
-@pytest.mark.xfail(strict=True, reason="R8-2: the lineage is in the registry row (parent_id) but a key-less edit of the file makes a child of an unvalidated parent formal")
 def test_pin_stripping_the_seal_of_a_derived_child_of_an_unvalidated_parent_keeps_it_unvalidated(reg, monkeypatch):
     """The lineage (`parent_id`) is in the registry row, but the reader only trusts the file: a key-less edit makes a derivation of an unvalidated network read `not_applicable` and formal."""
     _log(reg, "kid", "ridge", "enforce", monkeypatch, parent_id="lstm_unval")
@@ -192,14 +189,12 @@ def test_pin_stripping_the_seal_of_a_derived_child_of_an_unvalidated_parent_keep
     assert not _formal(reg, "kid"), (_st(reg, "kid"), gates.benchmark_promotion_block(reg, "kid"))
 
 
-@pytest.mark.xfail(strict=True, reason="R8-2: deleting the child's record reads not_applicable although the row names an unvalidated parent")
 def test_pin_deleting_the_record_of_a_derived_child_of_an_unvalidated_parent_keeps_it_unvalidated(reg, monkeypatch):
     _log(reg, "kid", "ridge", "enforce", monkeypatch, parent_id="lstm_unval")
     _rec(reg, "kid").unlink()
     assert not _formal(reg, "kid"), (_st(reg, "kid"), gates.benchmark_promotion_block(reg, "kid"))
 
 
-@pytest.mark.xfail(strict=True, reason="R8-3: status_of_id reads the live row and ignores the sealed tombstone, so delete + re-log of the same id clears the unvalidated trial")
 def test_pin_recreating_a_deleted_unvalidated_experiment_id_as_a_clean_one_does_not_unlock_the_selection_tests_of_its_study(reg, monkeypatch):
     """`status_of_id` reads the live row when the id exists and ignores the tombstone, so delete + re-log of the same id replaces the sealed `unvalidated` trial with a clean ridge under the study's trial row."""
     sel = _study_over(monkeypatch, ["lstm_unval"])
@@ -210,7 +205,6 @@ def test_pin_recreating_a_deleted_unvalidated_experiment_id_as_a_clean_one_does_
         sel.evaluate_study(reg, "s", persist_rows=False)
 
 
-@pytest.mark.xfail(strict=True, reason="R8-12: log_experiment reads the parent with get_experiment, which raises for a deleted parent, and falls back to 'unknown/legacy' (rank 2, not refused) instead of the sealed tombstone status")
 def test_pin_a_child_logged_after_its_unvalidated_parent_was_deleted_inherits_the_tombstone_status(reg, monkeypatch):
     reg.delete_experiment("lstm_unval")
     assert reg.tombstone_status("lstm_unval") == "unvalidated"
