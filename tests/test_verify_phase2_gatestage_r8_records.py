@@ -172,8 +172,6 @@ def test_the_report_that_says_stage_4_fail_still_validates_is_pinned_below_but_a
 
 
 # ------------------------------------------------------------------------------------------------------------ pins
-@pytest.mark.xfail(strict=True, reason="R8-V1: the validator requires only that the verification report cites the digest and carries a 'Verifier:' line; a report whose own conclusion is 'STAGE 4 FAIL' (every report of rounds 2-7 cites the "
-                                       "digest and names a verifier) is accepted as the independent verification behind an activation record. The verdict line is never read.")
 def test_a_record_built_from_a_report_that_concludes_stage_4_fail_is_refused(tmp_path):
     make_activated_tree(tmp_path)
     (tmp_path / "report.md").write_text(f"# Gate stage 4\nVerifier: r5-verifier\nmapping_digest {S.mapping_digest()}\n\n## Result: STAGE 4 FAIL\n17 pins stand.\n\nSTAGE 4 FAIL\n")
@@ -206,8 +204,6 @@ _CHILD = textwrap.dedent("""
 """)
 
 
-@pytest.mark.xfail(strict=True, reason="R8-C2: the activation record is read whole with no size limit: a sparse 300 MB file (a 2 GiB one took 4.3 GB of memory and 6 s in the probe) is loaded and decoded on every re-validation before it is found "
-                                       "invalid. A record is a few hundred bytes; the read should be capped.")
 def test_a_huge_sparse_record_is_refused_without_reading_it_whole(tmp_path):
     make_activated_tree(tmp_path)
     with open(rec_file(tmp_path), "r+b") as fh:
@@ -227,8 +223,6 @@ def _can_bind_mount(tmp):
     return ok
 
 
-@pytest.mark.xfail(strict=True, reason="R8-C3: config/ may be a BIND MOUNT of a directory outside the working tree (a real directory, not a symlink, on the same filesystem: os.path.ismount() is False and the realpath stays inside the repository), "
-                                       "so a record living in any other directory activates the gate; round 7 refused only a symlinked config/.")
 def test_a_bind_mounted_config_directory_holding_an_outside_record_is_refused(tmp_path):
     if os.geteuid() != 0 or not _can_bind_mount(tmp_path):
         pytest.skip("needs root and mount --bind")

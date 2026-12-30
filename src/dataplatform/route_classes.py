@@ -9,7 +9,14 @@ from __future__ import annotations
 _INTERNAL = "a result rendered to the local operator's page or a local housekeeping step inside the gitignored data/user; no file is offered and nothing leaves the working tree (implementer classification, not independently verified)"
 _NONE = 'no provider rows returned: a computation on request-supplied or synthetic inputs, a job or state control, or metadata and status (implementer classification, not independently verified)'
 
-_DISPLAY = "internal display of provider data to the operator's page, limited to a chart's worth of points (gate.DISPLAY_MAX_POINTS) per series under enforcement: a longer series is bulk extraction and is refused (round 7; implementer classification, not independently verified)"
+_DISPLAY = "internal display of provider data to the operator's page, limited to a chart's worth of data under enforcement: at most gate.DISPLAY_MAX_POINTS numbers IN TOTAL across the whole payload in any shape (or the documented per-route limit of DISPLAY_LIMITS), and a payload the gate cannot size is refused (rounds 7 and 8; heuristic; implementer classification, not independently verified)"
+
+# Per-route totals for display routes that legitimately show more than a chart of one series; each needs a one-line reason, and the table is covered by the mapping digest (round 8).
+DISPLAY_LIMITS: dict = {
+    "/api/crypto/carry": (1500, 400, "carry table across venues and tenors: one row per contract and a curve per venue, not a price history (measured 1134 numbers, longest series 365, with the fixtures; implementer limit)"),
+    "/api/crypto/market": (1000, 400, "market snapshot across venues with a short per-venue history for the page's sparkline (measured 752 numbers, longest series 366, with the fixtures; implementer limit)"),
+    "/api/crypto/funding": (2000, 250, "funding-rate table across venues and windows (the round-8 verifier measured 1525 numbers with the longest single list 120; implementer limit)"),
+}                                                                                  # (total numbers, longest series, reason); /api/crypto/overview (8252 numbers, series of 1500, with the fixtures: it embeds basis histories) is deliberately NOT listed: it is refused under enforcement
 
 PREFIX_TABLE = {
     "/api/docs/": ("internal", "documentation text served from the repository's docs folder to the page (dispatched before the route table)"),

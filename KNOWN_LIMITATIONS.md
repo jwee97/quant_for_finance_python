@@ -418,3 +418,12 @@ What was implemented, without weakening the default and without editing MASTER_S
 * SQLite `BitemporalStore`: one connection per object, thread-bound; stress tested only to 16 threads x 200 and 6 processes x 150 appends on a local file.
 * The AST guard evasion list is unchanged this round. The autoprobe baselines of `derivatives.synthetic:generate_market` and `engine.synthetic:synthetic_multi_asset_market` now use 30-day fixtures so they are not skipped under load; the coverage floor file is unchanged. `mcs_task` now refuses a flag or non-finite `shift`.
 * Retired older tests: 45 node ids (`tests/retired_round17.txt`, 217 in all), each with a replacement in `tests/test_section5_round19_legacy_replacements.py`.
+## Gate stage round 8 (Dec 30; Implemented, unverified)
+
+* The licence gate is still NOT activated; stage 4 must be repeated on this code (mapping digest `ae18cddf7ea373cc3c018c2b09e586ecf936db955462bbd6d595fce89348dfa2`).
+* Enforcement of writer paths is detection-only: the static scan is a tripwire with named residuals, not a proof. 22 documented residuals and 7 stream or fd writes remain invisible.
+* The display and default-deny rules are a size and shape heuristic (a total budget of numbers, blobs, an unfinished walk). Encodings that are neither numeric nor base64 or hex are not recognised. The 250-per-series limit, the 1000 total and the three per-route limits are the implementer's choice; `/api/crypto/overview` is refused under enforcement with fixtures that give it 8252 numbers.
+* Bind-mounting `config/` makes the activation record invalid by design.
+* Classified routes (none, internal) are still not content-inspected; the verifier found 58 routes returning more than 250 numbers, 43 of them class none.
+* The validator trusts a self-declared verifier name and the report's own verdict line; it cannot prove the report is genuine.
+

@@ -38,7 +38,7 @@ def _activated_tree(tmp, digest=None):
     _run(tmp, "git", "init", "-q", "-b", "main")
     (tmp / "seed.txt").write_text("seed")
     _commit(tmp, "base")
-    (tmp / "report.md").write_text(f"Stage 4 verification\nVerifier: stage-4-verifier\nmapping digest {S.mapping_digest()}\n")
+    (tmp / "report.md").write_text(f"Stage 4 verification\nVerifier: stage-4-verifier\nmapping digest {S.mapping_digest()}\nSTAGE 4 PASS\n")
     head = _commit(tmp, "report")
     rec = {"activated_on": "2026-12-25", "commit": head, "mode": "enforce", "mapping_digest": digest or S.mapping_digest(), "independent_verifier": "stage-4-verifier",
            "verification_report": "report.md", "owner_approval_ref": "owner-msg-1"}

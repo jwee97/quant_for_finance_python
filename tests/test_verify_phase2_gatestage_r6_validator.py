@@ -63,7 +63,7 @@ def test_a_verifier_that_is_the_other_default_implementers_is_not_covered(tmp_pa
 
 def test_verifier_line_forgery_variants(tmp_path):
     rec = _tree(tmp_path)
-    (tmp_path / "report.md").write_text(f"Verifier: r6-verifier\nVerifier: gate-stage-implementer\nmapping digest {rec['mapping_digest']}\n")
+    (tmp_path / "report.md").write_text(f"Verifier: r6-verifier\nVerifier: gate-stage-implementer\nmapping digest {rec['mapping_digest']}\nSTAGE 4 PASS\n")
     _git(tmp_path, "add", "-A"); _git(tmp_path, "commit", "-qm", "r2")
     rec2 = {**rec, "commit": _run(tmp_path, "git", "rev-parse", "HEAD")}
     with pytest.raises(S.GateStageError, match="Verifier"):                                              # a second, different Verifier line refuses
@@ -78,14 +78,14 @@ def test_verifier_line_forgery_variants(tmp_path):
 
 def test_the_report_must_be_in_the_activation_commit_tracked_and_not_script_generated(tmp_path):
     rec = _tree(tmp_path)
-    (tmp_path / "late.md").write_text(f"Verifier: r6-verifier\nmapping digest {rec['mapping_digest']}\n")
+    (tmp_path / "late.md").write_text(f"Verifier: r6-verifier\nmapping digest {rec['mapping_digest']}\nSTAGE 4 PASS\n")
     _git(tmp_path, "add", "-A"); _git(tmp_path, "commit", "-qm", "late")
     with pytest.raises(S.GateStageError, match="activation commit"):
         S.validate_activation_record({**rec, "verification_report": "late.md"}, root=tmp_path)             # report committed AFTER the recorded commit
     (tmp_path / "scripts").mkdir()
     (tmp_path / "scripts" / "mk.py").write_text("open('docs/stage4.md','w').write('x')\n")
     (tmp_path / "docs").mkdir()
-    (tmp_path / "docs" / "stage4.md").write_text(f"Verifier: r6-verifier\nmapping digest {rec['mapping_digest']}\n")
+    (tmp_path / "docs" / "stage4.md").write_text(f"Verifier: r6-verifier\nmapping digest {rec['mapping_digest']}\nSTAGE 4 PASS\n")
     _git(tmp_path, "add", "-A"); _git(tmp_path, "commit", "-qm", "gen")
     head = _run(tmp_path, "git", "rev-parse", "HEAD")
     with pytest.raises(S.GateStageError, match="script"):

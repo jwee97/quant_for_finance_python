@@ -27,7 +27,7 @@ def tree(tmp, report_text=None, verifier="r5-verifier", name="report.md", track=
     _git(tmp, "add", "-A")
     _git(tmp, "commit", "-qm", "base")
     base = _git(tmp, "rev-parse", "HEAD")
-    (tmp / name).write_text(report_text if report_text is not None else f"Verifier: {verifier}\ndigest {S.mapping_digest()}\n")
+    (tmp / name).write_text(report_text if report_text is not None else f"Verifier: {verifier}\ndigest {S.mapping_digest()}\nSTAGE 4 PASS\n")
     if track:
         _git(tmp, "add", "-A")
         _git(tmp, "commit", "-qm", "report")

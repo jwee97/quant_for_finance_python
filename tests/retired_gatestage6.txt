@@ -26,3 +26,8 @@ tests/test_verify_phase2_gatestage6.py::test_the_table_has_no_stale_entries_and_
 tests/test_verify_phase2_gatestage6.py::test_the_coverage_table_counts_after_round_six
 tests/test_verify_phase2_gatestage6.py::test_forty_paths_twenty_five_refuse_and_the_two_reclassified_routes_are_internal
 tests/test_verify_phase2_gatestage6.py::test_the_shadow_index_holds_the_exporting_routes_including_the_backup_download
+# round 8: the 12 pinned writer idioms are detected now, so the unnamed-miss set is empty (replacement in tests/test_verify_phase2_gatestage8.py); py_compile is a writer since round 7.
+tests/test_verify_phase2_gatestage_r8_scan.py::test_count_detected_and_missed_and_every_miss_is_named_pinned_or_a_listed_limit
+tests/test_verify_phase2_gatestage_r4_scan.py::test_non_writers_are_not_flagged[py_compile]
+# round 8: JSON text of rows is recognised as a dataset now (its numeric tokens are counted), the premise 'honest limit, served' no longer holds (replacement in tests/test_verify_phase2_gatestage8.py).
+tests/test_verify_phase2_gatestage_r8_routes.py::test_honest_limit_encodings_are_served_and_recorded[json_text_of_rows]

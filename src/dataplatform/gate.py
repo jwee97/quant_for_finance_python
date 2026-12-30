@@ -561,6 +561,7 @@ WALK_MAX_DEPTH, WALK_MAX_NODES = 24, 50_000
 BLOB_MIN_CHARS = 200                  # a text value this long with no spaces that decodes as base64, or this long hex x2, is a binary blob (an archive, a file) and not prose
 HEX_MIN_CHARS = 256
 COLUMN_MIN_LEN = 20                   # parallel arrays: two or more lists of equal length >= this are columns of a table
+DISPLAY_TOTAL_POINTS = 1000           # round 8: the TOTAL of numbers a display route may return in any shape (a chart page shows a few aligned series of at most DISPLAY_MAX_POINTS points each: close, drawdown, two volatilities)
 DISPLAY_MAX_POINTS = 250              # an internal DISPLAY route may show a chart of this many points (about one year of daily bars); a longer series is a bulk extraction (round 7)
 _B64 = re.compile(r"[A-Za-z0-9+/_\-]+={0,2}")
 _HEX = re.compile(r"[0-9a-fA-F]+")
@@ -620,22 +621,86 @@ def looks_tabular(result) -> bool:
 
 
 def longest_series(result) -> int:
-    """The length of the longest list in a payload (the size of the largest series a route returns)."""
+    """The length of the longest list in a payload (kept for reporting; the display rule is the TOTAL budget of :func:`payload_stats`)."""
     return max((len(n) for n, _d in _walk(result) if isinstance(n, (list, tuple))), default=0)
 
 
+STAT_MAX_NODES = 200_000              # round 8: the total-budget walk visits every element; a payload with more nodes than this, or nested deeper than WALK_MAX_DEPTH, is REFUSED (the walk fails closed)
+STAT_MAX_TEXT = 4_000_000             # a single text longer than this is not scanned and is treated as exhausting the budget
+_NUMTOKEN = re.compile(r"(?<![\w.\-])-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?(?![\w.\-])")
+
+
+def _mime_blob(text: str) -> bool:
+    """A base64 text wrapped over several lines (``base64.encodebytes``): every line is base64 characters and the whole decodes."""
+    lines = [x for x in text.strip().splitlines() if x]
+    return len(lines) >= 2 and all(_B64.fullmatch(x.strip()) for x in lines) and _blob_text("".join(x.strip() for x in lines))
+
+
+def payload_stats(result) -> dict:
+    """The TOTAL size of a payload whatever its container shape (round 8, R8-L1 / R8-D1): ``run`` is the largest number of numbers held directly by one container (a series, a dict of points, a text of tokens), ``numbers`` counts every numeric leaf (int or float, not bool) plus every whole numeric token inside a text (a date such as 2024-01-02
+    is not a token; a CSV, a single column, a space-separated list is), ``blob`` is true for bytes, a base64 text (also wrapped over lines) or a long hex text, and ``exhausted`` is true when the walk met more than
+    :data:`STAT_MAX_NODES` nodes, a nesting deeper than :data:`WALK_MAX_DEPTH`, or a text longer than :data:`STAT_MAX_TEXT`. A caller must treat ``exhausted`` as 'refuse' (fail closed). A heuristic, not a proof: an encoding that is
+    neither numeric nor base64 / hex (a compressed text, a number spelled in words) is not recognised."""
+    stack, nodes, numbers, blob, exhausted, run = [(result, 0)], 0, 0, False, False, 0
+    while stack:
+        node, depth = stack.pop()
+        nodes += 1
+        if nodes > STAT_MAX_NODES:
+            exhausted = True
+            break
+        if isinstance(node, bool) or node is None:
+            continue
+        if isinstance(node, (int, float)):
+            numbers += 1
+        elif isinstance(node, (bytes, bytearray)):
+            blob = True
+        elif isinstance(node, str):
+            if len(node) > STAT_MAX_TEXT:
+                exhausted = True
+                break
+            if _blob_text(node) or ("\n" in node and _mime_blob(node)):
+                blob = True
+            else:
+                tokens = len(_NUMTOKEN.findall(node)) if len(node) > 2 else (1 if _NUMTOKEN.fullmatch(node) else 0)
+                numbers += tokens
+                run = max(run, tokens)
+        elif isinstance(node, (dict, list, tuple, set, frozenset)):
+            if depth >= WALK_MAX_DEPTH:
+                exhausted = True
+                break
+            kids = list(node.values()) if isinstance(node, dict) else list(node)
+            run = max(run, sum(1 for v in kids if isinstance(v, (int, float)) and not isinstance(v, bool)) + sum(len(_NUMTOKEN.findall(v)) for v in kids if isinstance(v, str) and len(v) <= 64))
+            stack.extend((v, depth + 1) for v in kids)
+        else:
+            numbers += 0
+    return {"numbers": numbers, "run": run, "blob": blob, "exhausted": exhausted, "nodes": nodes}
+
+
+def display_limit(route: str) -> tuple:
+    """The (total, run) limits of a display route: (:data:`DISPLAY_TOTAL_POINTS`, :data:`DISPLAY_MAX_POINTS`), or the documented per-route limits of ``route_classes.DISPLAY_LIMITS``."""
+    from . import route_classes
+    ent = route_classes.DISPLAY_LIMITS.get(route)
+    return (ent[0], ent[1]) if ent else (DISPLAY_TOTAL_POINTS, DISPLAY_MAX_POINTS)
+
+
 def route_result_guard(route: str, result) -> None:
-    """Runtime default-deny (V6-R1, widened in round 7): under an activation record a route that has NO declared class and returns a tabular or dataset-like payload is refused; a route of class ``display`` (internal display of
-    provider data) may return a series of at most :data:`DISPLAY_MAX_POINTS` points and is refused beyond that (bulk extraction). Other classes are not inspected (their class decides)."""
+    """Runtime default-deny (V6-R1, widened in rounds 7 and 8): under an activation record a route that has NO declared class and returns a tabular or dataset-like payload (including a TOTAL of more than
+    :data:`DISPLAY_MAX_POINTS` numbers in any shape, a blob, or a payload the walk cannot finish) is refused; a route of class ``display`` may return at most its limit of numbers in total and is refused beyond that or when the
+    walk is exhausted (bulk extraction). Other classes are not inspected (their class decides). The check is a heuristic, not a proof."""
     if not _enforcing():
         return
     cls = route_class(route)
-    if cls is None and looks_tabular(result):
-        LOG.record(_evaluate(route, (), (), "enforce", False))
-        raise LicenceError(f"{route}: refused by the licence gate: the route has no declared gate class and returned a dataset-like payload: unknown is denied")
-    if cls == "display" and longest_series(result) > DISPLAY_MAX_POINTS:
-        LOG.record(_evaluate(route, (), (), "enforce", False))
-        raise LicenceError(f"{route}: refused by the licence gate: an internal display route returned a series of more than {DISPLAY_MAX_POINTS} points (bulk extraction of provider data)")
+    if cls is None:
+        st = payload_stats(result)
+        if st["exhausted"] or st["blob"] or st["numbers"] > DISPLAY_TOTAL_POINTS or st["run"] > DISPLAY_MAX_POINTS or looks_tabular(result):
+            LOG.record(_evaluate(route, (), (), "enforce", False))
+            raise LicenceError(f"{route}: refused by the licence gate: the route has no declared gate class and returned a dataset-like payload: unknown is denied")
+    elif cls == "display":
+        st = payload_stats(result)
+        total, run = display_limit(route)
+        if st["exhausted"] or st["blob"] or st["numbers"] > total or st["run"] > run:
+            LOG.record(_evaluate(route, (), (), "enforce", False))
+            raise LicenceError(f"{route}: refused by the licence gate: an internal display route returned more than {total} numbers in total, a series of more than {run}, or a payload the gate cannot size (bulk extraction of provider data)")
 
 
 def is_uninventoried_export_route(route: str) -> bool:
@@ -741,7 +806,7 @@ def _writes_mode(value: str) -> bool:
 
 
 _CANDIDATE_EXTRA = r"open|replace|rename|move|urlretrieve|\.save|yaml|write|sink_|tofile|to_orc|to_gbq|touch|link|FileHandler|shelve|duckdb|copy|subprocess|system|popen|requests|httpx|urllib|sendmail|send_message|upload|put_object|" \
-                        r"methodcaller|getattr|attrgetter|pprint|print_|py_compile|compileall|runpy|cProfile|profile|faulthandler|dump_stats|to_|mkstemp|mkdtemp|Temporary|dump|FileIO|COPY|EXPORT|ATTACH|aiohttp|smtplib|boto|ipc|new_file|new_stream|csv\.|sqlite|memmap|HDFStore|__import__|import_module"
+                        r"zipapp|ctypes|CDLL|LoadLibrary|asyncio|extract|exec|spawn|print|import \*|methodcaller|getattr|attrgetter|pprint|print_|py_compile|compileall|runpy|cProfile|profile|faulthandler|dump_stats|to_|mkstemp|mkdtemp|Temporary|dump|FileIO|COPY|EXPORT|ATTACH|aiohttp|smtplib|boto|ipc|new_file|new_stream|csv\.|sqlite|memmap|HDFStore|__import__|import_module"
 # Widened in gate stage round 2 (V2-G-W1..W7). Calls are resolved through the module's import aliases (``import shutil as sh``, ``from shutil import copyfile``) to a canonical dotted name.
 _CANON_WRITERS = {
     "shutil.copy", "shutil.copy2", "shutil.copyfile", "shutil.copyfileobj", "shutil.copytree", "shutil.move", "shutil.make_archive", "shutil.unpack_archive",
@@ -766,10 +831,11 @@ _MODE_OPENERS = {"h5py.File": False, "netCDF4.Dataset": False, "tables.open_file
 _WRITER_METHODS = {"write_csv", "write_parquet", "write_ipc", "write_ndjson", "write_json", "write_avro", "write_excel", "write_delta", "write_database", "write_image", "write_html",
                    "sink_parquet", "sink_csv", "sink_ipc", "sink_ndjson", "tofile", "to_orc", "to_gbq", "to_clipboard", "symlink_to", "hardlink_to", "touch", "sendmail", "send_message", "upload_file", "upload_fileobj",
                    "put_object", "upload_blob", "upload_from_filename", "upload_from_file", "upload_from_string", "write_to_dataset", "write_feather", "savefig", "to_parquet", "to_csv",
-                   "to_netcdf", "to_zarr", "extractall", "imsave", "dump_stats", "savemat", "save_npz", "save_model", "to_hdf", "to_pickle", "to_feather", "to_excel", "to_json"}
+                   "to_netcdf", "to_zarr", "write_ipc_stream", "extractall", "imsave", "dump_stats", "savemat", "save_npz", "save_model", "to_hdf", "to_pickle", "to_feather", "to_excel", "to_json"}
 _SHELL_WRITERS = {"curl", "wget", "cp", "mv", "rsync", "scp", "sftp", "tee", "dd", "tar", "zip", "unzip", "ftp", "aws", "gsutil", "gcloud", "az", "install", "ln"}
-_SUBPROC_LEAVES = ("run", "call", "check_call", "check_output", "Popen", "system", "popen", "getoutput", "getstatusoutput", "spawnl", "execv")
-_SUBPROC = {"subprocess.run", "subprocess.call", "subprocess.check_call", "subprocess.check_output", "subprocess.Popen", "subprocess.getoutput", "subprocess.getstatusoutput", "os.system", "os.popen", "os.spawnl", "os.execv"}
+_SUBPROC_LEAVES = ("run", "call", "check_call", "check_output", "Popen", "system", "popen", "getoutput", "getstatusoutput", "spawnl", "execv", "execl", "execle", "execlp", "execlpe", "execve", "execvp", "execvpe", "spawnv", "spawnve", "spawnvp", "spawnle", "spawnlp", "posix_spawn", "posix_spawnp", "create_subprocess_exec", "create_subprocess_shell")
+_SUBPROC = {"subprocess.run", "subprocess.call", "subprocess.check_call", "subprocess.check_output", "subprocess.Popen", "subprocess.getoutput", "subprocess.getstatusoutput", "os.system", "os.popen", "os.spawnl", "os.execv", "os.execl", "os.execle", "os.execlp", "os.execlpe", "os.execve", "os.execvp", "os.execvpe", "os.spawnv", "os.spawnve", "os.spawnvp",
+          "os.spawnle", "os.spawnlp", "os.posix_spawn", "os.posix_spawnp", "asyncio.create_subprocess_exec", "asyncio.create_subprocess_shell"}
 _CANDIDATE = None                        # set below, once the writer tables are complete
 _REDIRECT = re.compile(r"(?:^|[^<>=|&\-0-9a-zA-Z_])[0-9]?>>?[ \t]*(?:(?!&|/dev/null\b)[^\s>&|]|$)")             # a target that is a literal, or a target that follows the constant (f-string or concatenation)
 _ACQUIRE_CALLS = ("download_all", "download_one", "download_universe", "ensure_fomc_corpus", "ensure_macro_raw", "ensure_alt_raw", "ensure_crypto_raw", "download_cftc")          # the project's own downloaders: a caller writes provider data through them (V4-Q5)
@@ -790,6 +856,7 @@ RESIDUAL_BLIND_SPOTS = (
     "raw network sends through a helper object (socket.sendall, FTP.storbinary and http.client request(POST) are detected by method name; a custom client with another method name is not), and CI publishing other than upload-artifact, upload-pages-artifact, release and registry publish actions (reusable workflows, shell steps that curl a file out)",
     "git add / commit through a library (GitPython, dulwich) rather than a subprocess string",
     "files outside src/, scripts/, experiments/, benchmarks/, examples/ and the top level (tests/ is deliberately not scanned)",
+    "round 8: the writer scan is a TRIPWIRE, not a proof, and enforcement of WRITER paths is DETECTION-ONLY: nothing stops a script at run time. The probe of 149 fresh idioms detected 108 before round 8 and the 12 named misses were added, but 22 documented residuals (assignment aliases, computed getattr / importlib, a csv writer onto an unseen file object, third-party client calls with an unlisted method) and 7 stream or fd writes opened elsewhere remain invisible",
     "round 7: a writer passed by reference is detected only by a known writer attribute name (to_csv, save, savez, ...); a reference through a string built at run time (getattr(df, name)), or a third-party client method with an unlisted name, is not. The 24 third-party client calls of the round-7 probe (pymongo, redis, kafka, azure, catboost, bokeh, networkx writers, pyarrow orc / dataset writers, ...) are covered by the generic third-party-client residual above, not by a rule",
 )
 
@@ -888,7 +955,13 @@ def ast_writes(text: str) -> bool:
                     aliases.setdefault(a.name.split(".")[0], a.name.split(".")[0])
         elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
             for a in node.names:
-                aliases[a.asname or a.name] = f"{node.module}.{a.name}"
+                if a.name == "*":                                                                                    # round 8: ``from shutil import *`` brings every writer of the module in under its bare name
+                    for c in _CANON_WRITERS | _ALWAYS_WRITE | _SUBPROC:
+                        head, _, leaf = c.rpartition(".")
+                        if head == node.module:
+                            aliases.setdefault(leaf, c)
+                else:
+                    aliases[a.asname or a.name] = f"{node.module}.{a.name}"
     numpy_names = {k for k, v in aliases.items() if v == "numpy"} | {"numpy", "np"}
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign) and _pathlike(node.value, aliases, path_names):
@@ -941,14 +1014,15 @@ def ast_writes(text: str) -> bool:
             if target is not None and not (isinstance(target, ast.Constant) and target.value in (":memory:", "")):
                 return True
         if canon in _SUBPROC:
-            direct = [v for a in node.args[:1] for v in ([a.value] if isinstance(a, ast.Constant) and isinstance(a.value, str) else [e.value for e in getattr(a, "elts", []) if isinstance(e, ast.Constant) and isinstance(e.value, str)])]
+            _pargs = node.args[:2] if "spawn" in canon.rpartition(".")[2] else node.args[:1]                                      # os.spawn*(mode, file, ...): the program is the second argument
+            direct = [v for a in _pargs for v in ([a.value] if isinstance(a, ast.Constant) and isinstance(a.value, str) else [e.value for e in getattr(a, "elts", []) if isinstance(e, ast.Constant) and isinstance(e.value, str)])]
             if not direct:                                                   # an f-string or a concatenation: its constant parts
-                direct = [v for a in node.args[:1] if isinstance(a, (ast.JoinedStr, ast.BinOp)) for v in _strings(a)]
+                direct = [v for a in _pargs if isinstance(a, (ast.JoinedStr, ast.BinOp)) for v in _strings(a)]
             toks = {t for v in direct for t in re.split(r"[\s;|&]+", v)}
             toks |= {t.rsplit("/", 1)[-1] for t in list(toks)}
             if toks & _SHELL_WRITERS or ("git" in toks and "push" in toks):
                 return True
-            if any(_REDIRECT.search(v) for a in node.args[:1] for v in _strings(a)):                  # a literal shell redirect (V3-G-W2), also with a variable target (V4-S4)
+            if any(_REDIRECT.search(v) for a in _pargs for v in _strings(a)):                  # a literal shell redirect (V3-G-W2), also with a variable target (V4-S4)
                 return True
             if "git" in toks and toks & {"add", "commit", "rm", "mv", "tag", "stash"}:                  # git add / commit puts data into the history (V4-S6)
                 return True
@@ -990,7 +1064,7 @@ _STREAM_CALLS = {"pprint.pprint": "stream", "pprint.pp": "stream", "traceback.pr
                  "traceback.print_last": "file", "traceback.print_list": "file", "faulthandler.enable": "file", "faulthandler.dump_traceback": "file"}
 _ALWAYS_WRITE = {"py_compile.compile", "compileall.compile_dir", "compileall.compile_file", "compileall.compile_path", "runpy.run_path", "runpy.run_module", "numpy.lib.format.write_array", "numpy.lib.format.write_array_header_1_0",
                  "numpy.lib.format.write_array_header_2_0", "numpy.lib.npyio.savez", "distutils.dir_util.copy_tree", "distutils.file_util.copy_file", "distutils.dir_util.mkpath", "distutils.archive_util.make_archive",
-                 "setuptools.archive_util.unpack_archive", "pickletools.dis", "cProfile.Profile.dump_stats", "profile.Profile.dump_stats", "pstats.Stats.dump_stats", "trace.Trace.results"}
+                 "setuptools.archive_util.unpack_archive", "zipapp.create_archive", "ctypes.CDLL", "ctypes.PyDLL", "ctypes.WinDLL", "ctypes.cdll.LoadLibrary", "ctypes.pydll.LoadLibrary", "ctypes.util.find_library_write", "pickletools.dis", "cProfile.Profile.dump_stats", "profile.Profile.dump_stats", "pstats.Stats.dump_stats", "trace.Trace.results"}
 
 
 def _round7_writes(tree: ast.AST, aliases: dict) -> bool:
@@ -1000,6 +1074,12 @@ def _round7_writes(tree: ast.AST, aliases: dict) -> bool:
             return True                                                                                                    # a writer attribute used as a value (passed to map / partial / pipe / a table of callables)
         if isinstance(node, ast.Call):
             canon = _canonical(node.func, aliases)
+            if canon == "print" or (isinstance(node.func, ast.Name) and node.func.id == "print"):
+                for k in node.keywords:                                                                                # round 8: print(..., file=fh) writes to a stream; only sys.stdout / sys.stderr / None are not a file
+                    if k.arg == "file" and not (isinstance(k.value, ast.Constant) and k.value.value is None) and _dotted(k.value) not in ("sys.stdout", "sys.stderr", "sys.__stdout__", "sys.__stderr__"):
+                        return True
+            if isinstance(node.func, ast.Attribute) and node.func.attr == "extract" and any(v.split(".")[0] in ("tarfile", "zipfile", "py7zr", "rarfile") for v in aliases.values()):
+                return True                                                                                            # tarfile / zipfile ``extract`` writes the member to disk
             if canon in _ALWAYS_WRITE or canon.endswith((".dump_stats", ".copy_tree")):
                 return True
             kw = _STREAM_CALLS.get(canon)

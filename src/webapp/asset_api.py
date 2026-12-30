@@ -1001,7 +1001,9 @@ class AssetApi:
         raw = body.get("positions")
         if not isinstance(raw, list) or not 1 <= len(raw) <= 20:
             raise ApiError("positions must be a list of 1 to 20 entries")
-        roots = sorted({str(p.get("root") or "").upper() for p in raw if isinstance(p, dict)})
+        if not all(isinstance(p, dict) for p in raw):
+            raise ApiError("every position must be an object with a root, an optional contract and a quantity")                           # round 8: a non-object entry was a 500
+        roots = sorted({str(p.get("root") or "").upper() for p in raw})
         curves = {r: self._curve(r) for r in roots}
         positions = [{"root": str(p.get("root") or "").upper(), "contract": str(p["contract"]) if p.get("contract") else None, "quantity": _number(p, "quantity", 0, -10000, 10000)} for p in raw]
         try:
