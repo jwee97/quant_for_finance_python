@@ -1,0 +1,119 @@
+[
+ {
+  "section": "P29",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-30",
+  "match": "^P29\\.2\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/econometrics/statespace.py",
+   "src/webapp/tsresearch_statespace.py",
+   "src/webapp/static/ts_research.js"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4y_oracle.py",
+   "tests/test_verify_phase2_wave4y_causal_api.py",
+   "tests/test_verify_phase2_wave4y_arima_spot.py",
+   "tests/test_verify_phase2_wave4y_browser.py",
+   "tests/test_verify_phase2_wave4w_statespace.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "failed",
+   "ui": "failed",
+   "unit_test": "passed",
+   "integration_test": "failed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "failed"
+  },
+  "evidence": "Independent verification (Wave 4y) at tip 6743ee7, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only, no network, no protected holdout touched, src/ and src/benchmarks/policy.py not edited. HELD: shift-invariance pin (tests/test_verify_phase2_wave4w_statespace.py::test_pin_local_level_shift_invariance_...) FAILS under --runxfail on the pre-fix tree a5ba84d (max level error 1.52 on the pin series) and PASSES at the tip, decorator-only removal (git diff shows only the xfail decorator removed). Exact-diffuse oracle (70-digit mpmath batch conditioning, no recursion, no statsmodels, tests/wave4w_dk_oracle.py) re-run by me on series of my own (not make_series): 560 cases = local_level and local_linear_trend x seeds 101/202 x gap patterns (none, interior 7/8/20, step 0, steps 1+2) x scales 1e-6, 1e-2, 1, 1e3, 1e6 x mean/sd 0, 1, 1e2, 1e3, 1e4, 1e5, 1e6: smoothed level error max 1.9e-8 sd (4.6e-8 with a gap at steps 1,2), slope error max 1.2e-7 relative, log-likelihood error max 8.5e-8, EXCEPT the documented limit LLT with a gap inside the first two time steps (likelihood differs 23.4 from the exact diffuse one, smoother exact): the Wave 4x claim (1e-8 sd, 1e-7) is TRUE and holds to mean/sd 1e6. tests/test_verify_phase2_wave4y_oracle.py: 56 cases pass, 1 xfailed pin. CAUSAL PATHS: kalman_hedge_ratio with fixed q and time_varying_regression(causal_init=True, q fixed) are BITWISE prefix-equal (beta, alpha, spread, zscore, filtered, standardised errors) at 5 cuts x 4 future rewrites (noise, 1e9, constants, NaN block) x 2 seeds on the route's own simulated series: the centring is NOT used there (a0 = 0, P0 = 1e6 absolute), so the causal claim stands; the q-null negative control leaks as the flag says (flag False is true). Route flags verified as true statements: hedge/tvr filtered True iff q fixed; local_level filtered True given the fitted model (model, including its prior, held fixed: bitwise), smoothed False (negative control leaks). FINDINGS (7 strict pins in tests/test_verify_phase2_wave4y_*.py, all fail under --runxfail): (1) PIN local_level/LLT prior mean = whole-sample mean: with variances held fixed, a +1e6 rewrite of 50 future observations moves the filtered level at t=0 by 6e-3 (2.4e-8 per unit shift of the sample mean); the route causal note names only variances/q as whole-sample estimates; low severity, undisclosed. (2) PIN time_varying_regression(causal_init=True) 'filtered_std' is scaled by the whole-sample se2 (look-ahead) although filtered and standardised_errors are bitwise causal; with 1e9 rewrites filtered_cov also loses positivity (sqrt of a negative: RuntimeWarning, NaN std) in the library; not reachable through the routes (they do not return filtered_std). (3) PIN 'Exactly invariant: variances, q' (route shift_note, local_level docstring): the fitted ESTIMATES are not: sigma2_eta moves 2.6e-3 relative under a 1e5 sd shift on my series, LLT sigma2_eps 1.3e-2 and sigma2_level 2.0e-2 (flat likelihood ridge, L-BFGS-B finite-difference noise; log-likelihood itself invariant to 1e-5 / 1.4e-3). (4) PIN the UI turns a mistyped 'Fixed q' ('abc') into NaN then JSON null, which the server reads as 'estimate q on the whole sample': a causal run becomes a leaking one without a refusal (also for 'Fitted factors' in the DFM mode by code path; demonstrated for q). (5) PIN INTEGRATION: /api/tsresearch/statespace and /api/tsresearch/dfm have no declared licence-gate class in src/dataplatform/route_classes.py: under an activation record server.start() raises GateError listing exactly these two routes; the failure of tests/test_verify_phase2_gatestage7.py::test_the_futures_series_route_refuses_the_whole_series_over_http_and_serves_a_chart at 6743ee7 is caused by them (NOT a futures-series defect); gate-class declaration is owed by Wave 4x. Hostile bodies (direct and over HTTP): 32 hostile statespace values and 31 DFM values (bool-as-number, 10**400, NaN/Infinity/1e999 literals, null, lists, dicts, unicode keys and values, homoglyph model names, zero-width keys, negative/zero/huge q, seeds -1, 2**31, 10**400) all refused with ApiError/HTTP 400, none crash; deep nesting 5000, 100-deep objects, 20000-char key, invalid UTF-8, duplicate keys incl. via a \\\\u escape: 400; an empty body is accepted as all-defaults (server-wide convention). No NaN/Inf is returned as valid in any reply at n=60 corner configurations (kmax-degenerate case excepted: see DFM). Resource: no per-request time or memory cap; worst accepted bodies measured under CPU contention: statespace n=1200 hedge ratio q null with interior gaps 9.3 s, DFM n_series 300 n 600 26 s (with replications 50 and kmax 10: 29 s), peak RSS 1.1 GB: bounded by the input caps only. UI (browsers one at a time): empty state ('Nothing run yet'), loading ('Running...' shown, Run disabled, re-enabled after), error (400 shown in role=alert, no stale result), service unavailable (aborted request, HTTP 500) all honest; labels simulated/exploratory/causal flags visible; numeric audit (every number shown = a payload number formatted by the page's own formatter, or a number printed inside a payload string) passed for local_level interior gaps, local_linear_trend edge gaps, time_varying_regression q fixed, kalman_hedge_ratio, and the DFM mode: 6 passed + 1 xfail pin. Existing browsers: ts_arima 1, ts_multi 3, ts_research 4, ts_wave4x 2, wave4e 1, wave4u 1 passed; wave4t 5 passed 1 FAILED (see regression). RETIREMENTS judged: (a) six local_level-with-gaps scenarios: legitimate premise change (the old oracle hard-codes a0 = 0, P0 = 1e7; its first predicted state differs from the new a0 = sample mean, while the loglik differs by 3e-8..2e-7 only); the replacement tests/test_ts_wave4x_localmean_prior.py runs the same assertions with the hand-coded filter and the statsmodels model initialised at the new prior: oracles still independent of production (own numpy filter, statsmodels); the circularity of choosing the production prior in the oracle is removed by my exact-diffuse oracle (prior-free) above. The six old tests remain RED in the tree (retired by list only). (b) test_route_inventory_after_wave4e: premise superseded by two new routes, the replacement keeps exact set equality with the new set: legitimate; the old test remains red. ARIMA part re-checked fresh (tests/test_verify_phase2_wave4y_arima_spot.py 10 passed): exact loglik at fitted parameters vs statsmodels SARIMAX to 1e-8 for (1,0,1), (2,0,1), (0,0,2), (1,1,1), (2,1,1), (0,1,2), optimum >= statsmodels optimum, parameters within 5e-3; forecast mean and variance equal psi-weight formula (scipy lfilter, d = 0, 1, 2) to 1e-6 relative; ARMA filter marginal likelihood with 4 interior NaNs equals statsmodels to 1e-6 (fit_arima itself refuses interior gaps by design). REGRESSION one worker: tests/test_ts_*.py (not deep), tests/test_verify_phase2_wave4*, tests/test_econometrics*.py (collected before my new files existed): 1152 passed, 25 skipped, 3 xfailed, 7 failed, 1 error in 3040 s; the 7 failures are exactly the 7 retired tests (6 + route inventory); the error is the known torch thread-count teardown guard on test_verify_phase2_wave4p_leakage netforecaster (environmental). Outside that set: test_verify_phase2_wave4t_browser.py::test_static_lint_no_hard_coded_figures_in_the_multivariate_renderers_with_a_positive_control FAILS at the tip (the lint flags the new DFM table labels 'IC1','IC2','IC3' in ts_research.js; passes before Wave 4x; not retired or noted by the implementer). Classification of the failures the implementer left: six alpha-ledger tests (test_alpha_ml_fixes::test_a_commitment_cannot_become_prospective_by_declaring_a_later_label_start reproduced): src/ml/prospective.py classify now returns replay because Section 5 round 18 added the 'fit cutoff after the model creation time' rule and the old test gives fit_cutoff 2024-03-01 with model_created 2024-01-01: test premise superseded by Section 5 (not the clock, not our rows); test_verify_phase2_gatestage7: see pin (5). ",
+  "limitations": "Verdict held: Implemented — unverified. The numerical criteria (ARIMA/state-space exact likelihood vs statsmodels, missing-data filter, smoother, causal rolling forecasts, forecast-variance formulas, parameter recovery) and the Wave 4x shift-invariance fix are met with fresh evidence; the row stays unverified because the layers it claims are not clean: api (route has no licence-gate class: server refuses to start under an activation record; whole-sample prior mean and 'exactly invariant' estimates overclaimed in the reply), ui (mistyped fixed q silently becomes a whole-sample estimate), docs (the 'Exactly invariant' wording is false for the estimates). Literal-text note: the criterion names the suite 'tests/test_verify_econometrics_arima_*': no file matches that glob (the suites are tests/test_verify_phase2_wave4e_arima.py, wave4u_econometrics.py, wave4v/4w statespace and my wave4y files); I treated the name as a location convention and did not hold on it, the owner may disagree. Exact diffuse initialisation still not implemented (documented, 4 to 24 likelihood difference for a gap inside the first k steps). ARIMA parameter CI coverage is test-side (no production standard errors); the state-space coverage test covers the smoothed-level interval. Overlap with P29.2.01 (Not started): the two routes expose only 4 of the 7 model families the row lists, under /api/tsresearch not the row's /api/econometrics prefix, with no stability/residual-whiteness diagnostics UI for state space: P29.2.01 is NOT advanced and nothing is double counted."
+ },
+ {
+  "section": "P29",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-30",
+  "match": "^P29\\.1\\.02$",
+  "status": "In progress",
+  "files": [
+   "src/forecast/evaluate.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4w_statespace.py",
+   "tests/test_ts_wave4x_exposure.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 4y) at tip 6743ee7, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only, no network, no protected holdout touched, src/ and src/benchmarks/policy.py not edited. Literal criterion: 'Protocol implemented once in src/forecast/evaluate.py ... and registered as a task-family entry in the benchmark policy registry (...); a model run without baselines fails closed under formal tier; exploratory runs are stamped unvalidated; no universal outperformance threshold; OWNER DECISION on new policy family.' src/benchmarks/policy.py unchanged since 9a698ca (POLICIES has no ts.forecast.* entry; verified by grep and by the Wave 4x hook test): the registration clause is UNMET, and the text does not make it optional (the OWNER DECISION clause says the family needs an owner decision, not that registration is dropped). The optional hook evaluate_fair(policy_ref=...) records status.proposed_policy_ref and policy_registered False only; promotion_eligible stays False; evidence hash identical with and without the hook (re-run: tests/test_ts_wave4x_exposure.py policy_ref test passed in my regression); malformed policy_ref (empty, 81 chars, int) refused. The other clauses were verified in Wave 4w (identical origins, fail closed without baselines, exploratory stamp, no threshold) and not changed (evaluate.py diff is the hook only). The strict pin test_pin_a_time_series_forecast_task_family_is_registered_in_the_benchmark_policy_registry stays XFAIL (not flipped, correctly). api/ui for this row: not assessed (the Forecast Lab fair-comparison mode predates Wave 4x and was not re-checked).",
+  "limitations": "Stays In progress: registration in the benchmark policy registry is required by the literal text and is pending the owner decision on the new policy family (docs/phase_ii/ts_forecast_policy_proposal.md proposes ts.forecast.protocol). Nothing else outstanding on this row from this pass."
+ },
+ {
+  "section": "P29",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-30",
+  "match": "^P29\\.4\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/econometrics/factor.py",
+   "src/webapp/tsresearch_factor.py",
+   "src/webapp/static/ts_research.js"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4y_dfm_facts.py",
+   "tests/test_verify_phase2_wave4y_causal_api.py",
+   "tests/test_verify_phase2_wave4y_browser.py",
+   "tests/test_verify_phase2_wave4w_statespace.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "failed",
+   "ui": "failed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 4y) at tip 6743ee7, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only, no network, no protected holdout touched, src/ and src/benchmarks/policy.py not edited. Fresh criteria with MY seeds (seed [424242, r, N=T], AR(0.5) factors, N(0,1) loadings and noise, 200 replications each, production bai_ng_criteria equal to a hand-coded SVD Bai-Ng in all 3000 replications): selection rate of the planted r with Wilson 95 percent intervals. IC2 at N=T 50/100/200/300/400: r=1 1.00 every size (lower 0.981); r=3 1.00 every size; r=5 0.995 (0.972, 0.999) at 50 then 1.00. IC1: r=1 1.00; r=3 0.98 (0.950, 0.992) at 50, 1.00 from 100; r=5 0.87 (0.816, 0.910) at 50, 1.00 from 100. IC3: r=1 0.00 at 50, 0.76 (0.696, 0.814) at 100, 1.00 from 200; r=3 0.00, 0.005 (0.001, 0.028), 0.33 (0.269, 0.398), 0.89 (0.839, 0.926), 0.995 (0.972, 0.999) at 50/100/200/300/400; r=5 0.00, 0.00, 0.115 (0.078, 0.167), 0.295 (0.236, 0.362), 0.50 (0.431, 0.569). 'Adequate N,T' is undefined in the row: by IC2 the 95 percent criterion holds at every N=T>=50 tested, by IC1 from N=T>=100, by IC3 only from N=T>=400 for r<=3 and not at all up to 400 for r=5: NOT resolved in favour of Verified. Factor-space angle to the truth (largest principal angle, smoothed DFM factors, medians over 3-12 replications, r=3): 21.6, 18.4, 11.3, 11.4, 6.1 degrees at N=T 50/100/200/300/400 (r=1: 17.7, 10.0, 7.2, 4.0, 5.0; r=5: 30.3, 21.8, 14.3, 13.2, 11.8): shrinks overall, not strictly monotone at adjacent sizes with 3-4 replications (r=1 300 to 400); PCA factors equal a textbook SVD exactly and have the same angles (the Kalman step adds nothing measurable). Ragged edge: 10 percent MCAR vs dense fit angle median 0.98..6.9 degrees (r=1..5, N=T 400..50), shrinking with N,T; common component of the removed cells correlates >= 0.919 (N=T=50, r=1) .. 0.996 with the truth. Causality of the nowcast: filtered states with the fitted model held fixed are bitwise prefix-equal under 4 kinds of future rewrite, smoothed states leak (negative control), parameters/standardisation mean and std are whole-panel (loadings differ on a prefix fit), exactly as the route flags state. DEFECT (pin, library and route): bai_ng_criteria / dfm route accept kmax >= min(N,T): at k = N the residual variance is 0, log(0) = -inf, the route serialises null, idxmin selects k = kmax = N for IC1, IC2 and IC3 ('selected': 10/10/10 at n_series 10, kmax 10) and fits N factors, with a RuntimeWarning: a degenerate criterion reported as a valid selection. Existing pin test_pin_ic3_selects_the_planted_r_at_n_t_200 still XFAIL (IC3 0.33 at N=T=200, formula equals the paper to 1e-12 per Wave 4x). Routes: same hostile/resource/UI findings as P29.2.02 (DFM n_series 300 n 600 = 26 s, 1.1 GB; no NaN returned; UI audit passed; the licence-gate class missing for /api/tsresearch/dfm). tests/test_verify_phase2_wave4y_dfm_facts.py 7 passed (IC2 Wilson lower > 0.95 at (100,3), (200,3), (200,5), (100,1); IC3 upper < 0.5 at (200,3); IC1 below 95 percent at (50,5); angle medians 21.6 > 18.4 > 11.3 pattern).",
+  "limitations": "Held In progress. Not verified because: (1) the literal 95 percent criterion depends on an undefined 'adequate N,T' and on which Bai-Ng IC: IC1/IC2 meet it, IC3 does not at N=T=200 (0.33); the owner must define the wording; (2) real defect: degenerate selection at kmax >= min(N,T) (pin); (3) /api/tsresearch/dfm has no licence-gate class (pin 5 on the shared file); (4) UI 'Fitted factors' has the same NaN-to-null coercion (by code path). The tracker row still says api: no and ui: no although both exist now: the verifier records api failed/ui failed rather than yes. DFM parameters and standardisation are whole-panel: the nowcast is causal only given them (route flag true)."
+ }
+]
