@@ -114,7 +114,7 @@ def test_statespace_route_numbers_equal_the_library_calls():
     r = ROUTES[SS]({"model": "kalman_hedge_ratio", "n": n, "q": 0.02, "seed": seed})
     assert r["tail"][-1]["beta"] == pytest.approx(float(h["beta"].iloc[-1]), abs=0) and r["tail"][-1]["spread"] == pytest.approx(float(h["spread"].iloc[-1]), abs=0)
     df, _ = _simulate("local_level", n, seed)
-    ll = S.local_level(df["y"])
+    ll = S.local_level(df["y"], causal=True)                       # the route default is the causal prior (Wave 4z)
     r = ROUTES[SS]({"model": "local_level", "n": n, "seed": seed})
     assert r["loglik"] == pytest.approx(ll.loglik, abs=0) and r["params"]["sigma2_eps"] == pytest.approx(ll.params["sigma2_eps"], abs=0)
     assert r["forecast"][0]["mean"] == pytest.approx(float(ll.forecast(5)[0]), abs=0)

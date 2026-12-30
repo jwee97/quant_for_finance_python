@@ -90,7 +90,9 @@ class StateSpace:
                 v = y[t] - Zt @ a - dt
                 F = Zt @ P @ Zt.T + Ht
                 K = P @ Zt.T @ np.linalg.inv(F)
-                a_f, P_f = a + K @ v, P - K @ Zt @ P
+                a_f = a + K @ v
+                IKZ = np.eye(k) - K @ Zt
+                P_f = IKZ @ P @ IKZ.T + K @ Ht @ K.T                                   # Joseph form: positive semi-definite to rounding even when P is huge (no P - K Z P cancellation)
                 vs[t], Fs[t] = v, F
                 if t >= n_diffuse:
                     sign, logdet = np.linalg.slogdet(F)
@@ -102,7 +104,9 @@ class StateSpace:
                 v = yo - Zo @ a - do
                 F = Zo @ P @ Zo.T + Ho
                 K = P @ Zo.T @ np.linalg.inv(F)
-                a_f, P_f = a + K @ v, P - K @ Zo @ P
+                a_f = a + K @ v
+                IKZ = np.eye(k) - K @ Zo
+                P_f = IKZ @ P @ IKZ.T + K @ Ho @ K.T
                 if t >= n_diffuse:
                     ll += -0.5 * (len(idx) * np.log(2 * np.pi) + np.linalg.slogdet(F)[1] + v @ np.linalg.solve(F, v))
                     used += 1
@@ -172,7 +176,9 @@ class StateSpace:
 
 
 # ---------------------------------------------------------------------------------------------------------------------- models
-def _fit(builder, y, x0, n_diffuse=0, bounds=None):
+def _fit(builder, y, x0, n_diffuse=0, bounds=None, polish=False):
+    """Maximum likelihood by L-BFGS-B. ``polish=True`` finishes the default L-BFGS-B run with a derivative-free Nelder-Mead pass: the likelihood of a local level / trend model has a flat ridge in
+    (sigma_eps^2, sigma_eta^2) and the finite-difference gradient of L-BFGS-B reads float64 noise there, so the default stops early and the estimates depend on the rounding of the data."""
     y = np.asarray(y, dtype=float)
 
     def nll(theta):
@@ -181,7 +187,13 @@ def _fit(builder, y, x0, n_diffuse=0, bounds=None):
         except np.linalg.LinAlgError:
             return 1e12
 
-    res = optimize.minimize(nll, x0, method="L-BFGS-B", bounds=bounds)
+    if polish:
+        res = optimize.minimize(nll, x0, method="L-BFGS-B", bounds=bounds)
+        nm = optimize.minimize(nll, res.x, method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-11, "maxiter": 120, "maxfev": 120})
+        if nm.fun <= res.fun:
+            res = nm
+    else:
+        res = optimize.minimize(nll, x0, method="L-BFGS-B", bounds=bounds)
     return res, builder(res.x)
 
 
@@ -231,7 +243,7 @@ def _structural_fit(yv: pd.Series, k: int, build_unit, build_final, x0, names):
     mu, sd = _scale_of(yv, "y")
     y = yv.to_numpy(float)
     try:
-        res, _ = _fit(build_unit, (y - mu) / sd, x0, n_diffuse=k)
+        res, _ = _fit(build_unit, (y - mu) / sd, x0, n_diffuse=k, polish=True)
         m = build_final(res.x, mu, sd)
         f = m.filter(y, k)
         sm = m.smooth(y, k)
@@ -240,23 +252,35 @@ def _structural_fit(yv: pd.Series, k: int, build_unit, build_final, x0, names):
     return res, m, f, sm, sd
 
 
-def local_level(y: pd.Series) -> UCResult:
-    """Local level model ``y_t = mu_t + eps_t``, ``mu_{t+1} = mu_t + eta_t``. Estimates ``sigma_eps^2`` and ``sigma_eta^2`` by ML; the filtered level is an adaptive
-    exponential smoother whose smoothing constant is implied by ``q = sigma_eta^2 / sigma_eps^2``. Initialisation (centred, Wave 4x): ``mu_0 ~ N(mean(y), 1e7 sd(y)^2)``. The filter therefore sees the innovations of the CENTRED series ``y - mean(y)`` (``v_1 = y_1 - mean``), so the
-    float64 filter never carries the ratio ``P0/H ~ 1e7 (1 + (mean/sd)^2)`` that destroyed ``P - K Z P`` for a large mean-to-sd ratio. Exactly invariant under a shift of ``y`` (up to rounding of
-    ``y - mean``): every innovation, ``F_t``, the log-likelihood (density of the observations, location-free) and ``q``; the levels shift by the shift. Under a rescaling by ``c`` the levels and
-    variances rescale and the log-likelihood moves by ``-n_used log c``. The remaining deviation from the exact diffuse likelihood is the finite prior (1e-7 relative); with a missing
-    observation inside the first ``k`` time steps the likelihood still differs from the exact diffuse one by a few units (documented limit, smoother unaffected). First time step excluded from the likelihood.
-    Interior missing values are marginalised, edge ones trimmed; a constant series raises ``ValueError``."""
+def local_level(y: pd.Series, causal: bool = False) -> UCResult:
+    """Local level model ``y_t = mu_t + eps_t``, ``mu_{t+1} = mu_t + eta_t``. Estimates ``sigma_eps^2`` and ``sigma_eta^2`` by ML (L-BFGS-B polished by Nelder-Mead); the filtered level is an adaptive
+    exponential smoother whose smoothing constant is implied by ``q = sigma_eta^2 / sigma_eps^2``.
+
+    Initialisation, default (``causal=False``, Wave 4x): ``mu_0 ~ N(mean(y), 1e7 sd(y)^2)`` with the mean and sd of the WHOLE sample, so the filter sees the centred series. Under a shift of ``y`` the
+    innovations, ``F_t`` and the log-likelihood AS FUNCTIONS OF THE PARAMETERS are invariant (up to the rounding of ``y - mean``) and the levels move by the shift; the FITTED variances agree to the
+    optimiser tolerance, not exactly (flat likelihood ridge; measured in tests/test_ts_wave4z_causal_prior.py). Under a rescaling by ``c`` the levels and variances rescale and the log-likelihood moves
+    by ``-n_used log c``. Because the prior mean and scale use the whole sample, filtered levels at early dates depend (at the 1e-7 prior weight) on later data.
+
+    ``causal=True``: ``mu_0 ~ N(y_first, 1e7 sigma_eps^2)``: the prior mean is the FIRST observation and the prior variance is in units of the observation variance, so the prior carries no
+    whole-sample moment: given the fitted variances the filtered path at ``t`` depends on ``y_1..y_t`` only (bitwise prefix-equal), it is equivariant under shift and scale, and the ratio P0/H is
+    1e7 at any mean/sd. Likelihood: the diffuse prior makes the prior mean irrelevant to O(1e-7), so it equals the default's (and the exact diffuse one) to that order; the first time step is excluded in both.
+    The variances themselves are still ML estimates on the whole sample (a hyper-parameter leak; refit on a prefix for a point-in-time series).
+
+    The first time step is excluded from the likelihood. Interior missing values are marginalised, edge ones trimmed; a constant series raises ``ValueError``."""
     check_time_index(y, "y")
     yv = _trim_edges(y)
     mu, sd = _scale_of(yv, "y")
     v = float(((yv.dropna() - mu) / sd).var())
+    z0 = float((yv.iloc[0] - mu) / sd)
 
     def unit(th):
+        if causal:
+            return StateSpace([[1.0]], [[1.0]], [[np.exp(th[0])]], [[np.exp(th[1])]], a0=[z0], P0=[[_KAPPA * np.exp(th[0])]])
         return StateSpace([[1.0]], [[1.0]], [[np.exp(th[0])]], [[np.exp(th[1])]], P0=[[_KAPPA]])
 
     def final(th, mu_, sd_):
+        if causal:
+            return StateSpace([[1.0]], [[1.0]], [[np.exp(th[0]) * sd_ ** 2]], [[np.exp(th[1]) * sd_ ** 2]], a0=[float(yv.iloc[0])], P0=[[_KAPPA * np.exp(th[0]) * sd_ ** 2]])
         return StateSpace([[1.0]], [[1.0]], [[np.exp(th[0]) * sd_ ** 2]], [[np.exp(th[1]) * sd_ ** 2]], a0=[mu_], P0=[[_KAPPA * sd_ ** 2]])
 
     res, m, f, s, sd = _structural_fit(yv, 1, unit, final, [np.log(v * 0.5), np.log(v * 0.1)], ["level"])
@@ -264,25 +288,31 @@ def local_level(y: pd.Series) -> UCResult:
                    pd.DataFrame({"level": f.filtered_state[:, 0]}, index=yv.index), pd.DataFrame({"level": s["smoothed_state"][:, 0]}, index=yv.index),
                    {"q": float(np.exp(res.x[1] - res.x[0]))}, yv.index)
     out._y = yv.to_numpy()
+    out.causal = bool(causal)
     return out
 
 
-def local_linear_trend(y: pd.Series) -> UCResult:
+def local_linear_trend(y: pd.Series, causal: bool = False) -> UCResult:
     """Local linear trend: level ``mu_t`` and slope ``beta_t``, both random walks. ``filtered['slope']`` is a causal trend estimate in units of ``y`` per step.
     Initialisation as in :func:`local_level` (level prior ``N(mean, 1e7 sd^2)``, slope prior ``N(0, 1e7 sd^2)``; shift- and scale-invariant as there); the first two time steps are excluded
-    from the likelihood. A constant series raises ``ValueError``."""
+    from the likelihood. A constant series raises ``ValueError``. ``causal=True`` as in :func:`local_level` (level prior ``N(y_first, 1e7 sigma_eps^2)``, slope prior ``N(0, 1e7 sigma_eps^2)``)."""
     check_time_index(y, "y")
     yv = _trim_edges(y)
     mu, sd = _scale_of(yv, "y")
+    z0 = float((yv.iloc[0] - mu) / sd)
     v = float((((yv.dropna() - mu) / sd).diff()).var())
     if not np.isfinite(v) or v <= 0:
         raise ValueError("y has no variation in its first differences: a local linear trend is not identified")
     T = [[1.0, 1.0], [0.0, 1.0]]
 
     def unit(th):
+        if causal:
+            return StateSpace(T, [[1.0, 0.0]], [[np.exp(th[0])]], np.diag([np.exp(th[1]), np.exp(th[2])]), a0=[z0, 0.0], P0=np.eye(2) * _KAPPA * np.exp(th[0]))
         return StateSpace(T, [[1.0, 0.0]], [[np.exp(th[0])]], np.diag([np.exp(th[1]), np.exp(th[2])]), P0=np.eye(2) * _KAPPA)
 
     def final(th, mu_, sd_):
+        if causal:
+            return StateSpace(T, [[1.0, 0.0]], [[np.exp(th[0]) * sd_ ** 2]], np.diag([np.exp(th[1]), np.exp(th[2])]) * sd_ ** 2, a0=[float(yv.iloc[0]), 0.0], P0=np.eye(2) * _KAPPA * np.exp(th[0]) * sd_ ** 2)
         return StateSpace(T, [[1.0, 0.0]], [[np.exp(th[0]) * sd_ ** 2]], np.diag([np.exp(th[1]), np.exp(th[2])]) * sd_ ** 2, a0=[mu_, 0.0], P0=np.diag([_KAPPA * sd_ ** 2, _KAPPA * sd_ ** 2]))
 
     res, m, f, s, sd = _structural_fit(yv, 2, unit, final, [np.log(v * 0.5), np.log(v * 0.1), np.log(v * 0.001)], ["level", "slope"])
@@ -290,7 +320,18 @@ def local_linear_trend(y: pd.Series) -> UCResult:
                    pd.DataFrame(f.filtered_state, index=yv.index, columns=["level", "slope"]), pd.DataFrame(s["smoothed_state"], index=yv.index, columns=["level", "slope"]),
                    {"q_level": float(np.exp(res.x[1] - res.x[0])), "q_slope": float(np.exp(res.x[2] - res.x[0]))}, yv.index)
     out._y = yv.to_numpy()
+    out.causal = bool(causal)
     return out
+
+
+def _filtered_sd(cov: np.ndarray) -> np.ndarray:
+    """Square roots of the diagonals of the filtered covariances. The Joseph-form update keeps them non-negative to rounding; a tiny negative value is clipped to 0, a materially negative one is a typed
+    error (never a NaN standard deviation)."""
+    d = np.einsum("tii->ti", cov)
+    floor = -1e-9 * (np.nanmax(np.abs(d)) if d.size else 0.0)
+    if not np.all(np.isfinite(d)) or (d < floor).any():
+        raise ValueError("the filtered covariance lost positive semi-definiteness (non-finite or negative variance): the data are too extreme for this filter")
+    return np.sqrt(np.maximum(d, 0.0))
 
 
 def time_varying_regression(y: pd.Series, X: pd.DataFrame, q: float | None = None, add_constant: bool = True, fit_q: bool = True, causal_init: bool = False) -> dict:
@@ -304,7 +345,7 @@ def time_varying_regression(y: pd.Series, X: pd.DataFrame, q: float | None = Non
     variance of the regressors), so even with ``q`` fixed the filtered coefficients at date ``t`` depend slightly on later data. With ``causal_init=True`` the prior is
     ``P0 = 1e6 * sigma_e^2 * I`` (a fixed diffuse prior in units of the observation variance, independent of the data) and, when ``q`` is fixed, the filtered coefficients
     do not depend on the observation variance at all, so they depend on data up to ``t`` only (exactly causal). The observation variance reported then is the full-sample mean of the
-    scaled squared innovations (a summary, not used by the filter), and the standardised errors use an EXPANDING estimate of it from the innovations before ``t``
+    scaled squared innovations (a summary, not used by the filter); ``filtered_std`` is scaled by the EXPANDING version of it (innovations before ``t`` plus one pseudo-observation of 1), so it is causal as well, and the standardised errors use an EXPANDING estimate of it from the innovations before ``t``
     (NaN until ``k + 5`` innovations exist). When ``q`` is estimated (``fit_q``), the ML estimates of ``q`` and ``sigma_e^2`` use the whole sample: a hyper-parameter leak that
     only a refit on the prefix removes (see :func:`refit_on_prefix`).
     """
@@ -344,10 +385,10 @@ def time_varying_regression(y: pd.Series, X: pd.DataFrame, q: float | None = Non
         z = v / np.sqrt(F * se2_t)
         idx = frame.index
         se2 = float(ratio[ok][k:].mean()) if ok.sum() > k else float("nan")
-        scale = np.sqrt(se2)
+        scale_t = np.sqrt((prev_cum + 1.0) / (prev_cnt + 1.0))                  # CAUSAL scale: expanding mean of the scaled squared innovations before t, with one pseudo-observation of 1 (the filter's own unit), so it is defined at every date
         return {"filtered": pd.DataFrame(f.filtered_state, index=idx, columns=names), "smoothed": pd.DataFrame(sm["smoothed_state"], index=idx, columns=names),
                 "standardised_errors": pd.Series(z, index=idx), "sigma2": se2, "q": fixed_q, "loglik": f.loglik, "causal_init": True,
-                "filtered_std": pd.DataFrame(np.sqrt(np.einsum("tii->ti", f.filtered_cov)) * scale, index=idx, columns=names)}
+                "filtered_std": pd.DataFrame(_filtered_sd(f.filtered_cov) * scale_t[:, None], index=idx, columns=names)}
 
     def build(th):
         se2, qq = np.exp(th[0]), np.exp(th[1]) if q is None or fit_q else q
@@ -366,7 +407,7 @@ def time_varying_regression(y: pd.Series, X: pd.DataFrame, q: float | None = Non
     idx = frame.index
     return {"filtered": pd.DataFrame(f.filtered_state, index=idx, columns=names), "smoothed": pd.DataFrame(sm["smoothed_state"], index=idx, columns=names),
             "standardised_errors": pd.Series(f.innovations[:, 0] / np.sqrt(f.innovation_var[:, 0, 0]), index=idx), "sigma2": se2, "q": qq, "loglik": f.loglik, "causal_init": bool(causal_init),
-            "filtered_std": pd.DataFrame(np.sqrt(np.einsum("tii->ti", f.filtered_cov)), index=idx, columns=names)}
+            "filtered_std": pd.DataFrame(_filtered_sd(f.filtered_cov), index=idx, columns=names)}
 
 
 def kalman_hedge_ratio(y: pd.Series, x: pd.Series, q: float | None = None) -> dict:

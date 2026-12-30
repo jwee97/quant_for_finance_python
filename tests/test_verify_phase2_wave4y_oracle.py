@@ -84,10 +84,6 @@ def test_fitted_variances_and_q_are_invariant_under_shift_and_rescale_in_the_exp
     assert c.loglik - a.loglik == pytest.approx(-n_used * np.log(1e3), abs=5e-3)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02: the route reply (shift_note) and the local_level docstring say the variances and q are 'Exactly invariant' under a shift of y, and the Wave 4x test asserts rel 1e-3. On an independent series (seed 404, n 60, two interior gaps) the fitted "
-                   "sigma2_eta moves by 2.6e-3 relative under a shift of 1e5 sd (local linear trend: sigma2_eps 1.3e-2, sigma2_level 2.0e-2) while the log-likelihood agrees to 1e-5 (local level) / 1.4e-3 (trend): the "
-                   "L-BFGS-B finite-difference gradient reads float64 noise of the shifted likelihood and stops early on a flat ridge. Not a likelihood error, but 'exactly' is false for the ESTIMATES. Fix: wording ('the likelihood is "
-                   "invariant; estimates to optimiser tolerance') or a tighter optimiser (analytic score / ftol). Fails under --runxfail.")
 def test_pin_fitted_local_level_variances_are_invariant_to_a_large_shift_at_the_stated_tolerance():
     s = series(404, n=60, gaps=(20, 21))
     a, b = S.local_level(s), S.local_level(s + 1e5 * float(s.std()))
