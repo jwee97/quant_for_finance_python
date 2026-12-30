@@ -272,6 +272,8 @@ class DatasetVersions:
 
     def commit(self, name: str, frame: pd.DataFrame, parent: str | None = None, meta: dict | None = None, known_at=None, source: str = "platform") -> dict:
         """Commit a version. Writers are serialised (a thread lock and an advisory file lock on the store root) so two concurrent commits of the same content never see a half-written directory."""
+        from ..dataplatform import audit_guard
+        audit_guard.install()                                                                  # round 9: the runtime guard for in-process writers (inert unless an activation record is in force)
         if known_at is not None:
             refuse_zoneless_known(known_at, "known_at", self.naive_clock)                      # the strict gate, before any lock or write
         with _COMMIT_LOCK:

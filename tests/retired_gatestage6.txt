@@ -31,3 +31,10 @@ tests/test_verify_phase2_gatestage_r8_scan.py::test_count_detected_and_missed_an
 tests/test_verify_phase2_gatestage_r4_scan.py::test_non_writers_are_not_flagged[py_compile]
 # round 8: JSON text of rows is recognised as a dataset now (its numeric tokens are counted), the premise 'honest limit, served' no longer holds (replacement in tests/test_verify_phase2_gatestage8.py).
 tests/test_verify_phase2_gatestage_r8_routes.py::test_honest_limit_encodings_are_served_and_recorded[json_text_of_rows]
+# round 9: with the static additions the unnamed-miss set is empty (replacement in tests/test_verify_phase2_gatestage9.py); the two 'documented, not pinned' observations of an accepted odd FAIL spelling / edited report are now refusals.
+tests/test_verify_phase2_gatestage_r9_scan.py::test_the_probe_counts
+tests/test_verify_phase2_gatestage_r9_records.py::test_a_fail_verdict_in_a_spelling_the_validator_does_not_read_is_accepted_when_the_last_line_is_pass
+tests/test_verify_phase2_gatestage_r9_records.py::test_a_working_copy_edited_to_fail_after_the_activation_commit_does_not_revoke_the_record
+# round 9: base64 cut into short strings is now counted as a blob (replacements in tests/test_verify_phase2_gatestage9.py::test_numbers_carried_by_keys_glued_digits_and_cut_base64_are_counted).
+tests/test_verify_phase2_gatestage8.py::test_json_text_of_rows_is_counted_as_numbers_and_refused_while_the_other_honest_limits_remain
+tests/test_verify_phase2_gatestage_r8_routes.py::test_honest_limit_encodings_are_served_and_recorded[many_small_base64_chunks]

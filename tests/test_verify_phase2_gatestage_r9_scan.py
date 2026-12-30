@@ -384,7 +384,7 @@ def test_the_probe_counts(tmp_path):
     assert unnamed == set(PINNED), sorted(unnamed ^ set(PINNED))
 
 
-@pytest.mark.parametrize("name", [pytest.param(k, marks=pytest.mark.xfail(strict=True, reason=v)) for k, v in sorted(PINNED.items())])
+@pytest.mark.parametrize("name", sorted(PINNED))
 def test_pinned_writer_is_flagged(tmp_path, name):
     assert _flagged(tmp_path, J[name]), name
 

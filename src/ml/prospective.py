@@ -103,6 +103,8 @@ def commit(registry, *, strategy_version: str, decision_ts, universe_version: st
            fit_cutoff=None, artifact_hashes: Mapping[str, str] | None = None, model_created=None, label_start=None, actor: str, now: float | None = None, naive_clock: str = "refuse") -> dict:
     """Write a commitment. ``label_start`` is the first day whose return the label contains (the session after the fill); it defaults to the day after ``decision_ts``. ``now`` exists for tests only: the
     API never takes it."""
+    from ..dataplatform import audit_guard
+    audit_guard.install()                                                    # round 9: the runtime guard for in-process writers (inert unless an activation record is in force)
     if not forecasts:
         raise LedgerError("a commitment needs forecasts")
     if not actor:

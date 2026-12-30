@@ -427,3 +427,12 @@ What was implemented, without weakening the default and without editing MASTER_S
 * Classified routes (none, internal) are still not content-inspected; the verifier found 58 routes returning more than 250 numbers, 43 of them class none.
 * The validator trusts a self-declared verifier name and the report's own verdict line; it cannot prove the report is genuine.
 
+## Gate stage round 9 (Dec 30; Implemented, unverified)
+
+* The licence gate is still NOT activated; stage 4 must be repeated on this code (mapping digest `ff648e0f0dd3006a3b8117860095674e4eac718d75081ed19667db40e68329a8`).
+* The runtime audit hook is the primary control for in-process writers, but it is path-based: it cannot see child processes, native code that writes directly (scipy's Matrix Market writer), bytes on an open socket, or a program that never installed it, and it cannot know that bytes written to an allowed root are licensed data. It cannot be removed once installed. A deployment that bind-mounts or relocates `data/user` outside the allowed roots needs the roots changed (they are in the digest).
+* The static scan remains a tripwire with named residuals; its detection rate on fresh idioms is not 100 per cent and never will be.
+* Display and default-deny counting is a heuristic: words, ascii85, base32, escape-encoded text and one-bit-per-element encodings are not recognised.
+* A comment or reformatting change in a counted or scanned function changes the digest and invalidates a record.
+* Without `.git` the activation validator cannot compare the report with a commit copy; the optional `report_sha256` is the only protection there.
+

@@ -1597,6 +1597,7 @@
      "src/data/crypto.py",
      "src/data/licence.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
@@ -1661,6 +1662,7 @@
      "src/data/crypto.py",
      "src/data/licence.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
@@ -1743,6 +1745,7 @@
      "src/data/crypto.py",
      "src/data/licence.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
@@ -1807,6 +1810,7 @@
      "src/data/crypto.py",
      "src/data/licence.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
@@ -1871,6 +1875,7 @@
      "src/data/crypto.py",
      "src/data/licence.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
@@ -1935,6 +1940,7 @@
      "src/data/crypto.py",
      "src/data/licence.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
@@ -1999,6 +2005,7 @@
      "src/data/crypto.py",
      "src/data/licence.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/registry.py",
@@ -2103,14 +2110,14 @@
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
-     "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py"
+     "src/portfolio/cov_realised.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -2179,14 +2186,14 @@
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
-     "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py"
+     "src/portfolio/cov_realised.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -2255,14 +2262,14 @@
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
-     "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py"
+     "src/portfolio/cov_realised.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -2331,14 +2338,14 @@
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
-     "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py"
+     "src/portfolio/cov_realised.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -2407,14 +2414,14 @@
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
-     "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py"
+     "src/portfolio/cov_realised.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -2483,14 +2490,14 @@
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
-     "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py"
+     "src/portfolio/cov_realised.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -2559,14 +2566,14 @@
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
-     "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py"
+     "src/portfolio/cov_realised.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -2635,14 +2642,14 @@
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
-     "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py"
+     "src/portfolio/cov_realised.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -2711,14 +2718,14 @@
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
-     "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py"
+     "src/portfolio/cov_realised.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -2787,14 +2794,14 @@
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
-     "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py"
+     "src/portfolio/cov_realised.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -2863,14 +2870,14 @@
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
-     "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py"
+     "src/portfolio/cov_realised.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -2939,14 +2946,14 @@
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
-     "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py"
+     "src/portfolio/cov_realised.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -3015,14 +3022,14 @@
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
-     "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py"
+     "src/portfolio/cov_realised.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -3091,14 +3098,14 @@
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
-     "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py"
+     "src/portfolio/cov_realised.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
@@ -3167,14 +3174,14 @@
      "src/data/download.py",
      "src/data/loader.py",
      "src/data/macro.py",
+     "src/dataplatform/audit_guard.py",
      "src/dataplatform/gate.py",
      "src/dataplatform/gate_scripts.py",
      "src/dataplatform/gate_stages.py",
      "src/framework/data.py",
      "src/fundamentals/lab/textlab.py",
      "src/models/regime_sim.py",
-     "src/portfolio/cov_realised.py",
-     "src/portfolio/engine/factors.py"
+     "src/portfolio/cov_realised.py"
     ],
     "method": "textual search of src, scripts, experiments, benchmarks and config; direct references are PATH-QUALIFIED (the repository path, or the raw directory joined to the name) or, for the FOMC manifest, the quoted name in a module that names the FOMC corpus; a bare file name is not a reference. Recall is partial (a name built at run time is found only through the group search). tests/ is not searched, so a new test cannot make this report stale"
    },
