@@ -1,0 +1,154 @@
+[
+ {
+  "section": "S05.1.03",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_verify_phase2_section5r18_pins.py",
+   "tests/test_section5_round18_legacy_replacements.py",
+   "tests/retired_round17.txt"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_verify_phase2_section5r18_pins.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Round 19 independent verification (merged tip aa4110e+, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, ONE pytest worker, Python 3.13.18, pandas 3.0.5, numpy 2.5.3, duckdb 2.0.1, synthetic data only, src unedited). (1) Round-18 pins: run with --runxfail on ee61d12 (pre-fix): 57 failed, 6 passed (the 6 controls); at tip 63 passed; git diff ee61d12..HEAD of the file = 43 deleted lines, all decorator lines (decorator-only flips). 43 round-18 retirements read individually: all premise changes (zone-less clock refused by read/align/route gates, model created before fit cutoff = replay, conflicting re-commit now refused); replacements run unchanged bodies under explicit policy (legacy_naive_clock/legacy_align/legacy_pit/utc_route_text/legacy_fit_order). Weakness: the ~11 pipeline-vs-ledger property tests now run only with check_fit_order=False, so default-policy agreement is covered by the pins only. (2) Fresh attack: tests/test_verify_phase2_section5r19_pins.py = 48 cases (4 controls pass, 44 strict xfail) in 18 pin functions, each failing under --runxfail for its stated reason. Defects: FX valuation instant `at` (convert/rate/to_base/amount_to_base/base_rate/converter + POST /api/datacontracts/fx) accepts zone-less clock; BitemporalStore.history valid_time; adjust_prices known_at and recorded_at column (+ adjust route); quality_score as_of; PitUniverse eligible/coverage_on dates in decision mode; universe route REFUSES a time-of-day known_at even with Z/+09:00 (documented form unusable); marketdata PointInTimeStore.latest/history ts; MarketStore.read_bars intraday bounds; contracts as_of (DataSnapshot/AlphaForecast) accepts zone-less clock so a Tokyo-stamped leaking forecast passes the look-ahead check; shared fundamentals PitStore across threads returns another thread's (later-vintage) rows; DatasetVersions.commit of a datetime64[s] column commits then fails verify/load; frame_hash of a datetime column depends on unit (4 hashes for same instants); text 1677-09-21T00:12:43.145224192Z read as NaT by as_datetime/time_index; align_asof MergeError unless availability and decision units match (12 of 16 pairs, empty decisions); dataset name 300 chars -> OSError, non-str -> TypeError. HELD: 5 time-zone families (DST fold/gap, Lord_Howe, Apia skip, Kathmandu) on BitemporalStore append/as_of; Provenance gates; grammar differential across 6 entry points (only the NaT sentinel differs); universe add/remove/delist/future-known visibility, final vs decision; swaps schedule hostile dates; FX revisions/stale/cross/inverse, bp/percent scales; PipelineRun recorded-before-as_of and zone-less recorded_at; ml.prospective.classify (future decision with cutoff==decision still replay via fit order); DatasetVersions tamper detection, name validator for path forms; DatasetVersions 4 processes and 20 threads (same content agrees, conflicting known_at raises); BitemporalStore 4 processes x25 appends ok, per-thread connections ok (shared connection raises sqlite ProgrammingError, a documented single-thread limit); own-PitStore threads ok. (3) Browser one at a time: datalayer 4 passed, datacontracts 8 passed, research_integration 4 passed, research_pages 2 passed 1 failed under load (evidence page test passes alone). Shipped seeds carry zones. Hostile API bodies probed at function level; duplicate-key refusal is in server.py. (4) Regression (82 files per brief, pre-merge tree 07dfede, ONE worker, load 20-30, 43m20): 6520 passed, 171 skipped, 10 xfailed, 7 failed. The 7 re-run alone on the merged tip: deterministic, not Section 5 logic: test_section5_round16_replacements scalar-time-parameter listing and test_time_parse_sweep x2 and test_verify_section5_round5_time (src.research.temporal_bridge:read_revisions has a known_at parameter with no sweep probe or reason), test_time_parse_autoprobe x3 (new validation.inference_report skips, coverage floor 1011>1010, mcs_task negative-ok accepted true). Ratchets are red at tip from other workstreams; they must be re-baselined or probed before Verified.",
+  "limitations": "Observation/availability timestamps: FX at, history, adjust_prices, contracts as_of, PointInTimeStore, read_bars, align_asof units, NaT sentinel. S05.1 verification FAILED round 19. Unmet: point-in-time READ/vector instants are still not uniformly gated (FX at, history valid_time, adjust_prices known_at/recorded_at, PitUniverse decision dates, contracts as_of, PointInTimeStore, read_bars); the universe route cannot take a zoned time-of-day known_at; dataset identity depends on datetime unit and a datetime64[s] column commits an unreadable version; shared DuckDB PitStore can return later-vintage rows across threads; align_asof fails on unit mismatch. Not tested: PointInTimeStore availability<timestamp acceptance is documented (schema.py validates), implicit string reads (loc/truncate/asof/searchsorted/busday) reached by no user string in Section 5 packages, BitemporalStore from threads sharing one connection raises (single-thread limit), pins listed in tests/test_verify_phase2_section5r19_pins.py; regression ran on the pre-merge tree.",
+  "layer_results": {
+   "backend": "failed",
+   "api": "failed",
+   "ui": "passed",
+   "unit_test": "failed",
+   "integration_test": "failed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  }
+ },
+ {
+  "section": "S05.1.05",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_verify_phase2_section5r18_pins.py",
+   "tests/test_section5_round18_legacy_replacements.py",
+   "tests/retired_round17.txt"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_verify_phase2_section5r18_pins.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Round 19 independent verification (merged tip aa4110e+, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, ONE pytest worker, Python 3.13.18, pandas 3.0.5, numpy 2.5.3, duckdb 2.0.1, synthetic data only, src unedited). (1) Round-18 pins: run with --runxfail on ee61d12 (pre-fix): 57 failed, 6 passed (the 6 controls); at tip 63 passed; git diff ee61d12..HEAD of the file = 43 deleted lines, all decorator lines (decorator-only flips). 43 round-18 retirements read individually: all premise changes (zone-less clock refused by read/align/route gates, model created before fit cutoff = replay, conflicting re-commit now refused); replacements run unchanged bodies under explicit policy (legacy_naive_clock/legacy_align/legacy_pit/utc_route_text/legacy_fit_order). Weakness: the ~11 pipeline-vs-ledger property tests now run only with check_fit_order=False, so default-policy agreement is covered by the pins only. (2) Fresh attack: tests/test_verify_phase2_section5r19_pins.py = 48 cases (4 controls pass, 44 strict xfail) in 18 pin functions, each failing under --runxfail for its stated reason. Defects: FX valuation instant `at` (convert/rate/to_base/amount_to_base/base_rate/converter + POST /api/datacontracts/fx) accepts zone-less clock; BitemporalStore.history valid_time; adjust_prices known_at and recorded_at column (+ adjust route); quality_score as_of; PitUniverse eligible/coverage_on dates in decision mode; universe route REFUSES a time-of-day known_at even with Z/+09:00 (documented form unusable); marketdata PointInTimeStore.latest/history ts; MarketStore.read_bars intraday bounds; contracts as_of (DataSnapshot/AlphaForecast) accepts zone-less clock so a Tokyo-stamped leaking forecast passes the look-ahead check; shared fundamentals PitStore across threads returns another thread's (later-vintage) rows; DatasetVersions.commit of a datetime64[s] column commits then fails verify/load; frame_hash of a datetime column depends on unit (4 hashes for same instants); text 1677-09-21T00:12:43.145224192Z read as NaT by as_datetime/time_index; align_asof MergeError unless availability and decision units match (12 of 16 pairs, empty decisions); dataset name 300 chars -> OSError, non-str -> TypeError. HELD: 5 time-zone families (DST fold/gap, Lord_Howe, Apia skip, Kathmandu) on BitemporalStore append/as_of; Provenance gates; grammar differential across 6 entry points (only the NaT sentinel differs); universe add/remove/delist/future-known visibility, final vs decision; swaps schedule hostile dates; FX revisions/stale/cross/inverse, bp/percent scales; PipelineRun recorded-before-as_of and zone-less recorded_at; ml.prospective.classify (future decision with cutoff==decision still replay via fit order); DatasetVersions tamper detection, name validator for path forms; DatasetVersions 4 processes and 20 threads (same content agrees, conflicting known_at raises); BitemporalStore 4 processes x25 appends ok, per-thread connections ok (shared connection raises sqlite ProgrammingError, a documented single-thread limit); own-PitStore threads ok. (3) Browser one at a time: datalayer 4 passed, datacontracts 8 passed, research_integration 4 passed, research_pages 2 passed 1 failed under load (evidence page test passes alone). Shipped seeds carry zones. Hostile API bodies probed at function level; duplicate-key refusal is in server.py. (4) Regression (82 files per brief, pre-merge tree 07dfede, ONE worker, load 20-30, 43m20): 6520 passed, 171 skipped, 10 xfailed, 7 failed. The 7 re-run alone on the merged tip: deterministic, not Section 5 logic: test_section5_round16_replacements scalar-time-parameter listing and test_time_parse_sweep x2 and test_verify_section5_round5_time (src.research.temporal_bridge:read_revisions has a known_at parameter with no sweep probe or reason), test_time_parse_autoprobe x3 (new validation.inference_report skips, coverage floor 1011>1010, mcs_task negative-ok accepted true). Ratchets are red at tip from other workstreams; they must be re-baselined or probed before Verified.",
+  "limitations": "Provenance/lineage: dataset hash unit-dependence, unreadable datetime64[s] version, contracts as_of look-ahead check bypass, name validator raw errors. S05.1 verification FAILED round 19. Unmet: point-in-time READ/vector instants are still not uniformly gated (FX at, history valid_time, adjust_prices known_at/recorded_at, PitUniverse decision dates, contracts as_of, PointInTimeStore, read_bars); the universe route cannot take a zoned time-of-day known_at; dataset identity depends on datetime unit and a datetime64[s] column commits an unreadable version; shared DuckDB PitStore can return later-vintage rows across threads; align_asof fails on unit mismatch. Not tested: PointInTimeStore availability<timestamp acceptance is documented (schema.py validates), implicit string reads (loc/truncate/asof/searchsorted/busday) reached by no user string in Section 5 packages, BitemporalStore from threads sharing one connection raises (single-thread limit), pins listed in tests/test_verify_phase2_section5r19_pins.py; regression ran on the pre-merge tree.",
+  "layer_results": {
+   "backend": "failed",
+   "api": "failed",
+   "ui": "passed",
+   "unit_test": "failed",
+   "integration_test": "failed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  }
+ },
+ {
+  "section": "S05.1.07",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_verify_phase2_section5r18_pins.py",
+   "tests/test_section5_round18_legacy_replacements.py",
+   "tests/retired_round17.txt"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_verify_phase2_section5r18_pins.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Round 19 independent verification (merged tip aa4110e+, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, ONE pytest worker, Python 3.13.18, pandas 3.0.5, numpy 2.5.3, duckdb 2.0.1, synthetic data only, src unedited). (1) Round-18 pins: run with --runxfail on ee61d12 (pre-fix): 57 failed, 6 passed (the 6 controls); at tip 63 passed; git diff ee61d12..HEAD of the file = 43 deleted lines, all decorator lines (decorator-only flips). 43 round-18 retirements read individually: all premise changes (zone-less clock refused by read/align/route gates, model created before fit cutoff = replay, conflicting re-commit now refused); replacements run unchanged bodies under explicit policy (legacy_naive_clock/legacy_align/legacy_pit/utc_route_text/legacy_fit_order). Weakness: the ~11 pipeline-vs-ledger property tests now run only with check_fit_order=False, so default-policy agreement is covered by the pins only. (2) Fresh attack: tests/test_verify_phase2_section5r19_pins.py = 48 cases (4 controls pass, 44 strict xfail) in 18 pin functions, each failing under --runxfail for its stated reason. Defects: FX valuation instant `at` (convert/rate/to_base/amount_to_base/base_rate/converter + POST /api/datacontracts/fx) accepts zone-less clock; BitemporalStore.history valid_time; adjust_prices known_at and recorded_at column (+ adjust route); quality_score as_of; PitUniverse eligible/coverage_on dates in decision mode; universe route REFUSES a time-of-day known_at even with Z/+09:00 (documented form unusable); marketdata PointInTimeStore.latest/history ts; MarketStore.read_bars intraday bounds; contracts as_of (DataSnapshot/AlphaForecast) accepts zone-less clock so a Tokyo-stamped leaking forecast passes the look-ahead check; shared fundamentals PitStore across threads returns another thread's (later-vintage) rows; DatasetVersions.commit of a datetime64[s] column commits then fails verify/load; frame_hash of a datetime column depends on unit (4 hashes for same instants); text 1677-09-21T00:12:43.145224192Z read as NaT by as_datetime/time_index; align_asof MergeError unless availability and decision units match (12 of 16 pairs, empty decisions); dataset name 300 chars -> OSError, non-str -> TypeError. HELD: 5 time-zone families (DST fold/gap, Lord_Howe, Apia skip, Kathmandu) on BitemporalStore append/as_of; Provenance gates; grammar differential across 6 entry points (only the NaT sentinel differs); universe add/remove/delist/future-known visibility, final vs decision; swaps schedule hostile dates; FX revisions/stale/cross/inverse, bp/percent scales; PipelineRun recorded-before-as_of and zone-less recorded_at; ml.prospective.classify (future decision with cutoff==decision still replay via fit order); DatasetVersions tamper detection, name validator for path forms; DatasetVersions 4 processes and 20 threads (same content agrees, conflicting known_at raises); BitemporalStore 4 processes x25 appends ok, per-thread connections ok (shared connection raises sqlite ProgrammingError, a documented single-thread limit); own-PitStore threads ok. (3) Browser one at a time: datalayer 4 passed, datacontracts 8 passed, research_integration 4 passed, research_pages 2 passed 1 failed under load (evidence page test passes alone). Shipped seeds carry zones. Hostile API bodies probed at function level; duplicate-key refusal is in server.py. (4) Regression (82 files per brief, pre-merge tree 07dfede, ONE worker, load 20-30, 43m20): 6520 passed, 171 skipped, 10 xfailed, 7 failed. The 7 re-run alone on the merged tip: deterministic, not Section 5 logic: test_section5_round16_replacements scalar-time-parameter listing and test_time_parse_sweep x2 and test_verify_section5_round5_time (src.research.temporal_bridge:read_revisions has a known_at parameter with no sweep probe or reason), test_time_parse_autoprobe x3 (new validation.inference_report skips, coverage floor 1011>1010, mcs_task negative-ok accepted true). Ratchets are red at tip from other workstreams; they must be re-baselined or probed before Verified.",
+  "limitations": "Universe membership: decision-mode dates ungated; universe route refuses zoned time-of-day known_at. S05.1 verification FAILED round 19. Unmet: point-in-time READ/vector instants are still not uniformly gated (FX at, history valid_time, adjust_prices known_at/recorded_at, PitUniverse decision dates, contracts as_of, PointInTimeStore, read_bars); the universe route cannot take a zoned time-of-day known_at; dataset identity depends on datetime unit and a datetime64[s] column commits an unreadable version; shared DuckDB PitStore can return later-vintage rows across threads; align_asof fails on unit mismatch. Not tested: PointInTimeStore availability<timestamp acceptance is documented (schema.py validates), implicit string reads (loc/truncate/asof/searchsorted/busday) reached by no user string in Section 5 packages, BitemporalStore from threads sharing one connection raises (single-thread limit), pins listed in tests/test_verify_phase2_section5r19_pins.py; regression ran on the pre-merge tree.",
+  "layer_results": {
+   "backend": "failed",
+   "api": "failed",
+   "ui": "passed",
+   "unit_test": "failed",
+   "integration_test": "failed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  }
+ },
+ {
+  "section": "S05.1.10",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_verify_phase2_section5r18_pins.py",
+   "tests/test_section5_round18_legacy_replacements.py",
+   "tests/retired_round17.txt"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_verify_phase2_section5r18_pins.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Round 19 independent verification (merged tip aa4110e+, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, ONE pytest worker, Python 3.13.18, pandas 3.0.5, numpy 2.5.3, duckdb 2.0.1, synthetic data only, src unedited). (1) Round-18 pins: run with --runxfail on ee61d12 (pre-fix): 57 failed, 6 passed (the 6 controls); at tip 63 passed; git diff ee61d12..HEAD of the file = 43 deleted lines, all decorator lines (decorator-only flips). 43 round-18 retirements read individually: all premise changes (zone-less clock refused by read/align/route gates, model created before fit cutoff = replay, conflicting re-commit now refused); replacements run unchanged bodies under explicit policy (legacy_naive_clock/legacy_align/legacy_pit/utc_route_text/legacy_fit_order). Weakness: the ~11 pipeline-vs-ledger property tests now run only with check_fit_order=False, so default-policy agreement is covered by the pins only. (2) Fresh attack: tests/test_verify_phase2_section5r19_pins.py = 48 cases (4 controls pass, 44 strict xfail) in 18 pin functions, each failing under --runxfail for its stated reason. Defects: FX valuation instant `at` (convert/rate/to_base/amount_to_base/base_rate/converter + POST /api/datacontracts/fx) accepts zone-less clock; BitemporalStore.history valid_time; adjust_prices known_at and recorded_at column (+ adjust route); quality_score as_of; PitUniverse eligible/coverage_on dates in decision mode; universe route REFUSES a time-of-day known_at even with Z/+09:00 (documented form unusable); marketdata PointInTimeStore.latest/history ts; MarketStore.read_bars intraday bounds; contracts as_of (DataSnapshot/AlphaForecast) accepts zone-less clock so a Tokyo-stamped leaking forecast passes the look-ahead check; shared fundamentals PitStore across threads returns another thread's (later-vintage) rows; DatasetVersions.commit of a datetime64[s] column commits then fails verify/load; frame_hash of a datetime column depends on unit (4 hashes for same instants); text 1677-09-21T00:12:43.145224192Z read as NaT by as_datetime/time_index; align_asof MergeError unless availability and decision units match (12 of 16 pairs, empty decisions); dataset name 300 chars -> OSError, non-str -> TypeError. HELD: 5 time-zone families (DST fold/gap, Lord_Howe, Apia skip, Kathmandu) on BitemporalStore append/as_of; Provenance gates; grammar differential across 6 entry points (only the NaT sentinel differs); universe add/remove/delist/future-known visibility, final vs decision; swaps schedule hostile dates; FX revisions/stale/cross/inverse, bp/percent scales; PipelineRun recorded-before-as_of and zone-less recorded_at; ml.prospective.classify (future decision with cutoff==decision still replay via fit order); DatasetVersions tamper detection, name validator for path forms; DatasetVersions 4 processes and 20 threads (same content agrees, conflicting known_at raises); BitemporalStore 4 processes x25 appends ok, per-thread connections ok (shared connection raises sqlite ProgrammingError, a documented single-thread limit); own-PitStore threads ok. (3) Browser one at a time: datalayer 4 passed, datacontracts 8 passed, research_integration 4 passed, research_pages 2 passed 1 failed under load (evidence page test passes alone). Shipped seeds carry zones. Hostile API bodies probed at function level; duplicate-key refusal is in server.py. (4) Regression (82 files per brief, pre-merge tree 07dfede, ONE worker, load 20-30, 43m20): 6520 passed, 171 skipped, 10 xfailed, 7 failed. The 7 re-run alone on the merged tip: deterministic, not Section 5 logic: test_section5_round16_replacements scalar-time-parameter listing and test_time_parse_sweep x2 and test_verify_section5_round5_time (src.research.temporal_bridge:read_revisions has a known_at parameter with no sweep probe or reason), test_time_parse_autoprobe x3 (new validation.inference_report skips, coverage floor 1011>1010, mcs_task negative-ok accepted true). Ratchets are red at tip from other workstreams; they must be re-baselined or probed before Verified.",
+  "limitations": "Currency normalisation: FX valuation instant at accepts zone-less clock (library and route). S05.1 verification FAILED round 19. Unmet: point-in-time READ/vector instants are still not uniformly gated (FX at, history valid_time, adjust_prices known_at/recorded_at, PitUniverse decision dates, contracts as_of, PointInTimeStore, read_bars); the universe route cannot take a zoned time-of-day known_at; dataset identity depends on datetime unit and a datetime64[s] column commits an unreadable version; shared DuckDB PitStore can return later-vintage rows across threads; align_asof fails on unit mismatch. Not tested: PointInTimeStore availability<timestamp acceptance is documented (schema.py validates), implicit string reads (loc/truncate/asof/searchsorted/busday) reached by no user string in Section 5 packages, BitemporalStore from threads sharing one connection raises (single-thread limit), pins listed in tests/test_verify_phase2_section5r19_pins.py; regression ran on the pre-merge tree.",
+  "layer_results": {
+   "backend": "failed",
+   "api": "failed",
+   "ui": "passed",
+   "unit_test": "failed",
+   "integration_test": "failed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  }
+ }
+]
