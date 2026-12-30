@@ -574,7 +574,7 @@
     "convergence": 1,
     "dimensional_consistency": 23,
     "extreme_values": 15,
-    "invalid_inputs": 514,
+    "invalid_inputs": 515,
     "known_solutions": 2,
     "limiting_cases": 4,
     "parameter_recovery": 1,
@@ -610,7 +610,7 @@
     "solver_feasibility": 15,
     "timestamp_integrity": 59
    },
-   "tests_direct": 1263
+   "tests_direct": 1264
   },
   "derivatives": {
    "categories": {
@@ -1326,7 +1326,7 @@
     "convergence": 0,
     "dimensional_consistency": 0,
     "extreme_values": 2,
-    "invalid_inputs": 62,
+    "invalid_inputs": 65,
     "known_solutions": 3,
     "limiting_cases": 1,
     "parameter_recovery": 0,
@@ -1353,7 +1353,7 @@
     "conservation_accounting": 6,
     "finite_difference": 0,
     "gradient_verification": 0,
-    "leakage_detection": 17,
+    "leakage_detection": 20,
     "monte_carlo_ci": 0,
     "no_arbitrage": 0,
     "property_based": 6,
@@ -1362,7 +1362,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 8
    },
-   "tests_direct": 204
+   "tests_direct": 207
   },
   "mathlib": {
    "categories": {
@@ -1467,7 +1467,7 @@
     "convergence": 0,
     "dimensional_consistency": 8,
     "extreme_values": 53,
-    "invalid_inputs": 554,
+    "invalid_inputs": 555,
     "known_solutions": 15,
     "limiting_cases": 17,
     "parameter_recovery": 14,
@@ -1477,7 +1477,7 @@
     "synthetic_recovery": 12
    },
    "empirical": {
-    "benchmarks": 63,
+    "benchmarks": 64,
     "costs": 73,
     "embargo": 5,
     "liquidity": 28,
@@ -1503,7 +1503,7 @@
     "solver_feasibility": 7,
     "timestamp_integrity": 22
    },
-   "tests_direct": 1726
+   "tests_direct": 1733
   },
   "mllab": {
    "categories": {
@@ -1853,7 +1853,7 @@
     "synthetic_recovery": 7
    },
    "empirical": {
-    "benchmarks": 36,
+    "benchmarks": 37,
     "costs": 6,
     "embargo": 1,
     "liquidity": 1,
@@ -1879,7 +1879,7 @@
     "solver_feasibility": 2,
     "timestamp_integrity": 36
    },
-   "tests_direct": 949
+   "tests_direct": 951
   },
   "research_db": {
    "categories": {
@@ -2700,9 +2700,9 @@
   "model_cells_with_a_tagged_test": 398,
   "model_families": 41,
   "property_based_tests": 680,
-  "test_files": 1247,
-  "tests_scanned": 17175,
-  "tests_with_any_family": 15204,
-  "tests_with_no_category_tag": 9672
+  "test_files": 1248,
+  "tests_scanned": 17190,
+  "tests_with_any_family": 15216,
+  "tests_with_no_category_tag": 9682
  }
 }

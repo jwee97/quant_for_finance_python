@@ -1,0 +1,178 @@
+[
+ {
+  "section": "S05.1.03",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_section5r20_pins.py",
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_section5_round19_additions.py",
+   "tests/test_section5_round19_legacy_replacements.py",
+   "tests/test_webapp_datacontracts_round19_browser.py"
+  ],
+  "tests": [
+   "tests/test_verify_section5r20_pins.py",
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_section5_round19_additions.py",
+   "tests/test_section5_round19_legacy_replacements.py",
+   "tests/test_webapp_datacontracts_round19_browser.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Round 20 independent verification at merged tip 16d0442 (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, ONE worker, synthetic data, no network, src/ unedited, no protected holdout/NVDA-MU/mllab). (1) PIN FLIP of round 19: tests/test_verify_phase2_section5r19_pins.py run with the file at the pre-fix tree 06fb688: 44 failed, 4 passed (the 4 controls); at the tip 48 passed; git diff 6cb2c21~1..6cb2c21 of the file is 46 deletions, 0 insertions (decorators and reason text only): flip confirmed, 19 pin functions. (2) RETIREMENTS: all 217 ids of tests/retired_round17.txt run un-retired (conftest skip disabled in a scratch worktree) at the tip: 216 fail, 1 passes (test_pipeline_is_never_stricter_than_the_ledger_for_next_day_midnight_boundary_sanity, an older retirement that was not needed; harmless). Of the 45 new ids, 44 fail un-retired with the gate refusal ('at/valid_time/available_at/known_time/as_of: a clock time needs an explicit zone'); the 45th is one parametrised read_bars case. Replacements (tests/test_section5_round19_legacy_replacements.py, 54 + 1 subprocess test, plus the round19 browser test) wrap the UNCHANGED old body (_wrap copies parametrisation) under an explicit policy fixture; the contract as_of fixture is a no-op of _gate_as_of, but the refusal is tested on the default path in the round-19 pins; the FX numerics under a ZONED `at` on the default path are covered only by one control + the legacy runs (same code after the gate). The browser replacement keeps every old assertion and adds the refusal step. Judged: 45/45 legitimate premise changes. (3) BLIND HARNESS (scratchpad hA/hB/hC/hD, ~55 entry points x ~80 hostile values incl. zone-less text/Timestamp/datetime/np.datetime64 all units/NaT/None/bool/ints/DST London,NY,Lord_Howe/leap seconds/year 1,9999,2262/far-future known): no hang, no crash on the gated entry points; DST folds/gaps resolve to the datetime's own UTC instant; far-future 2262-06-01 universe knowledge refused explicitly; FX double conversion, stale policy, bps/percent/decimal and multiplier checks held. DEFECTS: frame_hash v2 distinct-value COLLISIONS (int64 > 2**53, '\\x1f' in text, None vs '', naive vs UTC-aware index, int vs str column label) with DatasetVersions.commit silently returning the first version and load() giving back the other frame's data; timedelta unit non-collision; year outside ns range raises OutOfBoundsDatetime in frame_hash; PointInTimeStore.price(ts) and slice(start,end) and RevisionStore.as_of/first_release/history accept zone-less clock text; compare_calibration step=0/negative. (4) GUARDS: parse guard 37/42 fresh idioms detected (2 real misses pinned: globals() lookup, lambda-returned class; 3 non-violations); strict-time-gate guard 8/24 detected: it only checks that a gate call mentions the parameter name (dead branch, flag-off, swallowed try/except, never-called nested def, len(as_of) pass) and TIME_PARAMS omits ts/at/since/decision_times/start_time/end_time. Pinned. (5) count ledger red test_the_count_ledger_only_shrinks: src/ml/experiments.py:calibration_saved:step is a real unguarded count (compare_calibration `i % step`; 0 gives a numpy divide warning and a misleading 'too few dates', negative accepted); pinned. (6) REGRESSION (one worker): Section 5 + time_parse + count_guard + research_contracts + units_fx + datacontracts_api + architecture files (non-browser): 3 failed, 6535 passed, 213 skipped, 31 xfailed in 942 s. Reds: test_count_guard_audit::test_the_count_ledger_only_shrinks and test_verify_phase2_section5r17_pins::test_pin_the_count_ledger_ratchet_is_green_at_the_tip (both calibration_saved:step), test_verify_phase2_section5r16_replacements::test_marketstore_source_changed_only_by_the_two_documented_hunks_since_the_base_commit (stale premise: round 19 changed storage.py/store.py hunks, not replaced or updated). Browsers one at a time: datacontracts 7 passed 1 skipped, datacontracts_round19 1 passed, datalayer 4 passed, research_integration 4 passed, research_pages 3 passed. New pins: tests/test_verify_section5r20_pins.py: 2 controls pass, 21 strict-xfail cases (15 functions) all fail under --runxfail (21 failed, 2 passed). Concurrency note (not pinned, non-deterministic): 16 threads x 200 appends with 6 busy CPU processes lost appends to a raw sqlite3.OperationalError 'database is locked' in 3/3 runs (round 19's 3200/3200 claim holds only unloaded; the committed test uses 16 x 50). ROW S05.1.03 (observation and availability timestamps): FAILED. Pins: price(ts), slice(start,end), RevisionStore reads (zone-less clock read as UTC), PointInTimeStore gate guard blind spots, RevisionStore/guard evasions.",
+  "limitations": "Round 20 pins: 3 read gaps, frame_hash instant identity (timedelta, out-of-range years), guard evasions. See tests/test_verify_section5r20_pins.py.",
+  "evidence_commit": "",
+  "evidence_date": "2026-12-30",
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "failed",
+   "integration_test": "failed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "failed"
+  }
+ },
+ {
+  "section": "S05.1.05",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_section5r20_pins.py",
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_section5_round19_additions.py",
+   "tests/test_section5_round19_legacy_replacements.py",
+   "tests/test_webapp_datacontracts_round19_browser.py"
+  ],
+  "tests": [
+   "tests/test_verify_section5r20_pins.py",
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_section5_round19_additions.py",
+   "tests/test_section5_round19_legacy_replacements.py",
+   "tests/test_webapp_datacontracts_round19_browser.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Round 20 independent verification at merged tip 16d0442 (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, ONE worker, synthetic data, no network, src/ unedited, no protected holdout/NVDA-MU/mllab). (1) PIN FLIP of round 19: tests/test_verify_phase2_section5r19_pins.py run with the file at the pre-fix tree 06fb688: 44 failed, 4 passed (the 4 controls); at the tip 48 passed; git diff 6cb2c21~1..6cb2c21 of the file is 46 deletions, 0 insertions (decorators and reason text only): flip confirmed, 19 pin functions. (2) RETIREMENTS: all 217 ids of tests/retired_round17.txt run un-retired (conftest skip disabled in a scratch worktree) at the tip: 216 fail, 1 passes (test_pipeline_is_never_stricter_than_the_ledger_for_next_day_midnight_boundary_sanity, an older retirement that was not needed; harmless). Of the 45 new ids, 44 fail un-retired with the gate refusal ('at/valid_time/available_at/known_time/as_of: a clock time needs an explicit zone'); the 45th is one parametrised read_bars case. Replacements (tests/test_section5_round19_legacy_replacements.py, 54 + 1 subprocess test, plus the round19 browser test) wrap the UNCHANGED old body (_wrap copies parametrisation) under an explicit policy fixture; the contract as_of fixture is a no-op of _gate_as_of, but the refusal is tested on the default path in the round-19 pins; the FX numerics under a ZONED `at` on the default path are covered only by one control + the legacy runs (same code after the gate). The browser replacement keeps every old assertion and adds the refusal step. Judged: 45/45 legitimate premise changes. (3) BLIND HARNESS (scratchpad hA/hB/hC/hD, ~55 entry points x ~80 hostile values incl. zone-less text/Timestamp/datetime/np.datetime64 all units/NaT/None/bool/ints/DST London,NY,Lord_Howe/leap seconds/year 1,9999,2262/far-future known): no hang, no crash on the gated entry points; DST folds/gaps resolve to the datetime's own UTC instant; far-future 2262-06-01 universe knowledge refused explicitly; FX double conversion, stale policy, bps/percent/decimal and multiplier checks held. DEFECTS: frame_hash v2 distinct-value COLLISIONS (int64 > 2**53, '\\x1f' in text, None vs '', naive vs UTC-aware index, int vs str column label) with DatasetVersions.commit silently returning the first version and load() giving back the other frame's data; timedelta unit non-collision; year outside ns range raises OutOfBoundsDatetime in frame_hash; PointInTimeStore.price(ts) and slice(start,end) and RevisionStore.as_of/first_release/history accept zone-less clock text; compare_calibration step=0/negative. (4) GUARDS: parse guard 37/42 fresh idioms detected (2 real misses pinned: globals() lookup, lambda-returned class; 3 non-violations); strict-time-gate guard 8/24 detected: it only checks that a gate call mentions the parameter name (dead branch, flag-off, swallowed try/except, never-called nested def, len(as_of) pass) and TIME_PARAMS omits ts/at/since/decision_times/start_time/end_time. Pinned. (5) count ledger red test_the_count_ledger_only_shrinks: src/ml/experiments.py:calibration_saved:step is a real unguarded count (compare_calibration `i % step`; 0 gives a numpy divide warning and a misleading 'too few dates', negative accepted); pinned. (6) REGRESSION (one worker): Section 5 + time_parse + count_guard + research_contracts + units_fx + datacontracts_api + architecture files (non-browser): 3 failed, 6535 passed, 213 skipped, 31 xfailed in 942 s. Reds: test_count_guard_audit::test_the_count_ledger_only_shrinks and test_verify_phase2_section5r17_pins::test_pin_the_count_ledger_ratchet_is_green_at_the_tip (both calibration_saved:step), test_verify_phase2_section5r16_replacements::test_marketstore_source_changed_only_by_the_two_documented_hunks_since_the_base_commit (stale premise: round 19 changed storage.py/store.py hunks, not replaced or updated). Browsers one at a time: datacontracts 7 passed 1 skipped, datacontracts_round19 1 passed, datalayer 4 passed, research_integration 4 passed, research_pages 3 passed. New pins: tests/test_verify_section5r20_pins.py: 2 controls pass, 21 strict-xfail cases (15 functions) all fail under --runxfail (21 failed, 2 passed). Concurrency note (not pinned, non-deterministic): 16 threads x 200 appends with 6 busy CPU processes lost appends to a raw sqlite3.OperationalError 'database is locked' in 3/3 runs (round 19's 3200/3200 claim holds only unloaded; the committed test uses 16 x 50). ROW S05.1.05 (data provenance and lineage): FAILED. Pins: frame_hash distinct-value collisions (int64 > 2**53, text separator, None vs empty, naive vs aware index, int vs str column label) that make DatasetVersions.commit return the wrong version and load() the wrong data; timedelta unit non-collision; us-range datetimes unhashable. Control: derived known_at loss is refused.",
+  "limitations": "Provenance identity is not injective; see pins.",
+  "evidence_commit": "",
+  "evidence_date": "2026-12-30",
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "failed",
+   "integration_test": "failed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "failed"
+  }
+ },
+ {
+  "section": "S05.1.07",
+  "match": "^.*$",
+  "status": "Implemented — unverified",
+  "files": [
+   "tests/test_verify_section5r20_pins.py",
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_section5_round19_additions.py",
+   "tests/test_section5_round19_legacy_replacements.py",
+   "tests/test_webapp_datacontracts_round19_browser.py"
+  ],
+  "tests": [
+   "tests/test_verify_section5r20_pins.py",
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_section5_round19_additions.py",
+   "tests/test_section5_round19_legacy_replacements.py",
+   "tests/test_webapp_datacontracts_round19_browser.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Round 20 independent verification at merged tip 16d0442 (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, ONE worker, synthetic data, no network, src/ unedited, no protected holdout/NVDA-MU/mllab). (1) PIN FLIP of round 19: tests/test_verify_phase2_section5r19_pins.py run with the file at the pre-fix tree 06fb688: 44 failed, 4 passed (the 4 controls); at the tip 48 passed; git diff 6cb2c21~1..6cb2c21 of the file is 46 deletions, 0 insertions (decorators and reason text only): flip confirmed, 19 pin functions. (2) RETIREMENTS: all 217 ids of tests/retired_round17.txt run un-retired (conftest skip disabled in a scratch worktree) at the tip: 216 fail, 1 passes (test_pipeline_is_never_stricter_than_the_ledger_for_next_day_midnight_boundary_sanity, an older retirement that was not needed; harmless). Of the 45 new ids, 44 fail un-retired with the gate refusal ('at/valid_time/available_at/known_time/as_of: a clock time needs an explicit zone'); the 45th is one parametrised read_bars case. Replacements (tests/test_section5_round19_legacy_replacements.py, 54 + 1 subprocess test, plus the round19 browser test) wrap the UNCHANGED old body (_wrap copies parametrisation) under an explicit policy fixture; the contract as_of fixture is a no-op of _gate_as_of, but the refusal is tested on the default path in the round-19 pins; the FX numerics under a ZONED `at` on the default path are covered only by one control + the legacy runs (same code after the gate). The browser replacement keeps every old assertion and adds the refusal step. Judged: 45/45 legitimate premise changes. (3) BLIND HARNESS (scratchpad hA/hB/hC/hD, ~55 entry points x ~80 hostile values incl. zone-less text/Timestamp/datetime/np.datetime64 all units/NaT/None/bool/ints/DST London,NY,Lord_Howe/leap seconds/year 1,9999,2262/far-future known): no hang, no crash on the gated entry points; DST folds/gaps resolve to the datetime's own UTC instant; far-future 2262-06-01 universe knowledge refused explicitly; FX double conversion, stale policy, bps/percent/decimal and multiplier checks held. DEFECTS: frame_hash v2 distinct-value COLLISIONS (int64 > 2**53, '\\x1f' in text, None vs '', naive vs UTC-aware index, int vs str column label) with DatasetVersions.commit silently returning the first version and load() giving back the other frame's data; timedelta unit non-collision; year outside ns range raises OutOfBoundsDatetime in frame_hash; PointInTimeStore.price(ts) and slice(start,end) and RevisionStore.as_of/first_release/history accept zone-less clock text; compare_calibration step=0/negative. (4) GUARDS: parse guard 37/42 fresh idioms detected (2 real misses pinned: globals() lookup, lambda-returned class; 3 non-violations); strict-time-gate guard 8/24 detected: it only checks that a gate call mentions the parameter name (dead branch, flag-off, swallowed try/except, never-called nested def, len(as_of) pass) and TIME_PARAMS omits ts/at/since/decision_times/start_time/end_time. Pinned. (5) count ledger red test_the_count_ledger_only_shrinks: src/ml/experiments.py:calibration_saved:step is a real unguarded count (compare_calibration `i % step`; 0 gives a numpy divide warning and a misleading 'too few dates', negative accepted); pinned. (6) REGRESSION (one worker): Section 5 + time_parse + count_guard + research_contracts + units_fx + datacontracts_api + architecture files (non-browser): 3 failed, 6535 passed, 213 skipped, 31 xfailed in 942 s. Reds: test_count_guard_audit::test_the_count_ledger_only_shrinks and test_verify_phase2_section5r17_pins::test_pin_the_count_ledger_ratchet_is_green_at_the_tip (both calibration_saved:step), test_verify_phase2_section5r16_replacements::test_marketstore_source_changed_only_by_the_two_documented_hunks_since_the_base_commit (stale premise: round 19 changed storage.py/store.py hunks, not replaced or updated). Browsers one at a time: datacontracts 7 passed 1 skipped, datacontracts_round19 1 passed, datalayer 4 passed, research_integration 4 passed, research_pages 3 passed. New pins: tests/test_verify_section5r20_pins.py: 2 controls pass, 21 strict-xfail cases (15 functions) all fail under --runxfail (21 failed, 2 passed). Concurrency note (not pinned, non-deterministic): 16 threads x 200 appends with 6 busy CPU processes lost appends to a raw sqlite3.OperationalError 'database is locked' in 3/3 runs (round 19's 3200/3200 claim holds only unloaded; the committed test uses 16 x 50). ROW S05.1.07 (historical universe membership): no new defect in ~25 PitUniverse probes (record/declare_coverage/eligible/coverage_on/delisted_on/history/to_membership across zone-less, DST, edge and far-future inputs; known >= 2262-01-01 refused explicitly; decision-mode dates gated; round-19 pins for the universe route pass; universe browser path passes). Not marked failed because the reds and pins above concern other rows' surfaces.",
+  "limitations": "In 'final' mode date arguments accept a clock-time text as a day label (documented day granularity); only decision mode gates the clock. LEAD HOLD (not a verifier finding): the round-20 verifier rated this row Verified on its own judgment and listed gaps it did not cover (PitUniverse 'final' mode accepting clock-time text as a day label unconfirmed; multiplier and currency-mismatch probed on synthetic books only; python -O and round-15 negative-lookback pins not re-run). Held at Implemented — unverified pending a focused independent re-check of those gaps; no defect is claimed.",
+  "evidence_commit": "",
+  "evidence_date": "2026-12-30",
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "S05.1.10",
+  "match": "^.*$",
+  "status": "Implemented — unverified",
+  "files": [
+   "tests/test_verify_section5r20_pins.py",
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_section5_round19_additions.py",
+   "tests/test_section5_round19_legacy_replacements.py",
+   "tests/test_webapp_datacontracts_round19_browser.py"
+  ],
+  "tests": [
+   "tests/test_verify_section5r20_pins.py",
+   "tests/test_verify_phase2_section5r19_pins.py",
+   "tests/test_section5_round19_additions.py",
+   "tests/test_section5_round19_legacy_replacements.py",
+   "tests/test_webapp_datacontracts_round19_browser.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Round 20 independent verification at merged tip 16d0442 (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, ONE worker, synthetic data, no network, src/ unedited, no protected holdout/NVDA-MU/mllab). (1) PIN FLIP of round 19: tests/test_verify_phase2_section5r19_pins.py run with the file at the pre-fix tree 06fb688: 44 failed, 4 passed (the 4 controls); at the tip 48 passed; git diff 6cb2c21~1..6cb2c21 of the file is 46 deletions, 0 insertions (decorators and reason text only): flip confirmed, 19 pin functions. (2) RETIREMENTS: all 217 ids of tests/retired_round17.txt run un-retired (conftest skip disabled in a scratch worktree) at the tip: 216 fail, 1 passes (test_pipeline_is_never_stricter_than_the_ledger_for_next_day_midnight_boundary_sanity, an older retirement that was not needed; harmless). Of the 45 new ids, 44 fail un-retired with the gate refusal ('at/valid_time/available_at/known_time/as_of: a clock time needs an explicit zone'); the 45th is one parametrised read_bars case. Replacements (tests/test_section5_round19_legacy_replacements.py, 54 + 1 subprocess test, plus the round19 browser test) wrap the UNCHANGED old body (_wrap copies parametrisation) under an explicit policy fixture; the contract as_of fixture is a no-op of _gate_as_of, but the refusal is tested on the default path in the round-19 pins; the FX numerics under a ZONED `at` on the default path are covered only by one control + the legacy runs (same code after the gate). The browser replacement keeps every old assertion and adds the refusal step. Judged: 45/45 legitimate premise changes. (3) BLIND HARNESS (scratchpad hA/hB/hC/hD, ~55 entry points x ~80 hostile values incl. zone-less text/Timestamp/datetime/np.datetime64 all units/NaT/None/bool/ints/DST London,NY,Lord_Howe/leap seconds/year 1,9999,2262/far-future known): no hang, no crash on the gated entry points; DST folds/gaps resolve to the datetime's own UTC instant; far-future 2262-06-01 universe knowledge refused explicitly; FX double conversion, stale policy, bps/percent/decimal and multiplier checks held. DEFECTS: frame_hash v2 distinct-value COLLISIONS (int64 > 2**53, '\\x1f' in text, None vs '', naive vs UTC-aware index, int vs str column label) with DatasetVersions.commit silently returning the first version and load() giving back the other frame's data; timedelta unit non-collision; year outside ns range raises OutOfBoundsDatetime in frame_hash; PointInTimeStore.price(ts) and slice(start,end) and RevisionStore.as_of/first_release/history accept zone-less clock text; compare_calibration step=0/negative. (4) GUARDS: parse guard 37/42 fresh idioms detected (2 real misses pinned: globals() lookup, lambda-returned class; 3 non-violations); strict-time-gate guard 8/24 detected: it only checks that a gate call mentions the parameter name (dead branch, flag-off, swallowed try/except, never-called nested def, len(as_of) pass) and TIME_PARAMS omits ts/at/since/decision_times/start_time/end_time. Pinned. (5) count ledger red test_the_count_ledger_only_shrinks: src/ml/experiments.py:calibration_saved:step is a real unguarded count (compare_calibration `i % step`; 0 gives a numpy divide warning and a misleading 'too few dates', negative accepted); pinned. (6) REGRESSION (one worker): Section 5 + time_parse + count_guard + research_contracts + units_fx + datacontracts_api + architecture files (non-browser): 3 failed, 6535 passed, 213 skipped, 31 xfailed in 942 s. Reds: test_count_guard_audit::test_the_count_ledger_only_shrinks and test_verify_phase2_section5r17_pins::test_pin_the_count_ledger_ratchet_is_green_at_the_tip (both calibration_saved:step), test_verify_phase2_section5r16_replacements::test_marketstore_source_changed_only_by_the_two_documented_hunks_since_the_base_commit (stale premise: round 19 changed storage.py/store.py hunks, not replaced or updated). Browsers one at a time: datacontracts 7 passed 1 skipped, datacontracts_round19 1 passed, datalayer 4 passed, research_integration 4 passed, research_pages 3 passed. New pins: tests/test_verify_section5r20_pins.py: 2 controls pass, 21 strict-xfail cases (15 functions) all fail under --runxfail (21 failed, 2 passed). Concurrency note (not pinned, non-deterministic): 16 threads x 200 appends with 6 busy CPU processes lost appends to a raw sqlite3.OperationalError 'database is locked' in 3/3 runs (round 19's 3200/3200 claim holds only unloaded; the committed test uses 16 x 50). ROW S05.1.10 (currency and unit normalisation): FX/units probes held (zone-less/NaT/bool `at` refused by every FX read; rate validation; stale refuse/carry-forward edges; no double conversion of base currency; bps/percent/decimal strict scale names; multiplier/notional overflow guards; round-trip and portfolio valuation hand-checked; FX route and card browser tests pass).",
+  "limitations": "Contract multipliers and currency mismatch were probed on synthetic books only; no real FX data. LEAD HOLD (not a verifier finding): the round-20 verifier rated this row Verified on its own judgment and listed gaps it did not cover (PitUniverse 'final' mode accepting clock-time text as a day label unconfirmed; multiplier and currency-mismatch probed on synthetic books only; python -O and round-15 negative-lookback pins not re-run). Held at Implemented — unverified pending a focused independent re-check of those gaps; no defect is claimed.",
+  "evidence_commit": "",
+  "evidence_date": "2026-12-30",
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ }
+]
