@@ -593,7 +593,7 @@ def default_baselines() -> dict:
 
 @checked_counts(positive=('horizon','n_origins','n_paths','step'), whole=('horizon','n_origins','n_paths','step'))
 def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origins: int = 60, step: int = 10, refit_days: int = 63, n_paths: int = 500, seed: int = 0, tier: str = "formal",
-                  baselines: dict | None = None, primary_metric: str = "crps", progress: Callable[[str], None] | None = None, evidence: "EvidenceIdentity | None" = None) -> dict:
+                  baselines: dict | None = None, primary_metric: str = "crps", progress: Callable[[str], None] | None = None, evidence: "EvidenceIdentity | None" = None, purge_embargo: int | None = None) -> dict:
     """The fair benchmark protocol for time-series forecasters: EVERY model (candidates and baselines) is run on the identical rolling origins, the identical horizons, the identical information set (the history up
     to the origin), the same refit schedule (``refit_days``), the same loss (one of ``FAIR_METRICS`` at ``horizon``, pre-declared as ``primary_metric``; see :func:`horizon_loss`; HAR is a registry candidate and QLIKE the variance loss) and a declared equal tuning budget. Helpers (``_rng``,
     ``scored_horizons``, ``forecast.scoring``) are those of :func:`evaluate`; only the model set is generalised from the registry to any ``Forecaster``.
@@ -601,7 +601,12 @@ def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origi
     ``tier='formal'``: every name in ``REQUIRED_BASELINES`` must be present in ``baselines`` (default: ``default_baselines()`` is NOT silently added: pass it, or the run is refused: fail closed). ``tier='exploratory'``
     runs without the requirement and stamps the result UNVALIDATED. Failed fits are kept (NaN loss, counted); a candidate that loses is reported as lost: nothing is filtered or re-run. No outperformance threshold is
     applied. The result carries the loss matrix (origins x models) for the comparison report (``research.ts_forecast.comparison_report``), the evidence identity hash and the validation status. No task-family policy is
-    registered in ``benchmarks.policy`` yet (owner decision pending, see docs/phase_ii/ts_forecast_policy_proposal.md): a formal run is therefore never promotion-eligible."""
+    registered in ``benchmarks.policy`` yet (owner decision pending, see docs/phase_ii/ts_forecast_policy_proposal.md): a formal run is therefore never promotion-eligible.
+
+    Purge and embargo. ``purge_embargo=None`` (default) accepts origins spaced closer than the horizon and labels the run overlapping. ``purge_embargo=e`` (an integer >= 0) ENFORCES that consecutive
+    origins are at least ``horizon + e`` days apart: the target window of one origin (days ``i+1 .. i+horizon``) then never overlaps the target window or the information set of the next origin
+    by construction, with ``e`` extra days of embargo between the end of one target window and the next origin; a smaller ``step`` is refused (fail closed). The setting is part of the
+    evidence identity. Every model sees only the history up to the origin, so no training label ever lies inside a later target window."""
     bp = evidence if evidence is not None else _LocalEvidence()       # dependency inversion: the research layer injects ``benchmarks.policy``; the default is an identical local implementation
 
     if tier not in TIERS:
@@ -626,6 +631,11 @@ def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origi
     if len(set(budgets.values())) != 1:
         raise ProtocolError(f"unequal tuning budgets {budgets}: the protocol compares models at the same budget")
     horizon = int(horizon)
+    if purge_embargo is not None:
+        if isinstance(purge_embargo, bool) or not isinstance(purge_embargo, (int, np.integer)) or int(purge_embargo) < 0:
+            raise ProtocolError("purge_embargo must be None or a non-negative integer number of days")
+        if int(step) < horizon + int(purge_embargo):
+            raise ProtocolError(f"purge/embargo enforced: origins must be at least horizon + embargo = {horizon + int(purge_embargo)} days apart, got step {int(step)}: refused (fail closed)")
     hs = scored_horizons(horizon)
     j = hs.index(horizon)
     need = max(m.min_history for m in models.values()) + 5
@@ -678,7 +688,7 @@ def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origi
     complete = np.isfinite(L).all(axis=1)
     spec = {"kind": "ts_fair_protocol", "horizon": horizon, "horizons": list(hs), "origins": [int(o) for o in origins], "refit_days": int(refit_days), "n_paths": int(n_paths), "seed": int(seed),
             "primary_metric": primary_metric, "models": names, "baselines": sorted(baselines), "tuning_budget": budgets, "data": bp.array_hash(close), "tier": tier,
-            "step": int(step), "model_identity": {k: model_identity(models[k]) for k in names}, "refit_schedule": "single common schedule",
+            "step": int(step), "purge_embargo": None if purge_embargo is None else int(purge_embargo), "model_identity": {k: model_identity(models[k]) for k in names}, "refit_schedule": "single common schedule",
             "dates": bp.array_hash(np.asarray(history.index.asi8 if history.index is not None else np.arange(history.n), dtype=np.float64)), "origin_dates": [str(history.index[i]) if history.index is not None else int(i) for i in origins],
             "high_low": bp.array_hash(history.high, history.low) if history.high is not None else None}
     exploratory = tier == "exploratory"
@@ -688,7 +698,7 @@ def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origi
     return {"models": names, "baselines": sorted(baselines), "candidates": sorted(candidates), "horizon": horizon, "origins": origins, "origin_dates": [str(history.index[i].date()) if history.index is not None else i for i in origins],
             "loss": L, "loss_matrix_shape": list(L.shape), "n_complete_origins": int(complete.sum()), "failures": fails, "mean_loss": {k: _f(np.nanmean(L[:, a])) for a, k in enumerate(names)}, "mean_crps": {k: _f(np.nanmean(L[:, a])) for a, k in enumerate(names)} if primary_metric == "crps" else {},
             "primary_metric": primary_metric, "tuning_budget": budgets, "identity": {"spec": spec, "hash": bp.identity_hash(spec)}, "status": status,
-            "step": int(step), "overlapping_targets": bool(int(step) < horizon), "fit_calls": fit_calls, "stale_state_reused": stale_used,
+            "step": int(step), "purge_embargo": None if purge_embargo is None else int(purge_embargo), "overlapping_targets": bool(int(step) < horizon), "fit_calls": fit_calls, "stale_state_reused": stale_used,
             "overlap_note": ("origins are spaced " + str(int(step)) + " days apart for a " + str(horizon) + "-day target: the targets OVERLAP; the run is accepted but every test on it must use the overlap-aware HAC lag (the comparison report derives it from this step); origin spacing is not a purge. Known limitation: in an independent verifier's simulation the end-to-end null rejection rate at horizon 21 and step 10 was 0.074, above the nominal level, so p-values from overlapping runs are somewhat too small; prefer step >= horizon for confirmatory comparisons") if int(step) < horizon else "targets do not overlap (origin spacing >= horizon)",
             "seasonal_naive": "not applicable to daily returns (no seasonal period claimed)", "evidence_class": "retrospective (bundled/user history) or synthetic: never prospective",
             "negative_results": "retained: every model's loss and every failed fit is reported; none dropped"}

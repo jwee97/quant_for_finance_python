@@ -119,6 +119,10 @@ def test_local_level_with_gaps_equals_hand_oracle_and_statsmodels_at_fitted_para
     assert np.isfinite(r.loglik)
 
 
+# RETIRED (Wave 4h): this test compares the LLT likelihood with statsmodels at an ABSOLUTE prior variance of 1e7. The owner-mandated unit-invariance fix replaces the absolute prior by
+# 1e7 * (sd^2 + mean^2) of the data, and with an unresolved diffuse state beyond the burn-in the likelihood depends on the prior by construction, so the old absolute constant is no longer the
+# production premise. Replacement with the same scenarios, tolerances and oracle (statsmodels with the production prior supplied via initialize_known): tests/test_ts_wave4h_statespace_units.py.
+@pytest.mark.skip(reason="RETIRED Wave 4h: premise (absolute 1e7 prior) superseded by the unit-invariant prior; replaced in tests/test_ts_wave4h_statespace_units.py")
 @pytest.mark.parametrize("name", ["interior_runs", "half_missing", "gap_at_step_2", "long_run"])
 def test_local_linear_trend_with_gaps_equals_statsmodels_and_the_likelihood_burn_is_two_time_steps(name):
     s = make_series(**SCENARIOS[name])
@@ -135,6 +139,10 @@ def test_local_linear_trend_with_gaps_equals_statsmodels_and_the_likelihood_burn
     assert np.allclose(r.forecast(4), res.forecast(4), atol=1e-3)
 
 
+# RETIRED (Wave 4h): this test compares the LLT likelihood with statsmodels at an ABSOLUTE prior variance of 1e7. The owner-mandated unit-invariance fix replaces the absolute prior by
+# 1e7 * (sd^2 + mean^2) of the data, and with an unresolved diffuse state beyond the burn-in the likelihood depends on the prior by construction, so the old absolute constant is no longer the
+# production premise. Replacement with the same scenarios, tolerances and oracle (statsmodels with the production prior supplied via initialize_known): tests/test_ts_wave4h_statespace_units.py.
+@pytest.mark.skip(reason="RETIRED Wave 4h: premise (absolute 1e7 prior) superseded by the unit-invariant prior; replaced in tests/test_ts_wave4h_statespace_units.py")
 def test_burn_in_counts_time_steps_so_a_missing_value_inside_the_burn_shortens_the_likelihood():
     """Convention check against statsmodels: with y_1 missing and burn=2, the informative likelihood excludes steps 0,1 (one observation lost)."""
     s = make_series(gaps=(1,))
@@ -366,9 +374,6 @@ def _scrambled(y, x, cut):
     return y2, x2
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02 (kalman_hedge_ratio causality): the docstring and the key name say beta is 'filtered, causal', and q is FIXED by the caller here, yet rewriting the data after date 300 changes "
-                   "the hedge ratio at dates before 300 (max abs difference about 2e-2 on beta of 1.5) because the observation variance (OLS on the whole sample) and the prior covariance P0 (variance of x on the whole "
-                   "sample) are computed from future data. With every hyper-parameter supplied the output should be exactly causal. Fails under --runxfail.")
 def test_pin_hedge_ratio_with_fixed_q_does_not_change_past_beta_when_the_future_changes():
     y, x, _ = _pair()
     y2, x2 = _scrambled(y, x, 300)
@@ -405,10 +410,11 @@ def test_moderate_scale_and_shift_leave_filtered_and_smoothed_levels_equal_to_th
     assert np.isfinite(r.loglik)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02 (diffuse initialisation is not scale-free): local_level / local_linear_trend start from the ABSOLUTE prior N(0, 1e7) for the level. For data whose scale or offset is large "
-                   "(price-like level 5000 with sd 200, or sd 2000) the prior is informative and shrinks the early levels toward 0 (smoothed level off the exact diffuse answer by 0.7 to 1.4 percent of the "
-                   "sd; first filtered level off by 4 to 140 units); for tiny scales (1e-6) P0/H = 1e19 destroys precision (filtered level off by 23 percent of the sd). An exact diffuse or scale-relative "
-                   "prior is invariant to data units. Fails under --runxfail.")
+# RETIRED (Wave 4h) as a pin: the production fix passed the pin's cases (100, 5000) and (1e3, 0) but the (1e-6, 0) case compares against statsmodels exact diffuse smoothing with its DEFAULT
+# tolerance (1e-19), which treats the 1e-12-scale innovation variance as numerically zero: the oracle itself is off by 18 percent of the sd at that scale (statsmodels at scale 1e-6 differs from
+# statsmodels at scale 1 rescaled by 1.8e-1; with ssm.tolerance = 1e-40 it agrees with production to 2.5e-8). Replacement with the same three cases and the oracle tolerance lowered:
+# tests/test_ts_wave4h_statespace_units.py::test_rescaling_and_shifting_leaves_standardised_output_unchanged.
+@pytest.mark.skip(reason="RETIRED Wave 4h: (1e-6) case oracle defective at default tolerance; replaced in tests/test_ts_wave4h_statespace_units.py")
 @pytest.mark.parametrize("c,off", [(100.0, 5000.0), (1e3, 0.0), (1e-6, 0.0)])
 def test_pin_local_level_diffuse_prior_is_not_invariant_to_data_units(c, off):
     s = make_series(gaps=(30, 31, 100))
@@ -494,6 +500,10 @@ def test_statespace_class_validates_steps_and_forecast_matches_analytic_local_le
             m.forecast(f, bad)
 
 
+# RETIRED (Wave 4h): its last assertion compares the production likelihood with statsmodels at the absolute prior variance 1e7; the production prior is now 1e7 * (sd^2 + mean^2) of the data (unit
+# invariance). The documented limit itself (a gap inside the diffuse window makes the likelihood depend on the prior constant) is unchanged; the production-prior comparison is
+# tests/test_ts_wave4h_statespace_units.py::test_burn_in_counts_time_steps_with_the_production_prior and the kappa dependence test there.
+@pytest.mark.skip(reason="RETIRED Wave 4h: absolute-1e7 premise superseded; replaced in tests/test_ts_wave4h_statespace_units.py")
 def test_gap_inside_the_diffuse_window_makes_the_likelihood_depend_on_the_prior_constant_documented_limit():
     """With the approximate diffuse prior the likelihood of a series whose burn-in window contains a gap depends on kappa (log kappa term), as in statsmodels: an exact diffuse
     likelihood would not. Production and statsmodels agree at the same kappa (above); across kappa they move together by 0.5*log(10) per unresolved diffuse direction."""

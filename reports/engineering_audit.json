@@ -2,8 +2,8 @@
  "files": 1013,
  "annotation": {
   "fully_annotated_public_functions": 5518,
-  "public_functions": 9501,
-  "fraction": 0.5808,
+  "public_functions": 9505,
+  "fraction": 0.5805,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -67,8 +67,8 @@
    },
    "dataplatform": {
     "annotated": 122,
-    "public": 183,
-    "fraction": 0.667
+    "public": 184,
+    "fraction": 0.663
    },
    "derivatives": {
     "annotated": 121,
@@ -87,8 +87,8 @@
    },
    "econometrics": {
     "annotated": 57,
-    "public": 81,
-    "fraction": 0.704
+    "public": 84,
+    "fraction": 0.679
    },
    "engine": {
     "annotated": 102,
@@ -357,9 +357,9 @@
   "examples": [
    "src/assets/free_data/finzdata_catalog.py:57 bundled",
    "src/assets/free_data/yahoo_futures.py:106 bundled",
-   "src/dataplatform/gate.py:475 _route_index",
-   "src/dataplatform/gate.py:522 _all_route_index",
-   "src/dataplatform/gate.py:807 ast_writes",
+   "src/dataplatform/gate.py:477 _route_index",
+   "src/dataplatform/gate.py:524 _all_route_index",
+   "src/dataplatform/gate.py:869 ast_writes",
    "src/execution_sim/settlement.py:44 _us_settlement_calendar",
    "src/instruments/calendars.py:255 get_calendar",
    "src/ml/param_schema.py:331 schema",
