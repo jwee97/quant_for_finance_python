@@ -214,7 +214,7 @@ _KAPPA = 1e7                                                                    
 
 
 def _scale_of(yv: pd.Series, name: str) -> tuple[float, float]:
-    """Centre and scale of the observed values. The prior is N(0, kappa * (sd^2 + mean^2)) for the level, proportional to the squared units of ``y``, so the fit is invariant to rescaling and, to order 1/kappa, to shifting ``y``."""
+    """Centre and scale of the observed values. The level prior is N(mean, kappa * sd^2): centred on the sample mean, proportional to the squared units of ``y``, so the filter is invariant to rescaling and to shifting ``y``."""
     obs = yv.dropna().to_numpy(float)
     if len(obs) < 4:
         raise ValueError(f"{name} needs at least 4 observed values")
@@ -242,8 +242,11 @@ def _structural_fit(yv: pd.Series, k: int, build_unit, build_final, x0, names):
 
 def local_level(y: pd.Series) -> UCResult:
     """Local level model ``y_t = mu_t + eps_t``, ``mu_{t+1} = mu_t + eta_t``. Estimates ``sigma_eps^2`` and ``sigma_eta^2`` by ML; the filtered level is an adaptive
-    exponential smoother whose smoothing constant is implied by ``q = sigma_eta^2 / sigma_eps^2``. Initialisation: ``mu_0 ~ N(0, 1e7 (sd(y)^2 + mean(y)^2))`` (a diffuse prior in the
-    units of the data, so rescaling ``y`` rescales every output and shifting it shifts the levels, to order 1e-7); the first time step is excluded from the likelihood.
+    exponential smoother whose smoothing constant is implied by ``q = sigma_eta^2 / sigma_eps^2``. Initialisation (centred, Wave 4x): ``mu_0 ~ N(mean(y), 1e7 sd(y)^2)``. The filter therefore sees the innovations of the CENTRED series ``y - mean(y)`` (``v_1 = y_1 - mean``), so the
+    float64 filter never carries the ratio ``P0/H ~ 1e7 (1 + (mean/sd)^2)`` that destroyed ``P - K Z P`` for a large mean-to-sd ratio. Exactly invariant under a shift of ``y`` (up to rounding of
+    ``y - mean``): every innovation, ``F_t``, the log-likelihood (density of the observations, location-free) and ``q``; the levels shift by the shift. Under a rescaling by ``c`` the levels and
+    variances rescale and the log-likelihood moves by ``-n_used log c``. The remaining deviation from the exact diffuse likelihood is the finite prior (1e-7 relative); with a missing
+    observation inside the first ``k`` time steps the likelihood still differs from the exact diffuse one by a few units (documented limit, smoother unaffected). First time step excluded from the likelihood.
     Interior missing values are marginalised, edge ones trimmed; a constant series raises ``ValueError``."""
     check_time_index(y, "y")
     yv = _trim_edges(y)
@@ -254,7 +257,7 @@ def local_level(y: pd.Series) -> UCResult:
         return StateSpace([[1.0]], [[1.0]], [[np.exp(th[0])]], [[np.exp(th[1])]], P0=[[_KAPPA]])
 
     def final(th, mu_, sd_):
-        return StateSpace([[1.0]], [[1.0]], [[np.exp(th[0]) * sd_ ** 2]], [[np.exp(th[1]) * sd_ ** 2]], P0=[[_KAPPA * (sd_ ** 2 + mu_ ** 2)]])
+        return StateSpace([[1.0]], [[1.0]], [[np.exp(th[0]) * sd_ ** 2]], [[np.exp(th[1]) * sd_ ** 2]], a0=[mu_], P0=[[_KAPPA * sd_ ** 2]])
 
     res, m, f, s, sd = _structural_fit(yv, 1, unit, final, [np.log(v * 0.5), np.log(v * 0.1)], ["level"])
     out = UCResult({"sigma2_eps": float(np.exp(res.x[0]) * sd ** 2), "sigma2_eta": float(np.exp(res.x[1]) * sd ** 2)}, f.loglik, m,
@@ -266,7 +269,7 @@ def local_level(y: pd.Series) -> UCResult:
 
 def local_linear_trend(y: pd.Series) -> UCResult:
     """Local linear trend: level ``mu_t`` and slope ``beta_t``, both random walks. ``filtered['slope']`` is a causal trend estimate in units of ``y`` per step.
-    Initialisation as in :func:`local_level` (level prior variance ``1e7 (sd^2 + mean^2)``, slope prior variance ``1e7 sd^2``, both mean 0; unit-invariant); the first two time steps are excluded
+    Initialisation as in :func:`local_level` (level prior ``N(mean, 1e7 sd^2)``, slope prior ``N(0, 1e7 sd^2)``; shift- and scale-invariant as there); the first two time steps are excluded
     from the likelihood. A constant series raises ``ValueError``."""
     check_time_index(y, "y")
     yv = _trim_edges(y)
@@ -280,7 +283,7 @@ def local_linear_trend(y: pd.Series) -> UCResult:
         return StateSpace(T, [[1.0, 0.0]], [[np.exp(th[0])]], np.diag([np.exp(th[1]), np.exp(th[2])]), P0=np.eye(2) * _KAPPA)
 
     def final(th, mu_, sd_):
-        return StateSpace(T, [[1.0, 0.0]], [[np.exp(th[0]) * sd_ ** 2]], np.diag([np.exp(th[1]), np.exp(th[2])]) * sd_ ** 2, P0=np.diag([_KAPPA * (sd_ ** 2 + mu_ ** 2), _KAPPA * sd_ ** 2]))
+        return StateSpace(T, [[1.0, 0.0]], [[np.exp(th[0]) * sd_ ** 2]], np.diag([np.exp(th[1]), np.exp(th[2])]) * sd_ ** 2, a0=[mu_, 0.0], P0=np.diag([_KAPPA * sd_ ** 2, _KAPPA * sd_ ** 2]))
 
     res, m, f, s, sd = _structural_fit(yv, 2, unit, final, [np.log(v * 0.5), np.log(v * 0.1), np.log(v * 0.001)], ["level", "slope"])
     out = UCResult({"sigma2_eps": float(np.exp(res.x[0]) * sd ** 2), "sigma2_level": float(np.exp(res.x[1]) * sd ** 2), "sigma2_slope": float(np.exp(res.x[2]) * sd ** 2)}, f.loglik, m,

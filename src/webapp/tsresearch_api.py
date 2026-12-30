@@ -28,6 +28,8 @@ from ..validation.dm_tests import InferenceError
 from .api import ApiError
 from .payload import clean
 from .tsresearch_arima import ArimaRoutes
+from .tsresearch_factor import FactorRoutes
+from .tsresearch_statespace import StateSpaceRoutes
 from .tsresearch_multi import MultivariateRoutes
 from .typed import choice, items, num, only, whole
 
@@ -70,7 +72,7 @@ def simulate(dgp: str, n: int, seed: int, phi: float = 0.0) -> History:
     return History(100 * np.exp(np.r_[0.0, np.cumsum(r)]), idx)
 
 
-class TsResearchApi(MultivariateRoutes, ArimaRoutes):
+class TsResearchApi(MultivariateRoutes, ArimaRoutes, StateSpaceRoutes, FactorRoutes):
     def __init__(self, app=None, ml=None):
         self.app = app
 
@@ -78,7 +80,7 @@ class TsResearchApi(MultivariateRoutes, ArimaRoutes):
         return {"/api/tsresearch/plan": self.plan}
 
     def post_routes(self) -> dict:
-        return {"/api/tsresearch/compare": self.compare, "/api/tsresearch/causality": self.causality, "/api/tsresearch/diagnostics": self.diagnostics, **self.multi_post_routes(), **self.arima_post_routes()}
+        return {"/api/tsresearch/compare": self.compare, "/api/tsresearch/causality": self.causality, "/api/tsresearch/diagnostics": self.diagnostics, **self.multi_post_routes(), **self.arima_post_routes(), **self.statespace_post_routes(), **self.factor_post_routes()}
 
     def plan(self, q: dict | None = None) -> dict:
         only(q or {}, set(), "/api/tsresearch/plan")

@@ -1,0 +1,10 @@
+# RETIRED wave 4x: premise superseded. The Forecast Lab gained the state-space and dynamic-factor routes, so an exact-equality inventory of the post routes cannot hold.
+# The replacement tests/test_ts_wave4x_exposure.py::test_route_inventory_after_wave4x asserts the same original/multivariate/ARIMA routes plus the two new ones. Nothing else changes.
+# Also retired: the 6 scenarios of test_local_level_with_gaps_equals_hand_oracle_and_statsmodels_at_fitted_params (a0 = 0 and P0 = 1e7 absolute in the oracle): the level prior is now N(mean, 1e7 sd^2); replacement tests/test_ts_wave4x_localmean_prior.py runs the same assertions with the oracle initialised accordingly.
+tests/test_ts_wave4e_arima.py::test_route_inventory_after_wave4e
+tests/test_verify_phase2_wave4v_statespace.py::test_local_level_with_gaps_equals_hand_oracle_and_statsmodels_at_fitted_params[interior_runs]
+tests/test_verify_phase2_wave4v_statespace.py::test_local_level_with_gaps_equals_hand_oracle_and_statsmodels_at_fitted_params[head_tail_interior]
+tests/test_verify_phase2_wave4v_statespace.py::test_local_level_with_gaps_equals_hand_oracle_and_statsmodels_at_fitted_params[long_run]
+tests/test_verify_phase2_wave4v_statespace.py::test_local_level_with_gaps_equals_hand_oracle_and_statsmodels_at_fitted_params[half_missing]
+tests/test_verify_phase2_wave4v_statespace.py::test_local_level_with_gaps_equals_hand_oracle_and_statsmodels_at_fitted_params[gap_at_step_1]
+tests/test_verify_phase2_wave4v_statespace.py::test_local_level_with_gaps_equals_hand_oracle_and_statsmodels_at_fitted_params[gap_at_step_2]

@@ -593,7 +593,7 @@ def default_baselines() -> dict:
 
 @checked_counts(positive=('horizon','n_origins','n_paths','step'), whole=('horizon','n_origins','n_paths','step'))
 def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origins: int = 60, step: int = 10, refit_days: int = 63, n_paths: int = 500, seed: int = 0, tier: str = "formal",
-                  baselines: dict | None = None, primary_metric: str = "crps", progress: Callable[[str], None] | None = None, evidence: "EvidenceIdentity | None" = None, purge_embargo: int | None = None) -> dict:
+                  baselines: dict | None = None, primary_metric: str = "crps", progress: Callable[[str], None] | None = None, evidence: "EvidenceIdentity | None" = None, purge_embargo: int | None = None, policy_ref: str | None = None) -> dict:
     """The fair benchmark protocol for time-series forecasters: EVERY model (candidates and baselines) is run on the identical rolling origins, the identical horizons, the identical information set (the history up
     to the origin), the same refit schedule (``refit_days``), the same loss (one of ``FAIR_METRICS`` at ``horizon``, pre-declared as ``primary_metric``; see :func:`horizon_loss`; HAR is a registry candidate and QLIKE the variance loss) and a declared equal tuning budget. Helpers (``_rng``,
     ``scored_horizons``, ``forecast.scoring``) are those of :func:`evaluate`; only the model set is generalised from the registry to any ``Forecaster``.
@@ -606,8 +606,14 @@ def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origi
     Purge and embargo. ``purge_embargo=None`` (default) accepts origins spaced closer than the horizon and labels the run overlapping. ``purge_embargo=e`` (an integer >= 0) ENFORCES that consecutive
     origins are at least ``horizon + e`` days apart: the target window of one origin (days ``i+1 .. i+horizon``) then never overlaps the target window or the information set of the next origin
     by construction, with ``e`` extra days of embargo between the end of one target window and the next origin; a smaller ``step`` is refused (fail closed). The setting is part of the
-    evidence identity. Every model sees only the history up to the origin, so no training label ever lies inside a later target window."""
+    evidence identity. Every model sees only the history up to the origin, so no training label ever lies inside a later target window.
+
+    ``policy_ref`` (optional, default None) names the PROPOSED task-family policy id (docs/phase_ii/ts_forecast_policy_proposal.md, ``ts.forecast.protocol``). It is recorded in the status as
+    ``proposed_policy_ref`` and nothing else: it neither registers a policy nor changes eligibility (promotion_eligible stays False until the owner registers the policy), and it is not part of the evidence hash."""
     bp = evidence if evidence is not None else _LocalEvidence()       # dependency inversion: the research layer injects ``benchmarks.policy``; the default is an identical local implementation
+
+    if policy_ref is not None and (not isinstance(policy_ref, str) or not 1 <= len(policy_ref) <= 80):
+        raise ForecastError("policy_ref must be a string of 1 to 80 characters (or None)")
 
     if tier not in TIERS:
         raise ProtocolError(f"tier must be one of {TIERS}")
@@ -694,7 +700,7 @@ def evaluate_fair(history: History, candidates: dict, horizon: int = 21, n_origi
     exploratory = tier == "exploratory"
     status = {"tier": tier, "validation_status": bp.UNVALIDATED if exploratory else "protocol_complete_no_policy_verdict", "promotion_eligible": False,
               "promotion_blockers": (["exploratory tier: no benchmark was required"] if exploratory else []) + ["no task-family benchmark policy for time-series forecasting is registered in benchmarks.policy (owner decision pending)"],
-              "label": ("UNVALIDATED (exploratory run): " if exploratory else "fair-protocol run, no registered policy verdict: ") + "no outperformance threshold is applied; results are retrospective on the supplied history"}
+              "proposed_policy_ref": policy_ref, "policy_registered": False, "label": ("UNVALIDATED (exploratory run): " if exploratory else "fair-protocol run, no registered policy verdict: ") + "no outperformance threshold is applied; results are retrospective on the supplied history"}
     return {"models": names, "baselines": sorted(baselines), "candidates": sorted(candidates), "horizon": horizon, "origins": origins, "origin_dates": [str(history.index[i].date()) if history.index is not None else i for i in origins],
             "loss": L, "loss_matrix_shape": list(L.shape), "n_complete_origins": int(complete.sum()), "failures": fails, "mean_loss": {k: _f(np.nanmean(L[:, a])) for a, k in enumerate(names)}, "mean_crps": {k: _f(np.nanmean(L[:, a])) for a, k in enumerate(names)} if primary_metric == "crps" else {},
             "primary_metric": primary_metric, "tuning_budget": budgets, "identity": {"spec": spec, "hash": bp.identity_hash(spec)}, "status": status,
