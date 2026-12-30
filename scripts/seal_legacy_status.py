@@ -38,10 +38,7 @@ def plan(registry, app_root: Path) -> list[dict]:
         path = Path(str(full.get("artifact_dir") or "")) / "benchmark_status.json"
         rec = None
         if path.is_file():
-            try:
-                rec = json.loads(path.read_text())
-            except (ValueError, OSError):
-                rec = None
+            rec = reg.read_status_record(path)
             if isinstance(rec, dict) and reg.seal_ok(full["id"], rec) is True:
                 continue                                                                     # already sealed and valid
             if isinstance(rec, dict) and "seal" in rec and rec.get("seal"):

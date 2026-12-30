@@ -657,6 +657,16 @@ def compare_allocators(exp: Experiment, allocators=None, **kw) -> dict:
     return _compare_core(exp.cfg, exp.dataset, exp.train, exp.scores, exp.id, allocators, **kw)
 
 
+def _label_output(out, label: dict):
+    """Attach the validation label to an acknowledged output AND to the selection it publishes (the label must travel with the selected variant, not only sit on the envelope)."""
+    if isinstance(out, dict):
+        out["validation_status"], out["exploratory"] = label["validation_status"], label["exploratory"]
+        for key in ("selected", "selection", "best", "chosen"):
+            if isinstance(out.get(key), dict):
+                out[key] = {**out[key], "validation_status": label["validation_status"], "exploratory": label["exploratory"]}
+    return out
+
+
 def compare_saved(registry: Registry, exp_id: str, allocators=None, *, acknowledge_unvalidated: bool = False, **kw) -> dict:
     """The same comparison on a saved experiment's predictions (nothing is refitted and nothing is saved: the comparison is a read of the saved forecasts). R6-7: an UNVALIDATED experiment is refused (a selection published
     from it would be formal selection of an unvalidated network) unless ``acknowledge_unvalidated`` is the boolean True, and then the output carries ``validation_status`` / ``exploratory``."""
@@ -665,9 +675,7 @@ def compare_saved(registry: Registry, exp_id: str, allocators=None, *, acknowled
     label = vs.gate(registry, [exp_id], acknowledge_unvalidated, "allocation comparison")
     cfg, ds, train, _ = load_run(registry, exp_id)
     out = _compare_core(cfg, ds, train, train.scores_wide(ds), exp_id, allocators, **kw)
-    if isinstance(out, dict):
-        out["validation_status"], out["exploratory"] = label["validation_status"], label["exploratory"]
-    return out
+    return _label_output(out, label)
 
 
 def _compare_core(cfg: dict, ds: Dataset, train: TrainResult, scores: pd.DataFrame, exp_id: str, allocators=None, *, select_on: str = "validation", evaluate: tuple = (), select_by: str = "sharpe",
@@ -722,5 +730,4 @@ def calibration_saved(registry: Registry, exp_id: str, variants: dict, *, select
     except pa.AllocationError as exc:
         raise ExperimentError(str(exc)) from None
     out["experiment"] = exp_id
-    out["validation_status"], out["exploratory"] = label["validation_status"], label["exploratory"]
-    return out
+    return _label_output(out, label)

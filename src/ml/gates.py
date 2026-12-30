@@ -429,10 +429,16 @@ def benchmark_promotion_block(registry, experiment_id: str) -> str | None:
     members_known = True
     status = Path(str(exp.get("artifact_dir") or "")) / "benchmark_status.json"
     if status.is_file():                                                                              # the kinds of every member of an ensemble, recorded when the experiment was logged
-        try:
-            kinds |= set(json.loads(status.read_text()).get("model_kinds") or [])
-        except (ValueError, OSError, AttributeError):
+        from .registry import read_status_record
+
+        recorded = read_status_record(status)                                                           # None for ANY unreadable record (also deeply nested JSON: RecursionError)
+        if recorded is None:
             members_known = False
+        else:
+            try:
+                kinds |= {str(k) for k in (recorded.get("model_kinds") or [])}
+            except TypeError:
+                members_known = False
     elif exp.get("model_kind") == "model_ensemble":
         members_known = False                                                                         # an ensemble with no record of its members: fail closed
     try:                                                                                              # R6-10: a registry that cannot answer the status question is read as UNVALIDATED (fail closed), never as an exception
@@ -465,9 +471,10 @@ def downstream_benchmark_status(registry, experiment_id: str, allow_unvalidated:
     path = Path(str(exp.get("artifact_dir") or "")) / "benchmark_status.json"
     rec = None
     if path.is_file():
-        try:
-            rec = json.loads(path.read_text())
-        except (ValueError, OSError):
+        from .registry import read_status_record
+
+        rec = read_status_record(path)
+        if rec is None:                                                                                   # any unreadable record (nested / oversized / not JSON / not an object)
             rec = {"validation_status": "unvalidated", "neural_kinds": ["unreadable"]}
     try:
         status_now = registry.benchmark_status_of(exp)                                               # the sealed-record reader: an unsealed / missing / edited neural record reads unvalidated

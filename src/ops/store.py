@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import re
 import pickle
 import sqlite3
 import subprocess
@@ -39,18 +40,37 @@ NEURAL_KINDS = frozenset({"ae", "autoencoder", "dlinear", "gat", "gcn", "gru", "
                           "pnn_normal", "pnn_t", "wgan_gp", "factor_vae", "diffusion", "neural_sde", "deep_hedging"})
 
 
-def _names_neural(node) -> bool:
-    """True when a spec / params structure names a neural strategy (``name``) or neural kind (``kind`` / ``model``) anywhere."""
+# Keys whose string value names a MODEL; an unrecognised value under one of them is treated as neural (fail closed): only these known non-neural kinds are promotable without a benchmark record.
+MODEL_KEYS = frozenset({"model", "model_kind", "estimator", "net", "network", "architecture", "algo", "algorithm", "learner", "base", "member", "members"})
+KNOWN_NON_NEURAL = frozenset({"ridge", "lasso", "enet", "elasticnet", "ols", "linear", "naive", "mean", "persistence", "random_walk", "seasonal_naive", "gbm", "lightgbm", "xgboost", "rf", "random_forest", "extra_trees", "logit",
+                              "logistic", "knn", "svr", "svm", "tree", "arima", "ets", "var", "har", "garch", "kalman", "momentum", "reversal", "equal_weight", "none"})
+_SPLIT = re.compile(r"[\s,;/+|:&()\[\]{}\"']+")
+
+
+def _norm_tokens(value: str) -> list[str]:
+    """The lower-cased, trimmed tokens of a string value (spaces, commas, slashes, plus, ... separate members); ``-`` and ``.`` count as ``_`` so 'Recurrent-PPO' and 'recurrent_ppo' meet."""
+    whole = value.strip().lower().replace("-", "_").replace(".", "_")
+    return [t for t in {whole, *(_SPLIT.split(whole))} if t]
+
+
+def _names_neural(node, key: str | None = None) -> bool:
+    """True when a spec / params structure names a neural strategy or neural kind: a RECURSIVE walk of every string value (and every key) against the neural inventory, case- and padding-insensitive, whatever the key is called
+    (``kind``, ``model_kind``, ``estimator``, ``net``, ``type``, ``family``, ...). A string under a model-naming key (MODEL_KEYS) that is neither a known neural nor a known non-neural kind is treated as neural: unknown fails closed."""
+    inventory = NEURAL_KINDS | NEURAL_STRATEGIES
     if isinstance(node, dict):
         for k, v in node.items():
-            if k == "name" and isinstance(v, str) and v in NEURAL_STRATEGIES:
+            if isinstance(k, str) and any(t in inventory for t in _norm_tokens(k)):
                 return True
-            if k in ("kind", "model", "architecture") and isinstance(v, str) and (v in NEURAL_KINDS or v in NEURAL_STRATEGIES):
+            if _names_neural(v, k.strip().lower() if isinstance(k, str) else None):
                 return True
-            if _names_neural(v):
-                return True
-    elif isinstance(node, (list, tuple)):
-        return any(_names_neural(v) for v in node)
+    elif isinstance(node, (list, tuple, set, frozenset)):
+        return any(_names_neural(v, key) for v in node)
+    elif isinstance(node, str):
+        toks = _norm_tokens(node)
+        if any(t in inventory for t in toks):
+            return True
+        if key in MODEL_KEYS and toks and not all(t in KNOWN_NON_NEURAL for t in toks if t):
+            return True
     return False
 
 

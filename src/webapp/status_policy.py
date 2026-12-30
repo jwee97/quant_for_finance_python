@@ -53,6 +53,8 @@ ROUTES: dict[tuple[str, str], tuple] = {
     ("POST", "/api/ml/governance/action"): N("approve_deployment"), ("POST", "/api/ml/improvement-experiment"): N("src.ml.comparison:run"), ("POST", "/api/ml/champion/register"): N("refuse_unvalidated"),
     ("POST", "/api/ml/select"): N("acknowledge_unvalidated"), ("POST", "/api/ml/strategy/controls"): N("_downstream_label"), ("POST", "/api/research/artifact/save"): N("refuse_unvalidated"),
     ("POST", "/api/research/compare"): N("src.research.compare:issues_for"), ("POST", "/api/research/export"): N("src.research.compare:to_csv"),
+    # ---- POST /api/ml/delete (R7-9): removes an experiment and returns no experiment-derived content; its status is kept, sealed, in the tombstone (Registry.delete_experiment), so a study that still holds the trial reads it by that status
+    ("POST", "/api/ml/delete"): X("removes an experiment; the status it had is kept sealed in its tombstone and read by every selection / comparison over the study (validation_status.status_of_id); no experiment content is returned"),
     # ---- POST routes OUTSIDE the four prefixes that read a saved experiment's returns / report (R6-3/4/5): the guard scans the WHOLE dispatch table, not the prefixes
     **{("POST", f"/api/regimes/bayes/{n}"): R("experiment") for n in ("bocpd", "hmm", "hierarchical", "switching", "smc", "breaks", "policy")},
     ("POST", "/api/datacontracts/adapt"): L("id@source=experiment"),
@@ -60,7 +62,7 @@ ROUTES: dict[tuple[str, str], tuple] = {
     ("POST", "/api/ml/selection-tests/run"): N("src.ml.selection:evaluate_study"),
     # ---- POST: no saved experiment read as evidence
     **{("POST", p): X("trains fresh from a configuration under the process gate mode, or edits session / note / group metadata") for p in (
-        "/api/ml/dataset/build", "/api/ml/train", "/api/ml/search", "/api/ml/tune", "/api/ml/tune/stop", "/api/ml/verification/run", "/api/ml/delete", "/api/ml/evaluation-plan", "/api/ml/evaluation-plan/freeze",
+        "/api/ml/dataset/build", "/api/ml/train", "/api/ml/search", "/api/ml/tune", "/api/ml/tune/stop", "/api/ml/verification/run", "/api/ml/evaluation-plan", "/api/ml/evaluation-plan/freeze",
         "/api/ml/evaluate", "/api/ml/null-controls/run", "/api/ml/validation-policy", "/api/ml/champion/commit", "/api/ml/champion/look", "/api/ml/features/study",
         "/api/ml/compare-strategies", "/api/ml/simulate", "/api/research/session/create", "/api/research/session/update", "/api/research/session/delete", "/api/research/session/duplicate",
         "/api/research/note/add", "/api/research/note/delete", "/api/research/group/save", "/api/research/group/delete", "/api/research/config/save", "/api/research/config/delete",
