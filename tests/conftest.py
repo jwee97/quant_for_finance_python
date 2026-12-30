@@ -380,9 +380,24 @@ def _retire_gatestage6(items) -> None:
             item.add_marker(skip)
 
 
+def _retire_temporal4(items) -> None:
+    """Temporal round 4: skip the OLD test cases listed in tests/retired_temporal4.txt (premise legitimately changed by the fail-closed judge(), sealed verdicts, store-derived vintage, exact cache hits and the moved base commit; each was
+    judged individually). The old assertions are untouched; the replacements are in tests/test_verify_phase2_temporal4_replacements.py."""
+    path = os.path.join(os.path.dirname(__file__), "retired_temporal4.txt")
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as fh:
+        retired = {ln.strip() for ln in fh if ln.strip() and not ln.startswith("#")}
+    skip = pytest.mark.skip(reason="RETIRED temporal round 4: premise changed; replacement in tests/test_verify_phase2_temporal4_replacements.py")
+    for item in items:
+        if item.nodeid in retired:
+            item.add_marker(skip)
+
+
 def pytest_collection_modifyitems(config, items):
     """Skip the OLD tests listed in tests/retired_round17.txt (premise legitimately changed by the strict scalar-time gate; the unchanged bodies run under the explicit legacy policy in tests/test_section5_round16_legacy_policy.py)."""
     _retire_gatestage6(items)
+    _retire_temporal4(items)
     path = os.path.join(os.path.dirname(__file__), "retired_round17.txt")
     if not os.path.exists(path):
         return
