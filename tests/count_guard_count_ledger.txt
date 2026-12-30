@@ -154,9 +154,6 @@ src/assistant/documents.py:statement_links:last_year
 src/benchmarks/runners.py:scenario_evidence:n
 src/cashflow/liabilities.py:Liability.growing:years
 src/cashflow/liabilities.py:Liability.level:years
-src/cashflow/spending.py:bootstrap_annual_returns:paths
-src/cashflow/spending.py:bootstrap_annual_returns:periods_per_year
-src/cashflow/spending.py:bootstrap_annual_returns:years
 src/cashflow/spending.py:simulate_spending:periods_per_year
 src/causal/simulate.py:did_panel:n_units
 src/control/hjb.py:american_put_hjb:nt

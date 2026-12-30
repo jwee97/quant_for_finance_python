@@ -500,7 +500,7 @@ class DataContractsApi:
                 dtv = body.get("decision_times")
                 if not isinstance(dtv, list) or not 1 <= len(dtv) <= 500:
                     raise ApiError("decision_times must be a list of 1 to 500 dates")
-                dt = pd.DatetimeIndex([_instant(x, "decision_times[]") for x in dtv])                # aware UTC instants: the library gate sees the zone
+                dt = time_list([_instant(x, "decision_times[]") for x in dtv], "decision_times", ApiError).tz_localize("UTC")          # aware UTC instants: the library gate sees the zone
                 cl = body.get("claimed")
                 if not isinstance(cl, dict) or set(cl) != set(frames):
                     raise ApiError("claimed must hold one list of joined values per series")

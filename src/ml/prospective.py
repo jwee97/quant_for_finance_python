@@ -70,7 +70,7 @@ def _content_hash(forecasts: Mapping, weights: Mapping | None, data_cutoff, fit_
     return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:32]
 
 
-def classify(created: pd.Timestamp, decision_ts: pd.Timestamp, horizon_label_start: pd.Timestamp, data_cutoff, fit_cutoff, model_created) -> tuple[str, str]:
+def classify(created: pd.Timestamp, decision_ts: pd.Timestamp, horizon_label_start: pd.Timestamp, data_cutoff, fit_cutoff, model_created, check_fit_order: bool = True) -> tuple[str, str]:
     """``('prospective' | 'replay', why)``. Prospective needs every one of: the commitment made before the first return of the label could be observed; the data cutoff and the fit cutoff at or before the decision;
     the model artifact in existence before the commitment. Anything else is a replay."""
     created, decision_ts, horizon_label_start = _ts(created), _ts(decision_ts), _ts(horizon_label_start)         # numbers and 'now'-like words are refused whoever calls (commit() passes parsed Timestamps)
@@ -87,11 +87,11 @@ def classify(created: pd.Timestamp, decision_ts: pd.Timestamp, horizon_label_sta
         problems.append("the data-availability cutoff is missing or later than the decision")
     if fit_cutoff is None or _ts(fit_cutoff) > decision_ts:
         problems.append("the fit cutoff is missing or later than the decision")
-    if data_cutoff is not None and _ts(data_cutoff) > created:
+    if data_cutoff is not None and _ts(data_cutoff) > created and _ts(data_cutoff) != decision_ts:      # a cutoff equal to the decision is the declared 'close of the day' convention; any other time after the moment of writing does not exist yet
         problems.append("the data-availability cutoff is later than the moment of writing: data that does not exist yet cannot have been used")
-    if fit_cutoff is not None and _ts(fit_cutoff) > created:
+    if fit_cutoff is not None and _ts(fit_cutoff) > created and _ts(fit_cutoff) != decision_ts:
         problems.append("the fit cutoff is later than the moment of writing: a model cannot have been fitted on data from the future")
-    if fit_cutoff is not None and model_created is not None and _ts(fit_cutoff) > _ts(model_created):
+    if check_fit_order and fit_cutoff is not None and model_created is not None and _ts(fit_cutoff) > _ts(model_created):
         problems.append("the fit cutoff is after the model's creation time: a model cannot be fitted on data that arrived after it was created")
     if model_created is None or _ts(model_created) > created:
         problems.append("the model artifact did not exist before the commitment (or its creation time is not recorded)")

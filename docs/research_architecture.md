@@ -151,4 +151,4 @@ Seven rounds of refusing ambiguous time texts one form at a time never converged
 * `DatasetVersions.commit`: same content with a different `known_at` raises; writers are serialised; names are validated (`../x` refused).
 * Prospective classification: a data or fit cutoff later than the moment of writing, or a fit cutoff after `model_created`, makes the commitment a replay.
 * `scripts/count_guard_audit.py` `_always_reached`: a refusal under an unrelated `if`/`else`, a walrus flag or `contextlib.suppress` is not a guard.
-* Tests: `tests/test_verify_phase2_section5r18_pins.py` (63 cases, 16 functions, xfail markers removed), `tests/test_section5_round18_legacy_replacements.py`, `tests/test_section5_round18_reads_and_stores.py`.
+* Tests: `tests/test_verify_phase2_section5r18_pins.py` (63 cases in 16 functions, xfail markers removed; 63 passed), `tests/test_section5_round18_legacy_replacements.py`, `tests/test_section5_round18_reads_and_stores.py`.

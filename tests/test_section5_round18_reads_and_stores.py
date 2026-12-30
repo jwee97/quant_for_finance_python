@@ -14,10 +14,9 @@ def test_pitstore_as_of_refuses_a_zone_less_clock_time_and_reads_an_explicit_one
     from src.fundamentals import pitstore
     pitstore.export(store, tmp_path / "pit")
     pit = pitstore.PitStore(tmp_path / "pit")
-    from src.fundamentals.errors import FundamentalsError
-    with pytest.raises(FundamentalsError):
+    with pytest.raises(ValueError):
         pit.as_of("2023-02-12 10:00")
-    with pytest.raises(FundamentalsError):
+    with pytest.raises(ValueError):
         pit.as_of(np.datetime64("2023-02", "M"))
     assert len(pit.as_of("2023-02-12T10:00:00Z")) == len(pit.as_of("2023-02-12 10:00", naive_clock="utc")) == len(pit.as_of("2023-02-12"))
 

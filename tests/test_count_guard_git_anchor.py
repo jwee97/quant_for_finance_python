@@ -17,6 +17,7 @@ ANCHORS = {
     "tests/count_guard_detected_r16_frozen.txt": "be96c08",
     "tests/count_guard_count_ledger_r13_baseline.txt": "22a5100",
     "tests/count_guard_detected_r17_frozen.txt": "e37e897",
+    "tests/count_guard_detected_r18_frozen.txt": "4dc18bb",
 }
 
 
