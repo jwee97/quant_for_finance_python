@@ -1,0 +1,158 @@
+[
+ {
+  "section": "P26",
+  "match": "^P26\\.00\\.04$",
+  "status": "Failed verification",
+  "files": [
+   "src/validation/inference_report.py",
+   "src/validation/inference_adapter.py",
+   "src/webapp/inference_api.py",
+   "src/research/ts_forecast.py",
+   "src/distributional/evidence.py"
+  ],
+  "layers": {
+   "backend": "no",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 3t), tip 06fb688, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, own seeds (coverage 31e6, MCS 71e6-77e6, hostile 82e6, front door 81e6), statsmodels as oracle only, synthetic data, no network, protected holdouts untouched. Simulation recovery under assumed generators, not empirical evidence. Regression, one worker, 16m20s: tests/test_verify_phase2_wave3t_*, wave3s_*, wave3r2_studies/pins, wave3_*, test_inference_*, test_phase2_readiness, test_architecture, test_wave3d_mcs_rebaseline: 696 passed, 6 skipped, 24 xfailed, 0 failed. HELD: (1) stamp strictness HOLDS: 120+ hostile stamps/results (bool, str, NaN, fractional lag, block<1, unknown/unhashable cluster, level outside (0,1), non-finite or bool estimate, lower>upper, foreign params, e_process with params, numpy scalars, unicode names, duplicate JSON keys, NaN/Infinity, 201 results, cluster counts 1-4, constant panels) are typed refusals or 400s; the 5 flipped decorators (15 parametrised cases; the brief said 12) fail on pre-fix aa4110e under --runxfail and pass now, decorator-only. Two-way fallback holds (2000 small panels: no zero-width, fallback flagged, constant data refused). (2) COVERAGE at AR(1) phi=0.5, 2000 reps, level 0.95, rate [Wilson 95%]: iid t 0.746 [0.726,0.764] n=100, 0.742 [0.722,0.761] n=250, 0.739 [0.719,0.757] n=1000 (undercovers: met). Prewhitened HAC 0.919 [0.907,0.931] / 0.931 [0.920,0.942] / 0.950 [0.940,0.959]; plain HAC 0.875 / 0.890 [0.876,0.903] / 0.918; stationary bootstrap 0.847 / 0.892 [0.878,0.905] / 0.923 [0.911,0.934]. The row's 'Monte Carlo tolerance' is UNDEFINED; no tolerance invented: under the narrowest reading (0.95 inside the Wilson interval) prewhitened HAC meets it only at n=1000, fails at n=100 and n=250 (3.5 SE short at 250; the implementer's 0.938 was not reproduced), the bootstrap fails at every n. Failure cases: phi=0.8 prewhitened 0.915/0.933/0.945, plain 0.759/0.774/0.822, bootstrap 0.791/0.854/0.903; phi=0 n=100 plain/prewhitened 0.935 [0.924,0.945]; phi=-0.5 plain HAC overcovers 0.963-0.969, prewhitened 0.934/0.942; t3 innovations prewhitened 0.931/0.954/0.949; GARCH(1,1) 0.946/0.953/0.949. (3) DEFECTS (strict xfail pins, 14 cases): ia.series_interval and POST /api/inference/interval return a ZERO-WIDTH interval [1,1] (mean/std/variance) or NaN (sharpe) as valid 200 for a constant series under stationary, moving, circular, subsampling and iid (HAC refuses); build_report accepts a supplied zero-width interval and an interval not containing its estimate; a 10**400 integer raises bare OverflowError (generic 400 on the route); a hand-written iid stamp with a forged Ljung-Box p-value is accepted by build_report and the route (attestation, series not checked). An older test (wave3 api_ui) enshrines the NaN constant-series result as a documented limitation. (4) ENFORCEMENT (AST-resolved): exactly three modules reference build_report: research/ts_forecast.py, distributional/evidence.py, webapp/inference_api.py. assumption_registry only names it in a string. Own HAC/bootstrap code that does NOT route through it: alphalab, fundamentals, ml/inference, network/compare, portfolio/engine, validation/evidence_engine, universelab, models/probabilistic, mllab, ml/robustness, finml. Section 26 programme result producers (P26.01+) do not exist yet; the criterion text 'each programme result names its method and lag; a result without one is refused by the report builder' is met for the builder and the two wired producers, but the row's 'used for every programme comparison' is not met for the other producers. comparison_report passes estimate=alpha for the MCS entry (label check on a non-estimate).",
+  "limitations": "Not Verified: coverage criterion not demonstrated at n<=250 under the only simulation-based reading available; six defects pinned; enforcement covers two producers; build_report cannot verify an iid attestation. Owner question: define the Monte Carlo tolerance.",
+  "tests": [
+   "tests/test_verify_phase2_wave3t_hostile.py",
+   "tests/test_verify_phase2_wave3t_coverage.py",
+   "tests/test_verify_phase2_wave3t_enforcement.py",
+   "tests/test_verify_phase2_wave3t_mcs.py",
+   "tests/test_verify_phase2_wave3t_frontdoor_registry.py"
+  ],
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-30"
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.01$",
+  "status": "Failed verification",
+  "files": [
+   "src/validation/model_confidence_set.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 3t), tip 06fb688, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, own seeds (coverage 31e6, MCS 71e6-77e6, hostile 82e6, front door 81e6), statsmodels as oracle only, synthetic data, no network, protected holdouts untouched. Simulation recovery under assumed generators, not empirical evidence. Regression, one worker, 16m20s: tests/test_verify_phase2_wave3t_*, wave3s_*, wave3r2_studies/pins, wave3_*, test_inference_*, test_phase2_readiness, test_architecture, test_wave3d_mcs_rebaseline: 696 passed, 6 skipped, 24 xfailed, 0 failed. Predeclared reading (row defines no tolerance): size fails if the Wilson interval of the keep-rate is wholly below 0.90. Own seeds, 3000 reps, alpha 0.10, B 499, identical chi-square(1) losses, keep-rate [Wilson]. T_R (default): m=2 n=100 0.883 [0.871,0.894] FAIL; n=250 0.893 [0.881,0.903]; n=500 0.906 [0.895,0.916]. m=3: 0.894 [0.883,0.905]; 0.898 [0.887,0.908]; 0.898 [0.887,0.908]. m=5: n=100 0.878 [0.866,0.890] FAIL; n=250 0.884 [0.872,0.895] FAIL; n=500 0.896 [0.884,0.906]. Point estimate >=0.90 in 1 of 9 T_R cells. T_max: m=2 0.886/0.901/0.894; m=3 0.923/0.920/0.925; m=5 0.954/0.943/0.933 (conservative). Failure cases (m=3 T_R): AR(0.5)-driven losses 0.787 [0.772,0.801] n=100, 0.846 [0.833,0.858] n=250, 0.858 n=500 (severe); correlated models 0.884/0.898/0.902; t3 losses 0.907/0.921/0.930. Power (T_R, m=3, planted margin on model_0, 1500 reps): margin 0.25 eliminated 0.373 [0.349,0.398] n=100, 0.659 [0.634,0.682] n=250; 0.5: 0.854 / 0.994; 1.0: 1.000 / 1.000. Elimination deterministic given seed (pinned). Block length from optimal_block_length and reuse of bootstrap_means: confirmed in source. The Wave 3f replacement keep-rate test (450/500 = 0.900, Wilson lower 0.871) reproduces on its own seeds, but two other seed sets with the same generator give counts that differ and one falls below 450: the 500-replication literal is seed dependent and cannot detect size 0.89 (half-width 0.026). The UI/route label the MCS evidence class 'theorem', hiding the measured finite-sample shortfall.",
+  "limitations": "Literal size criterion not met for the default T_R statistic in 3 of 9 cells (Wilson upper < 0.90) and by point estimate in 8 of 9; two finite-sample corrections not shipped; serially dependent losses 0.79-0.86. Owner question: accept a stated finite-sample tolerance, or default to T_max?",
+  "tests": [
+   "tests/test_verify_phase2_wave3t_hostile.py",
+   "tests/test_verify_phase2_wave3t_coverage.py",
+   "tests/test_verify_phase2_wave3t_enforcement.py",
+   "tests/test_verify_phase2_wave3t_mcs.py",
+   "tests/test_verify_phase2_wave3t_frontdoor_registry.py"
+  ],
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-30"
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.3\\.08$",
+  "status": "In progress",
+  "files": [
+   "src/validation/testing_frontdoor.py",
+   "src/stats/inference.py",
+   "src/validation/sequential.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 3t), tip 06fb688, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, own seeds (coverage 31e6, MCS 71e6-77e6, hostile 82e6, front door 81e6), statsmodels as oracle only, synthetic data, no network, protected holdouts untouched. Simulation recovery under assumed generators, not empirical evidence. Regression, one worker, 16m20s: tests/test_verify_phase2_wave3t_*, wave3s_*, wave3r2_studies/pins, wave3_*, test_inference_*, test_phase2_readiness, test_architecture, test_wave3d_mcs_rebaseline: 696 passed, 6 skipped, 24 xfailed, 0 failed. Literal criteria (a)(b)(c) MET with fresh evidence: (a) 5 p-adjust methods over 400 random inputs each (ties, 0/1 boundaries, m=1): front door equals the old p_adjust bit-for-bit and statsmodels multipletests (bonferroni, holm, simes-hochberg, fdr_bh, fdr_by) to 1e-12, rejections identical; hand-coded BH/BY/Holm step procedures give identical rejection sets (300 cases); Storey equals the old entry and a hand-coded q-value with the documented pi0 rule; e-BH equals a hand-coded k* rule and the delegate, e-Bonferroni, e-LOND, online e-BH, LORD++, SAFFRON, Romano-Wolf (seeded) equal their delegates. (b) every output states a non-empty dependence assumption; BH names independence and PRDS, BY and e-BH 'arbitrary'; simulation (1500 reps, m=20, m0=14): BY and e-BH (kappa=1/2 calibrator) FDR <= alpha m0/m at equicorrelation +0.6 and -1/(m-1); BH controlled under PRDS. (c) AST scan: no loops, sorting or accumulation in the front door; all statistics are delegated. Hostile input refusals typed.",
+  "limitations": "Row text unifies 'knockoff selections ... delegating to existing implementations': no knockoff implementation exists (P28.3.03/.04 Not started); the front door only labels a caller-supplied selection and cannot check it. Row's own files/tests fields point at the reference register only. Kept In progress, not Verified: the row text is wider than the acceptance criteria met.",
+  "tests": [
+   "tests/test_verify_phase2_wave3t_frontdoor_registry.py",
+   "tests/test_verify_phase2_wave3t_hostile.py"
+  ],
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-30"
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/validation/assumption_registry.py",
+   "src/webapp/static/inference_foundations.js"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "no",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "no"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "failed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "failed"
+  },
+  "evidence": "Independent verification (Wave 3t), tip 06fb688, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, own seeds (coverage 31e6, MCS 71e6-77e6, hostile 82e6, front door 81e6), statsmodels as oracle only, synthetic data, no network, protected holdouts untouched. Simulation recovery under assumed generators, not empirical evidence. Regression, one worker, 16m20s: tests/test_verify_phase2_wave3t_*, wave3s_*, wave3r2_studies/pins, wave3_*, test_inference_*, test_phase2_readiness, test_architecture, test_wave3d_mcs_rebaseline: 696 passed, 6 skipped, 24 xfailed, 0 failed. Met: all 26 entries have non-empty theorem_guarantee, conditions, empirical_observation, failure_modes and a valid evidence class; a data-driven guard fails when an implemented P28/P26.00.04 row lacks coverage (simulated); the UI source renders evidence badges from the route evidence_class (theorem, simulation, empirical classes defined). NOT met / found: (i) 24 of 36 S28 rows are Not started, so 'every S28 method has an entry' is true only for implemented methods (strict xfail pin test_literal_every_s28_row_is_covered_by_the_registry); (ii) no entry is class 'empirical' (no real-data evidence exists), the third badge is renderable but unused; (iii) stale text: panel_interval entry still says the two-way variance is 'truncated at zero' (since Wave 3e it falls back to the larger one-way variance, flagged) and inference_report entry says the builder checks only presence and completeness and omits the i.i.d. attestation limitation (2 strict xfail pins); (iv) MCS route and entry are badged 'theorem' although measured finite-sample size is below nominal; (v) the registry was not re-verified in a browser by this pass (predecessor browser tests pass in the regression run).",
+  "limitations": "Not Verified: registry completeness literal criterion unmet by construction; two stale entries. Row's own files/tests fields do not list the registry module.",
+  "tests": [
+   "tests/test_verify_phase2_wave3t_frontdoor_registry.py"
+  ],
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-30"
+ }
+]
