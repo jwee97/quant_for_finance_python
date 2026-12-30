@@ -210,8 +210,7 @@ def test_count_detected_and_missed_and_every_miss_is_named_pinned_or_a_listed_li
     assert unnamed == PINNED, sorted(unnamed ^ PINNED)
 
 
-@pytest.mark.parametrize("name", [pytest.param(k, marks=pytest.mark.xfail(strict=True, reason="R8-S1: standard-library / approved-dependency writer not detected by the writer scan and not covered by a named residual")) if k in PINNED else k
-                                  for k in sorted(set(I) - RESIDUAL - UNPINNED_LIMITS)])
+@pytest.mark.parametrize("name", sorted(set(I) - RESIDUAL - UNPINNED_LIMITS))
 def test_first_party_and_stdlib_idioms_are_flagged(tmp_path, name):
     assert _flagged(tmp_path, I[name]), name
 

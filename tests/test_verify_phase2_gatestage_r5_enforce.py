@@ -36,7 +36,7 @@ def make_activated_tree(tmp: Path, verifier="r5-verifier") -> dict:
     (tmp / "seed.txt").write_text("seed")
     _run(tmp, "git", "add", "-A")
     _run(tmp, "git", "-c", "user.email=a@b.c", "-c", "user.name=v", "commit", "-qm", "base")
-    (tmp / "report.md").write_text(f"Stage 4 report (synthetic)\nVerifier: {verifier}\nmapping digest {S.mapping_digest()}\n")
+    (tmp / "report.md").write_text(f"Stage 4 report (synthetic)\nVerifier: {verifier}\nmapping digest {S.mapping_digest()}\nSTAGE 4 PASS\n")
     _run(tmp, "git", "add", "-A")
     _run(tmp, "git", "-c", "user.email=a@b.c", "-c", "user.name=v", "commit", "-qm", "report")
     head = _run(tmp, "git", "rev-parse", "HEAD")

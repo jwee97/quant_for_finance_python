@@ -159,8 +159,7 @@ DISPLAY_BYPASS = {
 DISPLAY_BYPASS.pop("string_numbers")
 
 
-@pytest.mark.parametrize("name", [pytest.param(k, marks=pytest.mark.xfail(strict=True, reason="R8-L1: the display limit counts the longest single list only; the same bulk series in another shape (split keys, date-keyed dict, matrix, text, "
-                                                                                          "or hidden behind the walk's node or depth budget, which fail OPEN) is served from a provider-data display route under an activation record")) for k in DISPLAY_BYPASS])
+@pytest.mark.parametrize("name", list(DISPLAY_BYPASS))
 def test_a_display_route_returning_bulk_in_another_shape_is_refused(tree, name):
     assert not served(DISPLAY, DISPLAY_BYPASS[name]), name
 
@@ -176,8 +175,7 @@ DEFAULT_DENY = {
 }
 
 
-@pytest.mark.parametrize("name", [pytest.param(k, marks=pytest.mark.xfail(strict=True, reason="R8-D1: a classless route returning this dataset shape is served ungated under an activation record (the walk also fails OPEN when its node or depth "
-                                                                                          "budget is exhausted, where the safe answer is to refuse)")) for k in DEFAULT_DENY])
+@pytest.mark.parametrize("name", list(DEFAULT_DENY))
 def test_a_classless_route_returning_a_dataset_in_this_shape_is_refused(tree, name):
     assert not served(CLASSLESS, DEFAULT_DENY[name]), name
 
@@ -203,8 +201,7 @@ def test_shapes_that_the_default_deny_does_refuse_still_are(tree):
 
 
 # ------------------------------------------------------------------------------------------------------------ pins: the digest does not cover the display limit or the default-deny thresholds
-@pytest.mark.parametrize("const", [pytest.param(c, marks=pytest.mark.xfail(strict=True, reason="R8-G1: the activation record binds the mapping digest, which covers the route classes but not the constants that decide what the display class and the "
-                                                                                          "runtime default-deny do; the verified 250-point limit can be changed to any value and the record stays valid")) for c in ("DISPLAY_MAX_POINTS", "COLUMN_MIN_LEN", "BLOB_MIN_CHARS", "HEX_MIN_CHARS")])
+@pytest.mark.parametrize("const", list(("DISPLAY_MAX_POINTS", "COLUMN_MIN_LEN", "BLOB_MIN_CHARS", "HEX_MIN_CHARS")))
 def test_the_mapping_digest_changes_when_a_gate_threshold_changes(monkeypatch, const):
     base = S.mapping_digest()
     monkeypatch.setattr(gate, const, getattr(gate, const) * 1000)

@@ -1367,6 +1367,62 @@
    "independently_verified": false,
    "reviewed_on": "2026-12-25"
   },
+  "scripts/verify_wave3s_ar1_coverage.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "standard output (JSON lines)"
+   ],
+   "note": "an independent verifier's Monte Carlo of AR(1) coverage (Wave 3 rows); synthetic, prints results, reads no provider data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/verify_wave3s_leakage_power.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "standard output (JSON lines)"
+   ],
+   "note": "an independent verifier's Monte Carlo of the leakage audit power (Wave 3 rows); synthetic, prints results, reads no provider data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/verify_wave3s_mcs_size.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "standard output (JSON lines)"
+   ],
+   "note": "an independent verifier's Monte Carlo of the model-confidence-set size (Wave 3 rows); synthetic, prints results, reads no provider data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
+  "scripts/verify_wave3s_panel_coverage.py": {
+   "kind": "script",
+   "downloads": false,
+   "acquisition": "none",
+   "data_read": [],
+   "synthetic": true,
+   "writes": [
+    "standard output (JSON lines)"
+   ],
+   "note": "an independent verifier's Monte Carlo of the panel interval coverage (Wave 3 rows); synthetic, prints results, reads no provider data",
+   "implementer_reviewed": true,
+   "independently_verified": false,
+   "reviewed_on": "2026-12-25"
+  },
   "scripts/verify_wave4e_simulations.py": {
    "kind": "script",
    "downloads": false,

@@ -46,7 +46,9 @@ STAGES = (
     {"stage": 2, "name": "operation mapping verification", "status": "implemented_unverified", "evidence": "PATH_OWNER_OPERATIONS, mapping_verification()", "independent": False},
     {"stage": 3, "name": "remediate legitimate internal workflows", "status": "implemented_unverified", "evidence": "GATE_CLASS, staged_decision() internal class", "independent": False},
     {"stage": 4, "name": "independent gate verification", "status": "not_started", "evidence": "", "independent": True},
-    {"stage": 5, "name": "activation", "status": "not_active", "evidence": "", "independent": False},
+    {"stage": 5, "name": "activation", "status": "not_active", "evidence": "", "independent": False,
+     "limits": "Enforcement of WRITER paths (scripts, reports, committed data, any file a program writes) is DETECTION-ONLY: the static scan is a tripwire with named residuals, not a proof, and nothing stops a script at run time; "
+               "route enforcement is a heuristic over payload size and shape (a total budget of numbers, blobs and an unfinished walk are refused), not a content classifier."},
 )
 
 _EXPORT_ROUTE = dict(gate.ROUTE_OWNER_OPERATIONS)
@@ -106,7 +108,9 @@ def mapping_digest() -> str:
                        "inventory": inventory,                                                                                             # what each path declares (V4-A2b)
                        "routes": {"internal_urls": dict(sorted(gate.INTERNAL_ROUTE_URLS.items())), "dynamic_prefixes": dict(sorted(gate.DYNAMIC_ROUTE_PREFIXES.items())), "route_class": dict(sorted(gate.ROUTE_CLASS.items())),
                                   "verb_pattern": gate._EXPORTISH.pattern, "verb_exempt": list(gate._EXPORTISH_EXEMPT),
-                                  "route_table": {k: list(v) for k, v in sorted(route_classes.ROUTE_TABLE.items())}, "prefix_table": {k: list(v) for k, v in sorted(route_classes.PREFIX_TABLE.items())}}}, sort_keys=True, separators=(",", ":"))                                                      # what each path declares (V4-A2b)
+                                  "route_table": {k: list(v) for k, v in sorted(route_classes.ROUTE_TABLE.items())}, "prefix_table": {k: list(v) for k, v in sorted(route_classes.PREFIX_TABLE.items())}},
+                       "thresholds": {c: getattr(gate, c) for c in ("DISPLAY_MAX_POINTS", "DISPLAY_TOTAL_POINTS", "COLUMN_MIN_LEN", "BLOB_MIN_CHARS", "HEX_MIN_CHARS", "WALK_MAX_DEPTH", "WALK_MAX_NODES", "STAT_MAX_NODES", "STAT_MAX_TEXT")},   # round 8: what the display class and the default-deny measure
+                       "display_limits": {k: list(v) for k, v in sorted(route_classes.DISPLAY_LIMITS.items())}, "tabular_keys": sorted(gate._TABULAR_KEYS)}, sort_keys=True, separators=(",", ":"))                                                      # what each path declares (V4-A2b)
     return hashlib.sha256(blob.encode()).hexdigest()
 
 
@@ -229,6 +233,29 @@ def _generated_by_scripts(root: Path) -> set:
     return out
 
 
+_VERDICT_LINE = re.compile(r"(?m)^\s*(?:#+\s*)?(?:Result\s*:\s*)?STAGE 4 (PASS|FAIL)\s*$")
+MAX_RECORD_BYTES = 64 * 1024                                                                       # R8-C2: a record is a few hundred bytes; a larger file is invalid and is not read
+
+
+def _mounted_inside_repository(base: Path, directory: Path) -> bool:
+    """R8-C3: True when ``directory`` (below the repository root) is a mount point of any kind, a bind mount included (read from /proc/self/mountinfo), or lives on another device than the root."""
+    real = os.path.realpath(directory)
+    try:
+        if os.stat(real).st_dev != os.stat(os.path.realpath(base)).st_dev:
+            return True
+    except OSError:
+        return True
+    try:
+        with open("/proc/self/mountinfo", encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                parts = line.split()
+                if len(parts) > 4 and os.path.realpath(parts[4].encode().decode("unicode_escape")) == real:
+                    return True
+    except OSError:
+        pass                                                               # no /proc (not Linux): only the device comparison above applies
+    return False
+
+
 def validate_activation_record(rec: dict, implementers=("gate-stage-implementer",), root=None, today=None) -> dict:
     """Schema and consistency check of a stage-5 record. It validates; it does not activate anything. ``activated_on`` must be a real ASCII calendar date that is not in the future (the record holds the ACTUAL
     date), ``commit`` must be a commit of the repository at ``root`` AND an ancestor of its HEAD, ``verification_report`` an existing regular file inside the repository (a symlink is refused, the resolved path must stay
@@ -302,6 +329,10 @@ def validate_activation_record(rec: dict, implementers=("gate-stage-implementer"
     named = [m.group(1) for m in re.finditer(r"(?im)^\s*verifier\s*:\s*(.+?)\s*$", text)]                                                       # V4-A4: the report names its verifier
     if not named or any(_norm_identity(n) != _norm_identity(ver) for n in named):
         raise GateStageError("verification_report must carry a 'Verifier: <name>' line that names the recorded independent_verifier (and nobody else)")
+    verdicts = [m.group(1) for m in _VERDICT_LINE.finditer(text)]                                                                                  # R8-V1: the report's own conclusion must be exactly 'STAGE 4 PASS'
+    last = next((x.strip() for x in reversed(text.splitlines()) if x.strip()), "")
+    if last != "STAGE 4 PASS" or any(v != "PASS" for v in verdicts):
+        raise GateStageError("verification_report must end with the verdict line 'STAGE 4 PASS' and contain no 'STAGE 4 FAIL' verdict: a failing or undecided report is no verification")
     return dict(rec)
 
 
@@ -340,7 +371,15 @@ def activation_state(root=None) -> dict:
                 raise GateStageError(f"{part}/ is a symlink: the activation record must live inside the repository")
         if not Path(os.path.realpath(path)).is_relative_to(base_real):
             raise GateStageError("the activation record resolves outside the repository")
-        rec = validate_activation_record(json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_no_duplicate_keys), root=root or ROOT)
+        if _mounted_inside_repository(Path(root or ROOT), path.parent):
+            raise GateStageError("config/ is a mount point or lives on another device than the repository: the activation record must live inside the repository")
+        if path.stat().st_size > MAX_RECORD_BYTES:
+            raise GateStageError(f"the activation record is larger than {MAX_RECORD_BYTES} bytes: it is not read")
+        with open(path, "rb") as fh:
+            raw = fh.read(MAX_RECORD_BYTES + 1)
+        if len(raw) > MAX_RECORD_BYTES:
+            raise GateStageError(f"the activation record is larger than {MAX_RECORD_BYTES} bytes: it is not read")
+        rec = validate_activation_record(json.loads(raw.decode("utf-8"), object_pairs_hook=_no_duplicate_keys), root=root or ROOT)
     except GitFailure as error:
         return {"active": False, "present": True, "transient": True, "reason": f"activation record could not be validated now: {error}", "record": None, "schema": ACTIVATION_SCHEMA}
     except (ValueError, OSError, RecursionError) as error:

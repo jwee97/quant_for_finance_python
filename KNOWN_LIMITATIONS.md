@@ -407,3 +407,13 @@ What was implemented, without weakening the default and without editing MASTER_S
 * DuckDB `PitStore.as_of` was run with DuckDB present: refuses a zone-less clock time, coarse numpy units, NaT, '', None, year 0 and contradictory weekdays with a ValueError; the answer does not depend on the session or process zone. Concurrent `DatasetVersions.commit` of equal content raised a spurious 'no version' error before this round (30 threads); now serialised, 30 threads agree. Other writers (`BitemporalStore`, SQLite) were not stress-tested beyond the existing tests.
 
 * Temporal round 6: the trivial-key refusal is a pattern check (single byte, repeated unit of at most 8 bytes), not an entropy estimate; a long non-repeating but low-entropy key still passes. The `untiered_lineage` flag covers claim-bearing nodes that run with no tier; a node that omits its label entirely is refused as unlabelled, not flagged. The verifier's T5-V2 pins and their controls were retired because their untiered producer (a gated trainer with no tier) cannot exist any more; the unedited bodies re-run over a legacy ungated producer in `tests/test_phase2_temporal_v5_fixes.py`.
+
+## Gate stage round 8 (Dec 30; Implemented, unverified)
+
+* The licence gate is still NOT activated; stage 4 must be repeated on this code (mapping digest `ae18cddf7ea373cc3c018c2b09e586ecf936db955462bbd6d595fce89348dfa2`).
+* Enforcement of writer paths is detection-only: the static scan is a tripwire with named residuals, not a proof. 22 documented residuals and 7 stream or fd writes remain invisible.
+* The display and default-deny rules are a size and shape heuristic (a total budget of numbers, blobs, an unfinished walk). Encodings that are neither numeric nor base64 or hex are not recognised. The 250-per-series limit, the 1000 total and the three per-route limits are the implementer's choice; `/api/crypto/overview` is refused under enforcement with fixtures that give it 8252 numbers.
+* Bind-mounting `config/` makes the activation record invalid by design.
+* Classified routes (none, internal) are still not content-inspected; the verifier found 58 routes returning more than 250 numbers, 43 of them class none.
+* The validator trusts a self-declared verifier name and the report's own verdict line; it cannot prove the report is genuine.
+

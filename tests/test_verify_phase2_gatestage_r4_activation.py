@@ -31,7 +31,7 @@ def _repo(tmp, report_text=None, commit_report=True):
     _run(tmp, "git", "init", "-q", "-b", "main")
     (tmp / "seed.txt").write_text("seed")
     base = _commit(tmp, "base")
-    (tmp / "report.md").write_text(report_text if report_text is not None else f"Stage 4 verification\nVerifier: stage-4-verifier\nmapping digest {S.mapping_digest()}\n")
+    (tmp / "report.md").write_text(report_text if report_text is not None else f"Stage 4 verification\nVerifier: stage-4-verifier\nmapping digest {S.mapping_digest()}\nSTAGE 4 PASS\n")
     head = _commit(tmp, "report") if commit_report else base
     rec = {"activated_on": "2026-12-25", "commit": head, "mode": "enforce", "mapping_digest": S.mapping_digest(), "independent_verifier": "stage-4-verifier", "verification_report": "report.md",
            "owner_approval_ref": "owner-msg-1"}
