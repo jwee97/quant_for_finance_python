@@ -17,6 +17,7 @@ Evidence class: the intervals are asymptotic (theorem) statements; their finite-
 
 from __future__ import annotations
 
+import hashlib
 import math
 from typing import Any
 
@@ -43,9 +44,21 @@ def _whole(v, name: str, lo: int = 0) -> int:
 
 
 def _real(v, name: str) -> float:
-    if isinstance(v, bool) or not isinstance(v, (int, float, np.integer, np.floating)) or not math.isfinite(float(v)):
+    if isinstance(v, (bool, np.bool_)) or not isinstance(v, (int, float, np.integer, np.floating)):
         raise InferenceError(f"{name} must be a finite number")
-    return float(v)
+    try:
+        f = float(v)
+    except OverflowError:
+        raise InferenceError(f"{name} is too large to be a finite number") from None
+    if not math.isfinite(f):
+        raise InferenceError(f"{name} must be a finite number")
+    return f
+
+
+def series_digest(series) -> str:
+    """SHA-256 of the series as float64 bytes: what an i.i.d. stamp commits to, so the builder can re-run the autocorrelation check on the same numbers."""
+    a = np.ascontiguousarray(np.asarray(series, dtype=float))
+    return hashlib.sha256(a.tobytes()).hexdigest()
 
 
 def validate_stamp(stamp: Any, name: str = "result") -> dict:
@@ -88,6 +101,11 @@ def validate_stamp(stamp: Any, name: str = "result") -> dict:
         if not 0.0 <= p <= 1.0 or p < IID_P_MIN:
             raise InferenceError(f"result {name!r}: the recorded Ljung-Box p-value {p:g} refuses an i.i.d. interval")
         out["autocorrelation_check"] = {"p_value": p, "test": "ljung_box", "max_lag": ac.get("max_lag")}
+        if stamp.get("purpose") != "comparison_only":
+            dg = stamp.get("series_digest")
+            if not isinstance(dg, str) or len(dg) != 64 or any(c not in "0123456789abcdef" for c in dg):
+                raise InferenceError(f"result {name!r}: an i.i.d. stamp must commit to its series (series_digest): a bare p-value is an attestation the builder cannot check")
+            out["series_digest"] = dg
     if stamp.get("purpose") == "comparison_only":
         out["purpose"] = "comparison_only"
     return out
@@ -109,6 +127,7 @@ def inference_stamp(method: str, *, lag: int | None = None, block: float | None 
         if series is not None:
             lb = dr.require_dependence_aware(series, "iid", IID_P_MIN)
             st["autocorrelation_check"] = {"p_value": float(lb["p_value"]), "test": "ljung_box", "max_lag": lb.get("max_lag")}
+            st["series_digest"] = series_digest(dr.as_vector(series, "series", 30))
         elif purpose == "comparison_only":
             st["purpose"] = "comparison_only"
             st["autocorrelation_check"] = {"p_value": 1.0, "test": "not_applicable_comparison_only", "max_lag": None}
@@ -120,6 +139,21 @@ def inference_stamp(method: str, *, lag: int | None = None, block: float | None 
     if st.get("purpose"):
         out["purpose"] = st["purpose"]
     return out
+
+
+SYMMETRIC_METHODS = ("hac", "diebold_mariano", "giacomini_white", "cluster", "iid")      # estimate +- critical value * se: must bracket the estimate; percentile bootstrap and subsampling intervals may legitimately not (bias), so only finite and positive width are required of them
+
+
+def _recheck_iid(name: str, series, stamp: dict) -> None:
+    """Re-run the Ljung-Box guard on the series the result carries and compare its digest with the stamp's: a stamp that merely claims a p-value is refused."""
+    if not isinstance(series, (list, tuple, np.ndarray)) or not 30 <= len(series) <= 20_000:
+        raise InferenceError(f"result {name!r} uses an i.i.d. interval but carries no 'series' (30 to 20000 numbers) to re-check: refused")
+    x = np.array([_real(v, f"{name}: series") for v in series], dtype=float)
+    if series_digest(x) != stamp["series_digest"]:
+        raise InferenceError(f"result {name!r}: the series carried does not match the series the i.i.d. stamp committed to")
+    lb = dr.ljung_box(x)
+    if float(lb["p_value"]) < IID_P_MIN:
+        raise InferenceError(f"result {name!r}: recomputed Ljung-Box p-value {float(lb['p_value']):.3g} refuses an i.i.d. interval")
 
 
 def _codes(a, name: str, n: int) -> np.ndarray:
@@ -210,9 +244,13 @@ def build_report(programme: str, results: list) -> dict:
             raise InferenceError(f"{name}: give both lower and upper or neither")
         if lo is not None:
             lo, hi = _real(lo, f"{name}: lower"), _real(hi, f"{name}: upper")
-            if lo > hi:
-                raise InferenceError(f"{name}: lower is above upper")
+            if not lo < hi:
+                raise InferenceError(f"{name}: the interval has zero width or lower above upper: a degenerate interval is not a result")
         s = validate_stamp(r.get("inference"), name)
+        if lo is not None and s["method"] in SYMMETRIC_METHODS and not lo <= est <= hi:
+            raise InferenceError(f"{name}: the {s['method']} interval does not contain its own estimate (these intervals are centred on it)")
+        if s["method"] == "iid" and s.get("purpose") != "comparison_only":
+            _recheck_iid(name, r.get("series"), s)
         if s.get("purpose") == "comparison_only":
             raise InferenceError(f"result {name!r} carries a comparison-only i.i.d. stamp: not a programme inference method, refused")
         need = NEEDS.get(s["method"])

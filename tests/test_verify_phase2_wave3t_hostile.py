@@ -191,8 +191,6 @@ def test_report_and_interval_routes_refuse_hostile_bodies_with_a_4xx_and_a_messa
         assert code == 400 and rep.get("error"), (label, code, rep)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (P26.00.04, found Wave 3t): the interval route and ia.series_interval return a ZERO-WIDTH interval [1, 1] (mean, std, variance) or a NaN interval (sharpe) as a 200 for a CONSTANT series under every bootstrap method "
-                                       "(stationary, moving, circular, subsampling) and under method=iid, while the HAC branch of the same function refuses a constant series. A zero-width or NaN interval is reported as a valid interval.")
 @pytest.mark.parametrize("method", ["stationary", "moving", "circular", "subsampling", "iid"])
 def test_constant_series_is_refused_by_every_interval_method(method):
     try:
@@ -202,7 +200,6 @@ def test_constant_series_is_refused_by_every_interval_method(method):
     assert r["upper"] > r["lower"]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (P26.00.04, found Wave 3t): a constant series with statistic=sharpe returns lower = upper = NaN under every non-HAC method instead of a refusal; clean() turns it into nulls with a 200.")
 @pytest.mark.parametrize("method", ["stationary", "moving", "circular", "subsampling", "iid"])
 def test_a_nan_interval_is_never_returned_as_a_result(method):
     try:
@@ -212,26 +209,21 @@ def test_a_nan_interval_is_never_returned_as_a_result(method):
     assert np.isfinite(r["lower"]) and np.isfinite(r["upper"])
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (P26.00.04, found Wave 3t): build_report accepts a SUPPLIED interval with lower == upper (zero width) and prints it as a valid result with a cluster/hac stamp; only lower > upper is refused.")
 def test_build_report_refuses_a_zero_width_interval():
     with pytest.raises(InferenceError):
         ir.build_report("P", _r(lower=0.1, upper=0.1))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (P26.00.04, found Wave 3t): build_report accepts an interval that does not contain its own estimate (estimate 0.1, interval [1, 2]); a 'valid interval' for a point estimate must bracket it.")
 def test_build_report_refuses_an_interval_that_does_not_contain_the_estimate():
     with pytest.raises(InferenceError):
         ir.build_report("P", _r(lower=1.0, upper=2.0))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (P26.00.04, found Wave 3t): an integer too large for a float (10**400) in estimate/lower/upper escapes _real as a bare OverflowError (library) and a generic 'could not be processed (OverflowError)' 400 on the route, not the typed InferenceError refusal.")
 def test_a_huge_integer_is_a_typed_refusal():
     with pytest.raises(InferenceError):
         ir.build_report("P", _r(estimate=10 ** 400))
 
 
-@pytest.mark.xfail(strict=True, reason="LIMITATION/DEFECT (P26.00.04, found Wave 3t): a hand-written i.i.d. stamp {'method': 'iid', 'reason': 'x', 'autocorrelation_check': {'p_value': 0.9}} is accepted by build_report and by POST /api/inference/report: the "
-                                       "Ljung-Box p-value is an ATTESTATION the builder cannot check without the series, so 'i.i.d. intervals are refused for serially dependent series' holds only for callers that go through inference_stamp(series=...) honestly.")
 def test_a_forged_iid_attestation_is_not_accepted():
     with pytest.raises(InferenceError):
         ir.build_report("P", _st(method="iid", lag=None, reason="x", autocorrelation_check={"p_value": 0.9}))

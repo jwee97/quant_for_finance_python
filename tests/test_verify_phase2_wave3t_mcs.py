@@ -37,12 +37,10 @@ def _keep(n, m, stat="T_R", base=73_000_000, ar=False, reps=R):
     return k
 
 
-@pytest.mark.xfail(strict=True, reason="SIZE CRITERION NOT MET (P28.4.01, Wave 3t, T_R default): m = 5, n = 250, identical chi-square(1) losses: keep-rate 0.884 (Wilson 0.872-0.895, 3000 reps): wholly below 0.90. m = 5, n = 100: 0.878 (0.866-0.890).")
 def test_T_R_size_at_m5_n250_is_not_demonstrably_below_one_minus_alpha():
     assert wilson(_keep(250, 5), R)[1] >= 0.90
 
 
-@pytest.mark.xfail(strict=True, reason="SIZE CRITERION NOT MET (P28.4.01, Wave 3t, T_R default): m = 2, n = 100: keep-rate 0.883 (Wilson 0.871-0.894, 3000 reps), wholly below 0.90.")
 def test_T_R_size_at_m2_n100_is_not_demonstrably_below_one_minus_alpha():
     assert wilson(_keep(100, 2), R)[1] >= 0.90
 

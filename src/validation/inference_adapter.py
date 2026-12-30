@@ -28,10 +28,9 @@ def series_interval(series, statistic: str = "mean", method: str = "hac", level:
     """Interval for a statistic of a return / IC series. ``hac``: the mean with a Newey-West (Bartlett, ``nw94`` lag) standard error and a Student t(n-1) reference (mean only); the others go to
     ``dependent_resampling.dependent_interval``. ``iid`` is accepted only when the series shows no serial correlation.
 
-    ``hac`` is by default PREWHITENED (Andrews-Monahan 1992 [UNVERIFIED REFERENCE]): an AR(1) filter u_t = x_t - phi x_{t-1} (phi = the OLS slope of the demeaned series, clipped to +-0.97), the Newey-West
-    variance of u, and the long-run variance of x recovered as LRV(u) / (1 - phi)^2. On AR(1) data with phi = 0.5 the plain Newey-West interval covers about 0.90 (n = 250) against nominal 0.95; the prewhitened
-    one covers 0.944 (own-seed study, ``mean_interval_ar1``). ``prewhiten=False`` gives the plain Newey-West interval. No prewhitening is applied when the AR(1) coefficient is not distinguishable from zero
-    at about 2 standard errors."""
+    ``hac`` is by default PREWHITENED (Andrews-Monahan 1992 [UNVERIFIED REFERENCE]): an AR(1) filter u_t = x_t - phi x_{t-1} (phi = the OLS slope of the demeaned series with Kendall's small-sample bias correction
+    (1 + 3 phi) / n added, clipped to +-0.97), the Bartlett-kernel variance of u at the Andrews (1991) plug-in bandwidth, and the long-run variance of x recovered as LRV(u) / (1 - phi)^2. On AR(1) data with phi = 0.5 the plain Newey-West interval covers about 0.90 (n = 250) against nominal 0.95; the prewhitened one is measured in ``reports/phase2_inference_simulations.json`` (study ``mean_interval_ar1``) and
+    in docs/inference_foundations.md. ``prewhiten=False`` gives the plain Newey-West interval."""
     if method not in INTERVALS:
         raise InferenceError(f"method must be one of {INTERVALS}")
     if method != "hac":
@@ -49,10 +48,13 @@ def series_interval(series, statistic: str = "mean", method: str = "hac", level:
     if prewhiten:
         denom = float(xc[:-1] @ xc[:-1])
         phi_hat = float(xc[1:] @ xc[:-1]) / denom if denom > 0 else 0.0
-        if abs(phi_hat) > 2.0 / math.sqrt(n):                       # prewhiten only an AR(1) coefficient that is distinguishable from zero
-            phi = float(np.clip(phi_hat, -0.97, 0.97))
-    z = xc[1:] - phi * xc[:-1] if phi != 0.0 else x
-    L, rule = dm.resolve_lag("nw94", 1, len(z), "bartlett")
+        phi = float(np.clip(phi_hat + (1.0 + 3.0 * phi_hat) / n, -0.97, 0.97))      # the OLS AR(1) coefficient is biased by about -(1 + 3 phi) / n (Kendall 1954); the correction matters at n = 100
+        z = xc[1:] - phi * xc[:-1]
+        L = _andrews_bartlett_lag(z)                                                  # the prewhitened series is nearly white: a data-driven (usually 0 to 2) bandwidth, not the fixed Newey-West rule
+        rule = "Andrews (1991) AR(1) plug-in bandwidth for the Bartlett kernel on the prewhitened series"
+    else:
+        z = x
+        L, rule = dm.resolve_lag("nw94", 1, n, "bartlett")
     v = dm.hac_variance(z, int(L), "bartlett") / (1.0 - phi) ** 2
     if not v > 0:
         raise InferenceError("the long-run variance is zero (a constant series)")
@@ -61,6 +63,17 @@ def series_interval(series, statistic: str = "mean", method: str = "hac", level:
     m = float(x.mean())
     return {"estimate": m, "lower": m - crit * se, "upper": m + crit * se, "method": "hac", "lag": int(L), "lag_rule": rule, "prewhitened": phi != 0.0, "ar1_coefficient": phi, "se": se, "level": level, "n": n, "delegated_to": "validation.dm_tests.hac_variance",
             "ljung_box": dr.ljung_box(x)}
+
+
+def _andrews_bartlett_lag(u: np.ndarray) -> int:
+    """Andrews (1991) plug-in bandwidth for the Bartlett kernel from an AR(1) fit of ``u``: floor(1.1447 (alpha(1) n)^(1/3)), alpha(1) = 4 rho^2 / (1 - rho^2)^2, capped at n/4."""
+    n = len(u)
+    uc = u - u.mean()
+    den = float(uc @ uc)
+    r = float(uc[1:] @ uc[:-1]) / den if den > 0 else 0.0
+    r = min(max(r, -0.97), 0.97)
+    a1 = 4.0 * r * r / (1.0 - r * r) ** 2
+    return int(min(math.floor(1.1447 * (a1 * n) ** (1.0 / 3.0)), n // 4))
 
 
 def forecast_comparison(loss_a, loss_b, horizon: int, hln: bool = True) -> dict:

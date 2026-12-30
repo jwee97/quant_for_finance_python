@@ -136,6 +136,12 @@ def bootstrap_distribution(data, statistic: str | Callable = "mean", method: str
     return {"replicates": reps, "block": b, "method": method, "n": len(x), "n_boot": int(n_boot)}
 
 
+def _need_interval(lo, hi) -> None:
+    """A reported interval is finite and has positive width: a NaN or zero-width bootstrap interval is a degenerate statistic, not a result."""
+    if not (np.isfinite(lo) and np.isfinite(hi)) or not hi > lo:
+        raise InferenceError("the bootstrap interval is degenerate (not finite or zero width): the statistic is undefined or constant over the resamples, so no interval is reported")
+
+
 @checked_counts(positive=("n_boot",), whole=("n_boot", "seed"), non_negative=("seed",), error=InferenceError)
 @explicit_seed(InferenceError)
 def dependent_interval(data, statistic: str = "mean", method: str = "stationary", level: float = 0.95, block: float | None = None, n_boot: int = 999, seed: int = 0, guard_iid: bool = True) -> dict:
@@ -147,6 +153,8 @@ def dependent_interval(data, statistic: str = "mean", method: str = "stationary"
     x = as_vector(data, "data", 30)
     if len(x) > MAX_N or n_boot > MAX_BOOT:
         raise InferenceError("data or n_boot exceed the caps")
+    if float(np.ptp(x)) == 0.0 or not float(x.std()) > 0.0:
+        raise InferenceError("the series is constant: its sampling distribution is degenerate, so no interval is reported (zero width or NaN would read as certainty)")
     fn = statistic_function(statistic)
     lb = require_dependence_aware(x, method) if guard_iid else ljung_box(x)
     alpha = 1.0 - float(level)
@@ -157,9 +165,11 @@ def dependent_interval(data, statistic: str = "mean", method: str = "stationary"
             raise InferenceError("the subsample length must be between 2 and n - 1")
         res = rs.subsample_statistics(x, fn, b, 0.5)
         lo, hi = rs.subsample_ci(res, alpha)
+        _need_interval(lo, hi)
         return {"estimate": est, "lower": lo, "upper": hi, "method": method, "block": b, "level": level, "n": len(x), "ljung_box": lb, "delegated_to": "probability.resampling.subsample_statistics/subsample_ci"}
     b = float(block) if block is not None else (1.0 if method == "iid" else block_length(x, "stationary" if method == "stationary" else "circular"))
     r = si.bootstrap_ci(x, fn, alpha=alpha, n_boot=n_boot, method="percentile", resample=method, block=b, seed=seed)
+    _need_interval(r["lower"], r["upper"])
     return {"estimate": est, "lower": r["lower"], "upper": r["upper"], "method": method, "block": b, "level": level, "n": len(x), "n_boot": int(n_boot), "ljung_box": lb,
             "bootstrap_se": r.get("bootstrap_se"), "delegated_to": "stats.inference.bootstrap_ci -> probability.resampling.bootstrap_indices"}
 

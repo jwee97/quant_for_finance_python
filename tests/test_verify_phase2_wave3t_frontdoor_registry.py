@@ -255,15 +255,11 @@ def test_literal_every_s28_row_is_covered_by_the_registry():
     assert s28 <= set(reg.ROW_COVERAGE)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (P28.8.01, documentation accuracy, found Wave 3t): the registry entry panel_interval still says 'the two-way variance can be negative in small panels (truncated at zero)'. Since Wave 3e a negative two-way "
-                                       "estimate falls back to the larger one-way variance and is flagged (variance_adjustment); the registry text describes behaviour that no longer exists and omits the fallback.")
 def test_registry_failure_modes_describe_the_current_two_way_behaviour():
     fm = " ".join(reg.REGISTRY["panel_interval"]["failure_modes"]).lower()
     assert "truncated at zero" not in fm and "fallback" in fm
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (P28.8.01, documentation accuracy, found Wave 3t): the inference_report entry says the builder 'checks presence and completeness, not that the stated lag was the one used' and that an i.i.d. interval 'needs "
-                                       "a stated reason'. Since Wave 3e it validates every field strictly and an i.i.d. stamp needs a Ljung-Box p-value; the entry understates what is enforced and omits its remaining limitation (the p-value is an attestation).")
 def test_registry_inference_report_entry_matches_the_current_validation():
     t = " ".join(reg.REGISTRY["inference_report"]["conditions"] + reg.REGISTRY["inference_report"]["failure_modes"]).lower()
     assert "ljung" in t or "autocorrelation" in t

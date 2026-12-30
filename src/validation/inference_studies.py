@@ -128,7 +128,7 @@ def ar1_columns(rng, n: int, k: int, rho: float, burn: int = 100) -> np.ndarray:
 
 
 @checked_counts(positive=("n", "m", "n_boot"), whole=("n", "m", "n_boot"), error=ValueError)
-def mcs_task(rng, n: int, m: int, shift: float, statistic: str, alpha: float = 0.10, n_boot: int = 999, rho: float = 0.0, block_rule: str = "median") -> dict:
+def mcs_task(rng, n: int, m: int, shift: float, statistic: str, alpha: float = 0.10, n_boot: int = 499, rho: float = 0.0, block_rule: str = "detect") -> dict:
     """m models, losses chi-square(1) (``rho`` = 0: i.i.d.; otherwise the square of an AR(1) with coefficient ``rho``, an assumption violation of the i.i.d. benchmark); the LAST model's loss is raised by ``shift``
     (0: all equal). Seed of the bootstrap comes from the replication's stream."""
     if isinstance(shift, (bool, np.bool_)) or not isinstance(shift, (int, float, np.number)) or not np.isfinite(shift):

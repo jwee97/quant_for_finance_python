@@ -8,7 +8,7 @@
   const Q = window.QL, { h, api } = Q;
   const MODES = [["dm", "Forecast comparison: Diebold-Mariano (HLN)"], ["clark_west", "Nested models: Clark-West"], ["giacomini_white", "Conditional ability: Giacomini-White"], ["mcs", "Model confidence set"],
     ["interval", "Interval for a dependent series"], ["testing", "Multiple testing (one front door)"], ["panel", "Panel mean: cluster-robust interval"], ["leakage", "Selection-leakage controls (synthetic)"]];
-  const CLASS = { theorem: "theorem", simulation: "simulation", empirical: "empirical" };
+  const CLASS = { theorem: "theorem", simulation: "simulation", empirical: "empirical", asymptotic: "asymptotic only (finite-sample size below nominal)" };
   const S = { mode: "dm", reg: null }, loaded = {};                       // loaded[mode]: the form as the "Load a synthetic example" button left it, to tell an unedited example from numbers the user typed or changed
   const f = { a: "", b: "", actual: "", restricted: "", unrestricted: "", horizon: "1", kernel: "rectangular", hln: true, inst: "", losses: "", alpha: "0.10", stat: "T_R", series: "", method: "hac", statistic: "mean",
     tmethod: "bh", pvals: "", control: "leaky_screen", seed: "7", pvalues: "", pent: "", ptime: "", cluster: "two_way" };

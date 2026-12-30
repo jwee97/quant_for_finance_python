@@ -1,0 +1,14 @@
+# RETIRED Wave 3g: (1) the default MCS procedure now draws the means of the losses AND of their pairwise products (bootstrap-t) in ONE call of the shared kernel: the old shape assertion (250, 5) holds for studentisation='fixed' only; replacement in tests/test_inference_wave3g.py.
+tests/test_inference_mcs.py::test_uses_the_shared_stationary_bootstrap_kernel
+# RETIRED Wave 3g: (2) an i.i.d. stamp now commits to its series and build_report re-runs the Ljung-Box guard on the series the result carries; a result without the series is refused. Replacement in tests/test_inference_wave3g.py.
+tests/test_inference_wave3e.py::test_valid_results_pass_and_numpy_numbers_are_accepted
+# RETIRED Wave 3g: (3) the prewhitened HAC interval now uses the bias-corrected AR(1) coefficient and the Andrews bandwidth (570 of 600 on the retired series, was 568); plain HAC (prewhiten=False) still reproduces 541/445. Replacement in tests/test_inference_wave3g.py.
+tests/test_inference_wave3f_replacements.py::test_plain_hac_reproduces_the_old_numbers_and_the_prewhitened_default_is_pinned
+# RETIRED Wave 3g: (4) the equal-model keep-rate replacement used 500 replications with one seed set (450/500): weaker than the predeclared reading needs. Replaced by the 3000-replication grid in tests/test_inference_wave3g.py.
+tests/test_inference_wave3f_replacements.py::test_mcs_keeps_equal_models_at_a_rate_whose_wilson_interval_reaches_the_nominal_level
+# RETIRED Wave 3g: (5) FACT test that the MCS entry of comparison_report passed alpha as its estimate; the entry now carries the benchmark's MCS p-value (replacement in tests/test_inference_wave3g.py).
+tests/test_verify_phase2_wave3t_enforcement.py::test_the_mcs_entry_of_the_report_uses_alpha_as_its_estimate
+# RETIRED Wave 3g: (6) the interval route used to report a constant series as a 200 with a null estimate (a documented limitation); it is now a typed 400 for every method and statistic. Replacement: test_the_route_refuses_a_constant_series_with_a_400 in tests/test_inference_wave3g.py.
+tests/test_verify_phase2_wave3_api_ui.py::test_a_constant_series_interval_is_reported_with_null_estimate_not_a_refusal
+# RETIRED Wave 3g: (7) the saved-report cell keys of study mcs_size_power changed (n_boot, m grid); replacement reads the new keys in tests/test_inference_wave3g.py.
+tests/test_inference_mcs_size_wave3d.py::test_saved_report_t_r_size_with_wilson_interval_is_recorded_honestly
