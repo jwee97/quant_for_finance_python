@@ -2,58 +2,68 @@
  "note": "Additive evidence metadata; the csv layer columns are not reinterpreted. See docs/tracker_evidence_semantics.md.",
  "rows": {
   "S05.1.03": {
-   "evidence_commit": "f64f44a367ac86d7305878099cc71864c1e3c56b",
+   "evidence_commit": "db7fd0c88987d4ae2696198e18c5b22d17322323",
    "evidence_commit_source": "apply_head",
    "evidence_date": "2026-12-30",
-   "evidence_tree_dirty": true,
+   "evidence_tree_dirty": false,
    "layer_results": {
     "api": "failed",
     "backend": "failed",
-    "docs": "failed",
+    "docs": "not_assessed",
     "empirical": "not_applicable",
     "integration_test": "failed",
     "numerical": "passed",
-    "ui": "failed",
+    "ui": "passed",
     "unit_test": "failed"
    }
   },
   "S05.1.05": {
-   "evidence_commit": "f64f44a367ac86d7305878099cc71864c1e3c56b",
+   "evidence_commit": "db7fd0c88987d4ae2696198e18c5b22d17322323",
    "evidence_commit_source": "apply_head",
    "evidence_date": "2026-12-30",
-   "evidence_tree_dirty": true,
+   "evidence_tree_dirty": false,
    "layer_results": {
     "api": "failed",
     "backend": "failed",
-    "docs": "failed",
+    "docs": "not_assessed",
     "empirical": "not_applicable",
     "integration_test": "failed",
     "numerical": "passed",
-    "ui": "failed",
+    "ui": "passed",
     "unit_test": "failed"
    }
   },
   "S05.1.07": {
-   "evidence_commit": "f64f44a367ac86d7305878099cc71864c1e3c56b",
+   "evidence_commit": "db7fd0c88987d4ae2696198e18c5b22d17322323",
    "evidence_commit_source": "apply_head",
    "evidence_date": "2026-12-30",
-   "evidence_tree_dirty": true,
+   "evidence_tree_dirty": false,
    "layer_results": {
     "api": "failed",
     "backend": "failed",
-    "docs": "failed",
+    "docs": "not_assessed",
     "empirical": "not_applicable",
     "integration_test": "failed",
     "numerical": "passed",
-    "ui": "failed",
+    "ui": "passed",
     "unit_test": "failed"
    }
   },
   "S05.1.10": {
-   "evidence_commit": "f64f44a367ac86d7305878099cc71864c1e3c56b",
+   "evidence_commit": "db7fd0c88987d4ae2696198e18c5b22d17322323",
    "evidence_commit_source": "apply_head",
    "evidence_date": "2026-12-30",
-   "evidence_tree_dirty": true
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "failed",
+    "backend": "failed",
+    "docs": "not_assessed",
+    "empirical": "not_applicable",
+    "integration_test": "failed",
+    "numerical": "passed",
+    "ui": "passed",
+    "unit_test": "failed"
+   }
   },
   "S07.0.23": {
    "evidence_commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
