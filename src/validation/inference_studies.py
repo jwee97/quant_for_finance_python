@@ -191,8 +191,9 @@ def mean_interval_task(rng, n: int, rho: float, n_boot: int = 199) -> dict:
     se = x.std(ddof=1) / np.sqrt(n)
     crit = stats.t.ppf(0.975, n - 1)
     hac = ia.series_interval(x, "mean", "hac")
+    plain = ia.series_interval(x, "mean", "hac", prewhiten=False)
     sb = ia.series_interval(x, "mean", "stationary", n_boot=n_boot, seed=int(rng.integers(0, 2 ** 31 - 1)))
-    return {"iid_t.covered": bool(abs(x.mean()) <= crit * se), "hac.covered": bool(hac["lower"] <= 0 <= hac["upper"]), "stationary.covered": bool(sb["lower"] <= 0 <= sb["upper"])}
+    return {"iid_t.covered": bool(abs(x.mean()) <= crit * se), "hac.covered": bool(hac["lower"] <= 0 <= hac["upper"]), "hac_plain.covered": bool(plain["lower"] <= 0 <= plain["upper"]), "stationary.covered": bool(sb["lower"] <= 0 <= sb["upper"])}
 
 
 @checked_counts(positive=("n",), whole=("n",), error=ValueError)

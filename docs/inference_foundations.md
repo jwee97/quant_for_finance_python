@@ -97,10 +97,22 @@ Per-replication streams `SeedSequence(seed).spawn(n_reps)[r]`: results do not de
 
 **Report builder and panel intervals (round 3, `inference_report`).** `inference_stamp` labels a result with its method and the parameter that method needs (lag, block or cluster); `build_report` refuses any result without a complete stamp, and an i.i.d. stamp needs a stated reason (and is refused if the Ljung-Box guard finds serial correlation in a supplied series). `panel_interval` gives entity, period or two-way (Cameron-Gelbach-Miller) cluster-robust intervals for a panel mean (CR1 factor, t(G-1)); fewer than 5 clusters is refused. The entity-clustered standard error equals statsmodels' cluster-robust OLS-on-constant result (oracle test); the two-way variance equals V_entity + V_time - V_white. Coverage (study `panel_interval_coverage`, 1000 replications, synthetic generators): the White interval covers 0.35 to 0.51 when observations are clustered; the two-way interval covers 0.946 to 0.950 in all four cells (nominal 0.95), while one-way intervals fail when the omitted dimension carries dependence (entity-only 0.28 when only a period shock exists). The result is simulation recovery under assumed generators, not empirical evidence. HTTP: `/api/inference/panel_interval` (fields values, entity, period, cluster), `/api/inference/report`; Romano-Wolf is now offered at `/api/inference/multiple_testing` (explicit seed required).
 
+## Round 4 (Wave 3e): fixes after the Wave 3s verdict
+
+**Report builder.** `validate_stamp` checks every field strictly: lag a whole number at least 0 (never a bool, string, NaN or fraction), block a finite number of at least 1, cluster in the closed set (`entity`, `time`, `two_way`), level strictly between 0 and 1, parameters that do not belong to the method rejected, the estimate a finite number (never bool, None or a string), an interval with lower <= upper. `build_report` and `/api/inference/report` both use it. An i.i.d. stamp needs a stated reason AND the Ljung-Box check it rests on (`inference_stamp('iid', series=...)` stores the p-value; `build_report` re-checks it and refuses below 0.01). The only i.i.d. stamp without a series is `purpose='comparison_only'` (the White interval shown beside a cluster interval); `build_report` refuses it as a programme result. A new parameter-free method `e_process` labels anytime-valid sequences.
+
+**Two-way variance.** V_entity + V_period - V_white can be negative in small panels (about 2 in 1500 at 5 clusters). It is no longer clamped to a zero-width interval: the result falls back to the larger one-way variance (the Cameron-Gelbach-Miller remedy, [UNVERIFIED REFERENCE]; an eigenvalue adjustment is the multi-way analogue and is not implemented), the reply carries `variance_adjustment` with the reason, and a zero variance (constant data) is refused.
+
+**Enforcement.** `research.ts_forecast.comparison_report` (every Diebold-Mariano row and the model confidence set) and `distributional.evidence.compare_scores` (Diebold-Mariano and the anytime-valid sequence) now build their stamps and pass them through `build_report` before returning, so they cannot emit a comparison without a valid stamp. No other programme result producer routes through the builder: the Sequential Evidence engine, the portfolio and fundamentals reports, the options and ML labs do not, and nothing forces a new producer to. The protocol is therefore enforced for two producers and available for the rest.
+
+**HAC interval.** The `hac` interval is now prewhitened (AR(1) filter, Newey-West variance of the filtered series, divided by (1 - phi)^2), applied only when the AR(1) coefficient exceeds two standard errors; `prewhiten=False` gives the plain interval. Coverage of the mean of an AR(1) series with phi = 0.5, 2000 replications per cell, seeds 700 + n streams (not the verifier's): prewhitened 0.938 (MC SE 0.005) at n = 250 and 0.953 at n = 1000; plain Newey-West 0.902 and 0.923; i.i.d. t 0.747 and 0.737; percentile stationary bootstrap 0.889 and 0.920. Nominal 0.95. The prewhitened interval is within one MC standard error of nominal at n = 1000 and 2.4 standard errors short at n = 250; the bootstrap remains well short. The row says "within the Monte Carlo tolerance" without defining it; no tolerance was invented. Not tried: fixed-b critical values, studentised bootstrap.
+
+**P28.4.01 size, negative result.** Two further finite-sample corrections were tried on fresh seeds (1500 replications, n = 250, m = 2, chi-square(1) losses, B = 299; size of the all-models-contained event, MC SE about 0.008): per-replicate studentised statistics (bootstrap-t with the dependence ratio held fixed) 0.884 against 0.882 uncorrected; fast double bootstrap (Davidson-MacKinnon, one second-level draw per first-level sample) 0.890 against 0.887 uncorrected. Neither moves the size outside Monte Carlo noise and neither reaches 0.90, so neither is shipped. The default procedure is unchanged from round 3 (median block rule, 999 draws): size 0.8993 [0.888, 0.910] at n = 250, m = 5 (3000 replications), but about 0.886 at m = 2 (verifier). The uncorrected path is the oracle-equal reference. The likely cause is the heavy-tailed loss differential (kurtosis of a difference of chi-square(1) variables is about 12): the studentised statistic converges slowly, an effect no one-step bootstrap tried here removes.
+
 ## Simulation results (synthetic generators only)
 
 <!-- sim-tables:begin -->
-Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale 1.0, runtime 1294.1 s on one core, Python 3.13.18, NumPy 2.5.3). simulation recovery under assumed generator (synthetic; not empirical evidence). Each entry is a rate with its Monte Carlo standard error.
+Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale 1.0, runtime 1479.0 s on one core, Python 3.13.18, NumPy 2.5.3). simulation recovery under assumed generator (synthetic; not empirical evidence). Each entry is a rate with its Monte Carlo standard error.
 
 **bootstrap_coverage_ar1** (replications per cell: 400; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
 
@@ -161,12 +173,14 @@ Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale
 | `{"m": 5, "n": 250, "rho": 0.5, "shift": 0.0, "statistic": "T_R"}` | 0.820 (MC SE 0.007) | 0.061 (MC SE 0.004) |
 | `{"m": 5, "n": 250, "rho": 0.5, "shift": 0.0, "statistic": "T_max"}` | 0.922 (MC SE 0.005) | 0.017 (MC SE 0.002) |
 
-**mean_interval_ar1** (replications per cell: 500; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
+**mean_interval_ar1** (replications per cell: 2000; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
 
-| cell | hac | iid_t | stationary |
-|---|---|---|---|
-| `{"n": 250, "rho": 0.0}` | 0.956 (MC SE 0.009) | 0.960 (MC SE 0.009) | 0.948 (MC SE 0.010) |
-| `{"n": 250, "rho": 0.5}` | 0.904 (MC SE 0.013) | 0.768 (MC SE 0.019) | 0.888 (MC SE 0.014) |
+| cell | hac | hac_plain | iid_t | stationary |
+|---|---|---|---|---|
+| `{"n": 1000, "rho": 0.0}` | 0.952 (MC SE 0.005) | 0.952 (MC SE 0.005) | 0.951 (MC SE 0.005) | 0.944 (MC SE 0.005) |
+| `{"n": 1000, "rho": 0.5}` | 0.953 (MC SE 0.005) | 0.923 (MC SE 0.006) | 0.737 (MC SE 0.010) | 0.920 (MC SE 0.006) |
+| `{"n": 250, "rho": 0.0}` | 0.949 (MC SE 0.005) | 0.949 (MC SE 0.005) | 0.953 (MC SE 0.005) | 0.941 (MC SE 0.005) |
+| `{"n": 250, "rho": 0.5}` | 0.938 (MC SE 0.005) | 0.902 (MC SE 0.007) | 0.747 (MC SE 0.010) | 0.889 (MC SE 0.007) |
 
 **multiple_testing_front_door** (replications per cell: 1000; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
 
@@ -181,10 +195,10 @@ Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale
 
 | cell | entity.covered | none.covered | time.covered | two_way.covered |
 |---|---|---|---|---|
-| `{"entity_sd": 0.0, "rho": 0.0, "period_sd": 1.0}` | 0.277 (MC SE 0.014) | 0.384 (MC SE 0.015) | 0.952 (MC SE 0.007) | 0.946 (MC SE 0.007) |
-| `{"entity_sd": 0.3, "rho": 0.8, "period_sd": 0.3}` | 0.938 (MC SE 0.008) | 0.512 (MC SE 0.016) | 0.615 (MC SE 0.015) | 0.947 (MC SE 0.007) |
-| `{"entity_sd": 1.0, "rho": 0.0, "period_sd": 0.0}` | 0.956 (MC SE 0.006) | 0.370 (MC SE 0.015) | 0.272 (MC SE 0.014) | 0.949 (MC SE 0.007) |
-| `{"entity_sd": 1.0, "rho": 0.5, "period_sd": 1.0}` | 0.862 (MC SE 0.011) | 0.347 (MC SE 0.015) | 0.841 (MC SE 0.012) | 0.950 (MC SE 0.007) |
+| `{"entity_sd": 0.0, "period_sd": 1.0, "rho": 0.0}` | 0.277 (MC SE 0.014) | 0.384 (MC SE 0.015) | 0.952 (MC SE 0.007) | 0.946 (MC SE 0.007) |
+| `{"entity_sd": 0.3, "period_sd": 0.3, "rho": 0.8}` | 0.938 (MC SE 0.008) | 0.512 (MC SE 0.016) | 0.615 (MC SE 0.015) | 0.947 (MC SE 0.007) |
+| `{"entity_sd": 1.0, "period_sd": 0.0, "rho": 0.0}` | 0.956 (MC SE 0.006) | 0.370 (MC SE 0.015) | 0.272 (MC SE 0.014) | 0.949 (MC SE 0.007) |
+| `{"entity_sd": 1.0, "period_sd": 1.0, "rho": 0.5}` | 0.862 (MC SE 0.011) | 0.347 (MC SE 0.015) | 0.841 (MC SE 0.012) | 0.950 (MC SE 0.007) |
 
 **block_length_ar1** (mean estimated Politis-White length over replications vs the closed-form AR(1) value)
 

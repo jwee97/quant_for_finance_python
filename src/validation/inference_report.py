@@ -26,38 +26,100 @@ from scipy import stats
 from . import dependent_resampling as dr
 from .dm_tests import InferenceError
 
-METHODS = ("hac", "stationary_bootstrap", "moving_block_bootstrap", "circular_block_bootstrap", "subsampling", "diebold_mariano", "giacomini_white", "cluster", "iid")
+METHODS = ("hac", "stationary_bootstrap", "moving_block_bootstrap", "circular_block_bootstrap", "subsampling", "diebold_mariano", "giacomini_white", "cluster", "e_process", "iid")
 NEEDS = {"hac": "lag", "diebold_mariano": "lag", "giacomini_white": "lag", "stationary_bootstrap": "block", "moving_block_bootstrap": "block", "circular_block_bootstrap": "block", "subsampling": "block",
          "cluster": "cluster"}
 MIN_CLUSTERS = 5
 
 
-def inference_stamp(method: str, *, lag: int | None = None, block: float | None = None, cluster: str | None = None, level: float = 0.95, assumptions: str = "", series: Any = None, reason: str | None = None) -> dict:
-    """The label a programme result carries. ``method`` must be in :data:`METHODS` and the parameter it needs (``lag``, ``block`` or ``cluster``) must be given. ``iid`` needs a ``reason`` and, if ``series`` is
-    given, is refused when the Ljung-Box guard finds serial correlation."""
+IID_P_MIN = 0.01          # an i.i.d. stamp needs a Ljung-Box p-value at or above this (the guard of dependent_resampling.require_dependence_aware)
+CLUSTER_KINDS = ("entity", "time", "two_way", "none")
+
+
+def _whole(v, name: str, lo: int = 0) -> int:
+    if isinstance(v, bool) or not isinstance(v, (int, np.integer)) or v < lo:
+        raise InferenceError(f"{name} must be a whole number of at least {lo}")
+    return int(v)
+
+
+def _real(v, name: str) -> float:
+    if isinstance(v, bool) or not isinstance(v, (int, float, np.integer, np.floating)) or not math.isfinite(float(v)):
+        raise InferenceError(f"{name} must be a finite number")
+    return float(v)
+
+
+def validate_stamp(stamp: Any, name: str = "result") -> dict:
+    """Strict check of a (possibly hand-written) inference stamp: a known method; the parameter that method needs present AND valid (lag: whole number >= 0, never a bool; block: finite number > 0 and at least 1;
+    cluster: one of the closed set); level strictly between 0 and 1; no parameter that does not apply; an i.i.d. stamp carries a reason AND the autocorrelation check it rests on (a Ljung-Box p-value at or above
+    :data:`IID_P_MIN`). Returns a normalised copy. Raises ``InferenceError``."""
+    if not isinstance(stamp, dict) or stamp.get("method") not in METHODS:
+        raise InferenceError(f"result {name!r} names no inference method: refused")
+    method = stamp["method"]
+    need = NEEDS.get(method)
+    for k in ("lag", "block", "cluster"):
+        if k != need and stamp.get(k) is not None:
+            raise InferenceError(f"result {name!r}: {k} does not apply to {method!r}")
+    out = {"method": method, "lag": None, "block": None, "cluster": None}
+    if need == "lag":
+        out["lag"] = _whole(stamp.get("lag"), f"{name}: lag")
+    elif need == "block":
+        b = _real(stamp.get("block"), f"{name}: block")
+        if b < 1.0:
+            raise InferenceError(f"{name}: block must be at least 1 (a block length of 0 or less is not a resampling scheme)")
+        out["block"] = b
+    elif need == "cluster":
+        c = stamp.get("cluster")
+        if c not in CLUSTER_KINDS or c == "none" or not isinstance(c, str):
+            raise InferenceError(f"{name}: cluster must be one of 'entity', 'time', 'two_way'")
+        out["cluster"] = c
+    lv = _real(stamp.get("level", 0.95), f"{name}: level")
+    if not 0.0 < lv < 1.0:
+        raise InferenceError(f"{name}: level must be strictly between 0 and 1")
+    out["level"] = lv
+    out["assumptions"] = str(stamp.get("assumptions", ""))
+    out["reason"] = stamp.get("reason")
+    if method == "iid":
+        if not stamp.get("reason"):
+            raise InferenceError(f"result {name!r} uses an i.i.d. interval without a stated reason: refused")
+        ac = stamp.get("autocorrelation_check")
+        if not isinstance(ac, dict) or "p_value" not in ac:
+            raise InferenceError(f"result {name!r} uses an i.i.d. interval without the autocorrelation check it rests on (give the series to inference_stamp): refused")
+        p = _real(ac["p_value"], f"{name}: autocorrelation_check.p_value")
+        if not 0.0 <= p <= 1.0 or p < IID_P_MIN:
+            raise InferenceError(f"result {name!r}: the recorded Ljung-Box p-value {p:g} refuses an i.i.d. interval")
+        out["autocorrelation_check"] = {"p_value": p, "test": "ljung_box", "max_lag": ac.get("max_lag")}
+    if stamp.get("purpose") == "comparison_only":
+        out["purpose"] = "comparison_only"
+    return out
+
+
+def inference_stamp(method: str, *, lag: int | None = None, block: float | None = None, cluster: str | None = None, level: float = 0.95, assumptions: str = "", series: Any = None, reason: str | None = None,
+                    purpose: str | None = None) -> dict:
+    """The label a programme result carries (validated by :func:`validate_stamp`). ``iid`` needs a ``reason`` and a ``series``: the Ljung-Box guard runs on it, an i.i.d. stamp on a serially correlated series is
+    refused, and the p-value is stored so :func:`build_report` can re-check it. The only i.i.d. stamp without a series is ``purpose='comparison_only'`` (the White interval printed beside a cluster interval to
+    show the difference); :func:`build_report` refuses a comparison-only stamp as a programme result."""
     if method not in METHODS:
         raise InferenceError(f"method must be one of {METHODS}")
     need = NEEDS.get(method)
     given = {"lag": lag, "block": block, "cluster": cluster}
     if need and given[need] is None:
         raise InferenceError(f"inference method {method!r} must state its {need}")
-    for k, v in given.items():
-        if k != need and v is not None:
-            raise InferenceError(f"{k} does not apply to {method!r}")
-    if lag is not None and (isinstance(lag, bool) or not isinstance(lag, (int, np.integer)) or lag < 0):
-        raise InferenceError("lag must be a non-negative whole number")
-    if block is not None and (isinstance(block, bool) or not isinstance(block, (int, float, np.integer, np.floating)) or not math.isfinite(float(block)) or block < 1):
-        raise InferenceError("block must be a finite number of at least 1")
-    if cluster is not None and cluster not in ("entity", "time", "two_way", "none"):
-        raise InferenceError("cluster must be 'entity', 'time', 'two_way' or 'none'")
-    if isinstance(level, bool) or not isinstance(level, (int, float)) or not 0.5 <= level < 1.0:
-        raise InferenceError("level must be in [0.5, 1)")
+    st = {"method": method, "lag": lag, "block": block, "cluster": cluster, "level": level, "assumptions": assumptions, "reason": reason}
     if method == "iid":
-        if not reason:
-            raise InferenceError("an i.i.d. interval needs a stated reason (why the series is not serially dependent)")
         if series is not None:
-            dr.require_dependence_aware(series, "iid")
-    return {"method": method, "lag": None if lag is None else int(lag), "block": None if block is None else float(block), "cluster": cluster, "level": float(level), "assumptions": str(assumptions), "reason": reason}
+            lb = dr.require_dependence_aware(series, "iid", IID_P_MIN)
+            st["autocorrelation_check"] = {"p_value": float(lb["p_value"]), "test": "ljung_box", "max_lag": lb.get("max_lag")}
+        elif purpose == "comparison_only":
+            st["purpose"] = "comparison_only"
+            st["autocorrelation_check"] = {"p_value": 1.0, "test": "not_applicable_comparison_only", "max_lag": None}
+        else:
+            raise InferenceError("an i.i.d. stamp needs the series (the serial-correlation guard is not optional); the only exception is purpose='comparison_only'")
+    elif purpose is not None:
+        raise InferenceError("purpose applies only to an i.i.d. stamp")
+    out = validate_stamp(st, "stamp")
+    if st.get("purpose"):
+        out["purpose"] = st["purpose"]
+    return out
 
 
 def _codes(a, name: str, n: int) -> np.ndarray:
@@ -90,6 +152,7 @@ def panel_interval(values, entity, period, cluster: str = "two_way", level: floa
     r = x - m
     white = float((r ** 2).sum())
     ge, gt = int(e.max()) + 1, int(t.max()) + 1
+    adjustment = None
     if cluster == "none":
         v, g, df = white * n / (n - 1), n, n - 1
     else:
@@ -106,21 +169,32 @@ def panel_interval(values, entity, period, cluster: str = "two_way", level: floa
             v_t, g_t = _cluster_var_of_mean(r, t)
             parts.append(v_t * g_t / (g_t - 1))
             gs.append(g_t)
-        v = parts[0] if len(parts) == 1 else parts[0] + parts[1] - white * n / (n - 1)
+        adjustment = None
+        if len(parts) == 1:
+            v = parts[0]
+        else:
+            v = parts[0] + parts[1] - white * n / (n - 1)
+            if not v > 0.0:                                  # V_e + V_t - V_white can be negative in small panels (Cameron-Gelbach-Miller 2011, section 2.3): fall back to the larger one-way variance, flagged
+                v = max(parts)
+                adjustment = "two-way variance estimate was not positive; the larger of the entity and period one-way variances is reported instead (Cameron-Gelbach-Miller fallback)"
         g = min(gs)
         df = g - 1
-        v = max(v, 0.0)
+    if not v > 0.0:
+        raise InferenceError("the cluster-robust variance is zero (a constant series or perfectly clustered data): no interval is reported")
     se = math.sqrt(v) / n
     crit = float(stats.t.ppf(0.5 + level / 2.0, df))
     return {"estimate": m, "lower": m - crit * se, "upper": m + crit * se, "se": se, "level": float(level), "n": n, "n_entities": ge, "n_times": gt, "clusters": g, "df": df,
+            "variance_adjustment": adjustment,
             "inference": inference_stamp("cluster" if cluster != "none" else "iid", cluster=cluster if cluster != "none" else None, level=level, reason="deliberate White interval for comparison" if cluster == "none" else None,
+                                         purpose="comparison_only" if cluster == "none" else None,
                                          assumptions={"entity": "independence across entities, any serial dependence within an entity", "time": "independence across periods, any cross-sectional dependence within a period",
                                                       "two_way": "independence across entities and across periods jointly (Cameron-Gelbach-Miller), many clusters in both dimensions", "none": "independent observations"}[cluster]),
             "delegated_to": "validation.inference_report.panel_interval (CR1 cluster-robust variance of the mean)"}
 
 
 def build_report(programme: str, results: list) -> dict:
-    """The programme report: one entry per result, each with its inference line. A result without a complete ``inference`` stamp (method and the parameter that method needs) is REFUSED."""
+    """The programme report: one entry per result, each with its inference line. Every field is validated strictly (:func:`validate_stamp`; the estimate must be a finite number; an interval, if given, finite
+    with lower <= upper). A result without a valid stamp, a comparison-only stamp, or an i.i.d. stamp without a passing autocorrelation check is REFUSED."""
     if not isinstance(programme, str) or not programme:
         raise InferenceError("programme must be a non-empty name")
     if not isinstance(results, list) or not results:
@@ -128,16 +202,20 @@ def build_report(programme: str, results: list) -> dict:
     out = []
     for i, r in enumerate(results):
         name = r.get("name") if isinstance(r, dict) else None
-        if not isinstance(r, dict) or not name or "estimate" not in r:
+        if not isinstance(r, dict) or not isinstance(name, str) or not name or "estimate" not in r:
             raise InferenceError(f"result {i} needs a name and an estimate")
-        s = r.get("inference")
-        if not isinstance(s, dict) or s.get("method") not in METHODS:
-            raise InferenceError(f"result {name!r} names no inference method: refused")
+        est = _real(r["estimate"], f"{name}: estimate")
+        lo, hi = r.get("lower"), r.get("upper")
+        if (lo is None) != (hi is None):
+            raise InferenceError(f"{name}: give both lower and upper or neither")
+        if lo is not None:
+            lo, hi = _real(lo, f"{name}: lower"), _real(hi, f"{name}: upper")
+            if lo > hi:
+                raise InferenceError(f"{name}: lower is above upper")
+        s = validate_stamp(r.get("inference"), name)
+        if s.get("purpose") == "comparison_only":
+            raise InferenceError(f"result {name!r} carries a comparison-only i.i.d. stamp: not a programme inference method, refused")
         need = NEEDS.get(s["method"])
-        if need and s.get(need) is None:
-            raise InferenceError(f"result {name!r} uses {s['method']} but states no {need}: refused")
-        if s["method"] == "iid" and not s.get("reason"):
-            raise InferenceError(f"result {name!r} uses an i.i.d. interval without a stated reason: refused")
-        line = f"{s['method']}" + (f", {need} {s[need]}" if need else ", reason: " + str(s.get("reason"))) + f", level {s.get('level')}"
-        out.append({"name": name, "estimate": r["estimate"], "interval": [r.get("lower"), r.get("upper")], "inference": s, "inference_line": line})
+        line = f"{s['method']}" + (f", {need} {s[need]}" if need else ", reason: " + str(s.get("reason")) if s["method"] == "iid" else "") + f", level {s['level']}"
+        out.append({"name": name, "estimate": est, "interval": [lo, hi], "inference": s, "inference_line": line})
     return {"programme": programme, "n_results": len(out), "results": out, "evidence_class": "theorem (asymptotic); finite-sample coverage: simulation only"}

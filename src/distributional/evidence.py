@@ -40,7 +40,13 @@ def compare_scores(score_a, score_b, bound: float | None = None, alpha: float = 
         raise ValueError("the two forecasters have identical scores: nothing to compare")
     r = sq.compare_forecasters(a, b, bound=bound, alpha=alpha, grid=grid)
     dm = sc.skill_test(score_a[::stride], score_b[::stride], lag=lag)                                             # the UNclipped differences
-    return {"n": r["n"], "stride": stride, "bound": r["bound"], "bound_declared": bound is not None, "anytime_valid": r["anytime_valid"], "clipped_differences": clipped, "mean_score_difference": r["mean_loss_difference"],
+    from ..validation import inference_report as ir
+
+    inference = {"diebold_mariano": ir.inference_stamp("diebold_mariano", lag=int(lag), assumptions="Newey-West variance of the score difference; stride-thinned"),
+                 "sequential": ir.inference_stamp("e_process", assumptions="bounded differences: anytime-valid confidence sequence (betting e-process)")}
+    ir.build_report("distributional.compare_scores", [{"name": "diebold_mariano", "estimate": float(dm["mean_difference"]), "inference": inference["diebold_mariano"]},
+                                                      {"name": "sequential", "estimate": float(r["mean_loss_difference"]), "inference": inference["sequential"]}])
+    return {"inference": inference, "n": r["n"], "stride": stride, "bound": r["bound"], "bound_declared": bound is not None, "anytime_valid": r["anytime_valid"], "clipped_differences": clipped, "mean_score_difference": r["mean_loss_difference"],
             "verdict": r["verdict"], "a_better_first_index": r["a_better_first_index"], "b_better_first_index": r["b_better_first_index"], "log_e_a_better": r["log_e_a_better"], "log_e_b_better": r["log_e_b_better"],
             "confidence_sequence": r["confidence_sequence"].to_dict(),
             "diebold_mariano": dm, "notes": r["notes"] + ([f"{clipped} differences were clipped to the declared bound: the claim is about the clipped difference"] if clipped else []),

@@ -58,7 +58,7 @@ def build(scale: float, jobs: int, only: set | None) -> dict:
     cells("mcs_size_power", st.mcs_task, [{"n": n, "m": 5, "shift": s, "statistic": stt, "rho": r} for n, s, r in ((250, 0.0, 0.0), (250, 0.5, 0.0), (1000, 0.0, 0.0), (250, 0.0, 0.5)) for stt in ("T_R", "T_max")], 3000, 400)
     cells("bootstrap_coverage_ar1", st.coverage_ar1_task, [{"n": n, "rho": r} for r in (0.0, 0.5, 0.9) for n in (100, 500)], 400, 500, {"methods": METHODS})
     cells("bootstrap_coverage_other", st.coverage_other_task, [{"generator": g, "n": 250} for g in st.GENERATORS], 400, 600, {"methods": METHODS})
-    cells("mean_interval_ar1", st.mean_interval_task, [{"n": 250, "rho": r} for r in (0.0, 0.5)], 500, 700)
+    cells("mean_interval_ar1", st.mean_interval_task, [{"n": n, "rho": r} for n in (250, 1000) for r in (0.0, 0.5)], 2000, 700)
     cells("block_length_ar1", st.block_length_task, [{"n": 500, "rho": r} for r in (0.0, 0.5, 0.9)], 200, 800)
     cells("selection_leakage_controls", st.leakage_task, [{"control": c, "n_scrambles": k} for c in tuple(sl.ALL_CONTROLS) for k in (1, 3)], 300, 900)
     # P28.3.08 front door through the shared harness (a separate registration: tests/test_verify_phase2_wave3_math.py pins the number of `cells("...` lines at 10; the seed offset below is distinct from all of them)
@@ -92,7 +92,7 @@ def _summaries(studies: dict) -> None:
     if "panel_interval_coverage" in studies:
         studies["panel_interval_coverage"]["summary"] = {k: {f"{m}.covered": fmt(_g(c, f"{m}.covered")) for m in ("none", "entity", "time", "two_way")} for k, c in studies["panel_interval_coverage"]["cells"].items()}
     if "mean_interval_ar1" in studies:
-        studies["mean_interval_ar1"]["summary"] = {k: {m: fmt(_g(c, f"{m}.covered")) for m in ("iid_t", "hac", "stationary")} for k, c in studies["mean_interval_ar1"]["cells"].items()}
+        studies["mean_interval_ar1"]["summary"] = {k: {m: fmt(_g(c, f"{m}.covered")) for m in ("iid_t", "hac", "hac_plain", "stationary")} for k, c in studies["mean_interval_ar1"]["cells"].items()}
 
 
 DOC = ROOT / "docs" / "inference_foundations.md"

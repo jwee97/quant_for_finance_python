@@ -18,6 +18,7 @@ import numpy as np
 
 from ..validation import dm_tests as dm
 from ..validation import model_confidence_set as mcs
+from ..validation import inference_report as ir
 from ..forecast import scoring as S
 
 
@@ -64,7 +65,8 @@ def comparison_report(fair: dict, benchmark: str = "random_walk", step: int | No
         gw = dm.giacomini_white(X[1:, k], X[1:, b], z, horizon=h_eff)
         rows.append({"model": name, "mean_loss": float(X[:, k].mean()), "mean_loss_benchmark": float(X[:, b].mean()), "skill": _skill(X[:, k].mean(), X[:, b].mean()), "loss_difference": float(X[:, b].mean() - X[:, k].mean()),
                      "dm_statistic": d["statistic"], "dm_p_one_sided": d["p_value"], "hln_factor": d["hln_factor"], "gw_statistic": gw.get("statistic"), "gw_p": gw.get("p_value"),
-                     "is_candidate": name in fair["candidates"]})
+                     "is_candidate": name in fair["candidates"],
+                     "inference": ir.inference_stamp("diebold_mariano", lag=int(d["lag"]), assumptions="stationary weakly dependent loss differential; HLN small-sample correction once; one-sided alternative 'less'")})
         ps.append(d["p_value"])
     adj = S.holm_adjust(ps) if ps else np.array([])
     for r, a in zip(rows, adj):
@@ -73,10 +75,13 @@ def comparison_report(fair: dict, benchmark: str = "random_walk", step: int | No
         r["beats_benchmark_holm_5pct"] = bool(a < 0.05 and r["loss_difference"] > 0)
         r["beats_benchmark_search_adjusted_5pct"] = bool(r["dm_p_search_adjusted"] < 0.05 and r["loss_difference"] > 0)
     mc = mcs.model_confidence_set(X, alpha=alpha, n_boot=n_boot, seed=seed, names=live)
+    # a comparison result cannot leave this producer without a valid inference stamp: the report builder refuses it (PHASE II P26.00.04)
+    stamped = ir.build_report("ts_forecast.comparison_report", [{"name": r["model"], "estimate": r["loss_difference"], "inference": r["inference"]} for r in rows]
+                              + [{"name": "model_confidence_set", "estimate": float(alpha), "inference": ir.inference_stamp("stationary_bootstrap", block=float(mc["mean_block"]), assumptions="stationary weakly dependent loss differentials")}]) if rows else None
     return {"benchmark": benchmark, "horizon": fair["horizon"], "n_origins_used": int(n), "n_origins_dropped": int((~keep).sum()), "models_compared": len(live), "models_without_forecasts": dead,
             "candidates_compared": n_cand, "hypotheses_tested": n_tested, "search_size": search, "step": int(step),
             "skill_definition": "skill = (L_benchmark - L_model) / |L_benchmark|: positive when the model has the LOWER loss, for positive and for negative-valued losses (QLIKE drops a constant and is negative at return scale); for signed losses skill is not invariant to an additive constant, so loss_difference (benchmark minus model, invariant) is also reported and drives the flags", "multiplicity": "Holm over the model-versus-benchmark DM p-values; MCS controls its own family-wise level; search_size is reported, not corrected beyond the Holm family",
-            "dm_effective_horizon": h_eff, "comparisons": rows, "model_confidence_set": {"members": mc["members"], "alpha": alpha, "p_values": mc["mcs_pvalues"], "n_boot": mc["n_boot"], "mean_block": mc["mean_block"]},
+            "dm_effective_horizon": h_eff, "comparisons": rows, "inference_report": stamped, "model_confidence_set": {"inference": ir.inference_stamp("stationary_bootstrap", block=float(mc["mean_block"])), "members": mc["members"], "alpha": alpha, "p_values": mc["mcs_pvalues"], "n_boot": mc["n_boot"], "mean_block": mc["mean_block"]},
             "evidence_hash": fair["identity"]["hash"], "status": fair["status"], "evidence_class": fair["evidence_class"],
             "negative_results": "every model is listed whether or not it beats the benchmark; no model was removed", "assumptions": "stationary weakly dependent loss differentials; origins overlap handled by the HAC lag"}
 
