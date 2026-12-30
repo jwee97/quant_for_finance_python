@@ -22,16 +22,20 @@ from ..econometrics import statespace as ss
 from .api import ApiError
 from .payload import clean
 from .tsresearch_multi import EVIDENCE, STATUS
-from .typed import choice, num, only, whole
+from .typed import boolean, choice, num, only, whole
 
 SS_MODELS = ("local_level", "local_linear_trend", "time_varying_regression", "kalman_hedge_ratio")
 SS_PROCESS = {"local_level": "level random walk (innovation sd 0.3) observed with noise (sd 1.0)",
               "local_linear_trend": "level and slope random walks (innovation sd 0.3 and 0.02) observed with noise (sd 1.0)",
               "time_varying_regression": "y_t = 0.5 + beta_t x_t + e_t, beta a random walk (innovation sd 0.02) starting at 1.5, x an AR(1) (0.7) series, noise sd 0.5",
               "kalman_hedge_ratio": "pair: y_t = 2 + beta_t x_t + e_t, beta a random walk (innovation sd 0.01) starting at 1.5, x a random walk plus 40, noise sd 1.0"}
+PRIOR_NOTE = {"local_level_causal": "prior mean is the FIRST observation and the prior variance is ten million times the observation variance: no whole-sample moment, so given the fitted variances the filtered path at t depends on data up to t only",
+              "local_level_default": "prior mean and scale are the WHOLE-sample mean and sd (the filter runs on the centred series): the filtered level at early dates depends at a weight of about one in ten million on later data, so the filtered path is NOT strictly causal",
+              "regression": "causal_init with q fixed: a fixed diffuse prior of one million in units of the observation variance, no whole-sample moments; with q estimated the prior uses whole-sample variances"}
 CAUSAL_NOTE = {"filtered": "uses data up to t given the fitted parameters", "smoothed": "uses all data: description only, never a trading signal",
                "parameters": "variances (and q when not fixed) are estimated by maximum likelihood on the WHOLE sample: a hyper-parameter leak; refit on the prefix (refit_on_prefix) for a point-in-time series"}
 TAIL = 12
+ML_BUDGET = {"local_level": 1200, "local_linear_trend": 600, "time_varying_regression": 600, "kalman_hedge_ratio": 600}          # observations allowed when the variances / q are estimated by ML (compute budget; "fixed" = q supplied: n up to the route cap)
 
 
 def _simulate(model: str, n: int, seed: int) -> tuple[pd.DataFrame, dict]:
@@ -72,16 +76,22 @@ class StateSpaceRoutes:
         return {"/api/tsresearch/statespace": self.statespace}
 
     def statespace(self, body: dict) -> dict:
-        only(body, {"model", "n", "shift", "steps", "q", "missing", "seed"}, "/api/tsresearch/statespace")
+        only(body, {"model", "n", "shift", "steps", "q", "causal", "missing", "seed"}, "/api/tsresearch/statespace")
         model = choice(body, "model", SS_MODELS, "local_level")
         n = whole(body, "n", 300, 60, 1200)
         shift = num(body, "shift", 0.0, 0.0, 1e5)
         steps = whole(body, "steps", 5, 1, 30)
-        q = num(body, "q", None, 1e-4, 1.0, nullable=True)
+        q = num(body, "q", 0.02, 1e-4, 1.0) if "q" in body else None                          # an explicit null / non-number is refused: a request for a fixed q never silently becomes a whole-sample estimate
+        causal = boolean(body, "causal", True)
         missing = choice(body, "missing", ("none", "edges", "interior"), "none")
         seed = whole(body, "seed", 0, 0, 2 ** 31 - 1)
+        if "causal" in body and model not in ("local_level", "local_linear_trend"):
+            raise ApiError("causal is a setting of local_level and local_linear_trend only (the regression and hedge-ratio models are causal exactly when q is supplied)")
         if q is not None and model in ("local_level", "local_linear_trend"):
             raise ApiError("q is a setting of time_varying_regression and kalman_hedge_ratio only; the local level / trend models estimate their variances by maximum likelihood")
+        budget = ML_BUDGET.get(model if q is None or model in ("local_level", "local_linear_trend") else "fixed", None)
+        if budget is not None and n > budget:
+            raise ApiError(f"n = {n} exceeds the compute budget of this configuration ({model}{' with q estimated' if q is None and model not in ('local_level', 'local_linear_trend') else ''}: at most {budget} observations, a maximum-likelihood fit of the variances runs the filter hundreds of times); fix q or reduce n")
         df, tr = _simulate(model, n, seed)
         truth = {"process": SS_PROCESS[model], "seed": seed, **({"slope_sd": 0.02} if model == "local_linear_trend" else {})}
         if missing == "edges":
@@ -89,19 +99,19 @@ class StateSpaceRoutes:
             df.iloc[-3:, 0] = np.nan
         elif missing == "interior":
             df.iloc[[n // 3, n // 3 + 1, n // 2], 0] = np.nan
-        out: dict = {"model": model, "n_series": n, "missing": missing, "causal": {"flags": CAUSAL_NOTE}}
+        out: dict = {"model": model, "n_series": n, "missing": missing, "causal": {"flags": CAUSAL_NOTE, "prior": PRIOR_NOTE}}
         try:
             if model in ("local_level", "local_linear_trend"):
                 y = df["y"]
                 sd = float(y.dropna().std())
                 z = y + shift * sd
-                r = (ss.local_level if model == "local_level" else ss.local_linear_trend)(z)
+                r = (ss.local_level if model == "local_level" else ss.local_linear_trend)(z, causal=causal)
                 cols = list(r.filtered.columns)
                 est = {c: r.filtered[c] - (shift * sd if c == "level" else 0.0) for c in cols}
                 sme = {c: r.smoothed[c] - (shift * sd if c == "level" else 0.0) for c in cols}
                 fc = r.forecast(steps)
                 out.update({"params": {k: float(v) for k, v in r.params.items()}, "signal_to_noise": {k: float(v) for k, v in r.signal_to_noise.items()}, "loglik": float(r.loglik),
-                            "shift_in_sd": shift, "shift_note": "the series is shifted by shift * sd(y) before fitting; the reported levels are un-shifted. Exactly invariant: variances, q, innovations and the log-likelihood (the density of the observations does not depend on location); the levels move by the shift (float64 rounding of y - mean only)",
+                            "shift_in_sd": shift, "shift_note": "the series is shifted by shift * sd(y) before fitting; the reported levels are un-shifted. Invariant up to float64 rounding of y - prior mean: the innovations, their variances and the log-likelihood as functions of the parameters, and the filtered/smoothed levels (they move by the shift). The FITTED variances and q agree to the optimiser tolerance only (flat likelihood ridge), not exactly",
                             "filtered_tail": _tail(pd.DataFrame(est), cols), "smoothed_tail": _tail(pd.DataFrame(sme), cols),
                             "forecast": [{"step": i + 1, "mean": float(m) - shift * sd} for i, m in enumerate(np.atleast_1d(fc))],
                             "forecast_note": "forecast means are of the un-shifted series (the fitted shift is subtracted); the forecast is a pure extrapolation of the filtered state, with no interval offered",
@@ -109,7 +119,8 @@ class StateSpaceRoutes:
                             "rmse_filtered_level_vs_truth": _rmse(est["level"], tr["level"], r.index, df.index), "rmse_smoothed_level_vs_truth": _rmse(sme["level"], tr["level"], r.index, df.index)})
                 if "slope" in tr:
                     out["rmse_filtered_slope_vs_truth"] = _rmse(est["slope"], tr["slope"], r.index, df.index)
-                out["causal"].update({"filtered": True, "smoothed": False, "parameters_estimated_on_full_sample": True})
+                out["causal"].update({"filtered": bool(causal), "smoothed": False, "parameters_estimated_on_full_sample": True, "prior_causal": bool(causal), "prior_used": PRIOR_NOTE["local_level_causal" if causal else "local_level_default"]})
+                out["causal_prior_requested"] = bool(causal)
             elif model == "time_varying_regression":
                 r = ss.time_varying_regression(df["y"], df[["x"]], q=q, fit_q=q is None, causal_init=q is not None)
                 f, s = r["filtered"], r["smoothed"]

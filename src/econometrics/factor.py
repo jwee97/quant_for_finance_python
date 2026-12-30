@@ -35,6 +35,8 @@ def bai_ng_criteria(data: pd.DataFrame, k_max: int = 8) -> pd.DataFrame:
     X = data.dropna()
     Z = (X - X.mean()) / X.std()
     T, N = Z.shape
+    if k_max >= min(N, T):
+        raise ValueError(f"k_max ({k_max}) must be smaller than min(N, T) = {min(N, T)}: at k = min(N, T) the residual variance is zero, log(0) = -inf and the criteria would 'select' a degenerate model")
     u, s, vt = np.linalg.svd(Z.to_numpy(), full_matrices=False)
     total = float((s ** 2).sum())
     rows = []

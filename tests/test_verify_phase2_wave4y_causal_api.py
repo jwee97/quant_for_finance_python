@@ -96,7 +96,6 @@ def test_local_level_filtered_flag_true_given_fitted_parameters_and_smoothed_fla
     assert rep["causal"]["filtered"] is True and rep["causal"]["smoothed"] is False
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02: local_level/local_linear_trend prior mean = whole-sample mean (a leak of ~2.4e-8 per unit of sample-mean shift into the filtered level at early t, 6e-3 at t=0 for a +1e6 rewrite of 50 observations, variances held fixed); the route causal note names only the variances/q as whole-sample estimates. Fails under --runxfail.")
 def test_pin_local_level_prior_mean_uses_the_whole_sample_and_the_causal_note_does_not_say_so():
     """The level prior is N(mean(y), 1e7 sd^2) with the mean and sd of the WHOLE sample (Wave 4x). With the fitted variances held fixed, rewriting data after t changes the filtered level at t
     (measured: 6e-3 at t=0 for a +1e6 rewrite of 50 observations, 2.4e-8 per unit of shift of the sample mean). The route flag ``filtered: true`` is qualified 'given the fitted parameters' and the
@@ -108,9 +107,6 @@ def test_pin_local_level_prior_mean_uses_the_whole_sample_and_the_causal_note_do
 
 
 # ------------------------------------------------------------------------------------------------------ filtered_std in the causal path
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02: time_varying_regression(causal_init=True, q fixed) returns 'filtered_std' scaled by the WHOLE-sample observation variance (scale = sqrt(se2), se2 = mean over all innovations): "
-                   "rewriting data after t changes filtered_std at t, although the same dict's 'filtered' and 'standardised_errors' are bitwise causal and the docstring calls the reported variance 'a summary, not used by the "
-                   "filter'. A user who plots causal bands from filtered_std gets a look-ahead scale. Fix: scale by the expanding estimate (se2_t) or drop/flag the column. Fails under --runxfail.")
 def test_pin_causal_init_filtered_std_is_blind_to_the_future():
     df, _ = _simulate("time_varying_regression", 260, 21)
     base = S.time_varying_regression(df["y"], df[["x"]], q=0.05, fit_q=False, causal_init=True)
@@ -144,10 +140,6 @@ def test_dfm_flags_filtered_true_given_fitted_model_smoothed_false_and_parameter
     assert rep["causal"]["filtered"] is True and rep["causal"]["smoothed"] is False and rep["causal"]["parameters_estimated_on_full_sample"] is True
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.4.01: /api/tsresearch/dfm accepts kmax >= min(n_series, n). At k = N the residual variance is exactly zero, log(0) = -inf (RuntimeWarning 'divide by zero encountered in log' "
-                   "from src/econometrics/factor.py), the three criteria are serialised as null and idxmin picks k = kmax = N as the 'selected' number of factors for IC1, IC2 and IC3 ('selected': {ic1: 10, ic2: 10, ic3: 10} at "
-                   "n_series 10, kmax 10) and the model with n_factors_fitted = N is fitted. A degenerate criterion is reported as a valid selection. bai_ng_criteria itself (library) has the same defect for k_max >= min(N, T). "
-                   "Fix: refuse kmax >= min(N, T) (or restrict the grid to k < min(N, T)). Fails under --runxfail.")
 def test_pin_dfm_route_never_selects_a_factor_number_from_a_degenerate_criterion():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -160,7 +152,6 @@ def test_pin_dfm_route_never_selects_a_factor_number_from_a_degenerate_criterion
     assert all(v < 10 for v in rep["selected"].values())
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.4.01 (library face of the same defect): bai_ng_criteria(k_max >= min(N, T)) returns -inf for k = N and the argmin selects it; select_n_factors then returns N. Fails under --runxfail.")
 def test_pin_bai_ng_library_refuses_or_excludes_k_equal_to_the_panel_width():
     rng = np.random.default_rng(0)
     D = pd.DataFrame(rng.standard_normal((60, 6)), index=pd.bdate_range("2000-01-03", periods=60))
@@ -249,10 +240,6 @@ def test_http_hostile_json_nan_infinity_literals_deep_nesting_and_oversize_are_4
         assert post(live, ok, route)[0] == 200
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02 / P29.4.01 api integration: the two Wave 4x routes /api/tsresearch/statespace and /api/tsresearch/dfm are registered but have no declared licence-gate class in "
-                   "src/dataplatform/route_classes.py (ROUTE_TABLE has '/api/tsresearch/arima': ('none', _NONE) and its siblings, not these two). Under an activation record server.start() raises GateError "
-                   "'routes registered without a declared licence-gate class ...: /api/tsresearch/dfm, /api/tsresearch/statespace': the whole server refuses to start; tests/test_verify_phase2_gatestage7.py::"
-                   "test_the_futures_series_route_refuses_the_whole_series_over_http_and_serves_a_chart fails at tip 6743ee7 for exactly this reason (not for a futures-series defect). Fails under --runxfail.")
 def test_pin_the_wave4x_routes_are_classified_for_the_licence_gate():
     from src.dataplatform import gate as licence_gate
     app_routes = {**TsResearchApi().post_routes()}

@@ -12,9 +12,10 @@
     mdgp: "var1", n: "400", k: "2", p: "1", steps: "12", level: "0.9", n_boot: "99", bias_correct: "true", orthogonal: "true", k_ar_diff: "1", det_order: "0", drift: "auto", rank: "1", deterministic: "ci",
     lam: "0.2", theta: "1", decay: "1", sum_coef_mu: "0", co_persistence: "0", random_walk_mean: "1", scale: "legacy", irf_resp: "0", irf_shock: "0",
     adgp: "arma", aphi: "0.6", atheta: "0.3", ap: "1", ad: "0", aq: "1", atrend: "c", asteps: "10", aalpha: "0.05", alags: "10", amissing: "none",
-    smodel: "local_level", sn: "300", sshift: "0", ssteps: "5", sq: "", smissing: "none", dN: "60", dn: "200", dr: "3", drho: "0.5", dkmax: "8", dcrit: "ic2", dk: "", dfo: "1", dmiss: "0.1", dh: "3", drep: "0" };
+    smodel: "local_level", scausal: "true", sn: "300", sshift: "0", ssteps: "5", sq: "", smissing: "none", dN: "60", dn: "200", dr: "3", drho: "0.5", dkmax: "8", dcrit: "ic2", dk: "", dfo: "1", dmiss: "0.1", dh: "3", drep: "0" };
   const fmt = (v, d = 4) => (v === null || v === undefined || (typeof v === "number" && !isFinite(v)) ? "n/a" : typeof v === "number" ? Q.num(v, d) : String(v));
   const pv = (v) => (v === null || v === undefined ? "n/a" : v < 0.001 ? "<0.001" : v.toFixed(3));
+  function sendNum(v) { const t = String(v).trim(); const n = Number(t); return t !== "" && Number.isFinite(n) ? n : t; }                  // a non-numeric entry is sent as typed (never NaN, which JSON.stringify turns into null); the server refuses it with a 400 and the page shows the error
   function badge(parent, text, role) { const b = h("span", "badge", parent, text); b.dataset.role = role; b.style.cssText = "display:inline-block;padding:2px 8px;border-radius:10px;border:1px solid currentColor;margin-right:6px;font-size:12px"; return b; }
   function head(out, res) {
     const top = h("div", "", out);
@@ -125,6 +126,7 @@
   }
   function causalLine(out, res) {
     const c = res.causal || {};
+    if (c.prior_used) h("p", "hint", out, "Prior: " + c.prior_used + ".");
     h("p", "hint", out, "Causality: filtered " + (c.filtered ? "causal" : "NOT causal") + "; smoothed " + (c.smoothed ? "causal" : "NOT causal (description only)") + "; parameters estimated on the whole sample: " + (c.parameters_estimated_on_full_sample ? "yes (hyper-parameter leak: refit on the prefix for a point-in-time series)" : "no (fixed q)") + ".");
   }
   function renderStateSpace(out, res) {
@@ -191,11 +193,11 @@
       }
       if (f.mode === "statespace") {
         sel("Model", "smodel", [["local_level", "local level"], ["local_linear_trend", "local linear trend"], ["time_varying_regression", "time-varying regression"], ["kalman_hedge_ratio", "Kalman hedge ratio"]]);
-        inp("Observations", "sn"); inp("Shift of the series in standard deviations (local level / trend)", "sshift"); inp("Forecast steps", "ssteps"); inp("Fixed q (regression / hedge ratio; empty = estimate)", "sq");
+        inp("Observations", "sn"); inp("Shift of the series in standard deviations (local level / trend)", "sshift"); inp("Forecast steps", "ssteps"); inp("Fixed q (regression / hedge ratio; empty = estimate)", "sq"); sel("Prior (local level / trend)", "scausal", [["true", "causal: first observation, variance in observation units"], ["false", "whole-sample centring (not strictly causal)"]]);
         sel("Missing values", "smissing", [["none", "none"], ["edges", "at the start and end (trimmed)"], ["interior", "inside the sample (marginalised)"]]); inp("Seed", "seed");
       }
       if (f.mode === "dfm") {
-        inp("Series N", "dN"); inp("Observations T", "dn"); inp("True number of factors", "dr"); inp("Factor persistence rho", "drho"); inp("Largest k tried", "dkmax");
+        inp("Series N", "dN"); inp("Observations T", "dn"); inp("True number of factors", "dr"); inp("Factor persistence rho", "drho"); inp("Largest k tried (below the smaller of N and T)", "dkmax");
         sel("Criterion choosing the fitted number", "dcrit", [["ic1", "IC1"], ["ic2", "IC2 (recommended)"], ["ic3", "IC3 (weak penalty)"]]); inp("Fitted factors (empty = chosen by the criterion)", "dk"); inp("Factor VAR order", "dfo");
         inp("Share of cells missing at random", "dmiss"); inp("Nowcast: last values of series 0 removed", "dh"); inp("Replications for measured selection rates (0-50)", "drep"); inp("Seed", "seed");
       }
@@ -217,8 +219,8 @@
             res = await api("/api/tsresearch/" + f.mode, b);
           }
           if (f.mode === "arima") res = await api("/api/tsresearch/arima", { dgp: f.adgp, n: Number(f.n), phi: Number(f.aphi), theta: Number(f.atheta), p: Number(f.ap), d: Number(f.ad), q: Number(f.aq), trend: f.atrend, steps: Number(f.asteps), alpha: Number(f.aalpha), lags: Number(f.alags), missing: f.amissing, seed: Number(f.seed) });
-          if (f.mode === "statespace") { const b = { model: f.smodel, n: Number(f.sn), shift: Number(f.sshift), steps: Number(f.ssteps), missing: f.smissing, seed: Number(f.seed) }; if (String(f.sq).trim() !== "") b.q = Number(f.sq); res = await api("/api/tsresearch/statespace", b); }
-          if (f.mode === "dfm") { const b = { n_series: Number(f.dN), n: Number(f.dn), r_true: Number(f.dr), rho: Number(f.drho), kmax: Number(f.dkmax), criterion: f.dcrit, factor_order: Number(f.dfo), missing_frac: Number(f.dmiss), nowcast_h: Number(f.dh), replications: Number(f.drep), seed: Number(f.seed) }; if (String(f.dk).trim() !== "") b.n_factors = Number(f.dk); res = await api("/api/tsresearch/dfm", b); }
+          if (f.mode === "statespace") { const b = { model: f.smodel, n: Number(f.sn), shift: Number(f.sshift), steps: Number(f.ssteps), missing: f.smissing, seed: Number(f.seed) }; if (String(f.sq).trim() !== "") b.q = sendNum(f.sq); if (f.smodel === "local_level" || f.smodel === "local_linear_trend") b.causal = f.scausal === "true"; res = await api("/api/tsresearch/statespace", b); }
+          if (f.mode === "dfm") { const b = { n_series: Number(f.dN), n: Number(f.dn), r_true: Number(f.dr), rho: Number(f.drho), kmax: Number(f.dkmax), criterion: f.dcrit, factor_order: Number(f.dfo), missing_frac: Number(f.dmiss), nowcast_h: Number(f.dh), replications: Number(f.drep), seed: Number(f.seed) }; if (String(f.dk).trim() !== "") b.n_factors = sendNum(f.dk); res = await api("/api/tsresearch/dfm", b); }
           out.replaceChildren();
           if (f.mode === "statespace") renderStateSpace(out, res); if (f.mode === "dfm") renderDfm(out, res);
           if (f.mode === "arima") renderArima(out, res);

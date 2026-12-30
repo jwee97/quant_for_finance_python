@@ -138,9 +138,6 @@ def test_dfm_every_number_shown_is_a_payload_number_and_labels_are_visible(brows
     assert toks and not unexplained, unexplained
 
 
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02 / P29.4.01 ui: the Forecast Lab builds the request with Number(field): a mistyped 'Fixed q' ('abc') becomes NaN, JSON.stringify turns NaN into null, and the server treats null as "
-                   "'estimate q on the whole sample' (and for 'Fitted factors' as 'chosen by the criterion'). The user asked for a fixed q (a causal run) and silently got the whole-sample ML estimate (a leaking run); "
-                   "the page then labels the result 'estimated on the whole sample' but never says the input was ignored. The request must be refused client-side or the server must reject it. Fails under --runxfail.")
 def test_pin_a_mistyped_fixed_q_is_not_silently_turned_into_a_whole_sample_estimate(browser, live):  # noqa: F811
     running, _ = live
     pg = _open(browser, running)

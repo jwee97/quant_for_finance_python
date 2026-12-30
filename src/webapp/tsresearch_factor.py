@@ -30,6 +30,8 @@ from .tsresearch_multi import EVIDENCE, STATUS
 from .typed import choice, num, only, whole
 
 CRITERIA = ("ic1", "ic2", "ic3")
+MAX_FILTER_COST = 60_000_000                         # n_series^3 * n: cost of the dense Kalman filter/smoother (measured: n_series 50, n 200 = 25e6 in 1.7 s)
+MAX_REP_COST = 400_000_000                            # replications * n_series * n * min(n_series, n): cost of the SVD replications
 
 
 def simulate_panel(n_series: int, n: int, r: int, rho: float, rng) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -65,16 +67,21 @@ class FactorRoutes:
         rho = num(body, "rho", 0.5, -0.9, 0.9)
         kmax = whole(body, "kmax", 8, 2, 10)
         criterion = choice(body, "criterion", CRITERIA, "ic2")
-        raw_k = body.get("n_factors")
+        has_k = "n_factors" in body                                                              # an explicit null is refused by ``whole``: a fixed request never silently becomes "chosen by the criterion"
         factor_order = whole(body, "factor_order", 1, 1, 3)
         miss = num(body, "missing_frac", 0.1, 0.0, 0.3)
         h = whole(body, "nowcast_h", 3, 0, 10)
         reps = whole(body, "replications", 0, 0, 50)
         seed = whole(body, "seed", 0, 0, 2 ** 31 - 1)
-        if raw_k is None:
-            n_fac = None
-        else:
-            n_fac = whole(body, "n_factors", 3, 1, 8)
+        n_fac = whole(body, "n_factors", 3, 1, 8) if has_k else None
+        if kmax >= min(N, T):
+            raise ApiError(f"kmax ({kmax}) must be smaller than min(n_series, n) = {min(N, T)}: at k = min(N, T) the residual variance is zero and the criteria are degenerate")
+        if n_fac is not None and n_fac >= min(N, T):
+            raise ApiError(f"n_factors ({n_fac}) must be smaller than min(n_series, n) = {min(N, T)}")
+        if N ** 3 * T > MAX_FILTER_COST:
+            raise ApiError(f"the panel is too large for the compute budget: n_series^3 * n = {N ** 3 * T} exceeds {MAX_FILTER_COST} (the Kalman filter inverts an N x N matrix at every date; n_series 50, n 200 takes about 2 s, n_series 100 and above is several times slower on a loaded machine); reduce n_series or n")
+        if reps * N * T * min(N, T) > MAX_REP_COST:
+            raise ApiError(f"replications * n_series * n * min(n_series, n) = {reps * N * T * min(N, T)} exceeds the compute budget {MAX_REP_COST}; reduce the replications or the panel")
         rng = np.random.default_rng(seed)
         f, L, X = simulate_panel(N, T, r_true, rho, rng)
         idx = pd.bdate_range("2005-01-03", periods=T)
