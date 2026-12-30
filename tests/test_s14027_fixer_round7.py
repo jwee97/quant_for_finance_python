@@ -127,7 +127,7 @@ def test_a_blank_or_short_key_file_is_not_a_durable_key(keyfile, content):
     assert len(integrity.key()) == 32 and integrity.key() != b""                                      # checkpoints still get a (volatile) key; it is never the empty key
 
 
-@pytest.mark.parametrize("value", [" ", "\t", "0", "a", "short", "ab" * 7])
+@pytest.mark.parametrize("value", [" ", "\t", "0", "a", "short", "ab" * 7, "ab" * 16, "ab" * 32, "00" * 32, "x" * 40])                     # short, or 32+ bytes of a trivial repetition
 def test_a_blank_or_short_operator_key_is_refused(keyfile, monkeypatch, value):
     monkeypatch.setenv(integrity.ENV, value)
     with pytest.raises(integrity.KeyUnavailable):
@@ -135,10 +135,10 @@ def test_a_blank_or_short_operator_key_is_refused(keyfile, monkeypatch, value):
     assert integrity.key() != b""
 
 
-@pytest.mark.parametrize("value", ["ab" * 16, "ab" * 32, "x" * 32, "a long operator passphrase of enough characters"])
+@pytest.mark.parametrize("value", ["00112233445566778899aabbccddeeff" * 2, "a long operator passphrase of enough characters"])
 def test_an_adequate_operator_key_is_durable(keyfile, monkeypatch, value):
     monkeypatch.setenv(integrity.ENV, value)
-    assert len(integrity.durable_key()) >= 16
+    assert len(integrity.durable_key()) >= 32
 
 
 def test_a_seal_made_with_the_empty_key_does_not_verify(keyfile, tmp_path, monkeypatch):

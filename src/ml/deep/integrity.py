@@ -26,17 +26,18 @@ def key_path() -> Path:
 
 
 MIN_KEY_BYTES = 32                                                                                    # a hex key must decode to at least 32 bytes; any other text must be at least MIN_KEY_CHARS long
-MIN_KEY_CHARS = 32
+MIN_KEY_CHARS = 32                                                                                    # kept for readers of the module: a text key is its UTF-8 bytes, so it needs 32 characters
+MIN_DISTINCT_BYTES = 4
 
 
 def _parse(raw: str) -> tuple[bytes, bool]:
-    """``(key bytes, acceptable)``: a hex string decoding to >= 32 bytes, or any text of >= 32 non-blank characters (an empty / whitespace / short key is NOT acceptable: anyone can compute a seal under it)."""
+    """``(key bytes, acceptable)``: a hex string decoding to >= 32 bytes, or any other text of >= 32 characters (its UTF-8 bytes), with at least 4 distinct byte values (an empty, whitespace, short or trivially repeated key is NOT acceptable: anyone can compute a seal under it)."""
     raw = (raw or "").strip()
     try:
         k = bytes.fromhex(raw)
     except ValueError:
         k = raw.encode()
-    return k, (len(k) >= MIN_KEY_BYTES or len(raw) >= MIN_KEY_CHARS) and bool(raw)
+    return k, len(k) >= MIN_KEY_BYTES and len(set(k)) >= MIN_DISTINCT_BYTES                         # >= 32 bytes AND not a trivial repetition ('00' * 32, 'aa' * 32)
 
 
 def _fallback(p) -> bytes:
@@ -93,7 +94,7 @@ def durable_key() -> bytes:
     env = os.environ.get(ENV)
     if env is not None and env != "":
         if not _parse(env)[1]:
-            raise KeyUnavailable("QUANT_LAB_INTEGRITY_KEY is blank or too short (a durable key is >= 32 bytes of hex, or >= 32 characters): a status seal cannot be made or verified")
+            raise KeyUnavailable("QUANT_LAB_INTEGRITY_KEY is blank or too short (a durable key is >= 32 bytes: 64 hex digits, or a text of >= 32 characters, not a trivial repetition): a status seal cannot be made or verified")
         return k
     if str(key_path()) in _volatile:
         raise KeyUnavailable("no durable integrity key (the key file cannot be written, is empty or too short, and QUANT_LAB_INTEGRITY_KEY is not set): a status seal cannot be made or verified")

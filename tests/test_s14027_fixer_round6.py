@@ -76,6 +76,7 @@ def test_approve_deployment_refuses_a_version_whose_experiment_lost_its_record(r
 
 
 # ------------------------------------------------------------------------------------------------------------------ the integrity key never falls back to a guessable one for seals
+@pytest.mark.skip(reason="RETIRED (round 7): premise changed: a durable key is now >= 32 bytes and not a trivial repetition (a 16-byte hex key is refused); replaced by tests/test_s14027_fixer_round7.py::test_an_adequate_operator_key_is_durable and ::test_a_blank_or_short_operator_key_is_refused")
 def test_an_unwritable_key_location_gives_no_durable_key_and_the_checkpoint_fallback_stays_available(tmp_path, monkeypatch):
     from src.ml.deep import integrity
 
