@@ -188,6 +188,20 @@ class Provenance:
     def __post_init__(self):
         _typecheck(self)
         _need(self.source in SOURCES, f"provenance.source must be one of {SOURCES}, got {self.source!r}")
+        for _n in ("observed_through", "available_through"):                  # the availability stamps pass the same strict gate as every store (a zone-less clock time has no instant)
+            _v = getattr(self, _n)
+            if _v is None:
+                continue
+            try:
+                _tp.refuse_naive_clock_time(_v, f"provenance.{_n}", ContractError)
+            except ContractError:
+                _t = None
+                try:
+                    _t = _tp.parse_time(_v, f"provenance.{_n}", ContractError)
+                except (ContractError, ValueError):
+                    pass
+                if _t is None or _t.tzinfo is not None or _t != _t.normalize() or isinstance(_v, (int, float)):
+                    raise                                                                      # a zone-less time of day is refused; a zone-less MIDNIGHT is the date itself (what a date serialises to)
         if self.observed_through is not None and self.available_through is not None:
             _need(ts(self.observed_through, "observed_through") <= ts(self.available_through, "available_through"),
                   "observed_through must not be after available_through: data cannot be available before it was observed")

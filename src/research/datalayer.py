@@ -16,6 +16,8 @@ only actions with an ex-date (and, when recorded, a record time) up to ``T``: th
 from __future__ import annotations
 
 import hashlib
+import threading
+import re
 import json
 import os
 import sqlite3
@@ -121,6 +123,7 @@ class BitemporalStore:
 
     def as_of(self, series: str, entity: str | None, known_at, valid_from=None, valid_to=None) -> pd.DataFrame:
         """For each valid_time, the latest revision known at ``known_at`` (ties on ``known_time`` go to the later insert). Columns ``entity, valid_time, known_time, value, revision`` (0 = first release)."""
+        self._gate_reads(known_at=known_at, valid_from=valid_from, valid_to=valid_to)
         q = "SELECT id,entity,valid_time,known_time,value FROM obs WHERE series=? AND known_time<=?"
         args: list = [str(series), _iso(known_at)]
         if entity is not None:
@@ -148,6 +151,7 @@ class BitemporalStore:
         """EVERY row of a series known at ``known_at`` (superseded revisions are kept, unlike :meth:`as_of`, which keeps the latest one per ``(entity, valid_time)``), ordered by
         ``entity, valid_time, known_time, id``. Columns ``id, entity, valid_time, known_time, value, revision``. A reader that must answer "what was believed on day d" for several
         different ``d`` needs the superseded revisions: a correction recorded later must not erase what was believed earlier."""
+        self._gate_reads(known_at=known_at)
         q = "SELECT id,entity,valid_time,known_time,value FROM obs WHERE series=? AND known_time<=?"
         args: list = [str(series), _iso(known_at)]
         if entity is not None:
@@ -163,6 +167,12 @@ class BitemporalStore:
             df[c] = as_datetime(df[c], utc=True)
         return df[cols]
 
+    def _gate_reads(self, **times) -> None:
+        """The strict scalar-time gate for the QUERY instants of a point-in-time read (round 18): a zone-less clock time as ``known_at`` decides which facts are visible, so it leaks look-ahead like a wrong-zone knowledge time of a write. ``naive_clock='utc'`` is the explicit legacy policy."""
+        for k, v in times.items():
+            if v is not None:
+                refuse_zoneless_known(v, k, self.naive_clock)
+
     def history(self, series: str, entity: str, valid_time) -> pd.DataFrame:
         """Every revision of one value, oldest knowledge first: what was believed, and when."""
         rows = self._db.execute("SELECT known_time,value,source,note FROM obs WHERE series=? AND entity=? AND valid_time=? ORDER BY known_time,id", (str(series), str(entity), _iso(valid_time))).fetchall()
@@ -173,6 +183,7 @@ class BitemporalStore:
 
     def revisions(self, series: str, known_from, known_to) -> pd.DataFrame:
         """Values restated inside a knowledge window: rows whose valid_time had an earlier revision before ``known_from``."""
+        self._gate_reads(known_from=known_from, known_to=known_to)
         rows = self._db.execute("SELECT id,entity,valid_time,known_time,value FROM obs WHERE series=? ORDER BY entity,valid_time,known_time,id", (str(series),)).fetchall()
         df = pd.DataFrame(rows, columns=["id", "entity", "valid_time", "known_time", "value"])
         if df.empty:
@@ -238,6 +249,13 @@ def manifest_schema_version(manifest: dict) -> int:
     return v
 
 
+try:
+    import fcntl
+except ImportError:                                                         # not POSIX: the thread lock alone
+    fcntl = None
+_COMMIT_LOCK = threading.RLock()
+
+
 class DatasetVersions:
     """Content-addressed, write-once dataset versions on disk: ``<root>/<name>/<version>/{data.parquet,manifest.json}``. Committing the same content under the same parent returns the same version; a version is never rewritten (files are made read-only and ``verify`` recomputes the hash)."""
 
@@ -252,6 +270,19 @@ class DatasetVersions:
         return hashlib.sha256(canon({"name": name, "content": content, "parent": parent}).encode()).hexdigest()[:16]
 
     def commit(self, name: str, frame: pd.DataFrame, parent: str | None = None, meta: dict | None = None, known_at=None, source: str = "platform") -> dict:
+        """Commit a version. Writers are serialised (a thread lock and an advisory file lock on the store root) so two concurrent commits of the same content never see a half-written directory."""
+        if known_at is not None:
+            refuse_zoneless_known(known_at, "known_at", self.naive_clock)                      # the strict gate, before any lock or write
+        with _COMMIT_LOCK:
+            lock = open(self.root / ".commit.lock", "a")
+            try:
+                if fcntl is not None:
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                return self._commit(name, frame, parent, meta, known_at, source)
+            finally:
+                lock.close()                                                # closing releases the advisory lock
+
+    def _commit(self, name: str, frame: pd.DataFrame, parent: str | None, meta: dict | None, known_at, source: str) -> dict:
         if not name or "/" in name or name.startswith("."):
             raise DataLayerError("dataset name must be a plain identifier")
         if parent is not None and not self._dir(name, parent).exists():
@@ -269,7 +300,12 @@ class DatasetVersions:
         vid = self._version_id(name, h["sha256"], parent)
         d = self._dir(name, vid)
         if d.exists():
-            return self.manifest(name, vid)
+            have = self.manifest(name, vid)
+            if stamp is not None or have.get("known_at") is not None:                  # the version id does not cover known_at: a second commit that states a DIFFERENT availability is a conflict, never silently dropped
+                same = stamp is None or (have.get("known_at") is not None and _stamp(stamp, "known_at") == _stamp(have["known_at"], "known_at"))
+                if not same:
+                    raise DataLayerError(f"{name}@{vid} was already committed with known_at={have.get('known_at')}; this commit states known_at={stamp}: a conflicting availability stamp is refused (commit new content, or pass the original stamp)")
+            return have
         d.mkdir(parents=True)
         data = d / "data.parquet"
         frame.to_parquet(data)
@@ -289,6 +325,8 @@ class DatasetVersions:
         return hashlib.sha256(json.dumps(body, sort_keys=True, default=str, separators=(",", ":")).encode()).hexdigest()
 
     def _dir(self, name: str, version: str) -> Path:
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) or ".." in name or not isinstance(version, str) or not re.fullmatch(r"[0-9a-f]{16}", version):
+            raise DataLayerError("dataset name must be a plain identifier and a version a 16-hex id (a path such as '../x' is refused)")
         return self.root / name / version
 
     def manifest(self, name: str, version: str) -> dict:
@@ -488,16 +526,22 @@ def apply_delisting(returns: pd.Series, delist_date, policy: str, delist_return:
 
 
 # ------------------------------------------------------------------------------------------------------------------ alignment and quality
-def align_asof(series: dict[str, pd.DataFrame], decision_times, max_age: pd.Timedelta | None = None) -> pd.DataFrame:
+def align_asof(series: dict[str, pd.DataFrame], decision_times, max_age: pd.Timedelta | None = None, naive_clock: str = "refuse") -> pd.DataFrame:
     """Multi-market alignment on availability. Each frame has ``available_at`` and ``value``; for every decision time the latest value with ``available_at <= decision_time`` (never the value of the same calendar day if it was published later), with its age.
     Values older than ``max_age`` become NaN rather than silently stale. Returns columns ``<name>`` and ``<name>_age_hours``."""
     max_age = None if max_age is None else _tp.parse_duration(max_age, "max_age", DataLayerError)          # NaT / '' would switch the stale check off
+    if naive_clock not in NAIVE_CLOCK_POLICIES:
+        raise DataLayerError(f"naive_clock must be one of {NAIVE_CLOCK_POLICIES}, got {naive_clock!r}")
+    if naive_clock == "refuse":                                          # the vector strict gate: the alignment IS the look-ahead decision (legacy: naive_clock='utc')
+        _tp.refuse_naive_clock_times(decision_times, "decision_times", DataLayerError)
     t = _tp.time_list(decision_times, "decision_times", DataLayerError, utc=True).sort_values()
     left = pd.DataFrame({"decision": t})
     for name, f in series.items():
         if not {"available_at", "value"} <= set(f.columns):
             raise DataLayerError(f"{name}: needs 'available_at' and 'value'")
         g = f[["available_at", "value"]].copy()
+        if naive_clock == "refuse":
+            _tp.refuse_naive_clock_times(g["available_at"], f"{name}.available_at", DataLayerError)
         g["available_at"] = pd.Series(_tp.time_list(g["available_at"], f"{name}.available_at", DataLayerError, utc=True), index=g.index)
         g = g.sort_values("available_at").rename(columns={"available_at": f"{name}__at", "value": name})
         left = pd.merge_asof(left, g, left_on="decision", right_on=f"{name}__at", direction="backward")

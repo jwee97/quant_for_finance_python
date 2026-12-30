@@ -42,6 +42,8 @@ def easter_sunday(year: int) -> dt.date:
 
 def nth_weekday(year: int, month: int, weekday: int, n: int) -> dt.date:
     """The ``n``-th (1-based) ``weekday`` (Monday = 0) of the month; ``n = -1`` is the last one."""
+    if isinstance(n, bool) or not isinstance(n, (int, np.integer)) or not (n == -1 or 1 <= n <= 5):
+        raise ValueError("n must be 1..5 (the n-th weekday of the month) or -1 (the last one)")
     if n > 0:
         first = dt.date(year, month, 1)
         return first + dt.timedelta(days=(weekday - first.weekday()) % 7 + 7 * (n - 1))

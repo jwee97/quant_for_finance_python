@@ -76,8 +76,6 @@ def _pipe_asof(v): pl.PipelineRun("r", "2020-01-05").add("data", "d", v)
 
 @pytest.mark.parametrize("entry", [_bt_known, _bt_valid, _ds_known, _pit_known, _pit_eff, _pipe_asof], ids=lambda f: f.__name__)
 @pytest.mark.parametrize("value", [np.datetime64("2020-03"), np.datetime64("2020"), np.datetime64("2020-03-10", "W")], ids=["month", "year", "week"])
-@pytest.mark.xfail(strict=True, reason="INCOMPLETE-TIME-BYPASS: '2020-03' and '2030' are refused as incomplete times, but np.datetime64('2020-03') (month), np.datetime64('2020') (year) and a week-unit datetime64 are accepted at every strict "
-                   "boundary and silently become the FIRST instant of the period (2020-03-01 / 2020-01-01 / the week's Thursday epoch anchor): a knowledge time of 'March' is read as 1 March 00:00, before March's value exists")
 def test_pin_a_precision_truncated_numpy_instant_is_refused_like_the_incomplete_text(entry, value):
     with pytest.raises(ValueError):
         entry(value)
@@ -88,9 +86,6 @@ CLOCK = "2020-03-10 10:30"
 
 
 @pytest.mark.parametrize("which", ["as_of", "all_revisions", "snapshot", "feature_matrix", "universe_eligible", "universe_coverage_known_at"])
-@pytest.mark.xfail(strict=True, reason="READ-GAP: the strict scalar-time gate guards the WRITES only. The decision / known-at argument of a point-in-time READ (BitemporalStore.as_of / all_revisions / snapshot, FeatureStore.matrix(decision_time), "
-                   "PitUniverse.eligible(known_at)) takes the zone-less clock '2020-03-10 10:30' and reads it as UTC; the same text as a knowledge time of a WRITE is refused. The query instant decides which facts are visible, so a "
-                   "wrong-zone decision time leaks look-ahead exactly as a wrong-zone knowledge time does (also reachable through POST /api/data/layer/bitemporal query.known_at)")
 def test_pin_a_zone_less_clock_decision_time_is_refused_by_a_point_in_time_read(which):
     s = dl.BitemporalStore()
     s.append("s", "e", "2020-01-01", "2020-03-10T10:30:00Z", 1.0)
@@ -104,8 +99,6 @@ def test_pin_a_zone_less_clock_decision_time_is_refused_by_a_point_in_time_read(
         calls[which]()
 
 
-@pytest.mark.xfail(strict=True, reason="READ-GAP (API): POST /api/data/layer/bitemporal answers an as_of / snapshot query whose known_at is the zone-less clock '2020-05-31 10:30' (read as UTC) with a 200 where the same text as a record's "
-                   "known_time is a 400")
 def test_pin_the_bitemporal_route_refuses_a_zone_less_clock_known_at():
     from src.webapp.api import ApiError
     from src.webapp.datalayer_api import DataLayerApi
@@ -117,9 +110,6 @@ def test_pin_the_bitemporal_route_refuses_a_zone_less_clock_known_at():
 
 # ------------------------------------------------------------------------------------------------------------------------------ SILENT-IGNORE
 @pytest.mark.parametrize("first,second", [("2025-01-01T00:00:00Z", "2020-01-01T00:00:00Z"), (None, "2020-01-01T00:00:00Z") ], ids=["later_then_earlier", "unstamped_then_stamped"])
-@pytest.mark.xfail(strict=True, reason="SILENT-IGNORE: DatasetVersions.commit of the SAME content under the SAME parent returns the existing version whatever known_at / source / meta the second call states: commit(known_at=2025) then "
-                   "commit(known_at=2020) returns known_at=2025 (the caller's earlier availability is dropped), and an unstamped first commit followed by a stamped one returns known_at=None. The version id does not cover known_at, so "
-                   "a conflicting stamp must raise (or be recorded), not vanish: downstream snapshot_contract / experiment_manifest read the wrong availability time")
 def test_pin_a_recommit_with_a_conflicting_known_at_is_not_silently_ignored(first, second):
     dv = dl.DatasetVersions(tempfile.mkdtemp())
     df = pd.DataFrame({"a": [1.0, 2.0]})
@@ -143,8 +133,6 @@ def _commit(registry=None, **over):
 
 @pytest.mark.parametrize("over", [dict(data_cutoff="2027-05-31T00:00:00Z"), dict(fit_cutoff="2027-05-30T00:00:00Z"), dict(data_cutoff="2027-05-31T00:00:00Z", fit_cutoff="2027-05-30T00:00:00Z"),
                                   dict(fit_cutoff="2026-06-01T00:00:00Z", model_created="2026-01-02T00:00:00Z")], ids=["data_future", "fit_future", "both_future", "fit_after_model_created"])
-@pytest.mark.xfail(strict=True, reason="PROSPECTIVE-FUTURE: ml.prospective.classify only requires data_cutoff and fit_cutoff <= decision_ts and model_created <= created. A commitment written NOW (server clock, 2026) that declares a data "
-                   "cutoff of 2027-05-31 and a fit cutoff of 2027-05-30 (data that does not yet exist, a model fitted after it was created) is classified 'prospective' with the reason 'with data and a fitted model that already existed'")
 def test_pin_a_cutoff_after_the_commitment_time_or_after_the_model_was_created_is_not_prospective(over):
     try:
         got = _commit(**over)
@@ -153,9 +141,6 @@ def test_pin_a_cutoff_after_the_commitment_time_or_after_the_model_was_created_i
     assert got["classification"] == "replay", got["why"]
 
 
-@pytest.mark.xfail(strict=True, reason="PROSPECTIVE-DATA-BEFORE-ASOF: in a prospective PipelineRun a 'data' record whose recorded_at (2020-01-01) is 8.5 days BEFORE the instant it describes (as_of 2020-01-09 12:00) raises no problem: "
-                   "PRE_DECISION includes 'data', so the exemption meant for a forecast made ahead of its decision also lets OBSERVED data be written down before it existed (a back-dated 'recorded_at' then satisfies "
-                   "the 'recorded before the first outcome' test)")
 def test_pin_a_prospective_data_record_cannot_be_recorded_before_the_instant_it_observes():
     r = pl.PipelineRun("r", "2020-01-10T00:00:00Z", mode="prospective")
     r.add("data", "d", "2020-01-09T12:00:00Z", recorded_at="2020-01-01T00:00:00Z")
@@ -166,16 +151,12 @@ def test_pin_a_prospective_data_record_cannot_be_recorded_before_the_instant_it_
 
 # ------------------------------------------------------------------------------------------------------------------------------ GRAMMAR
 @pytest.mark.parametrize("text", ["\u0662\u0660\u0662\u0660-03-10", "\uff12\uff10\uff12\uff10-\uff10\uff13-\uff11\uff10", "2020-03-10T\u0661\u0660:30:00Z"], ids=["arabic_indic_year", "fullwidth_date", "arabic_indic_hour"])
-@pytest.mark.xfail(strict=True, reason="GRAMMAR: the allowlist grammar matches digits with \\d (Unicode): Arabic-Indic and fullwidth digits are read as ASCII digits at every entry point (parse_time, as_timestamp, as_datetime, "
-                   "time_index and the stores). An allowlist of ISO / compact / month-name forms must be ASCII-only; a text with non-ASCII digits is a different string that the identity hash of a source file will not equal")
 def test_pin_a_non_ascii_digit_text_is_outside_the_allowlist_grammar(text):
     with pytest.raises(ValueError):
         tp.parse_time(text)
 
 
 @pytest.mark.parametrize("text", ["Mon 10 Mar 2020", "Sun 10 Mar 2020", "Wednesday, March 10, 2020", "Fri 10 March 2020 10:30Z"], ids=["mon", "sun", "wednesday_long", "fri_clock"])
-@pytest.mark.xfail(strict=True, reason="GRAMMAR (WRONG-DATE): 2020-03-10 is a TUESDAY; a text that names another weekday ('Mon 10 Mar 2020') is read as 10 March with the contradictory weekday dropped. A date whose own "
-                   "redundant weekday disagrees was mis-typed or mis-read (day / month / year) and must be refused, not guessed")
 def test_pin_a_weekday_that_contradicts_the_date_is_refused(text):
     with pytest.raises(ValueError):
         tp.parse_time(text)
@@ -186,9 +167,6 @@ def test_control_a_weekday_that_agrees_with_the_date_is_read():
     assert tp.parse_time("Tuesday, March 10, 2020") == pd.Timestamp("2020-03-10")
 
 
-@pytest.mark.xfail(strict=True, reason="GRAMMAR (YEAR-0): '0000-12-31' / '0000-01-01' are accepted by parse_time, as_timestamp, PipelineRun(decision_time) and read back as a Timestamp that has no datetime (to_pydatetime: 'year 0 is out of "
-                   "range'); BitemporalStore.append(valid_time='0000-12-31'), PitUniverse.record(effective=...) and POST /api/data/layer/bitemporal then die with a raw NotImplementedError (strftime) instead of the "
-                   "domain error. The digit-only rule restricts years to 1700-2250; the separated form has no range at all")
 def test_pin_year_zero_is_a_domain_error_at_every_entry_point():
     from src.webapp.api import ApiError
     from src.webapp.datalayer_api import DataLayerApi
@@ -222,9 +200,6 @@ GUARD_EVASIONS = {
 
 
 @pytest.mark.parametrize("name", sorted(GUARD_EVASIONS))
-@pytest.mark.xfail(strict=True, reason="AUDIT-MISS: the audit documents that a refusal conditional on another flag (`if strict and lag < 0`) and a raise whose handler swallows ValueError are NOT guards, and flags the one-line forms; the "
-                   "NESTED form (`if strict:` then `if lag < 0: raise`), the else-branch form, the walrus form and a `contextlib.suppress(ValueError)` block are counted as guarded, so a lag that reaches `shift` unguarded "
-                   "is in no ledger tier and no ratchet sees it")
 def test_pin_the_count_audit_flags_a_conditional_or_swallowed_raise(tmp_path, name):
     assert "src/planted.py:f:lag" in _audit(tmp_path, GUARD_EVASIONS[name])
 
@@ -250,9 +225,6 @@ def _rows(text: str):
     return [[c.strip() for c in ln.split(",")] for ln in text.splitlines() if ln.strip()]
 
 
-@pytest.mark.xfail(strict=True, reason="UI-SEED: the DEFAULT seed of the 'Research pipeline check' card (data_layer.js: features record as_of '2030-01-01 12:00') is refused by the route's strict gate: a user who opens the card and presses "
-                   "Check gets 'as_of: a clock time needs an explicit zone'. tests/test_webapp_datalayer_browser.py::test_pipeline_check_flags_lookahead_and_stream_reports_evidence is RED at the tip because of it "
-                   "(deterministic, re-run alone twice) and is neither retired nor listed as a known failure")
 def test_pin_the_default_seed_of_the_pipeline_card_is_accepted_by_its_route():
     from src.webapp.datalayer_api import DataLayerApi
 
@@ -266,9 +238,6 @@ def test_pin_the_default_seed_of_the_pipeline_card_is_accepted_by_its_route():
     assert "problems" in out or "complete" in out
 
 
-@pytest.mark.xfail(strict=True, reason="UI-SEED: the DEFAULT seed of the 'Currency valuation' card (datacontracts.js: available_at '2024-01-02 17:00') is refused by POST /api/datacontracts/fx ('available_at: a naive datetime with a clock "
-                   "time has no zone'); tests/test_webapp_datacontracts_browser.py::test_fx_valuation_reconciles_and_the_stale_policy_refuses and tests/test_datacontracts_api.py::test_fx_route_values_reconciles_and_flags_stale / "
-                   "::test_fx_route_refuses_future_rates_stale_under_refuse_and_unknown_currencies are RED at the tip (not retired, not listed). The same route accepts the zone-less clock 'at' (a READ) that it refuses as available_at")
 def test_pin_the_default_seed_of_the_fx_card_is_accepted_by_its_route():
     from src.webapp.datacontracts_api import DataContractsApi
 
@@ -277,9 +246,6 @@ def test_pin_the_default_seed_of_the_fx_card_is_accepted_by_its_route():
 
 
 @pytest.mark.parametrize("where", ["available_at", "decision_times"])
-@pytest.mark.xfail(strict=True, reason="GATE-GAP (vector write): dl.align_asof, the cross-market availability alignment behind POST /api/data/layer/align, takes zone-less clock times in the frames' available_at column and in decision_times and "
-                   "reads them as UTC ('2020-01-02 21:00' is a New York close in one market and a London evening in another). It is the one alignment whose answer IS the look-ahead decision, and the vector gate "
-                   "(refuse_naive_clock_times) is not applied; the scalar stores refuse the same text. Not in the KNOWN_LIMITATIONS list of ungated vector arguments by name")
 def test_pin_the_align_asof_refuses_zone_less_clock_availability_and_decision_times(where):
     ok_at, ok_dec = ["2020-01-02T21:00:00Z", "2020-01-03T21:00:00Z"], ["2020-01-03T08:00:00Z"]
     good = dl.align_asof({"us": pd.DataFrame({"available_at": ok_at, "value": [1.0, 2.0]})}, ok_dec)
@@ -290,9 +256,6 @@ def test_pin_the_align_asof_refuses_zone_less_clock_availability_and_decision_ti
 
 
 @pytest.mark.parametrize("field", ["available_through", "observed_through"])
-@pytest.mark.xfail(strict=True, reason="GATE-GAP (provenance): contracts.Provenance(available_through=..., observed_through=...) is the stamp that says when a snapshot's data became known, and a DataSnapshot is refused as look-ahead by comparing "
-                   "it with as_of; both accept the zone-less clock '2024-01-02 17:00' (read as UTC) although every store refuses the same text as a knowledge time. The provenance object is the S05.1.05 record "
-                   "of availability, so its stamp must pass the same strict gate")
 def test_pin_a_provenance_availability_stamp_refuses_a_zone_less_clock_time(field):
     from src.research import contracts as C
 
@@ -342,17 +305,11 @@ BLIND = {"build_chain(end=0001-01-01)->KeyError": _chain_end_year1, "CryptoPerp.
 
 
 @pytest.mark.parametrize("name", sorted(BLIND))
-@pytest.mark.xfail(strict=True, reason="BLIND-RAW-CRASH: found by the round-14 blind harness run over 38 packages that no earlier round probed (risk, riskengine, signals, instruments, cashflow, swaps, assets, control, derivatives, models, "
-                   "mathlib, network, equity ...: 20,666 hostile calls, 374 raw crashes in 177 parameters and 70 hangs in 51): a hostile time or count raises a raw KeyError / AttributeError / IndexError / OverflowError "
-                   "instead of the module's domain error (ValueError family). Only six deterministic, cheap cases are pinned; the full list is in the verification evidence")
 def test_pin_a_hostile_boundary_value_gives_a_domain_error_not_a_raw_exception(name):
     with pytest.raises((ValueError, TypeError)):
         BLIND[name]()
 
 
-@pytest.mark.xfail(strict=True, reason="REGRESSION-AT-TIP: scripts/run_research_architecture_studies.py::fx_study (the script that regenerates the checked-in Section 5 FX study report) feeds zone-less clock times to FxRateBook.add and "
-                   "now dies with UnitError('available_at: a naive datetime with a clock time has no zone'). RED at the tip, deterministic, re-run alone: tests/test_research_architecture_studies.py (2 failed), "
-                   "tests/test_verify_section5_studies.py (3 errors), tests/test_datacontracts_api.py (2 failed) and two browser tests; none is retired, listed in KNOWN_LIMITATIONS or covered by the legacy-policy wrappers")
 def test_pin_the_shipped_fx_study_script_still_runs_under_the_strict_gate():
     import importlib.util
 

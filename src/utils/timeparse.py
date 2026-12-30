@@ -122,11 +122,12 @@ _ZONE = r"(Z|[+-]\d{2}:?\d{2})"
 _CLOCK = r"(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?"
 _RE_ISO = re.compile(rf"(\d{{4}})-(\d{{2}})-(\d{{2}})(?:[T ](\d{{2}}):(\d{{2}})(?::(\d{{2}})(?:\.(\d{{1,9}}))?)?{_ZONE}?)?")
 _RE_COMPACT = re.compile(r"(\d{4})(\d{2})(\d{2})")
-_WEEKDAY = r"(?:(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*,? )?"
+_WEEKDAY = r"(?:(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*,? )?"
 _MONTH = "(" + "|".join(sorted(_MONTHS, key=len, reverse=True)) + r")\.?"
 _RE_DMY = re.compile(rf"{_WEEKDAY}(\d{{1,2}})(?:st|nd|rd|th)? {_MONTH},? (\d{{4}})(?: {_CLOCK}{_ZONE}?)?", re.I)
 _RE_MDY = re.compile(rf"{_WEEKDAY}{_MONTH} (\d{{1,2}})(?:st|nd|rd|th)?,? (\d{{4}})(?: {_CLOCK}{_ZONE}?)?", re.I)
 _RE_NUMERIC = re.compile(r"(\d{1,2})([/.-])(\d{1,2})\2(\d{4})")
+_WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 _MISSING_TEXT = ("", "nat", "nan", "none")
 GRAMMAR_HELP = ("accepted: ISO 8601 '2020-03-10', '2020-03-10T10:30:00Z' / '2020-03-10 10:30:00+01:00', compact '20200310', or an unambiguous '10 March 2020' / 'March 10, 2020' (optionally ' 10:30' + zone); "
                 "for any other layout state the order yourself: as_timestamp(text, format='%d/%m/%Y') or as_datetime(text, dayfirst=True)")
@@ -141,8 +142,12 @@ def _zone(z: str | None) -> str:
     return f"{z[0]}{z[1:3]}:{z[3:5]}"
 
 
-def _canonical(y, mo, d, hh=None, mi=None, ss=None, frac=None, zone=None) -> str:
-    _datetime(int(y), int(mo), int(d), int(hh or 0), int(mi or 0), int(ss or 0))                      # a real calendar date and clock (ValueError otherwise)
+def _canonical(y, mo, d, hh=None, mi=None, ss=None, frac=None, zone=None, weekday=None) -> str:
+    if int(y) < 1:
+        raise OverflowError("year 0 does not exist")
+    day = _datetime(int(y), int(mo), int(d), int(hh or 0), int(mi or 0), int(ss or 0))                      # a real calendar date and clock (ValueError otherwise)
+    if weekday is not None and _WEEKDAYS.index(weekday.lower()[:3]) != day.weekday():
+        raise OverflowError(f"the weekday {weekday!r} does not match that date ({_WEEKDAYS[day.weekday()]})")
     out = f"{int(y):04d}-{int(mo):02d}-{int(d):02d}"
     if hh is not None:
         off = _zone(zone)
@@ -152,10 +157,32 @@ def _canonical(y, mo, d, hh=None, mi=None, ss=None, frac=None, zone=None) -> str
     return out
 
 
+_COARSE_UNITS = ("Y", "M", "W")
+
+
+def refuse_coarse_numpy(x: object, name: str, error: type[Exception]) -> object:
+    """One primitive for every time gate: a numpy datetime64 whose unit is a year, a month or a week states only a PERIOD ('2020-03'), not an instant; reading it as the first instant of the period is the
+    same incomplete-time guess the text grammar refuses. Scalars, arrays and datetime64 Series / Index of those units are refused; day precision and finer are unchanged."""
+    dtype = getattr(x, "dtype", None)
+    if isinstance(x, np.datetime64):
+        unit = np.datetime_data(x.dtype)[0]
+    elif isinstance(dtype, np.dtype) and dtype.kind == "M":
+        unit = np.datetime_data(dtype)[0]
+    elif isinstance(dtype, pd.api.extensions.ExtensionDtype) or dtype is None:
+        return x
+    else:
+        return x
+    if unit in _COARSE_UNITS:
+        raise error(f"{name}: a numpy datetime64 with unit '{unit}' states a period, not an instant (it would become the first instant of the period); give a day or an instant, e.g. '2020-03-01'")
+    return x
+
+
 def canon_time_text(x: str, name: str = "timestamp", error: type[Exception] | None = None) -> str:
     """The canonical ISO form of a time TEXT, or ``error``: the one reader every entry point uses. Inside a call that states the order itself (a real ``format=``, ``dayfirst=``) the text is left to pandas."""
     error = error or TimeInputError
     t = str(x).strip()
+    if not t.isascii():
+        raise (UnreadableTimeText if error is TimeInputError else error)(f"{name}: {t!r} holds non-ASCII characters (digits of another script look like digits but are different text); {GRAMMAR_HELP}")
     if t.lower() in _MISSING_TEXT:
         return str(x)
     if _EXPLICIT_ORDER.get():
@@ -183,12 +210,14 @@ def canon_time_text(x: str, name: str = "timestamp", error: type[Exception] | No
                 return _canonical(y, a, b)
         m = _RE_DMY.fullmatch(t)
         if m:
-            d, mon, y, hh, mi, ss, frac, zone = m.groups()
-            return _canonical(y, _MONTHS[mon.lower()], d, hh, mi, ss, frac, zone)
+            wd, d, mon, y, hh, mi, ss, frac, zone = m.groups()
+            return _canonical(y, _MONTHS[mon.lower()], d, hh, mi, ss, frac, zone, wd)
         m = _RE_MDY.fullmatch(t)
         if m:
-            mon, d, y, hh, mi, ss, frac, zone = m.groups()
-            return _canonical(y, _MONTHS[mon.lower()], d, hh, mi, ss, frac, zone)
+            wd, mon, d, y, hh, mi, ss, frac, zone = m.groups()
+            return _canonical(y, _MONTHS[mon.lower()], d, hh, mi, ss, frac, zone, wd)
+    except OverflowError as exc:                                                             # year 0, or a weekday that contradicts the date: refused, never guessed
+        raise error(f"{name}: {t!r}: {exc}") from None
     except ValueError:                                                                       # shaped like a date but not a real one ('2030-02-30'): pandas raises (or coerces) with its own error
         return str(x)
     if _COERCE.get():
@@ -206,6 +235,7 @@ _ZONE_TAIL = re.compile(r"(Z|UTC|[+-]\d{2}:?\d{2})$", re.I)
 
 
 def refuse_naive_clock_time(x: object, name: str, error: type[Exception]) -> object:
+    refuse_coarse_numpy(x, name, error)
     """For a store whose times decide what was KNOWN when: a clock time without a zone has no instant (reading it as UTC silently shifts it by the zone offset, which can make a datum look known hours earlier than it
     was), so it is refused. A date-only text, a text or datetime with an explicit zone, and a naive datetime at midnight are unchanged. Returns ``x`` (a string is stripped)."""
     if isinstance(x, str):
@@ -227,6 +257,7 @@ def refuse_naive_clock_times(values: object, name: str, error: type[Exception]) 
     that carries a clock, is refused; a zone-aware collection, dates at midnight and date-only texts pass. Returns ``values`` unchanged. ``None`` and a scalar are judged by the scalar gate."""
     if values is None:
         return values
+    refuse_coarse_numpy(values, name, error)
     if isinstance(values, (str, bytes)) or not hasattr(values, "__iter__"):
         return refuse_naive_clock_time(values, name, error)
     if hasattr(values, "dtype") and pd.api.types.is_datetime64_any_dtype(values.dtype):
@@ -275,6 +306,7 @@ def parse_time(x, name: str = "timestamp", error: type[Exception] = TimeInputErr
     """One time as a naive-UTC ``pd.Timestamp``. Refused with ``error`` (a ValueError subclass): numbers and booleans, 'now'/'today'/'tomorrow'/'yesterday', missing values, anything pandas cannot read."""
     if is_numeric_time(x):
         raise error(f"{name}: {NUMERIC_TIME_MESSAGE}, got {x!r}")
+    refuse_coarse_numpy(x, name, error)
     if isinstance(x, str):
         x = str(x)                                                   # np.str_ is a str subclass pandas rejects
         if is_relative_word(x):
@@ -312,6 +344,10 @@ def time_index(idx, name: str = "index", error: type[Exception] = TimeInputError
         return out
     if isinstance(idx, (str, bytes)) or not hasattr(idx, "__iter__"):
         raise error(f"{name} must be a sequence of times, got {idx!r}")
+    refuse_coarse_numpy(idx, name, error)
+    if isinstance(idx, (list, tuple)):
+        for e in idx:
+            refuse_coarse_numpy(e, name, error)
     values = pd.Index(idx)
     if pd.api.types.is_bool_dtype(values) or pd.api.types.is_numeric_dtype(values):
         raise error(f"{name} holds numbers: {NUMERIC_TIME_MESSAGE}")
@@ -372,6 +408,7 @@ def _refuse_wall_clock_words(x, name: str, error: type[Exception]) -> None:
 
 
 def _guard_scalar(x, name: str, error: type[Exception], numbers_ok: bool = False):
+    refuse_coarse_numpy(x, name, error)
     if isinstance(x, (float, np.floating)) and x != x:                  # a float NaN is a MISSING value (pandas reads it as NaT), the same as in a collection; required=True refuses the resulting NaT
         return x
     if is_numeric_time(x) and not numbers_ok:
@@ -406,6 +443,7 @@ def _guard_values(x, name: str, error: type[Exception], numbers_ok: bool = False
         return x
     if hasattr(x, "dtype") and not isinstance(x, (list, tuple)):
         dt = x.dtype
+        refuse_coarse_numpy(x, name, error)
         if pd.api.types.is_bool_dtype(dt) or pd.api.types.is_numeric_dtype(dt):
             if numbers_ok:                                                # the caller states the unit
                 return x
@@ -426,6 +464,8 @@ def _guard_values(x, name: str, error: type[Exception], numbers_ok: bool = False
     once = iter(x) is x                                                                           # a generator / map is consumed by list(): hand pandas the materialised list
     out, changed = [], False
     for e in items:
+        if isinstance(e, np.datetime64):
+            refuse_coarse_numpy(e, name, error)
         if is_numeric_time(e) and not _is_missing_float(e) and not numbers_ok:
             raise error(f"{name} holds numbers: {NUMERIC_TIME_MESSAGE}")
         if isinstance(e, str):

@@ -147,7 +147,6 @@ def test_an_unmigratable_registered_gap_is_refused_by_name(monkeypatch):
         rs.migrate_record({"schema": 1})
 
 
-@pytest.mark.xfail(strict=True, reason="PIN T4-M1 (minor, registry-author-only): migrate_record has no progress guard; a registered migration that returns the same schema loops forever. Not reachable from file content (a stored schema selects a registered migration, it cannot register one); a guard 'new version must be greater' is one line")
 def test_a_migration_that_does_not_advance_the_version_cannot_loop_forever(monkeypatch):
     monkeypatch.setattr(rs, "SCHEMA", 2)
     monkeypatch.setattr(rs, "MIGRATIONS", {0: lambda d: dict(d, schema=0), 1: lambda d: dict(d, schema=2)})
@@ -207,9 +206,6 @@ def test_a_future_record_blocks_records_listing_it_is_not_skipped(tmp_path):
         st.records()
 
 
-@pytest.mark.xfail(strict=True, reason="PIN T4-R1 (P24.11.01 audit coverage / named errors): a CURRENT-schema fetch record that carries an unknown top-level field (honestly re-sealed, e.g. written by a newer writer that forgot to bump 'schema') makes record() / records() raise a raw "
-                                       "TypeError from FetchRecord(**data), not a named RawStoreError, and audit() (documented 'NEVER raises', reads every record) reports NO finding for it: the audit says clean while the store cannot be read. Expected: a named "
-                                       "RawStoreSchemaError and a 'record_schema' (or record_malformed) finding")
 def test_pin_an_unknown_field_in_a_current_schema_record_is_a_named_error_and_an_audit_finding(tmp_path):
     st, r = _store(tmp_path)
     _reseal(_file(st, r.fetch_id), lambda d: d.__setitem__("smuggled", 1))

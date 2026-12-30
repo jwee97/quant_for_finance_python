@@ -1,4 +1,4 @@
-# Node ids of OLD tests whose premise the round-16 strict scalar-time gate legitimately changed (they feed zone-less clock times). Each runs unchanged under naive_clock='utc' in tests/test_section5_round16_legacy_policy.py. Round 17 verifier. Skipped by tests/conftest.py (pytest_collection_modifyitems).
+# Node ids of OLD tests whose premise the strict clock-time gate / allowlist grammar legitimately changed (they feed zone-less clock times or forms the grammar refuses). Each runs unchanged under an explicit policy in a replacement file (tests/test_section5_round16_legacy_policy.py, round17 and round18 replacement files). Round 17 and round 18 entries; this file holds 172 node ids, each preceded by a comment with its own reason. Skipped by tests/conftest.py (pytest_collection_modifyitems).
 tests/test_section5_round2_fixes.py::test_property_pipeline_never_laxer_than_the_ledger_for_any_declared_label_start
 tests/test_verify_section5_round2_universe.py::test_all_revisions_equals_a_python_model_and_as_of_is_unchanged[0]
 tests/test_verify_section5_round2_universe.py::test_all_revisions_equals_a_python_model_and_as_of_is_unchanged[1]
@@ -204,3 +204,89 @@ tests/test_units_fx.py::test_a_short_position_and_a_negative_cash_balance_net_in
 tests/test_units_fx.py::test_the_book_bridges_to_the_existing_fx_table_and_the_ledger_converter
 # test_the_portfolio_exposure_table_converts_each_instrument_once_in_the_base_currency: FxRateBook.add is given a zone-less clock valid_time/available_at, refused by the strict write gate; replacement: test_legacy17_test_units_fx__test_the_portfolio_exposure_table_converts_each_instrument_once_in_the_base_currency
 tests/test_units_fx.py::test_the_portfolio_exposure_table_converts_each_instrument_once_in_the_base_currency
+# test_pin_every_parse_entry_point_reads_the_same_text_as_the_same_instant[Sunday 18 OCTOBER 2031 10:30+01:00]: round 18 refuses a weekday that contradicts its date and 18 Oct 2031 is a Saturday, so this pinned text is refused; replacement: tests/test_section5_round18_legacy_replacements.py (Saturday form read identically, the Sunday form refused everywhere)
+tests/test_verify_phase2_section5r17_pins.py::test_pin_every_parse_entry_point_reads_the_same_text_as_the_same_instant[Sunday 18 OCTOBER 2031 10:30+01:00]
+# test_nothing_known_before_first_release: reads and align_asof now refuse a zone-less clock time; replacement test_legacy18_test_datalayer__test_nothing_known_before_first_release runs the same body under legacy_naive_clock + align_asof(naive_clock='utc')
+tests/test_datalayer.py::test_nothing_known_before_first_release
+# test_align_asof_uses_availability_not_calendar_day: align_asof refuses zone-less availability and decision times; replacement test_legacy18_test_datalayer__test_align_asof_uses_availability_not_calendar_day runs the same body with naive_clock='utc'
+tests/test_datalayer.py::test_align_asof_uses_availability_not_calendar_day
+# test_align_and_quality: POST /api/data/layer/align refuses zone-less clock available_at and decision_times; replacement test_legacy18_test_datalayer_api__test_align_and_quality sends the same body with an explicit Z on each clock string
+tests/test_datalayer_api.py::test_align_and_quality
+# test_fx_route_values_reconciles_and_flags_stale: the fx route refuses a zone-less clock available_at; replacement test_legacy18_test_datacontracts_api__test_fx_route_values_reconciles_and_flags_stale sends the same body with an explicit Z
+tests/test_datacontracts_api.py::test_fx_route_values_reconciles_and_flags_stale
+# test_fx_route_refuses_future_rates_stale_under_refuse_and_unknown_currencies: same premise (zone-less clock in the fx request); replacement sends the same body with an explicit Z
+tests/test_datacontracts_api.py::test_fx_route_refuses_future_rates_stale_under_refuse_and_unknown_currencies
+# test_integrity_route_catches_planted_defects_and_passes_clean_ones: the integrity route's alignment check refuses a zone-less clock available_at; replacement sends the same body with an explicit Z
+tests/test_datacontracts_api.py::test_integrity_route_catches_planted_defects_and_passes_clean_ones
+# test_garbage_fuzz_every_route_stays_inside_the_400_contract[-align]: the align route's good body has zone-less clock available_at/decision_times, refused by the round-18 read/align gate; replacement test_legacy18_garbage_fuzz_the_align_route_stays_inside_the_400_contract runs the same body with an explicit Z
+tests/test_verify_section5_round2_api.py::test_garbage_fuzz_every_route_stays_inside_the_400_contract[-align]
+# test_invalid_input_is_refused_and_nothing_is_written[args7-sub-millisecond]: the zone-less time text in this case is refused by the write gate before the sub-millisecond check; replacement test_legacy18_test_dataplatform_revisions__test_invalid_input_is_refused_and_nothing_is_written runs the same body under naive_clock='utc'
+tests/test_dataplatform_revisions.py::test_invalid_input_is_refused_and_nothing_is_written[args7-sub-millisecond]
+# test_a_commitment_with_every_cutoff_in_order_is_prospective: its second commit has a model created before its own fit cutoff, which round 18 calls a replay; replacement runs the same body with the explicit policy check_fit_order=False (legacy_fit_order)
+tests/test_ml_prospective_commitments.py::test_a_commitment_with_every_cutoff_in_order_is_prospective
+# test_the_differential_battery_matches_the_tree_before_the_round: the recorded ledger case commits a model created 3 days before its fit cutoff, now a replay; replacement runs the same body under legacy_naive_clock + legacy_fit_order
+tests/test_section5_round12_fixes.py::test_the_differential_battery_matches_the_tree_before_the_round
+# test_prospective_run_must_be_recorded_before_the_first_outcome_with_outcomes_recorded_when_realised: its decision-side data record is recorded a day before the instant it observes (as_of); round 18 flags that; replacement test_a_prospective_run_with_observed_stages_recorded_when_observed_keeps_the_lag_semantics dates the observed stages the day before
+tests/test_section5_round15_replacements.py::test_prospective_run_must_be_recorded_before_the_first_outcome_with_outcomes_recorded_when_realised
+# test_legacy_test_section5_round2_fixes__test_property_pipeline_never_laxer_than_the_ledger_for_any_declared_label_start: this round-16 wrapper ran the body under naive_clock only; the body also commits models created before their fit cutoff; replacement test_legacy18_test_section5_round2_fixes__test_property_pipeline_never_laxer_than_the_ledger_for_any_declared_label_start adds check_fit_order=False
+tests/test_section5_round16_legacy_policy.py::test_legacy_test_section5_round2_fixes__test_property_pipeline_never_laxer_than_the_ledger_for_any_declared_label_start
+# test_legacy_test_verify_section5_round2_api__test_garbage_fuzz_every_route_stays_inside_the_400_contract[-align]: the align route now needs explicit zones; replacement test_legacy18_garbage_fuzz_the_align_route_stays_inside_the_400_contract sends the same body with an explicit Z
+tests/test_section5_round16_legacy_policy.py::test_legacy_test_verify_section5_round2_api__test_garbage_fuzz_every_route_stays_inside_the_400_contract[-align]
+# test_legacy_test_verify_section5_round2_contracts__test_pipeline_accepts_exactly_what_the_ledger_classifies_prospective_property: same premise as the property test above (model created before fit cutoff); replacement adds check_fit_order=False
+tests/test_section5_round16_legacy_policy.py::test_legacy_test_verify_section5_round2_contracts__test_pipeline_accepts_exactly_what_the_ledger_classifies_prospective_property
+# test_legacy_test_verify_section5_round3_time__test_pipeline_and_ledger_classify_give_identical_verdicts_on_random_decisions_and_record_times: same premise (model_created '2000-01-01' before the fit cutoff); replacement adds check_fit_order=False
+tests/test_section5_round16_legacy_policy.py::test_legacy_test_verify_section5_round3_time__test_pipeline_and_ledger_classify_give_identical_verdicts_on_random_decisions_and_record_times
+# test_legacy_test_verify_section5_round3_time__test_pipeline_and_ledger_agree_at_the_boundary_for_every_weekday_and_time_of_day: same premise; replacement adds check_fit_order=False
+tests/test_section5_round16_legacy_policy.py::test_legacy_test_verify_section5_round3_time__test_pipeline_and_ledger_agree_at_the_boundary_for_every_weekday_and_time_of_day
+# test_legacy_test_verify_section5_round3_time__test_through_a_real_registry_commit_the_class_matches_the_pipeline_verdict: same premise (model 60 days old, fit cutoff 30 days old); replacement adds check_fit_order=False
+tests/test_section5_round16_legacy_policy.py::test_legacy_test_verify_section5_round3_time__test_through_a_real_registry_commit_the_class_matches_the_pipeline_verdict
+# test_joining_markets_on_the_calendar_date_is_caught_and_availability_alignment_passes: align_asof refuses zone-less clock availability and decision times; replacement runs the same body with align_asof default naive_clock='utc' (legacy_align)
+tests/test_research_integrity.py::test_joining_markets_on_the_calendar_date_is_caught_and_availability_alignment_passes
+# test_an_older_value_than_necessary_is_also_a_defect: same premise as the test above; replacement under legacy_align
+tests/test_research_integrity.py::test_an_older_value_than_necessary_is_also_a_defect
+# test_alignment_dst_shift_close_time_assumed_fixed_is_caught: align_asof refuses zone-less clock times; replacement under legacy_align
+tests/test_verify_section5_integrity.py::test_alignment_dst_shift_close_time_assumed_fixed_is_caught
+# test_alignment_publication_one_second_after_decision_is_caught_and_equal_is_clean: align_asof refuses zone-less clock times; replacement under legacy_align
+tests/test_verify_section5_integrity.py::test_alignment_publication_one_second_after_decision_is_caught_and_equal_is_clean
+# test_alignment_holiday_carry_forward_is_clean_but_zero_fill_is_caught: align_asof refuses zone-less clock times; replacement under legacy_align
+tests/test_verify_section5_integrity.py::test_alignment_holiday_carry_forward_is_clean_but_zero_fill_is_caught
+# test_align_asof_matches_brute_force_and_max_age: align_asof refuses zone-less clock times; replacement under legacy_align
+tests/test_verify_section5_datalayer_pipeline.py::test_align_asof_matches_brute_force_and_max_age
+# test_align_asof_uses_only_what_was_public_and_ages_out: align_asof refuses zone-less clock times; replacement under legacy_align
+tests/test_verify_section5_round6_rows.py::test_align_asof_uses_only_what_was_public_and_ages_out
+# test_same_content_committed_again_with_other_known_at_returns_first_manifest_documented: documents the silent first-stamp-wins behaviour that round 18 replaces by a refusal (pin test_pin_a_recommit_with_a_conflicting_known_at_is_not_silently_ignored); same-stamp re-commit stays covered by test_a_recommit_with_the_same_stamp_is_unchanged_and_a_conflicting_one_is_refused
+tests/test_verify_section5_datalayer_pipeline.py::test_same_content_committed_again_with_other_known_at_returns_first_manifest_documented
+# test_control_a_duplicate_commit_keeps_the_first_availability_stamp: a duplicate commit with a DIFFERENT stamp now raises instead of keeping the first; the same-stamp case is covered by the round-18 re-commit test
+tests/test_verify_section5_round13_classaudit.py::test_control_a_duplicate_commit_keeps_the_first_availability_stamp
+# test_control_a_clean_version_verifies_and_the_same_content_is_the_same_version: its re-commit passes another known_at, now refused as a conflict; the same-stamp identity is covered by the round-18 re-commit test
+tests/test_verify_phase2_section5r15_time.py::test_control_a_clean_version_verifies_and_the_same_content_is_the_same_version
+# test_pit_store_duckdb_answer_does_not_depend_on_the_process_time_zone: runs PitStore.as_of with zone-less clock text in a subprocess (no fixture possible); replacement test_pit_store_duckdb_answer_does_not_depend_on_the_process_time_zone_with_explicit_zones uses explicit zones
+tests/test_verify_section5_round10_time.py::test_pit_store_duckdb_answer_does_not_depend_on_the_process_time_zone
+# test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone[Etc/UTC]: PitStore.as_of refuses zone-less clock text under the round-18 read gate; replacement test_legacy18_test_verify_section5_round7_time__test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone runs the same body under naive_clock='utc' (legacy_pit)
+tests/test_verify_section5_round7_time.py::test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone[Etc/UTC]
+# test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone[Asia/Tokyo]: PitStore.as_of refuses zone-less clock text under the round-18 read gate; replacement test_legacy18_test_verify_section5_round7_time__test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone runs the same body under naive_clock='utc' (legacy_pit)
+tests/test_verify_section5_round7_time.py::test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone[Asia/Tokyo]
+# test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone[America/New_York]: PitStore.as_of refuses zone-less clock text under the round-18 read gate; replacement test_legacy18_test_verify_section5_round7_time__test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone runs the same body under naive_clock='utc' (legacy_pit)
+tests/test_verify_section5_round7_time.py::test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone[America/New_York]
+# test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone[Pacific/Kiritimati]: PitStore.as_of refuses zone-less clock text under the round-18 read gate; replacement test_legacy18_test_verify_section5_round7_time__test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone runs the same body under naive_clock='utc' (legacy_pit)
+tests/test_verify_section5_round7_time.py::test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone[Pacific/Kiritimati]
+# test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone[Asia/Kolkata]: PitStore.as_of refuses zone-less clock text under the round-18 read gate; replacement test_legacy18_test_verify_section5_round7_time__test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone runs the same body under naive_clock='utc' (legacy_pit)
+tests/test_verify_section5_round7_time.py::test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone[Asia/Kolkata]
+# test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone[Pacific/Pago_Pago]: PitStore.as_of refuses zone-less clock text under the round-18 read gate; replacement test_legacy18_test_verify_section5_round7_time__test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone runs the same body under naive_clock='utc' (legacy_pit)
+tests/test_verify_section5_round7_time.py::test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone[Pacific/Pago_Pago]
+# test_as_timestamp_equals_pd_timestamp_on_every_representation[plain-np.datetime64('2020-01')]: np.datetime64('2020-01') has unit M, a period not an instant, refused by round 18 at every time gate; replacement test_a_month_precision_numpy_date_is_refused_by_every_entry_point_where_it_was_read_as_the_first_of_the_month
+tests/test_verify_timeparse_regression_equivalence.py::test_as_timestamp_equals_pd_timestamp_on_every_representation[plain-np.datetime64('2020-01')]
+# test_as_timestamp_equals_pd_timestamp_on_every_representation[tz-np.datetime64('2020-01')]: np.datetime64('2020-01') has unit M, a period not an instant, refused by round 18 at every time gate; replacement test_a_month_precision_numpy_date_is_refused_by_every_entry_point_where_it_was_read_as_the_first_of_the_month
+tests/test_verify_timeparse_regression_equivalence.py::test_as_timestamp_equals_pd_timestamp_on_every_representation[tz-np.datetime64('2020-01')]
+# test_as_datetime_equals_to_datetime_on_scalars[{}-np.datetime64('2020-01')]: np.datetime64('2020-01') has unit M, a period not an instant, refused by round 18 at every time gate; replacement test_a_month_precision_numpy_date_is_refused_by_every_entry_point_where_it_was_read_as_the_first_of_the_month
+tests/test_verify_timeparse_regression_equivalence.py::test_as_datetime_equals_to_datetime_on_scalars[{}-np.datetime64('2020-01')]
+# test_as_datetime_equals_to_datetime_on_scalars[{'errors': 'coerce'}-np.datetime64('2020-01')]: np.datetime64('2020-01') has unit M, a period not an instant, refused by round 18 at every time gate; replacement test_a_month_precision_numpy_date_is_refused_by_every_entry_point_where_it_was_read_as_the_first_of_the_month
+tests/test_verify_timeparse_regression_equivalence.py::test_as_datetime_equals_to_datetime_on_scalars[{'errors': 'coerce'}-np.datetime64('2020-01')]
+# test_as_datetime_equals_to_datetime_on_scalars[{'utc': True}-np.datetime64('2020-01')]: np.datetime64('2020-01') has unit M, a period not an instant, refused by round 18 at every time gate; replacement test_a_month_precision_numpy_date_is_refused_by_every_entry_point_where_it_was_read_as_the_first_of_the_month
+tests/test_verify_timeparse_regression_equivalence.py::test_as_datetime_equals_to_datetime_on_scalars[{'utc': True}-np.datetime64('2020-01')]
+# test_as_datetime_equals_to_datetime_on_scalars[{'dayfirst': True}-np.datetime64('2020-01')]: np.datetime64('2020-01') has unit M, a period not an instant, refused by round 18 at every time gate; replacement test_a_month_precision_numpy_date_is_refused_by_every_entry_point_where_it_was_read_as_the_first_of_the_month
+tests/test_verify_timeparse_regression_equivalence.py::test_as_datetime_equals_to_datetime_on_scalars[{'dayfirst': True}-np.datetime64('2020-01')]
+# test_as_datetime_equals_to_datetime_on_scalars[{'format': 'mixed'}-np.datetime64('2020-01')]: np.datetime64('2020-01') has unit M, a period not an instant, refused by round 18 at every time gate; replacement test_a_month_precision_numpy_date_is_refused_by_every_entry_point_where_it_was_read_as_the_first_of_the_month
+tests/test_verify_timeparse_regression_equivalence.py::test_as_datetime_equals_to_datetime_on_scalars[{'format': 'mixed'}-np.datetime64('2020-01')]
+# test_pit_store_real_duckdb_naive_queries_are_correct_whatever_the_session_zone: PitStore.as_of refuses zone-less clock text under the round-18 read gate; replacement test_legacy18_test_verify_section5_round6_time__test_pit_store_real_duckdb_naive_queries_are_correct_whatever_the_session_zone runs the same body under naive_clock='utc'
+tests/test_verify_section5_round6_time.py::test_pit_store_real_duckdb_naive_queries_are_correct_whatever_the_session_zone

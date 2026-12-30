@@ -39,6 +39,8 @@ def standardise_alpha(signal: pd.DataFrame, investable: pd.DataFrame | None = No
 def forward_returns(returns: pd.DataFrame, horizon: int) -> pd.DataFrame:
     """Compounded return over the ``horizon`` days AFTER each date (NaN where the window is incomplete)."""
     horizon = positive_int(horizon, "horizon")
+    if horizon > 10_000_000:
+        raise ValueError("horizon is absurdly large (above 10,000,000 periods)")
     growth = (1.0 + returns.fillna(0.0)).cumprod()
     return growth.shift(-horizon) / growth - 1.0
 

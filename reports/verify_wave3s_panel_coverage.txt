@@ -1,0 +1,11 @@
+30 30 both False {'entity': 0.842, 'time': 0.841, 'two_way': 0.951, 'none': 0.338} zero_se {'entity': 0, 'time': 0, 'two_way': 0, 'none': 0}
+30 30 ar1_within False {'entity': 0.947, 'time': 0.597, 'two_way': 0.949, 'none': 0.629} zero_se {'entity': 0, 'time': 0, 'two_way': 0, 'none': 0}
+30 30 cross_section False {'entity': 0.152, 'time': 0.959, 'two_way': 0.955, 'none': 0.304} zero_se {'entity': 0, 'time': 0, 'two_way': 0, 'none': 0}
+10 40 entity_effect False {'entity': 0.957, 'time': 0.245, 'two_way': 0.953, 'none': 0.332} zero_se {'entity': 0, 'time': 0, 'two_way': 0, 'none': 0}
+6 40 entity_effect False {'entity': 0.943, 'time': 0.25, 'two_way': 0.94, 'none': 0.333} zero_se {'entity': 0, 'time': 0, 'two_way': 0, 'none': 0}
+5 40 entity_effect False {'entity': 0.946, 'time': 0.258, 'two_way': 0.946, 'none': 0.325} zero_se {'entity': 0, 'time': 0, 'two_way': 1, 'none': 0}
+30 30 both True {'entity': 0.845, 'time': 0.851, 'two_way': 0.954, 'none': 0.403} zero_se {'entity': 0, 'time': 0, 'two_way': 0, 'none': 0}
+10 30 ar1_within True {'entity': 0.951, 'time': 0.662, 'two_way': 0.953, 'none': 0.671} zero_se {'entity': 0, 'time': 0, 'two_way': 0, 'none': 0}
+6 40 ar1_within False {'entity': 0.946, 'time': 0.567, 'two_way': 0.945, 'none': 0.588} zero_se {'entity': 0, 'time': 0, 'two_way': 1, 'none': 0}
+40 6 cross_section False {'entity': 0.128, 'time': 0.952, 'two_way': 0.952, 'none': 0.24} zero_se {'entity': 0, 'time': 0, 'two_way': 0, 'none': 0}
+40 5 cross_section False {'entity': 0.126, 'time': 0.948, 'two_way': 0.948, 'none': 0.245} zero_se {'entity': 0, 'time': 0, 'two_way': 0, 'none': 0}
