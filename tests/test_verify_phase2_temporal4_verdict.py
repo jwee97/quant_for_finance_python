@@ -170,8 +170,6 @@ def test_without_a_durable_key_a_formal_verdict_is_refused_not_left_unsealed(rec
         seal_verdict(v)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN T4-S1: a whitespace-only (or 1-byte hex like '00') QUANT_LAB_INTEGRITY_KEY is accepted by ml.deep.integrity.key() as an EMPTY / one-byte HMAC key, so every formal verdict seal is then "
-                                       "computable by anyone (HMAC with the key b''). Sealing must refuse a key shorter than a minimum length. Operator-misconfiguration case; the seal is only as strong as the key")
 def test_pin_an_empty_integrity_key_makes_no_seal(rec, monkeypatch):
     monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", "   ")
     import hashlib
@@ -272,10 +270,6 @@ def test_every_registered_gated_kind_in_a_one_node_spec_is_judged_through_the_re
         assert vs["n"].refused, (comp, vs["n"].reasons)                                                  # formal without a record
 
 
-@pytest.mark.xfail(strict=True, reason="PIN T4-V1 (label-level laundering one public call away): a policy-gated trainer judged with requested_tier=None yields final_verdict 'run_unclaimed' (label tier 'unclaimed', claim_bearing False), "
-                                       "which is neither a formal verdict nor an explicit exploratory status (the P25.06.01 text says each such node obtains one or the other BEFORE running); a downstream judge('portfolio.construct', "
-                                       "[that artifact], 'formal') then returns a SEALED run_formal verdict and a formal-labelled artifact with no benchmark record anywhere in its lineage. build_manifest and judge_spec catch it "
-                                       "(claim-bearing roles must all be run_formal / the spec defaults the tier), a consumer that trusts labels only (e.g. the cache) would not")
 def test_pin_an_untiered_gated_trainer_does_not_launder_a_formal_downstream_label():
     v, fc = judge_benchmarked("fc", "forecast.ml_neural", [], H, None, env=ENF)
     if v.refused:
