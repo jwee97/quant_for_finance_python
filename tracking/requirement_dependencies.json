@@ -2563,7 +2563,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/control/hjb.py": [
    94,
@@ -20804,7 +20806,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/alpha_kinds_b.py": [
    1,
@@ -21579,7 +21583,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/alpha_kinds_data.py": [
    1,
@@ -22354,7 +22360,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/alpha_lab_api.py": [
    1,
@@ -23129,7 +23137,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/alpha_ml_api.py": [
    1,
@@ -23904,7 +23914,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/alpha_ml_common.py": [
    1,
@@ -24679,7 +24691,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/api.py": [
    1,
@@ -25454,7 +25468,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/authz.py": [
    1,
@@ -26229,7 +26245,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/covariance_api.py": [
    1,
@@ -27004,7 +27022,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/datacontracts_api.py": [
    1,
@@ -27779,7 +27799,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/datalayer_api.py": [
    1,
@@ -28554,7 +28576,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/dataplatform_api.py": [
    1,
@@ -29329,7 +29353,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/distributional_api.py": [
    1,
@@ -30104,7 +30130,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/execution_api.py": [
    1,
@@ -30879,7 +30907,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/fundamentals_import_api.py": [
    1,
@@ -31654,7 +31684,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/fundlab_api.py": [
    1,
@@ -32429,7 +32461,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/handoff.py": [
    1,
@@ -33204,7 +33238,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/integration_inputs.py": [
    1,
@@ -33979,7 +34015,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/jobs.py": [],
   "src/webapp/mathlib_api.py": [
@@ -34755,7 +34793,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/microstructure_api.py": [
    1,
@@ -35530,7 +35570,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/ml_advanced_api.py": [
    1,
@@ -36305,7 +36347,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/ml_api.py": [
    1,
@@ -37080,7 +37124,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/ml_kinds_a.py": [
    1,
@@ -37855,7 +37901,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/ml_kinds_b.py": [
    1,
@@ -38630,7 +38678,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/ml_kinds_data.py": [
    1,
@@ -39405,7 +39455,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/ml_lab_api.py": [
    1,
@@ -40180,7 +40232,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/ml_strategy_api.py": [
    1,
@@ -40955,7 +41009,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/network_api.py": [
    1,
@@ -41730,7 +41786,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/network_cost.py": [],
   "src/webapp/obs.py": [],
@@ -42507,7 +42565,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/options_lab_api.py": [
    1,
@@ -43282,7 +43342,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/portfolio_engine_api.py": [
    1,
@@ -44057,7 +44119,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/portfolio_engine_common.py": [
    1,
@@ -44832,7 +44896,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/portfolio_engine_integration.py": [
    1,
@@ -45607,7 +45673,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/portfolio_engine_kinds.py": [
    1,
@@ -46382,7 +46450,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/prereg_api.py": [
    1,
@@ -47157,7 +47227,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/providers.py": [
    733
@@ -47935,7 +48007,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/reqctx.py": [],
   "src/webapp/route_schemas.py": [
@@ -48711,7 +48785,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/scenarios_api.py": [
    1,
@@ -49486,7 +49562,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/sequential_api.py": [
    1,
@@ -50261,7 +50339,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/server.py": [
    1,
@@ -51036,7 +51116,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/signalroute.py": [
    1,
@@ -51811,7 +51893,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/status_policy.py": [
    1,
@@ -52586,7 +52670,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/status_scan.py": [],
   "src/webapp/store_api.py": [
@@ -53362,7 +53448,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/systemic_api.py": [
    1,
@@ -54137,7 +54225,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/training_api.py": [
    1,
@@ -54912,7 +55002,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/tsresearch_api.py": [
    1,
@@ -55687,7 +55779,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/tsresearch_arima.py": [
    1,
@@ -56462,7 +56556,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/tsresearch_multi.py": [
    1,
@@ -57237,7 +57333,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/typed.py": [
    1,
@@ -58012,7 +58110,9 @@
    842,
    843,
    844,
-   845
+   845,
+   846,
+   847
   ],
   "src/webapp/universe.py": [
    95,
@@ -58047,9 +58147,9 @@
    730,
    737,
    752,
-   838,
-   841,
-   843
+   840,
+   843,
+   845
   ],
   "src/webapp/workspaces_api.py": [
    38,
@@ -58062,7 +58162,7 @@
   ]
  },
  "generated_against": {
-  "commit": "64568016a0c8372745ffb1aa1a29dac8cc83aa0c",
+  "commit": "ed6a54ce308968cdaa68ea1794c24dd418512751",
   "rows": 474,
   "tracker_sha256": "699767c8d8237c681615aff2b6702efc28fa57c1466fd3adf7e255f29bf56e80",
   "working_tree_dirty": true
@@ -58919,7 +59019,9 @@
   "src/webapp/training_api.py",
   "src/webapp/tsresearch_api.py",
   "src/webapp/tsresearch_arima.py",
+  "src/webapp/tsresearch_factor.py",
   "src/webapp/tsresearch_multi.py",
+  "src/webapp/tsresearch_statespace.py",
   "src/webapp/tune_api.py",
   "src/webapp/tuning.py",
   "src/webapp/typed.py",
@@ -59878,6 +59980,12 @@
     "/api/tsresearch/arima"
    ]
   },
+  "src/webapp/tsresearch_factor.py": {
+   "prefixes": [],
+   "routes": [
+    "/api/tsresearch/dfm"
+   ]
+  },
   "src/webapp/tsresearch_multi.py": {
    "prefixes": [],
    "routes": [
@@ -59885,6 +59993,12 @@
     "/api/tsresearch/johansen",
     "/api/tsresearch/var",
     "/api/tsresearch/vecm"
+   ]
+  },
+  "src/webapp/tsresearch_statespace.py": {
+   "prefixes": [],
+   "routes": [
+    "/api/tsresearch/statespace"
    ]
   },
   "src/webapp/tune_api.py": {
@@ -60068,7 +60182,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -60332,7 +60446,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -60677,11 +60791,13 @@
      "src/webapp/systemic_api.py",
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 418
+    "importing_route_count": 420
    },
    "benchmark": {
     "modules": {
@@ -60932,7 +61048,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 698,
+   "import_closure_size": 700,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -61074,9 +61190,9 @@
     825,
     830,
     831,
-    832,
-    836,
-    842
+    833,
+    838,
+    844
    ]
   },
   "S05.1.04": {
@@ -61225,7 +61341,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -61562,11 +61678,13 @@
      "src/webapp/systemic_api.py",
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 418
+    "importing_route_count": 420
    },
    "benchmark": {
     "modules": {
@@ -61817,7 +61935,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 698,
+   "import_closure_size": 700,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -61959,9 +62077,9 @@
     825,
     830,
     831,
-    832,
-    836,
-    842
+    833,
+    838,
+    844
    ]
   },
   "S05.1.06": {
@@ -62108,7 +62226,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -62436,11 +62554,13 @@
      "src/webapp/systemic_api.py",
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 418
+    "importing_route_count": 420
    },
    "benchmark": {
     "modules": {
@@ -62691,7 +62811,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 698,
+   "import_closure_size": 700,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -62833,9 +62953,9 @@
     825,
     830,
     831,
-    832,
-    836,
-    842
+    833,
+    838,
+    844
    ]
   },
   "S05.1.08": {
@@ -62985,7 +63105,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -63227,7 +63347,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -63564,11 +63684,13 @@
      "src/webapp/systemic_api.py",
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 418
+    "importing_route_count": 420
    },
    "benchmark": {
     "modules": {
@@ -63819,7 +63941,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 698,
+   "import_closure_size": 700,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -63961,9 +64083,9 @@
     825,
     830,
     831,
-    832,
-    836,
-    842
+    833,
+    838,
+    844
    ]
   },
   "S05.1.11": {
@@ -64112,7 +64234,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -64354,7 +64476,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -64596,7 +64718,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -64838,7 +64960,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -65080,7 +65202,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -65325,7 +65447,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -65570,7 +65692,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -65815,7 +65937,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -66060,7 +66182,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -66305,7 +66427,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -66550,7 +66672,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -66795,7 +66917,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -67040,7 +67162,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -67285,7 +67407,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -67530,7 +67652,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -67775,7 +67897,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -68021,7 +68143,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -68268,7 +68390,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -68512,7 +68634,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -68686,7 +68808,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence",
     "likelihood ratio / information criteria",
@@ -68718,8 +68840,8 @@
     762,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S06.0.02": {
@@ -68798,7 +68920,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence",
     "likelihood ratio / information criteria",
@@ -68830,8 +68952,8 @@
     762,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S06.0.03": {
@@ -68872,10 +68994,12 @@
      "src/webapp/systemic_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 186
+    "importing_route_count": 188
    },
    "benchmark": {
     "modules": {
@@ -68954,7 +69078,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -68996,7 +69120,7 @@
     762,
     821,
     822,
-    836
+    838
    ]
   },
   "S06.0.04": {
@@ -69037,10 +69161,12 @@
      "src/webapp/systemic_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 186
+    "importing_route_count": 188
    },
    "benchmark": {
     "modules": {
@@ -69119,7 +69245,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -69161,7 +69287,7 @@
     762,
     821,
     822,
-    836
+    838
    ]
   },
   "S06.0.05": {
@@ -69240,7 +69366,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence",
     "likelihood ratio / information criteria",
@@ -69272,8 +69398,8 @@
     762,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S06.0.06": {
@@ -69352,7 +69478,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence",
     "likelihood ratio / information criteria",
@@ -69384,8 +69510,8 @@
     762,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S06.0.07": {
@@ -69464,7 +69590,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence",
     "likelihood ratio / information criteria",
@@ -69496,8 +69622,8 @@
     762,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S06.0.08": {
@@ -69576,7 +69702,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence",
     "likelihood ratio / information criteria",
@@ -69608,8 +69734,8 @@
     762,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S06.0.09": {
@@ -69688,7 +69814,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence",
     "likelihood ratio / information criteria",
@@ -69720,8 +69846,8 @@
     762,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S06.0.10": {
@@ -69762,10 +69888,12 @@
      "src/webapp/systemic_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 186
+    "importing_route_count": 188
    },
    "benchmark": {
     "modules": {
@@ -69844,7 +69972,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -69886,7 +70014,7 @@
     762,
     821,
     822,
-    836
+    838
    ]
   },
   "S06.0.11": {
@@ -69965,7 +70093,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence",
     "likelihood ratio / information criteria",
@@ -69997,8 +70125,8 @@
     762,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S06.0.12": {
@@ -70039,10 +70167,12 @@
      "src/webapp/systemic_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 186
+    "importing_route_count": 188
    },
    "benchmark": {
     "modules": {
@@ -70121,7 +70251,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -70163,7 +70293,7 @@
     762,
     821,
     822,
-    836
+    838
    ]
   },
   "S06.0.13": {
@@ -70242,7 +70372,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence",
     "likelihood ratio / information criteria",
@@ -70274,8 +70404,8 @@
     762,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S06.0.14": {
@@ -70354,7 +70484,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence",
     "likelihood ratio / information criteria",
@@ -70386,8 +70516,8 @@
     762,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S06.0.15": {
@@ -70466,7 +70596,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence",
     "likelihood ratio / information criteria",
@@ -70498,8 +70628,8 @@
     762,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S06.0.16": {
@@ -70540,10 +70670,12 @@
      "src/webapp/systemic_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 186
+    "importing_route_count": 188
    },
    "benchmark": {
     "modules": {
@@ -70622,7 +70754,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -70664,7 +70796,7 @@
     762,
     821,
     822,
-    836
+    838
    ]
   },
   "S06.0.17": {
@@ -70705,10 +70837,12 @@
      "src/webapp/systemic_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 186
+    "importing_route_count": 188
    },
    "benchmark": {
     "modules": {
@@ -70787,7 +70921,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -70829,7 +70963,7 @@
     762,
     821,
     822,
-    836
+    838
    ]
   },
   "S06.0.18": {
@@ -70870,10 +71004,12 @@
      "src/webapp/systemic_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 186
+    "importing_route_count": 188
    },
    "benchmark": {
     "modules": {
@@ -70952,7 +71088,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -70994,7 +71130,7 @@
     762,
     821,
     822,
-    836
+    838
    ]
   },
   "S06.0.19": {
@@ -71073,7 +71209,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence",
     "likelihood ratio / information criteria",
@@ -71105,8 +71241,8 @@
     762,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S06.0.20": {
@@ -71183,7 +71319,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence",
     "likelihood ratio / information criteria",
@@ -71215,8 +71351,8 @@
     762,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S07.0.01": {
@@ -71309,7 +71445,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -71346,7 +71482,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.02": {
@@ -71437,7 +71573,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -71474,7 +71610,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.03": {
@@ -71561,7 +71697,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "multiple testing / FDR"
    ],
@@ -71601,7 +71737,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.04": {
@@ -71688,7 +71824,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "multiple testing / FDR"
    ],
@@ -71728,7 +71864,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.05": {
@@ -71818,7 +71954,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "bootstrap / resampling",
     "multiple testing / FDR"
@@ -71859,7 +71995,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.06": {
@@ -71949,7 +72085,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "multiple testing / FDR"
    ],
@@ -71988,7 +72124,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.07": {
@@ -72075,7 +72211,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "e-process / confidence sequence",
     "multiple testing / FDR"
@@ -72115,7 +72251,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.08": {
@@ -72202,7 +72338,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "cointegration / unit root",
     "multiple testing / FDR"
@@ -72242,7 +72378,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.09": {
@@ -72331,7 +72467,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "cointegration / unit root"
    ],
@@ -72372,7 +72508,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.10": {
@@ -72462,7 +72598,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "cointegration / unit root"
    ],
@@ -72502,7 +72638,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.11": {
@@ -72590,7 +72726,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -72625,7 +72761,7 @@
     802,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.12": {
@@ -72713,7 +72849,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -72748,7 +72884,7 @@
     802,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.13": {
@@ -72834,7 +72970,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -72868,7 +73004,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.14": {
@@ -72954,7 +73090,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -72988,7 +73124,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.15": {
@@ -73076,7 +73212,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -73111,7 +73247,7 @@
     802,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.16": {
@@ -73199,7 +73335,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -73234,7 +73370,7 @@
     802,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.17": {
@@ -73322,7 +73458,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -73357,7 +73493,7 @@
     802,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.18": {
@@ -73444,7 +73580,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "cointegration / unit root"
    ],
@@ -73484,7 +73620,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.19": {
@@ -73574,7 +73710,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "cointegration / unit root",
@@ -73617,7 +73753,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.20": {
@@ -73707,7 +73843,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -73747,7 +73883,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.21": {
@@ -73834,7 +73970,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "HAC / Newey-West"
    ],
@@ -73874,7 +74010,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.22": {
@@ -73978,7 +74114,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West",
     "cointegration / unit root",
@@ -74024,7 +74160,7 @@
     802,
     803,
     822,
-    836
+    838
    ]
   },
   "S07.0.23": {
@@ -74226,7 +74362,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 762,
+   "import_closure_size": 764,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -74329,7 +74465,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S07.0.24": {
@@ -74420,7 +74556,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "cointegration / unit root",
@@ -74463,7 +74599,7 @@
     762,
     803,
     822,
-    836
+    838
    ]
   },
   "S08.0.01": {
@@ -74551,7 +74687,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -74590,7 +74726,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.02": {
@@ -74678,7 +74814,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -74717,7 +74853,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.03": {
@@ -74805,7 +74941,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -74844,7 +74980,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.04": {
@@ -74927,7 +75063,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -74965,7 +75101,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.05": {
@@ -75046,7 +75182,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -75082,7 +75218,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.06": {
@@ -75163,7 +75299,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -75199,7 +75335,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.07": {
@@ -75275,7 +75411,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -75310,7 +75446,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.08": {
@@ -75391,7 +75527,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -75427,7 +75563,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.09": {
@@ -75508,7 +75644,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -75544,7 +75680,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.10": {
@@ -75626,7 +75762,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence"
@@ -75664,7 +75800,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.11": {
@@ -75746,7 +75882,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -75781,7 +75917,7 @@
     737,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.12": {
@@ -75870,7 +76006,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -75909,7 +76045,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.13": {
@@ -75997,7 +76133,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -76036,7 +76172,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.14": {
@@ -76124,7 +76260,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -76163,7 +76299,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.15": {
@@ -76244,7 +76380,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -76280,7 +76416,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.16": {
@@ -76368,7 +76504,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -76407,7 +76543,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.17": {
@@ -76488,7 +76624,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -76524,7 +76660,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.18": {
@@ -76605,7 +76741,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -76641,7 +76777,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.19": {
@@ -76723,7 +76859,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -76758,7 +76894,7 @@
     737,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.20": {
@@ -76840,7 +76976,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -76875,7 +77011,7 @@
     737,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.21": {
@@ -76956,7 +77092,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -76992,7 +77128,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.22": {
@@ -77074,7 +77210,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling"
@@ -77110,7 +77246,7 @@
     737,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.23": {
@@ -77199,7 +77335,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -77238,7 +77374,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S08.0.24": {
@@ -77327,7 +77463,7 @@
      "cov_to_pfe"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -77366,7 +77502,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S09.0.01": {
@@ -77468,7 +77604,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "Bayesian model comparison",
     "bootstrap / resampling"
@@ -77506,7 +77642,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.02": {
@@ -77606,7 +77742,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "Bayesian model comparison",
     "bootstrap / resampling"
@@ -77643,7 +77779,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.03": {
@@ -77743,7 +77879,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "Bayesian model comparison",
     "bootstrap / resampling"
@@ -77780,7 +77916,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.04": {
@@ -77882,7 +78018,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "Bayesian model comparison",
     "bootstrap / resampling"
@@ -77920,7 +78056,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.05": {
@@ -78014,7 +78150,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "likelihood ratio / information criteria"
    ],
@@ -78051,7 +78187,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.06": {
@@ -78145,7 +78281,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "likelihood ratio / information criteria"
    ],
@@ -78182,7 +78318,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.07": {
@@ -78276,7 +78412,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "likelihood ratio / information criteria"
    ],
@@ -78313,7 +78449,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.08": {
@@ -78411,7 +78547,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "likelihood ratio / information criteria"
    ],
@@ -78448,7 +78584,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.09": {
@@ -78542,7 +78678,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "likelihood ratio / information criteria"
    ],
@@ -78579,7 +78715,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.10": {
@@ -78678,7 +78814,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -78715,7 +78851,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.11": {
@@ -78813,7 +78949,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -78850,7 +78986,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.12": {
@@ -78946,7 +79082,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "Bayesian model comparison",
     "likelihood ratio / information criteria"
@@ -78984,7 +79120,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.13": {
@@ -79079,7 +79215,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "likelihood ratio / information criteria"
    ],
@@ -79116,7 +79252,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.14": {
@@ -79215,7 +79351,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "likelihood ratio / information criteria"
    ],
@@ -79251,7 +79387,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.15": {
@@ -79404,7 +79540,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "Bayesian model comparison"
    ],
@@ -79440,7 +79576,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.17": {
@@ -79537,7 +79673,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -79580,8 +79716,8 @@
     811,
     816,
     822,
-    836,
-    845
+    838,
+    847
    ]
   },
   "S09.0.18": {
@@ -79676,7 +79812,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "Bayesian model comparison"
    ],
@@ -79712,7 +79848,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.19": {
@@ -79818,7 +79954,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "Bayesian model comparison",
     "bootstrap / resampling",
@@ -79858,7 +79994,7 @@
     762,
     816,
     822,
-    836
+    838
    ]
   },
   "S09.0.20": {
@@ -79936,7 +80072,7 @@
      "regime_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "Bayesian model comparison",
     "multiple testing / FDR"
@@ -80068,7 +80204,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "conformal prediction"
    ],
@@ -80113,7 +80249,7 @@
     762,
     772,
     822,
-    836
+    838
    ]
   },
   "S10.0.02": {
@@ -80212,7 +80348,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -80254,7 +80390,7 @@
     762,
     772,
     822,
-    836
+    838
    ]
   },
   "S10.0.03": {
@@ -80353,7 +80489,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -80395,7 +80531,7 @@
     762,
     772,
     822,
-    836
+    838
    ]
   },
   "S10.0.04": {
@@ -80652,7 +80788,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 760,
+   "import_closure_size": 762,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -80761,7 +80897,7 @@
     772,
     789,
     822,
-    836
+    838
    ]
   },
   "S10.0.05": {
@@ -81018,7 +81154,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 760,
+   "import_closure_size": 762,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -81127,7 +81263,7 @@
     772,
     789,
     822,
-    836
+    838
    ]
   },
   "S10.0.06": {
@@ -81229,7 +81365,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -81271,7 +81407,7 @@
     762,
     772,
     822,
-    836
+    838
    ]
   },
   "S10.0.07": {
@@ -81370,7 +81506,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -81412,7 +81548,7 @@
     762,
     772,
     822,
-    836
+    838
    ]
   },
   "S10.0.08": {
@@ -81511,7 +81647,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -81553,7 +81689,7 @@
     762,
     772,
     822,
-    836
+    838
    ]
   },
   "S10.0.09": {
@@ -81655,7 +81791,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -81697,7 +81833,7 @@
     762,
     772,
     822,
-    836
+    838
    ]
   },
   "S10.0.10": {
@@ -81807,7 +81943,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "conformal prediction",
     "multiple testing / FDR"
@@ -81856,7 +81992,7 @@
     762,
     772,
     822,
-    836
+    838
    ]
   },
   "S10.0.11": {
@@ -81960,7 +82096,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "conformal prediction",
     "multiple testing / FDR"
@@ -82007,7 +82143,7 @@
     762,
     772,
     822,
-    836
+    838
    ]
   },
   "S10.0.12": {
@@ -82112,7 +82248,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -82162,7 +82298,7 @@
     762,
     772,
     822,
-    836
+    838
    ]
   },
   "S10.0.13": {
@@ -82264,7 +82400,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -82308,7 +82444,7 @@
     762,
     772,
     822,
-    836
+    838
    ]
   },
   "S10.0.14": {
@@ -82413,7 +82549,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -82457,7 +82593,7 @@
     762,
     772,
     822,
-    836
+    838
    ]
   },
   "S10.0.15": {
@@ -82557,7 +82693,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -82601,7 +82737,7 @@
     762,
     772,
     822,
-    836
+    838
    ]
   },
   "S10.0.16": {
@@ -82706,7 +82842,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling"
@@ -82752,7 +82888,7 @@
     762,
     772,
     822,
-    836
+    838
    ]
   },
   "S10.0.17": {
@@ -82865,7 +83001,7 @@
      "dist_to_pfe"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -82923,7 +83059,7 @@
     762,
     772,
     822,
-    836
+    838
    ]
   },
   "S10.0.18": {
@@ -83003,7 +83139,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling"
@@ -83054,7 +83190,7 @@
     811,
     812,
     816,
-    845
+    847
    ]
   },
   "S11.0.01": {
@@ -83145,7 +83281,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -83186,7 +83322,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.02": {
@@ -83277,7 +83413,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -83318,7 +83454,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.03": {
@@ -83411,7 +83547,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -83452,7 +83588,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.04": {
@@ -83545,7 +83681,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -83586,7 +83722,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.05": {
@@ -83677,7 +83813,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -83718,7 +83854,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.06": {
@@ -83809,7 +83945,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -83850,7 +83986,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.07": {
@@ -83943,7 +84079,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -83984,7 +84120,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.08": {
@@ -84075,7 +84211,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -84116,7 +84252,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.09": {
@@ -84209,7 +84345,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -84250,7 +84386,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.10": {
@@ -84343,7 +84479,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -84384,7 +84520,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.11": {
@@ -84473,7 +84609,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -84513,7 +84649,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.12": {
@@ -84606,7 +84742,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -84647,7 +84783,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.13": {
@@ -84738,7 +84874,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -84779,7 +84915,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.14": {
@@ -84870,7 +85006,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -84911,7 +85047,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.15": {
@@ -85002,7 +85138,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -85043,7 +85179,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.16": {
@@ -85134,7 +85270,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -85175,7 +85311,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.17": {
@@ -85266,7 +85402,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -85307,7 +85443,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.18": {
@@ -85398,7 +85534,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -85439,7 +85575,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.19": {
@@ -85530,7 +85666,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -85571,7 +85707,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.20": {
@@ -85662,7 +85798,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -85703,7 +85839,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.21": {
@@ -85794,7 +85930,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -85835,7 +85971,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.22": {
@@ -85926,7 +86062,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -85967,7 +86103,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.23": {
@@ -86066,7 +86202,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S11.0.24": {
@@ -86159,7 +86295,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -86200,7 +86336,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.25": {
@@ -86287,7 +86423,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -86327,7 +86463,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S11.0.26": {
@@ -86414,7 +86550,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence",
@@ -86454,7 +86590,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.01": {
@@ -86537,7 +86673,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -86566,7 +86702,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.02": {
@@ -86649,7 +86785,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -86678,7 +86814,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.03": {
@@ -86761,7 +86897,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -86790,7 +86926,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.04": {
@@ -86876,7 +87012,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -86908,7 +87044,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.05": {
@@ -86992,7 +87128,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "Diebold-Mariano / paired loss test"
    ],
@@ -87023,7 +87159,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.06": {
@@ -87106,7 +87242,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -87135,7 +87271,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.07": {
@@ -87221,7 +87357,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -87254,7 +87390,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.08": {
@@ -87343,7 +87479,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -87376,7 +87512,7 @@
     737,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.09": {
@@ -87463,7 +87599,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -87496,7 +87632,7 @@
     762,
     822,
     828,
-    836
+    838
    ]
   },
   "S12.0.10": {
@@ -87579,7 +87715,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -87608,7 +87744,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.11": {
@@ -87691,7 +87827,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -87722,7 +87858,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.12": {
@@ -87806,7 +87942,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -87835,7 +87971,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.13": {
@@ -87919,7 +88055,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -87948,7 +88084,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.14": {
@@ -88040,7 +88176,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -88074,7 +88210,7 @@
     762,
     822,
     828,
-    836
+    838
    ]
   },
   "S12.0.15": {
@@ -88165,7 +88301,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -88199,7 +88335,7 @@
     762,
     822,
     828,
-    836
+    838
    ]
   },
   "S12.0.16": {
@@ -88282,7 +88418,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "Diebold-Mariano / paired loss test"
    ],
@@ -88313,7 +88449,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.17": {
@@ -88401,7 +88537,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -88434,7 +88570,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.18": {
@@ -88517,7 +88653,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -88547,7 +88683,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.19": {
@@ -88630,7 +88766,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -88661,7 +88797,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.20": {
@@ -88745,7 +88881,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "Diebold-Mariano / paired loss test"
    ],
@@ -88776,7 +88912,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S12.0.21": {
@@ -88864,7 +89000,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -88896,7 +89032,7 @@
     762,
     822,
     828,
-    836
+    838
    ]
   },
   "S13.0.01": {
@@ -88976,7 +89112,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 765,
+   "import_closure_size": 767,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling"
@@ -89019,7 +89155,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.02": {
@@ -89097,7 +89233,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 766,
+   "import_closure_size": 768,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling"
@@ -89140,7 +89276,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.03": {
@@ -89218,7 +89354,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 766,
+   "import_closure_size": 768,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling"
@@ -89261,7 +89397,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.04": {
@@ -89340,7 +89476,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling"
@@ -89375,7 +89511,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.05": {
@@ -89454,7 +89590,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 766,
+   "import_closure_size": 768,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling"
@@ -89497,7 +89633,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.06": {
@@ -89576,7 +89712,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 766,
+   "import_closure_size": 768,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling"
@@ -89619,7 +89755,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.07": {
@@ -89699,7 +89835,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West"
    ],
@@ -89736,7 +89872,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.08": {
@@ -89816,7 +89952,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West"
    ],
@@ -89853,7 +89989,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.09": {
@@ -89932,7 +90068,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West"
    ],
@@ -89976,7 +90112,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.10": {
@@ -90057,7 +90193,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West"
    ],
@@ -90101,7 +90237,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.11": {
@@ -90180,7 +90316,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West"
    ],
@@ -90216,7 +90352,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.12": {
@@ -90295,7 +90431,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West"
    ],
@@ -90331,7 +90467,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.13": {
@@ -90413,7 +90549,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 766,
+   "import_closure_size": 768,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -90451,7 +90587,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.14": {
@@ -90531,7 +90667,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 766,
+   "import_closure_size": 768,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -90566,7 +90702,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.15": {
@@ -90646,7 +90782,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 766,
+   "import_closure_size": 768,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -90683,7 +90819,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.16": {
@@ -90762,7 +90898,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 766,
+   "import_closure_size": 768,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling"
@@ -90806,7 +90942,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.17": {
@@ -90888,7 +91024,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 765,
+   "import_closure_size": 767,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -90937,7 +91073,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.18": {
@@ -91014,7 +91150,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling"
@@ -91057,7 +91193,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.19": {
@@ -91137,7 +91273,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West"
    ],
@@ -91179,7 +91315,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.20": {
@@ -91261,7 +91397,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West"
    ],
@@ -91304,7 +91440,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.21": {
@@ -91383,7 +91519,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West"
    ],
@@ -91417,7 +91553,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.22": {
@@ -91496,7 +91632,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -91536,7 +91672,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.23": {
@@ -91615,7 +91751,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West",
     "e-process / confidence sequence",
@@ -91659,7 +91795,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.24": {
@@ -91753,7 +91889,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 763,
+   "import_closure_size": 765,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -91809,7 +91945,7 @@
     762,
     813,
     822,
-    836
+    838
    ]
   },
   "S13.0.25": {
@@ -91891,7 +92027,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West",
     "e-process / confidence sequence",
@@ -91940,7 +92076,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S13.0.26": {
@@ -92017,7 +92153,7 @@
      "regime_to_alpha_adaptive"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [
     "HAC / Newey-West",
     "multiple testing / FDR"
@@ -92061,7 +92197,7 @@
     761,
     762,
     822,
-    836
+    838
    ]
   },
   "S14.0.01": {
@@ -92135,7 +92271,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -92248,7 +92384,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -92361,7 +92497,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -92589,7 +92725,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 761,
+   "import_closure_size": 763,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -92694,7 +92830,7 @@
     789,
     796,
     822,
-    836
+    838
    ]
   },
   "S14.0.05": {
@@ -92796,7 +92932,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 758,
+   "import_closure_size": 760,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -92866,7 +93002,7 @@
     796,
     822,
     829,
-    836
+    838
    ]
   },
   "S14.0.06": {
@@ -92938,7 +93074,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -93081,7 +93217,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 758,
+   "import_closure_size": 760,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -93151,7 +93287,7 @@
     796,
     822,
     829,
-    836
+    838
    ]
   },
   "S14.0.08": {
@@ -93310,7 +93446,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 764,
+   "import_closure_size": 766,
    "inference_methods": [
     "deflated Sharpe / selection bias",
     "e-process / confidence sequence",
@@ -93379,7 +93515,7 @@
     796,
     822,
     829,
-    836
+    838
    ]
   },
   "S14.0.09": {
@@ -93451,7 +93587,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -93595,7 +93731,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 758,
+   "import_closure_size": 760,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -93665,7 +93801,7 @@
     796,
     822,
     829,
-    836
+    838
    ]
   },
   "S14.0.11": {
@@ -93767,7 +93903,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 758,
+   "import_closure_size": 760,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -93837,7 +93973,7 @@
     796,
     822,
     829,
-    836
+    838
    ]
   },
   "S14.0.12": {
@@ -93939,7 +94075,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 758,
+   "import_closure_size": 760,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -94009,7 +94145,7 @@
     796,
     822,
     829,
-    836
+    838
    ]
   },
   "S14.0.13": {
@@ -94081,7 +94217,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -94195,7 +94331,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -94309,7 +94445,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -94422,7 +94558,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -94535,7 +94671,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -94678,7 +94814,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 758,
+   "import_closure_size": 760,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -94748,7 +94884,7 @@
     796,
     822,
     829,
-    836
+    838
    ]
   },
   "S14.0.19": {
@@ -94822,7 +94958,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -94969,7 +95105,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 758,
+   "import_closure_size": 760,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -95039,7 +95175,7 @@
     796,
     822,
     829,
-    836
+    838
    ]
   },
   "S14.0.21": {
@@ -95124,7 +95260,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -95155,7 +95291,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S14.0.22": {
@@ -95257,7 +95393,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 758,
+   "import_closure_size": 760,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -95327,7 +95463,7 @@
     796,
     822,
     829,
-    836
+    838
    ]
   },
   "S14.0.23": {
@@ -95399,7 +95535,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -95514,7 +95650,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -95632,7 +95768,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -95746,7 +95882,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -95980,10 +96116,12 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 226
+    "importing_route_count": 228
    },
    "benchmark": {
     "modules": {
@@ -96148,7 +96286,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 766,
+   "import_closure_size": 768,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -96247,7 +96385,7 @@
     825,
     826,
     830,
-    836
+    838
    ]
   },
   "S15.1.01": {
@@ -96327,7 +96465,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -96456,7 +96594,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -96824,7 +96962,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -96953,7 +97091,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -97081,7 +97219,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -97203,7 +97341,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -97331,7 +97469,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -97458,7 +97596,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -97584,7 +97722,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -97712,7 +97850,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -97840,7 +97978,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -97973,7 +98111,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -98099,7 +98237,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -98224,7 +98362,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "multiple testing / FDR"
    ],
@@ -98350,7 +98488,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "multiple testing / FDR"
    ],
@@ -98476,7 +98614,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "multiple testing / FDR"
    ],
@@ -98602,7 +98740,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "multiple testing / FDR"
    ],
@@ -98730,7 +98868,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "Diebold-Mariano / paired loss test"
    ],
@@ -98858,7 +98996,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "Diebold-Mariano / paired loss test"
    ],
@@ -98978,7 +99116,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "Diebold-Mariano / paired loss test"
    ],
@@ -99101,7 +99239,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "Diebold-Mariano / paired loss test"
    ],
@@ -99224,7 +99362,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "Diebold-Mariano / paired loss test"
    ],
@@ -99349,7 +99487,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "Diebold-Mariano / paired loss test"
    ],
@@ -99478,7 +99616,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "likelihood ratio / information criteria",
@@ -99607,7 +99745,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "likelihood ratio / information criteria",
@@ -99736,7 +99874,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "likelihood ratio / information criteria",
@@ -99865,7 +100003,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "likelihood ratio / information criteria",
@@ -99993,7 +100131,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -100117,7 +100255,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -100239,7 +100377,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -100363,7 +100501,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -100488,7 +100626,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -100613,7 +100751,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -100733,7 +100871,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -100856,7 +100994,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -100981,7 +101119,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -101104,7 +101242,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -101229,7 +101367,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -101355,7 +101493,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "likelihood ratio / information criteria",
@@ -101486,7 +101624,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "HAC / Newey-West",
     "likelihood ratio / information criteria",
@@ -101655,7 +101793,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -101834,12 +101972,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -101913,7 +102053,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -102039,12 +102179,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -102117,7 +102259,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -102243,12 +102385,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -102321,7 +102465,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -102447,12 +102591,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -102526,7 +102672,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -102723,12 +102869,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -102801,7 +102949,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence"
@@ -102930,12 +103078,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -103008,7 +103158,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence"
@@ -103137,12 +103287,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -103215,7 +103367,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence"
@@ -103344,12 +103496,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -103422,7 +103576,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling",
     "e-process / confidence sequence"
@@ -103551,12 +103705,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -103630,7 +103786,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -103756,12 +103912,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -103835,7 +103993,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -103965,12 +104123,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -104044,7 +104204,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -104174,12 +104334,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -104252,7 +104414,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -104382,12 +104544,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -104461,7 +104625,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -104591,12 +104755,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -104670,7 +104836,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -104800,12 +104966,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -104879,7 +105047,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -104990,7 +105158,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 772,
+   "import_closure_size": 774,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -105104,12 +105272,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -105182,7 +105352,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -105310,12 +105480,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -105389,7 +105561,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -105501,7 +105673,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 772,
+   "import_closure_size": 774,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -105623,12 +105795,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -105701,7 +105875,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -105829,12 +106003,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -105907,7 +106083,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -106125,12 +106301,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -106203,7 +106381,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -106331,12 +106509,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -106409,7 +106589,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -106537,12 +106717,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -106616,7 +106798,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "bootstrap / resampling"
    ],
@@ -106744,12 +106926,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 512
+    "importing_route_count": 514
    },
    "benchmark": {
     "modules": {
@@ -106822,7 +107006,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -106939,7 +107123,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -106978,7 +107162,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.1.02": {
@@ -107054,7 +107238,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -107093,7 +107277,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.1.03": {
@@ -107169,7 +107353,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -107208,7 +107392,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.1.04": {
@@ -107443,7 +107627,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 763,
+   "import_closure_size": 765,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -107549,15 +107733,17 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.1.06": {
    "api": {
     "declared_modules": [],
     "declared_routes": [],
-    "importing_modules": [],
-    "importing_route_count": 0
+    "importing_modules": [
+     "src/webapp/tsresearch_statespace.py"
+    ],
+    "importing_route_count": 1
    },
    "benchmark": {
     "modules": {},
@@ -107581,7 +107767,7 @@
    },
    "frontend": {
     "consuming_js_declared_routes": [],
-    "consuming_js_importer_routes_count": 0,
+    "consuming_js_importer_routes_count": 2,
     "declared_js": []
    },
    "handoffs": {
@@ -107761,7 +107947,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -107795,7 +107981,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.2.02": {
@@ -107865,7 +108051,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -107899,7 +108085,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.2.03": {
@@ -107969,7 +108155,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -108003,7 +108189,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.2.04": {
@@ -108073,7 +108259,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -108107,7 +108293,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.2.05": {
@@ -108177,7 +108363,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -108211,7 +108397,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.2.06": {
@@ -108281,7 +108467,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -108315,7 +108501,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.2.07": {
@@ -108385,7 +108571,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -108419,7 +108605,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.3.01": {
@@ -108489,7 +108675,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -108523,7 +108709,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.3.02": {
@@ -108593,7 +108779,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -108627,7 +108813,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.3.03": {
@@ -108697,7 +108883,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -108731,7 +108917,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.3.04": {
@@ -108801,7 +108987,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -108835,7 +109021,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.3.05": {
@@ -108956,7 +109142,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -108996,7 +109182,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.3.07": {
@@ -109066,7 +109252,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -109100,7 +109286,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.3.08": {
@@ -109338,7 +109524,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 783,
+   "import_closure_size": 785,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -109442,7 +109628,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.3.09": {
@@ -109516,7 +109702,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -109556,7 +109742,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.4.01": {
@@ -109632,7 +109818,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -109671,7 +109857,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.4.02": {
@@ -109745,7 +109931,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -109784,7 +109970,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.4.03": {
@@ -109858,7 +110044,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -109897,7 +110083,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.4.04": {
@@ -109971,7 +110157,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -110010,7 +110196,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.4.05": {
@@ -110084,7 +110270,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -110123,7 +110309,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.4.06": {
@@ -110199,7 +110385,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -110238,7 +110424,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.5.01": {
@@ -110316,7 +110502,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -110356,7 +110542,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.5.02": {
@@ -110421,7 +110607,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -110455,7 +110641,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.5.03": {
@@ -110525,7 +110711,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -110559,7 +110745,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.5.04": {
@@ -110629,7 +110815,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -110663,7 +110849,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.5.05": {
@@ -110728,7 +110914,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -110762,7 +110948,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.5.06": {
@@ -110832,7 +111018,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -110866,7 +111052,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.5.07": {
@@ -110936,7 +111122,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -110970,7 +111156,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.6.01": {
@@ -111141,7 +111327,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -111175,7 +111361,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.6.04": {
@@ -111247,7 +111433,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -111281,7 +111467,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.6.05": {
@@ -111353,7 +111539,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -111387,7 +111573,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.6.06": {
@@ -111459,7 +111645,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -111493,7 +111679,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.7.01": {
@@ -111565,7 +111751,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -111602,7 +111788,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.7.02": {
@@ -111678,7 +111864,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -111719,7 +111905,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.7.03": {
@@ -111791,7 +111977,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -111828,7 +112014,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.7.04": {
@@ -111900,7 +112086,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -111937,7 +112123,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.7.05": {
@@ -112017,7 +112203,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -112056,7 +112242,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.7.06": {
@@ -112342,7 +112528,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -112379,7 +112565,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.7.12": {
@@ -112453,7 +112639,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -112494,7 +112680,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.8.01": {
@@ -112568,7 +112754,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -112607,7 +112793,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.8.02": {
@@ -112679,7 +112865,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -112713,7 +112899,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.8.03": {
@@ -112785,7 +112971,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -112819,7 +113005,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.8.04": {
@@ -112947,7 +113133,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -112993,7 +113179,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.8.06": {
@@ -113073,7 +113259,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -113114,7 +113300,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.8.07": {
@@ -113179,7 +113365,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -113214,7 +113400,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.9.01": {
@@ -113329,7 +113515,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -113366,7 +113552,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.9.03": {
@@ -113484,7 +113670,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -113522,7 +113708,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.9.05": {
@@ -113590,7 +113776,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -113624,7 +113810,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.9.06": {
@@ -113704,7 +113890,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -113745,7 +113931,7 @@
     762,
     789,
     822,
-    836
+    838
    ]
   },
   "S17.9.07": {
@@ -113809,7 +113995,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -113842,7 +114028,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S17.9.08": {
@@ -113906,7 +114092,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -113939,7 +114125,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S18.0.01": {
@@ -114030,7 +114216,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -114092,7 +114278,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.02": {
@@ -114183,7 +114369,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -114245,7 +114431,7 @@
     810,
     812,
     822,
-    836
+    838
    ]
   },
   "S18.0.03": {
@@ -114336,7 +114522,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -114398,7 +114584,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.04": {
@@ -114489,7 +114675,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -114551,7 +114737,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.05": {
@@ -114642,7 +114828,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -114704,7 +114890,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.06": {
@@ -114795,7 +114981,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -114857,7 +115043,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.07": {
@@ -114948,7 +115134,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -115010,7 +115196,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.08": {
@@ -115101,7 +115287,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -115163,7 +115349,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.09": {
@@ -115254,7 +115440,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -115316,7 +115502,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.10": {
@@ -115409,7 +115595,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -115471,7 +115657,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.11": {
@@ -115562,7 +115748,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -115624,7 +115810,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.12": {
@@ -115712,7 +115898,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -115773,7 +115959,7 @@
     810,
     812,
     822,
-    836
+    838
    ]
   },
   "S18.0.13": {
@@ -115866,7 +116052,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -115928,7 +116114,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.14": {
@@ -116018,7 +116204,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -116080,7 +116266,7 @@
     810,
     812,
     822,
-    836
+    838
    ]
   },
   "S18.0.15": {
@@ -116171,7 +116357,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -116233,7 +116419,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.16": {
@@ -116324,7 +116510,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -116386,7 +116572,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.17": {
@@ -116477,7 +116663,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -116539,7 +116725,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.18": {
@@ -116630,7 +116816,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -116692,7 +116878,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.19": {
@@ -116783,7 +116969,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -116845,7 +117031,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.20": {
@@ -116935,7 +117121,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 767,
+   "import_closure_size": 769,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -116997,7 +117183,7 @@
     810,
     812,
     822,
-    836
+    838
    ]
   },
   "S18.0.21": {
@@ -117086,7 +117272,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -117148,7 +117334,7 @@
     810,
     812,
     822,
-    836
+    838
    ]
   },
   "S18.0.22": {
@@ -117239,7 +117425,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -117301,7 +117487,7 @@
     810,
     812,
     822,
-    836
+    838
    ]
   },
   "S18.0.23": {
@@ -117392,7 +117578,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -117454,7 +117640,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.24": {
@@ -117545,7 +117731,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -117607,7 +117793,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.25": {
@@ -117698,7 +117884,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -117761,7 +117947,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.26": {
@@ -117852,7 +118038,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -117915,7 +118101,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.27": {
@@ -118006,7 +118192,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 759,
+   "import_closure_size": 761,
    "inference_methods": [
     "HAC / Newey-West",
     "bootstrap / resampling",
@@ -118069,7 +118255,7 @@
     809,
     810,
     822,
-    836
+    838
    ]
   },
   "S18.0.28": {
@@ -118144,7 +118330,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -118187,8 +118373,8 @@
     812,
     816,
     822,
-    836,
-    845
+    838,
+    847
    ]
   },
   "S18.0.29": {
@@ -118279,7 +118465,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -118341,7 +118527,7 @@
     810,
     812,
     822,
-    836
+    838
    ]
   },
   "S19.0.01": {
@@ -118440,7 +118626,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -118491,7 +118677,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S19.0.02": {
@@ -118588,7 +118774,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -118637,7 +118823,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S19.0.03": {
@@ -118737,7 +118923,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -118789,7 +118975,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S19.0.04": {
@@ -118877,7 +119063,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -118919,7 +119105,7 @@
     753,
     762,
     822,
-    836
+    838
    ]
   },
   "S19.0.05": {
@@ -119016,7 +119202,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -119067,7 +119253,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S19.0.06": {
@@ -119148,7 +119334,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -119179,7 +119365,7 @@
     737,
     762,
     822,
-    836
+    838
    ]
   },
   "S19.0.07": {
@@ -119263,7 +119449,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -119301,7 +119487,7 @@
     737,
     762,
     822,
-    836
+    838
    ]
   },
   "S19.0.08": {
@@ -119398,7 +119584,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -119447,7 +119633,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S19.0.09": {
@@ -119542,7 +119728,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -119590,7 +119776,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S19.0.10": {
@@ -119672,7 +119858,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -119713,7 +119899,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S19.0.11": {
@@ -119795,7 +119981,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -119836,7 +120022,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S19.0.12": {
@@ -119930,7 +120116,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -119978,7 +120164,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S19.0.13": {
@@ -120061,7 +120247,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -120101,7 +120287,7 @@
     737,
     762,
     822,
-    836
+    838
    ]
   },
   "S19.0.14": {
@@ -120183,7 +120369,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -120219,7 +120405,7 @@
     737,
     762,
     822,
-    836
+    838
    ]
   },
   "S19.0.15": {
@@ -120316,7 +120502,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -120365,7 +120551,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S19.0.16": {
@@ -120462,7 +120648,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -120511,7 +120697,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S19.0.17": {
@@ -120591,7 +120777,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -120628,7 +120814,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S19.0.18": {
@@ -120725,7 +120911,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -120774,7 +120960,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S19.0.19": {
@@ -120854,7 +121040,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -120891,7 +121077,7 @@
     727,
     762,
     822,
-    836
+    838
    ]
   },
   "S19.0.20": {
@@ -120988,7 +121174,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -121037,7 +121223,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S19.0.21": {
@@ -121133,7 +121319,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -121223,7 +121409,7 @@
     770,
     792,
     822,
-    836
+    838
    ]
   },
   "S19.0.22": {
@@ -121320,7 +121506,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -121369,7 +121555,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S19.0.23": {
@@ -121466,7 +121652,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -121515,7 +121701,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S19.0.24": {
@@ -121599,7 +121785,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -121631,7 +121817,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S19.0.25": {
@@ -121725,7 +121911,7 @@
      "exec_to_pfe"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -121772,7 +121958,7 @@
     762,
     773,
     822,
-    836
+    838
    ]
   },
   "S20.0.01": {
@@ -121859,7 +122045,7 @@
      "observatory_to_workspace"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling",
     "cointegration / unit root",
@@ -121893,7 +122079,7 @@
     762,
     805,
     822,
-    836
+    838
    ]
   },
   "S20.0.02": {
@@ -121974,7 +122160,7 @@
      "observatory_to_workspace"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling",
     "cointegration / unit root",
@@ -122008,7 +122194,7 @@
     762,
     805,
     822,
-    836
+    838
    ]
   },
   "S20.0.03": {
@@ -122091,7 +122277,7 @@
      "observatory_to_workspace"
     ]
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "bootstrap / resampling",
     "cointegration / unit root",
@@ -122125,7 +122311,7 @@
     762,
     805,
     822,
-    836
+    838
    ]
   },
   "S21.0.01": {
@@ -122199,8 +122385,8 @@
     814,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S21.0.02": {
@@ -122284,9 +122470,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S21.0.03": {
@@ -122314,10 +122500,12 @@
      "src/webapp/systemic_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 197
+    "importing_route_count": 199
    },
    "benchmark": {
     "modules": {
@@ -122378,7 +122566,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence"
    ],
@@ -122423,9 +122611,9 @@
     821,
     822,
     828,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S21.0.04": {
@@ -122452,10 +122640,12 @@
      "src/webapp/systemic_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 191
+    "importing_route_count": 193
    },
    "benchmark": {
     "modules": {
@@ -122508,7 +122698,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 772,
+   "import_closure_size": 774,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -122550,9 +122740,9 @@
     821,
     822,
     828,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S21.0.05": {
@@ -122632,9 +122822,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S21.0.06": {
@@ -122749,7 +122939,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 772,
+   "import_closure_size": 774,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -122790,9 +122980,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S21.0.07": {
@@ -122877,9 +123067,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S21.0.08": {
@@ -122953,8 +123143,8 @@
     814,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S21.0.09": {
@@ -123033,9 +123223,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S21.0.10": {
@@ -123118,8 +123308,8 @@
     814,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S21.0.11": {
@@ -123205,9 +123395,9 @@
     809,
     810,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S21.0.12": {
@@ -123286,8 +123476,8 @@
     814,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S21.0.13": {
@@ -123366,9 +123556,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S21.0.14": {
@@ -123464,9 +123654,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S21.0.15": {
@@ -123564,12 +123754,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 533
+    "importing_route_count": 535
    },
    "benchmark": {
     "modules": {
@@ -123643,7 +123835,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -123738,12 +123930,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 533
+    "importing_route_count": 535
    },
    "benchmark": {
     "modules": {
@@ -123805,7 +123999,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -123844,8 +124038,8 @@
     814,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S21.0.17": {
@@ -123909,12 +124103,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 533
+    "importing_route_count": 535
    },
    "benchmark": {
     "modules": {
@@ -123977,7 +124173,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [
     "e-process / confidence sequence",
     "multiple testing / FDR"
@@ -124018,8 +124214,8 @@
     814,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S21.0.18": {
@@ -124083,12 +124279,14 @@
      "src/webapp/training_api.py",
      "src/webapp/tsresearch_api.py",
      "src/webapp/tsresearch_arima.py",
+     "src/webapp/tsresearch_factor.py",
      "src/webapp/tsresearch_multi.py",
+     "src/webapp/tsresearch_statespace.py",
      "src/webapp/tune_api.py",
      "src/webapp/universe_api.py",
      "src/webapp/viz_api.py"
     ],
-    "importing_route_count": 533
+    "importing_route_count": 535
    },
    "benchmark": {
     "modules": {
@@ -124148,7 +124346,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 770,
+   "import_closure_size": 772,
    "inference_methods": [
     "e-process / confidence sequence",
     "multiple testing / FDR"
@@ -124189,8 +124387,8 @@
     814,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S21.0.19": {
@@ -124270,9 +124468,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S21.0.20": {
@@ -124351,9 +124549,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S21.0.21": {
@@ -124435,9 +124633,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S21.0.22": {
@@ -124516,9 +124714,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S21.0.23": {
@@ -124592,8 +124790,8 @@
     814,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S22.0.01": {
@@ -124690,7 +124888,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -124722,9 +124920,9 @@
     809,
     810,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S22.0.02": {
@@ -124815,7 +125013,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -124855,9 +125053,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S22.0.03": {
@@ -124974,9 +125172,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S22.0.04": {
@@ -125093,9 +125291,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S22.0.05": {
@@ -125175,7 +125373,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 772,
+   "import_closure_size": 774,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -125205,7 +125403,7 @@
     785,
     810,
     822,
-    836
+    838
    ]
   },
   "S22.0.06": {
@@ -125287,8 +125485,8 @@
     814,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S22.0.07": {
@@ -125387,7 +125585,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -125419,9 +125617,9 @@
     809,
     810,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S22.0.08": {
@@ -125503,8 +125701,8 @@
     814,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S22.0.09": {
@@ -125621,9 +125819,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S22.0.10": {
@@ -125707,8 +125905,8 @@
     814,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S22.0.11": {
@@ -125790,8 +125988,8 @@
     814,
     821,
     822,
-    835,
-    836
+    837,
+    838
    ]
   },
   "S22.0.12": {
@@ -125902,9 +126100,9 @@
     814,
     821,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S22.0.13": {
@@ -126005,7 +126203,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 768,
+   "import_closure_size": 770,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -126037,9 +126235,9 @@
     809,
     810,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S22.0.14": {
@@ -126138,7 +126336,7 @@
      "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 769,
+   "import_closure_size": 771,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -126170,9 +126368,9 @@
     809,
     810,
     822,
-    835,
-    836,
-    845
+    837,
+    838,
+    847
    ]
   },
   "S23.0.01": {
@@ -126311,7 +126509,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "bootstrap / resampling",
     "multiple testing / FDR",
@@ -126342,7 +126540,7 @@
     762,
     805,
     822,
-    836
+    838
    ]
   },
   "S23.0.03": {
@@ -126418,7 +126616,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 771,
+   "import_closure_size": 773,
    "inference_methods": [
     "bootstrap / resampling",
     "multiple testing / FDR",
@@ -126449,7 +126647,7 @@
     762,
     805,
     822,
-    836
+    838
    ]
   }
  },
