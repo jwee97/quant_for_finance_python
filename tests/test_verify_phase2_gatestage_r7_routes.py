@@ -191,8 +191,6 @@ def test_a_classless_route_with_a_csv_text_or_rows_payload_is_refused_at_run_tim
             gate.route_result_guard("/api/zz/late", payload)
 
 
-@pytest.mark.xfail(strict=True, reason="R7-D1: the runtime default-deny (looks_tabular) recognises bytes, CSV-looking text, lists of rows and dicts with a few data-like keys. A classless route added after start that returns a base64 zip, a "
-                   "base64 or hex string, parallel column arrays ({'dates': [...], 'close': [...]}), a dict of columns under another key, or rows nested deeper than 3 is served UNGATED under an activation record (probed: all four pass).")
 @pytest.mark.parametrize("payload", [{"zip_base64": base64.b64encode(b"PK\x03\x04" + b"x" * 200).decode()}, {"dates": ["2024-01-01"] * 40, "close": [1.0] * 40}, {"payload": {"a": {"b": {"c": {"rows": [[1, 2], [3, 4]]}}}}},
                                      {"blob": "50" * 300}])
 def test_a_classless_route_returning_other_dataset_shapes_is_refused_at_run_time(tree, payload):

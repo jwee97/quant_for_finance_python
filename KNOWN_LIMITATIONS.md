@@ -371,3 +371,12 @@ What was implemented, without weakening the default and without editing MASTER_S
 * Without `.git` (the Docker image) a deleted record cannot be detected and the gate is shadow; with `.git`, git failure on an absent record fails closed.
 * Enforcement coverage after round 6: 40 inventory paths, 25 would refuse, 14 of those have no runtime check (commit_time or none), unchanged set; `route.storage_backup` and `route.storage_backup_download` refuse at run time.
 * The scan is static; residuals listed in `gate.RESIDUAL_BLIND_SPOTS` remain. The 88 per-script records (86 + gen_johansen_tables handled earlier, plus the lead's two and `scripts/__init__.py`) are the implementer's review.
+
+## Gate stage round 7 (Dec 30; Implemented, unverified)
+
+* The licence gate is still NOT activated; stage 4 must be repeated on this code.
+* The display limit (250 points per series) is a rule of thumb chosen conservatively, not a rights finding: under an activation record a provider-data chart longer than 250 points is refused. The classes (`display` for 47 provider-data routes) are the implementer's and are not independently verified; a route whose class is none or internal can still return provider rows (the sweep checks only that none returns a series longer than 5000 points).
+* The route sweep exercised 247 of 545 routes with a valid body; 272 need stored state and were only stopped at validation. A hostile sweep of the state-dependent routes needs fixtures per route.
+* A writer passed by reference is flagged by attribute name only; a string built at run time is not seen. The 24 third-party client calls remain a generic residual.
+* Under an activation record a `config/` symlink makes the record invalid (fail closed), even a link inside the repository.
+

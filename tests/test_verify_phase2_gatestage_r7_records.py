@@ -91,8 +91,6 @@ def test_an_untracked_report_and_a_report_edited_after_the_commit_are_refused(tm
         validate(tmp_path)
 
 
-@pytest.mark.xfail(strict=True, reason="R7-C1: config/ may be a SYMLINK to a directory outside the repository: only the file's own symlink flag is checked (path.is_symlink()), so a valid record living outside the working tree (never tracked, "
-                   "swappable by anyone who can write that directory) activates the gate. The record must be a regular file of the repository.")
 def test_a_config_directory_that_is_a_symlink_to_an_outside_record_is_refused(tmp_path):
     make_activated_tree(tmp_path)
     outside = tmp_path.parent / (tmp_path.name + "_outside")
