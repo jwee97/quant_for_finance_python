@@ -378,3 +378,11 @@ What was implemented, without weakening the default and without editing MASTER_S
 * The integrity key file (`data/user/.integrity_key`) is the root of the verdict seal: whoever reads it can forge a sealed verdict. A vintage receipt is an unsealed in-process value.
 * There is still no component executor: `experiment.nodes.judge_spec` is the verdict walk, nothing runs a component.
 * dataset-v3 still refuses Date, binary and Decimal columns.
+## Gate stage round 7 (Dec 30; Implemented, unverified)
+
+* The licence gate is still NOT activated; stage 4 must be repeated on this code.
+* The display limit (250 points per series) is a rule of thumb chosen conservatively, not a rights finding: under an activation record a provider-data chart longer than 250 points is refused. The classes (`display` for 47 provider-data routes) are the implementer's and are not independently verified; a route whose class is none or internal can still return provider rows (the sweep checks only that none returns a series longer than 5000 points).
+* The route sweep exercised 247 of 545 routes with a valid body; 272 need stored state and were only stopped at validation. A hostile sweep of the state-dependent routes needs fixtures per route.
+* A writer passed by reference is flagged by attribute name only; a string built at run time is not seen. The 24 third-party client calls remain a generic residual.
+* Under an activation record a `config/` symlink makes the record invalid (fail closed), even a link inside the repository.
+

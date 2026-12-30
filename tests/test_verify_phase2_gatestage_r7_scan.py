@@ -112,6 +112,6 @@ def test_count_detected_and_missed_and_every_miss_is_a_named_residual_or_pinned(
     assert set(unnamed) == PINNED, sorted(set(unnamed) ^ PINNED)
 
 
-@pytest.mark.parametrize("name", [pytest.param(k, marks=pytest.mark.xfail(strict=True, reason="R7-S1: first-party writer not detected by the writer scan and not covered by a named residual")) if k in PINNED else k for k in sorted(set(I) - RESIDUAL)])
+@pytest.mark.parametrize("name", sorted(set(I) - RESIDUAL))
 def test_first_party_and_stdlib_idioms_are_flagged(tmp_path, name):
     assert _flagged(tmp_path, I[name]), name
