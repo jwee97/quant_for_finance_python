@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 from .sessions import decision_instants, ns
-from src.utils.timeparse import as_datetime, as_datetime64, as_datetime_index, as_timestamp
+from src.utils.timeparse import as_datetime, as_datetime64, as_datetime_index, as_timestamp, refuse_naive_clock_time, refuse_naive_clock_times
 
 QUALITIES = ("observed", "estimated", "unavailable")
 # Market prints that exist at the close of their date and are not revised afterwards (the release lag of the platform's loader covers their publication). Everything else the platform serves from FRED is the
@@ -45,12 +45,22 @@ def _instants(available) -> np.ndarray:
     return out
 
 
+def _gate(naive_clock: str, **times) -> None:
+    """The strict read gate of the vintage readers: a zone-less clock time is not an instant (``naive_clock='utc'`` is the explicit legacy policy; midnight dates and date-only texts pass)."""
+    if naive_clock not in ("refuse", "utc"):
+        raise PITError("naive_clock must be 'refuse' or 'utc'")
+    if naive_clock == "refuse":
+        for n, v in times.items():
+            (refuse_naive_clock_times if n != "at" else refuse_naive_clock_time)(v, n, PITError)
+
+
 @checked_counts(non_negative=('latency_minutes', 'max_age_days'))
-def vintage_asof(records: pd.DataFrame, decision, decision_dates, latency_minutes: int = 0, max_age_days: int | None = None) -> pd.Series:
+def vintage_asof(records: pd.DataFrame, decision, decision_dates, latency_minutes: int = 0, max_age_days: int | None = None, naive_clock: str = "refuse") -> pd.Series:
     """The series as it was known at each decision: ``records`` has ``reference_date``, ``value``, ``available_at`` and optionally ``vintage`` (0 for the first release, 1 for the first restatement ...).
 
     On a decision, the value is that of the latest reference period with any vintage public at the decision instant, and of the latest vintage of it public by then. A value released after the decision is not there
     yet; a value released late is first seen on the first decision after its release."""
+    _gate(naive_clock, decision_dates=decision_dates)
     missing = {"reference_date", "value", "available_at"} - set(records.columns)
     if missing:
         raise PITError(f"the records lack {sorted(missing)}: a series cannot be joined on availability without when each value became public")
@@ -68,8 +78,9 @@ def vintage_asof(records: pd.DataFrame, decision, decision_dates, latency_minute
     return step_panel(events, dates, [0], max_age_days=max_age_days)[0].rename("value")
 
 
-def known_value(records: pd.DataFrame, reference_date, at) -> float:
+def known_value(records: pd.DataFrame, reference_date, at, naive_clock: str = "refuse") -> float:
     """What one period's value was believed to be at the instant ``at`` (a timestamp): the latest vintage of it public by then, or NaN if none was."""
+    _gate(naive_clock, at=at)
     rec = records[as_datetime(records["reference_date"]) == as_timestamp(reference_date, name="reference_date", naive=True, required=True)]
     if rec.empty:
         return float("nan")
@@ -84,8 +95,9 @@ def known_value(records: pd.DataFrame, reference_date, at) -> float:
     return float(rec["value"].to_numpy(dtype=float)[ok][pick])
 
 
-def join_on_reference(records: pd.DataFrame, dates) -> pd.Series:
+def join_on_reference(records: pd.DataFrame, dates, naive_clock: str = "refuse") -> pd.Series:
     """The join that leaks: each date gets the latest value whose REFERENCE date is not after it, whenever it was published. Kept to measure how much look-ahead it would add (a diagnostic, never a feature)."""
+    _gate(naive_clock, dates=dates)
     ref = as_datetime(records["reference_date"]).to_numpy()
     order = np.argsort(ref, kind="stable")
     k = np.searchsorted(ref[order], as_datetime64(dates), side="right") - 1

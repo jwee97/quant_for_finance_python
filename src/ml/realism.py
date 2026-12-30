@@ -21,7 +21,7 @@ from typing import Mapping
 import numpy as np
 import pandas as pd
 from src.utils.numeric import MAX_CASH_AMOUNT, MAX_DIVIDEND_PER_SHARE, MAX_SPLIT_RATIO, finite_number
-from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp, parse_time
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp, parse_time, refuse_naive_clock_text
 
 # ------------------------------------------------------------------------------------------------------------------ P1-01: dated membership by persistent security id
 STATUSES = ("active", "delisted", "failed", "merged", "suspended")
@@ -663,7 +663,11 @@ class FXBook:
         """``rates``: base currency units per one unit of ``ccy``, indexed by timestamp."""
         self._series[ccy] = rates.sort_index().dropna()
 
-    def rate_at(self, ccy: str, ts) -> float:
+    def rate_at(self, ccy: str, ts, naive_clock: str = "refuse") -> float:
+        if naive_clock not in ("refuse", "utc"):
+            raise ValueError("naive_clock must be 'refuse' or 'utc'")
+        if naive_clock == "refuse":
+            refuse_naive_clock_text(ts, "ts", ValueError)                                 # a zone-less clock TEXT is not an instant (a naive Timestamp object is the engine's own clock)
         t = as_timestamp(ts, name="ts", naive=True, required=True)                   # NaT / '' / None would make s.loc[:NaT] the WHOLE series (the latest rate: look-ahead)
         if ccy == self.base:
             return 1.0
@@ -675,9 +679,9 @@ class FXBook:
             raise KeyError(f"no {ccy} rate on or before {t}: a later rate is not used")
         return float(past.iloc[-1])
 
-    def convert(self, amount: float, ccy: str, ts, to_base: bool = True) -> dict:
+    def convert(self, amount: float, ccy: str, ts, to_base: bool = True, naive_clock: str = "refuse") -> dict:
         """The value of ``amount`` of ``ccy`` in the base currency at the rate in force at ``ts``, with the conversion spread charged against the converter."""
-        r = self.rate_at(ccy, ts)
+        r = self.rate_at(ccy, ts, naive_clock)
         mid = amount * r if to_base else amount / r
         cost = abs(mid) * self.spread_bps / 1e4
         return {"value": float(mid - np.sign(mid) * cost), "mid": float(mid), "spread_cost": float(cost), "rate": r}

@@ -22,7 +22,7 @@ import pandas as pd
 
 from ..instruments.calendars import get_calendar
 from .schema import normalise_events
-from src.utils.timeparse import as_datetime, as_timestamp, parse_duration
+from src.utils.timeparse import as_datetime, as_timestamp, parse_duration, refuse_naive_clock_text
 
 REVISION_POLICIES = ("first_release", "latest_known")
 MISSING_POLICIES = ("error", "drop", "ffill")
@@ -193,13 +193,17 @@ class UniverseHistory:
             t = t.set_index("instrument_id")
         self.table = t
 
-    def members(self, ts) -> list[str]:
+    def members(self, ts, naive_clock: str = "refuse") -> list[str]:
+        if naive_clock not in ("refuse", "utc"):
+            raise ValueError("naive_clock must be 'refuse' or 'utc'")
+        if naive_clock == "refuse":
+            refuse_naive_clock_text(ts, "ts", ValueError)                     # a zone-less clock TEXT is not an instant (a naive Timestamp object is the engine's own clock)
         ts = as_timestamp(ts, name="ts", naive=True, required=True)           # a missing date must not read as 'nobody was a member'; an aware instant is converted to naive UTC
         t = self.table
         return sorted(t.index[(t["listed"] <= ts) & (t["delisted"].isna() | (t["delisted"] > ts))])
 
-    def survivors_only_bias(self, ts) -> float:
+    def survivors_only_bias(self, ts, naive_clock: str = "refuse") -> float:
         """The share of instruments alive at ``ts`` that are missing from today's list (those delisted since): the size of the survivorship bias a naive universe would have."""
-        alive = self.members(ts)
-        today_alive = set(self.members(self.table["delisted"].max() + pd.Timedelta(days=1))) if self.table["delisted"].notna().any() else set(alive)
+        alive = self.members(ts, naive_clock)
+        today_alive = set(self.members(self.table["delisted"].max() + pd.Timedelta(days=1), "utc")) if self.table["delisted"].notna().any() else set(alive)
         return float(1.0 - len([i for i in alive if i in today_alive]) / max(len(alive), 1))

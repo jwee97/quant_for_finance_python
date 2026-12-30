@@ -53,10 +53,16 @@ def test_the_explicit_order_is_the_unambiguous_route_at_every_entry_point():
 # ------------------------------------------------------------------------------------------------------------------------------ the mechanism-level test
 # Every public function or method of the strict-boundary packages that takes a parameter named like a knowledge / availability / as-of / recording time must either pass it through the strict scalar-time gate
 # (refuse_zoneless_known / refuse_naive_clock_time / the stores' append) or be listed with a reason. The list may only SHRINK (the frozen count below is the number it had when the test was written).
-TIME_PARAMS = re.compile(r"^(known_at|known_time|known|as_of|asof|recorded_at|available_at|decision_ts|data_cutoff|effective|start|end|knowledge_time|publication_time|received_at|created_at|timestamp|known_ts|"
+TIME_PARAMS_R16 = re.compile(r"^(known_at|known_time|known|as_of|asof|recorded_at|available_at|decision_ts|data_cutoff|effective|start|end|knowledge_time|publication_time|received_at|created_at|timestamp|known_ts|"
                          r"event_time|effective_date|decision_time|valid_time|model_created|fit_cutoff|label_start)$")
 PACKAGES = ["src/research", "src/dataplatform", "src/marketdata", "src/ml", "src/fundamentals", "src/portfolio", "src/strategies", "src/engine", "src/execution_sim", "src/ledger", "src/signals", "src/alphalab"]
 GATE_CALLS = ("refuse_zoneless_known", "refuse_naive_clock_time", "refuse_naive_clock_times", "_tk", "_te")             # the strict scalar-time gate (a CALL; a name in a comment, a string or a parse-only _stamp()/as_timestamp() is not a gate)
+# Round 20: the guard was rebuilt (tests/strict_gate_guard.py: the gate must DOMINATE every use of the parameter, applied to the parameter itself, in a live branch, not swallowed; time parameters by name, annotation and
+# date-like default). The names below are the rebuilt guard; the round-16 versions above (_is_gated_r16, TIME_PARAMS_R16) keep the original frozen test running unchanged. The enforcement of the rebuilt guard is
+# tests/test_section5_round20_guard.py.
+from tests.strict_gate_guard import TIME_NAMES as TIME_PARAMS  # noqa: E402
+from tests.strict_gate_guard import is_gated as _is_gated  # noqa: E402
+
 EXEMPT_FROZEN_COUNT = 0                                                                     # set below from the generated file
 EXEMPT_FILE = "tests/strict_time_gate_exempt.txt"
 
@@ -66,7 +72,7 @@ def _call_name(call):
     return call.func.id if isinstance(call.func, ast.Name) else (call.func.attr if isinstance(call.func, ast.Attribute) else "")
 
 
-def _is_gated(node, names) -> bool:
+def _is_gated_r16(node, names) -> bool:
     """True when the function CALLS the strict gate with an expression that mentions one of its time parameters, or forwards one to a callee together with a ``naive_clock=`` policy (the callee gates)."""
     import ast
     for c in ast.walk(node):
@@ -94,9 +100,9 @@ def _functions():
         tree = ast.parse(f.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.name.startswith("_"):
-                names = [a.arg for a in node.args.posonlyargs + node.args.args + node.args.kwonlyargs if TIME_PARAMS.match(a.arg)]
+                names = [a.arg for a in node.args.posonlyargs + node.args.args + node.args.kwonlyargs if TIME_PARAMS_R16.match(a.arg)]
                 if names:
-                    yield f"{f.relative_to(root).as_posix()}:{node.name}", names, _is_gated(node, names)
+                    yield f"{f.relative_to(root).as_posix()}:{node.name}", names, _is_gated_r16(node, names)
 
 
 def test_every_scalar_time_parameter_is_on_the_strict_gate_path_or_listed_with_a_reason():

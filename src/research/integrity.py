@@ -28,6 +28,17 @@ import numpy as np
 import pandas as pd
 
 from ..ml.provenance import frame_hash
+
+
+def _legacy_hashes(frame) -> tuple:
+    """The version-2 and version-1 content hashes of a frame (legacy, labelled); a frame the legacy forms cannot represent (a datetime outside the nanosecond range) has none."""
+    out = []
+    for v in (2, 1):
+        try:
+            out.append(frame_hash(frame, v)["sha256"])
+        except (OverflowError, ValueError, pd.errors.OutOfBoundsDatetime):
+            pass
+    return tuple(out)
 from .contracts import ts as _ts            # strict: a number is not a timestamp
 from .contracts import time_index as _time_index, ContractError as _ContractError
 
@@ -239,8 +250,8 @@ def overlapping_labels(n_dates: int, lag: int, horizon: int, train_positions, te
 # ------------------------------------------------------------------------------------------------------------------------------ mutation and provenance
 def dataset_mutation(frame: pd.DataFrame, recorded_sha256: str) -> dict:
     h = frame_hash(frame)["sha256"]
-    legacy = frame_hash(frame, 1)["sha256"]                                                    # a hash recorded before hash version 2 (datetime unit in the dtype text) still matches, labelled legacy
-    f = [] if recorded_sha256 in (h, legacy) else [{"recorded": recorded_sha256, "actual": h, "problem": "the data no longer hash to the recorded value: they were changed after the version was recorded"}]
+    legacy = _legacy_hashes(frame)                                                    # a hash recorded before hash version 2 (datetime unit in the dtype text) still matches, labelled legacy
+    f = [] if recorded_sha256 == h or recorded_sha256 in legacy else [{"recorded": recorded_sha256, "actual": h, "problem": "the data no longer hash to the recorded value: they were changed after the version was recorded"}]
     return _res("dataset_mutation", f, "full-content hash of index, columns, dtypes and values")
 
 
@@ -250,7 +261,7 @@ def provenance_match(snapshot, frame: pd.DataFrame | None = None, date_col: str 
     f = []
     if frame is not None:
         h = recomputed_hash or frame_hash(frame)["sha256"]
-        if p.content_hash and p.content_hash != h and (recomputed_hash or p.content_hash != frame_hash(frame, 1)["sha256"]):
+        if p.content_hash and p.content_hash != h and (recomputed_hash or p.content_hash not in _legacy_hashes(frame)):
             f.append({"problem": "the declared content hash does not match the data", "declared": p.content_hash, "actual": h})
         miss = [c for c in snapshot.fields if c not in frame.columns]
         if miss:

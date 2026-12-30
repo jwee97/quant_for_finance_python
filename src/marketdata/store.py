@@ -227,17 +227,19 @@ class PointInTimeStore:
             return pd.Series(values, index=as_datetime_index(obs.astype("datetime64[ns]")), name=field)
         return pd.Series(values.astype("float64"), index=as_datetime_index(obs.astype("datetime64[ns]")), name=field)
 
-    def wide(self, instrument_ids, event_type: str, field: str, ts, n: int | None = None) -> pd.DataFrame:
+    def wide(self, instrument_ids, event_type: str, field: str, ts, n: int | None = None, naive_clock: str = "refuse") -> pd.DataFrame:
         """A frame of ``field`` histories, one column per instrument, on the union of observation times (no forward fill: gaps stay visible)."""
-        cols = {i: self.history(i, event_type, field, ts, n) for i in instrument_ids}
+        _gate_text_clock(ts, "ts", naive_clock)
+        cols = {i: self.history(i, event_type, field, ts, n, naive_clock="utc") for i in instrument_ids}
         return pd.DataFrame(cols).sort_index()
 
-    def price(self, instrument_id: str, ts, order=PRICE_ORDER, max_age=None) -> PriceSnapshot | None:
+    def price(self, instrument_id: str, ts, order=PRICE_ORDER, max_age=None, naive_clock: str = "refuse") -> PriceSnapshot | None:
         """The most recent price information for an instrument across event types: the observation with the latest timestamp, ties broken by ``order``."""
+        _gate_text_clock(ts, "ts", naive_clock)
         ts = parse_time(ts, "ts")
         best: tuple | None = None
         for rank, et in enumerate(order):
-            o = self.latest(instrument_id, et, ts, max_age)
+            o = self.latest(instrument_id, et, ts, max_age, naive_clock="utc")
             if o is None:
                 continue
             key = (as_timestamp(o.timestamp).value, -rank)
@@ -262,25 +264,31 @@ class PointInTimeStore:
         vol = float(o.volume) if o.volume == o.volume else float("nan")
         return PriceSnapshot(instrument_id, et, as_timestamp(o.timestamp), as_timestamp(o.available_at), mid, bid, ask, last, vol, ts - as_timestamp(o.timestamp))
 
-    def curve(self, curve_id: str, ts, max_age=None) -> tuple[pd.Timestamp, dict] | None:
-        o = self.latest(curve_id, "curve", ts, max_age)
+    def curve(self, curve_id: str, ts, max_age=None, naive_clock: str = "refuse") -> tuple[pd.Timestamp, dict] | None:
+        _gate_text_clock(ts, "ts", naive_clock)
+        o = self.latest(curve_id, "curve", ts, max_age, naive_clock="utc")
         return None if o is None else (as_timestamp(o.timestamp), dict(o.curve_values))
 
-    def funding(self, instrument_id: str, ts) -> Obs | None:
-        return self.latest(instrument_id, "funding", ts)
+    def funding(self, instrument_id: str, ts, naive_clock: str = "refuse") -> Obs | None:
+        _gate_text_clock(ts, "ts", naive_clock)
+        return self.latest(instrument_id, "funding", ts, naive_clock="utc")
 
-    def fixing(self, index_id: str, date, ts) -> float | None:
+    def fixing(self, index_id: str, date, ts, naive_clock: str = "refuse") -> float | None:
         """The fixing of ``index_id`` observed on ``date`` as known at ``ts`` (None if not yet published)."""
+        _gate_text_clock(date, "date", naive_clock)
+        _gate_text_clock(ts, "ts", naive_clock)
         d = parse_time(date, "date").normalize()
-        h = self.history(index_id, "fixing", "value", ts)
+        h = self.history(index_id, "fixing", "value", ts, naive_clock="utc")
         if h.empty:
             return None
         match = h[h.index.normalize() == d]
         return None if match.empty else float(match.iloc[-1])
 
     # ------------------------------------------------------------------------------------------------------------------------------ replay
-    def slice(self, start=None, end=None, instrument_ids=None, event_types=None) -> pd.DataFrame:
+    def slice(self, start=None, end=None, instrument_ids=None, event_types=None, naive_clock: str = "refuse") -> pd.DataFrame:
         """Events with ``start < available_at <= end`` in delivery order."""
+        _gate_text_clock(start, "start", naive_clock)
+        _gate_text_clock(end, "end", naive_clock)
         a = self._avail_all
         lo = 0 if start is None else int(np.searchsorted(a, ns_clamped(parse_time(start, "start")), side="right"))
         hi = len(a) if end is None else int(np.searchsorted(a, ns_clamped(parse_time(end, "end")), side="right"))

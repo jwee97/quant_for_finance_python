@@ -1,8 +1,8 @@
 {
  "files": 1016,
  "annotation": {
-  "fully_annotated_public_functions": 5534,
-  "public_functions": 9529,
+  "fully_annotated_public_functions": 5536,
+  "public_functions": 9532,
   "fraction": 0.5808,
   "by_package": {
    "algo": {
@@ -206,9 +206,9 @@
     "fraction": 1.0
    },
    "research": {
-    "annotated": 154,
-    "public": 255,
-    "fraction": 0.604
+    "annotated": 155,
+    "public": 257,
+    "fraction": 0.603
    },
    "research_db": {
     "annotated": 6,
@@ -276,9 +276,9 @@
     "fraction": 0.778
    },
    "utils": {
-    "annotated": 74,
-    "public": 118,
-    "fraction": 0.627
+    "annotated": 75,
+    "public": 119,
+    "fraction": 0.63
    },
    "validation": {
     "annotated": 120,

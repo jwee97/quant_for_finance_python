@@ -1,0 +1,12 @@
+# Round 20: public functions of the STRICT SCOPE (src/research, src/marketdata, src/dataplatform, src/fundamentals/{pitstore,pit,store}.py, src/ml/{provenance,pit}.py) that the rebuilt guard (tests/strict_gate_guard.py) still flags
+# and that are not gated by a dominating call. One line each: path:function | reason (20+ characters). The list may only SHRINK (tests/test_section5_round20_guard.py freezes its size).
+src/dataplatform/latency.py:apply | a pure computation on a Timestamp OBJECT (adds the stated latency to a base instant; the zone of the input is the zone of the result); it reads and stores nothing by clock text
+src/dataplatform/temporal.py:iso_ms | a formatter of one Timestamp into text; it does not read or store anything under the time
+src/fundamentals/store.py:log_fetch | the request-log date of a provider fetch (defaults to the wall-clock day); the log is not a decision input and no research read uses it
+src/marketdata/capability_registry.py:build | `now` stamps the report this function builds (the report generation time), it selects no data
+src/marketdata/massive.py:get_instrument | `date` is a request parameter sent to the data provider (which interprets it); the platform reads no stored data with it
+src/research/conventions.py:grid_annualisation | `grid` is an index of an already-built return series used to infer a periodicity; it selects no data
+src/research/conventions.py:infer_meta | `dates` is the index of a frame being described (periodicity inference); it selects no data
+src/research/conventions.py:step_years | `index` is an index of an already-built series (spacing in years); it selects no data
+src/research/extract.py:returns_from_equity | `dates` is the index of an equity curve being converted to returns; it selects no data
+src/research/integrity.py:alignment | delegates: decision_times is passed unchanged to datalayer.align_asof, which applies the strict vector gate with its own naive_clock policy (the older tests patch that default)

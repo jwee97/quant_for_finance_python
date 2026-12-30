@@ -268,8 +268,19 @@ class RevisionStore:
     def series(self) -> list[str]:
         return sorted({k[0] for k in self.chains()})
 
-    def as_of(self, known_at, series: str | None = None, valid_from=None, valid_to=None) -> list[Revision]:
+    @staticmethod
+    def _gate_reads(naive_clock: str, **times) -> None:
+        """The strict read gate: a zone-less clock time is not an instant (``naive_clock='utc'`` is the explicit legacy policy)."""
+        if naive_clock not in ("refuse", "utc"):
+            raise RevisionError("naive_clock must be 'refuse' or 'utc'")
+        if naive_clock == "refuse":
+            for n, v in times.items():
+                if v is not None:
+                    refuse_naive_clock_time(v, n, RevisionError)
+
+    def as_of(self, known_at, series: str | None = None, valid_from=None, valid_to=None, naive_clock: str = "refuse") -> list[Revision]:
         """Per ``(series, valid_time)`` the latest revision with ``known_time <= known_at`` (inclusive), ordered by series then valid_time. Nothing known later is visible."""
+        self._gate_reads(naive_clock, known_at=known_at, valid_from=valid_from, valid_to=valid_to)
         ka = _fmt(_stamp(known_at, "known_at"))
         lo = _fmt(_stamp(valid_from, "valid_from")) if valid_from is not None else None
         hi = _fmt(_stamp(valid_to, "valid_to")) if valid_to is not None else None
@@ -282,8 +293,9 @@ class RevisionStore:
                 out.append(known[-1])
         return out
 
-    def first_release(self, series: str | None = None, known_at=None) -> list[Revision]:
+    def first_release(self, series: str | None = None, known_at=None, naive_clock: str = "refuse") -> list[Revision]:
         """Revision 0 of every chain; with ``known_at``, only those already known then. The vintage a real-time user saw first."""
+        self._gate_reads(naive_clock, known_at=known_at)
         ka = _fmt(_stamp(known_at, "known_at")) if known_at is not None else None
         return [revs[0] for (s, _), revs in sorted(self.chains().items()) if (series is None or s == series) and (ka is None or revs[0].known_time <= ka)]
 
@@ -291,8 +303,9 @@ class RevisionStore:
         """The newest revision of every chain (the 'revised-data' view: using it for a model is look-ahead unless the decision time is after every known_time)."""
         return [revs[-1] for (s, _), revs in sorted(self.chains().items()) if series is None or s == series]
 
-    def history(self, series: str, valid_time) -> list[Revision]:
+    def history(self, series: str, valid_time, naive_clock: str = "refuse") -> list[Revision]:
         """Every revision of one value, oldest first."""
+        self._gate_reads(naive_clock, valid_time=valid_time)
         return list(self.chains().get((series, _fmt(_stamp(valid_time, "valid_time"))), []))
 
     def count(self) -> int:

@@ -19,6 +19,7 @@ Every reply says ``source: simulated``, is exploratory, never promotion eligible
 
 from __future__ import annotations
 
+from src.utils.numeric import MAX_COUNT, checked_counts
 import numpy as np
 import pandas as pd
 from scipy.linalg import subspace_angles
@@ -32,6 +33,7 @@ from .typed import choice, num, only, whole
 CRITERIA = ("ic1", "ic2", "ic3")
 
 
+@checked_counts(positive=('n_series', 'n', 'r'), whole=('n_series', 'n', 'r'), maximum={'n_series': MAX_COUNT, 'n': MAX_COUNT, 'r': MAX_COUNT})
 def simulate_panel(n_series: int, n: int, r: int, rho: float, rng) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     f = np.zeros((n + 50, r))
     e = rng.standard_normal((n + 50, r))
@@ -42,6 +44,7 @@ def simulate_panel(n_series: int, n: int, r: int, rho: float, rng) -> tuple[np.n
     return f, L, f @ L.T + rng.standard_normal((n, n_series))
 
 
+@checked_counts(positive=('n_series', 'n', 'r', 'kmax', 'reps'), whole=('n_series', 'n', 'r', 'kmax', 'reps'), maximum={'n_series': MAX_COUNT, 'n': MAX_COUNT, 'r': MAX_COUNT, 'kmax': MAX_COUNT, 'reps': MAX_COUNT})
 def ic_selection_rates(n_series: int, n: int, r: int, rho: float, kmax: int, reps: int, seed: int) -> dict:
     rng = np.random.default_rng(seed + 7919)
     hit = {c: 0 for c in CRITERIA}

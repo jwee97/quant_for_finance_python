@@ -25,7 +25,7 @@ import pandas as pd
 from .contracts import DataContract, apply_contract
 from .events import COLUMNS
 from .schema import normalise_events
-from src.utils.timeparse import as_timestamp
+from src.utils.timeparse import as_timestamp, refuse_naive_clock_text
 
 PAYLOADS = ("curve_values", "reference_values")
 
@@ -243,7 +243,12 @@ class StreamAdapter:
 class ReplayStream(StreamAdapter):
     """Replay stored events in delivery order (``available_at``); ``speed`` is not wall-clock pacing, it only labels the replay: the engine's simulated clock does the pacing."""
 
-    def __init__(self, events: pd.DataFrame, start=None, end=None):
+    def __init__(self, events: pd.DataFrame, start=None, end=None, naive_clock: str = "refuse"):
+        if naive_clock not in ("refuse", "utc"):
+            raise ValueError("naive_clock must be 'refuse' or 'utc'")
+        if naive_clock == "refuse":
+            refuse_naive_clock_text(start, "start", ValueError)                 # a zone-less clock TEXT window edge is not an instant (a naive Timestamp object is the engine's own clock)
+            refuse_naive_clock_text(end, "end", ValueError)
         df = events
         if start is not None:
             df = df[df["available_at"] > as_timestamp(start)]
