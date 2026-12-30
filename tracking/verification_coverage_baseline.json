@@ -601,7 +601,7 @@
     "conservation_accounting": 0,
     "finite_difference": 0,
     "gradient_verification": 0,
-    "leakage_detection": 50,
+    "leakage_detection": 51,
     "monte_carlo_ci": 0,
     "no_arbitrage": 0,
     "property_based": 322,
@@ -610,7 +610,7 @@
     "solver_feasibility": 15,
     "timestamp_integrity": 59
    },
-   "tests_direct": 1303
+   "tests_direct": 1304
   },
   "derivatives": {
    "categories": {
@@ -758,15 +758,15 @@
     "analytical_benchmarks": 11,
     "boundary_conditions": 6,
     "computational_performance": 0,
-    "constraint_satisfaction": 5,
+    "constraint_satisfaction": 7,
     "convergence": 2,
     "dimensional_consistency": 7,
-    "extreme_values": 23,
-    "invalid_inputs": 64,
+    "extreme_values": 26,
+    "invalid_inputs": 66,
     "known_solutions": 8,
     "limiting_cases": 1,
     "parameter_recovery": 19,
-    "reproducibility": 4,
+    "reproducibility": 5,
     "stability": 1,
     "statistical_calibration": 11,
     "synthetic_recovery": 9
@@ -789,7 +789,7 @@
     "conservation_accounting": 0,
     "finite_difference": 2,
     "gradient_verification": 1,
-    "leakage_detection": 34,
+    "leakage_detection": 41,
     "monte_carlo_ci": 2,
     "no_arbitrage": 0,
     "property_based": 4,
@@ -798,7 +798,7 @@
     "solver_feasibility": 5,
     "timestamp_integrity": 10
    },
-   "tests_direct": 305
+   "tests_direct": 312
   },
   "engine": {
    "categories": {
@@ -2591,11 +2591,11 @@
     "analytical_benchmarks": 25,
     "boundary_conditions": 23,
     "computational_performance": 37,
-    "constraint_satisfaction": 28,
+    "constraint_satisfaction": 30,
     "convergence": 1,
     "dimensional_consistency": 13,
-    "extreme_values": 104,
-    "invalid_inputs": 1090,
+    "extreme_values": 106,
+    "invalid_inputs": 1095,
     "known_solutions": 7,
     "limiting_cases": 11,
     "parameter_recovery": 19,
@@ -2622,7 +2622,7 @@
     "conservation_accounting": 4,
     "finite_difference": 1,
     "gradient_verification": 0,
-    "leakage_detection": 66,
+    "leakage_detection": 72,
     "monte_carlo_ci": 2,
     "no_arbitrage": 1,
     "property_based": 12,
@@ -2631,7 +2631,7 @@
     "solver_feasibility": 18,
     "timestamp_integrity": 15
    },
-   "tests_direct": 2496
+   "tests_direct": 2502
   }
  },
  "family_kinds": {
@@ -2700,9 +2700,9 @@
   "model_cells_with_a_tagged_test": 398,
   "model_families": 41,
   "property_based_tests": 690,
-  "test_files": 1265,
-  "tests_scanned": 17307,
-  "tests_with_any_family": 15307,
-  "tests_with_no_category_tag": 9751
+  "test_files": 1268,
+  "tests_scanned": 17322,
+  "tests_with_any_family": 15320,
+  "tests_with_no_category_tag": 9756
  }
 }
