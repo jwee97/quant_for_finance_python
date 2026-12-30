@@ -199,32 +199,23 @@ _CHILD = textwrap.dedent("""
     sys.path.insert(0, %r)
     from pathlib import Path
     from src.dataplatform import gate, gate_testing
+    before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
     with gate_testing.use_root(Path(sys.argv[1])):
         src = gate.current_mode()["source"]
-    print(src, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)
+    print(src, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024 - before)
 """)
 
 
 @pytest.mark.xfail(strict=True, reason="R8-C2: the activation record is read whole with no size limit: a sparse 300 MB file (a 2 GiB one took 4.3 GB of memory and 6 s in the probe) is loaded and decoded on every re-validation before it is found "
                                        "invalid. A record is a few hundred bytes; the read should be capped.")
 def test_a_huge_sparse_record_is_refused_without_reading_it_whole(tmp_path):
-    def child(tree):
-        out = subprocess.run([sys.executable, "-c", _CHILD % str(REPO), str(tree)], capture_output=True, text=True, cwd=REPO, env={**os.environ, "OMP_NUM_THREADS": "1"}, timeout=120)
-        src, rss = out.stdout.split()
-        return src, int(rss)
-    plain = tmp_path / "plain"
-    plain.mkdir()
-    make_activated_tree(plain)
-    big = tmp_path / "big"
-    big.mkdir()
-    make_activated_tree(big)
-    with open(rec_file(big), "r+b") as fh:
-        fh.seek(300 * 1024 * 1024)
+    make_activated_tree(tmp_path)
+    with open(rec_file(tmp_path), "r+b") as fh:
+        fh.seek(400 * 1024 * 1024)
         fh.write(b"}")
-    assert child(plain)[0] == "activation_record"
-    base_rss = child(plain)[1]
-    src, rss = child(big)
-    assert src == "activation_record_invalid" and rss < base_rss + 150, (src, rss, base_rss)               # reading 300 MB costs at least 300 MB (and the decoded copy as much again)
+    out = subprocess.run([sys.executable, "-c", _CHILD % str(REPO), str(tmp_path)], capture_output=True, text=True, cwd=REPO, env={**os.environ, "OMP_NUM_THREADS": "1"}, timeout=300)
+    src, grown = out.stdout.split()
+    assert src == "activation_record_invalid" and int(grown) < 150, (src, grown, out.stderr[-300:])                    # RSS growth over the mode lookup: reading 400 MB costs at least 400 MB
 
 
 def _can_bind_mount(tmp):
