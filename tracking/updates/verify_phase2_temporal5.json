@@ -1,0 +1,61 @@
+[
+ {
+  "section": "P25",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-30",
+  "match": "^P25\\.06\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/dataplatform/rawstore.py",
+   "src/research/temporal_bridge.py",
+   "src/experiment/cache.py",
+   "src/experiment/verdict.py",
+   "src/experiment/run_manifest.py",
+   "src/experiment/identity_v2.py",
+   "src/experiment/vintage.py",
+   "src/experiment/nodes.py",
+   "src/experiment/inheritance.py",
+   "src/dataplatform/revisions.py",
+   "src/research/datalayer.py",
+   "docs/temporal_contract.md"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal5_verdict.py",
+   "tests/test_verify_phase2_temporal4_raw.py",
+   "tests/test_verify_phase2_temporal4_cache.py",
+   "tests/test_verify_phase2_temporal4_verdict.py",
+   "tests/test_verify_phase2_temporal4_replacements.py",
+   "tests/retired_temporal4.txt",
+   "tests/test_phase2_temporal_v3_fixes.py",
+   "tests/test_verify_phase2_temporal_v3_base.py",
+   "tests/test_verify_phase2_temporal_v3_cache.py",
+   "tests/test_verify_phase2_temporal_v3_manifest.py",
+   "tests/test_verify_phase2_temporal_v3_temporal.py",
+   "tests/test_verify_phase2_temporal_v3_identity.py",
+   "tests/test_verify_phase2_temporal_v3_api.py",
+   "tests/phase2_v3_helpers.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification round 5 at tip f64f44a (merged), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data, no network. T4-V1 and T4-S1 pins FAIL under --runxfail on a worktree of 9c0a3c5 and PASS at the tip; the flips are decorator-only (git diff shows only removed xfail lines; also T4-C1/C2/M1/R1 flips checked the same way). New file tests/test_verify_phase2_temporal5_verdict.py: 70 passed + 15 strict xfails (PINs T5-V1 x3, T5-V2 x12). Regression (tests/test_verify_phase2_temporal*, test_verify_phase2_temporal4*, test_phase2_temporal_*, test_experiment*.py, test_architecture.py): 2104 passed, 57 skipped, 18 xfailed, 0 failed (the sub-millisecond revisions test was green this run). HELD (a): the T4-S1 key floor HOLDS: keys '', ' ', '\\n', '0', '00', 15/16/31 bytes, 11 two-byte characters (22 B) give no seal and refuse formal, 32 bytes (hex, non-hex, 16 two-byte characters), BOM+64 hex, trailing newline, 100000-byte key seal and verify; an env key shorter than 32 bytes does not fall back to a good key file; short key files give no seal; a seal recomputed under b'', b'\\x00' or the short key never verifies; seal_verdict raises VerdictSealError under a short key. Residual: ml.deep.integrity.sign_durable (S14.0.27 fixer's file, unedited) still signs under any key length, but it is not a verdict-seal path and verify_verdict_seal rejects its output; the floor counts bytes, not entropy ('z'*32 is accepted). HELD (b) round-4 held-over claims re-run and PASS: 11 policies one gated component each; per policy formal without record refused (judge policy_id omitted, judge_benchmarked no root / bogus root), exploratory labelled exploratory with taint and unsealed, operator floor refuses exploratory, flag refuses formal, real record gives sealed run_formal for implemented runners and refuses the not_implemented ones, failed record / one-character-off identity refuse; unknown/blank/case-changed component ids refuse or raise TaintError; covered architectures on ungated components refuse; cache hit cannot bypass a stricter floor and preserves the no-tier label (memory and disk); manifest refuses unsealed, zero-seal, edited and swapped verdicts; invalid gate values refuse every tier. HELD (c) the lineage guard for DIRECT inputs holds in every shape tried: environment-independent, mixed raw+untiered in both orders, duplicate input, diamond with a formal sibling, exploratory ancestor, node-id collision, JSON round trip, clone, cache round trip, label swapped under the old seal, JSON text or dict passed as input. judge_spec/validate_spec always fill research_mode (default formal) so a spec-path gated node always has an explicit tier. build_manifest refuses a formal tier when the trainer verdict is run_unclaimed. FAILED (criterion unmet, two defects): PIN T5-V1: a policy-gated trainer judged with requested_tier=None (judge and judge_benchmarked, enforce, unset and flag) returns final_verdict run_unclaimed with label tier 'unclaimed' (claim_bearing False): the node is permitted to run with NEITHER the formal verdict NOR the explicit exploratory status. The literal criterion is 'Every node that trains or evaluates an architecture covered by the benchmark policy registry resolves its policy (policy_for) and obtains the formal verdict or the explicit exploratory status before running'; the words 'obtains the formal verdict or the explicit exploratory status' are unmet for this input, and the test text 'exploratory output labelled unvalidated' is not met either, because the output is labelled like raw data. Labelling it 'unclaimed' is not an explicit exploratory status and is not unvalidated-labelled. Not softened: the fixer's claim that refusing breaks 11 predecessor replacement tests concerns that oracle, not the criterion. PIN T5-V2: the new lineage guard checks only DIRECT inputs with role claim_bearing_artifact and not claim_bearing. Inserting ONE neutral utility or mathematical operator (features.build, risk.historical, adapter.artifact_from_report; depth 1, 2, 3 and 6 all tried) between the untiered trainer and judge('portfolio.construct', [..], 'formal') returns a SEALED run_formal verdict and a formal artifact with no benchmark record in its lineage: the T4-V1 laundering path is still open one node deeper, so the fixer's 'closing the laundering path' claim is false. build_manifest still refuses (trainer verdict run_unclaimed), judge_spec cannot reach it, so the leak is at the judge()/label level (a label-only consumer such as the cache would accept the formal label).",
+  "limitations": "HELD, two defects (strict-xfail pins in tests/test_verify_phase2_temporal5_verdict.py): T5-V1 gated trainer with no tier resolves to run_unclaimed (neither formal verdict nor explicit exploratory status; output labelled like raw data); T5-V2 a neutral/mathematical node between the untiered trainer and a formal consumer launders the no-tier state into a sealed run_formal verdict (guard sees direct inputs only). Suggested fix: refuse (or force exploratory) a gated node with requested_tier None at the source, or give the label an 'untiered' taint that pass-through nodes propagate like the exploratory taint. Residual (stated): no component executor exists, so 'before running' is a permission function nobody calls yet; seals are only as strong as the key and the in-process attacker model; the 32-byte floor counts bytes not entropy; ml.deep.integrity.sign_durable has no length floor (S14.0.27 fixer); a hand-edited canonical spec lacking research_mode (bypassing validate_spec) makes judge_spec resolve a gated node to run_unclaimed (same T5-V1 cause)."
+ }
+]
