@@ -1,0 +1,112 @@
+[
+ {
+  "section": "P29",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-30",
+  "match": "^P29\\.2\\.02$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/econometrics/statespace.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4w_statespace.py",
+   "tests/test_ts_wave4h_statespace_units.py",
+   "tests/test_verify_phase2_wave4v_statespace.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "failed",
+   "ui": "failed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 4w) at tip 55ee039 (src/econometrics, src/forecast and src/benchmarks/policy.py unchanged since 9a698ca), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only, no network. Pin: the flipped fixed-q causality pin FAILS under --runxfail on b6439d5 and PASSES now (decorator-only, diff shows only decorator lines removed). Independent oracle: batch exact-diffuse Gaussian conditioning in 70-digit mpmath (prior 1e40), no recursion. HELD: scale invariance 1e-6..1e6 matches the exact diffuse smoothed level/slope to <=1e-8 sd and log-likelihood to <=1e-7 (local level and LLT, with/without gaps, gap at step 0); the finite prior 1e7 (sd^2+mean^2) error is O(1e-9 sd) at mean/sd<=1; modest shifts (mean/sd 100) 4e-7 sd. Gap inside the diffuse window: smoother exact, likelihood differs from the exact diffuse one by 4 to 24 (documented limit; moves exactly -0.5 ln 10 for kappa 1e6->1e7, kappa-free for a gap at step 40). Hedge ratio fixed q: filtered beta, alpha, spread and expanding z-score bitwise prefix-equal at 7 cuts under 4 kinds of future rewrite (noise, 1e9, constants, NaN block); equals my hand filter to 1e-8 including the expanding z formula; time_varying_regression causal_init prefix-equal for 2 regressors, negative controls (smoother, default causal_init=False, q=None ML) leak as documented; refit_on_prefix equals prefix fit and ignores later data (q fixed and None). Retirements judged: (a) LLT gaps test: legitimate premise change, oracle statsmodels with the production prior is a different engine and my exact oracle independently confirms the prior is immaterial, BUT the replacement dropped the forecast(4) assertion: restored in my file (3 cases pass); (b) burn-in test: replacement keeps every assertion, legitimate; (c) diffuse pin: the statsmodels default-tolerance oracle IS defective at scale 1e-6 (differs from tolerance 1e-40 by >1 percent sd, measured 8.7 percent of the max abs on the pin series, not 18), production matches my exact oracle to 1e-9 sd, retirement legitimate; (d) kappa test: replacement accepts either outcome (or-escape), a weakening in form, replaced by an exact version in my file (both cases exact to 1e-5). Constant and numerically constant series raise ValueError. Regression one worker: tests/test_ts_*.py (not test_ts_deep) + test_verify_phase2_wave4* + test_econometrics: 1110 passed, 24 skipped, 4 xfailed, 22 failed, 1 error in 3088 s; 21 failures were my new oracle tests (global mpmath precision altered by an earlier test; fixed in the test helper with a local workdps, then 4-file rerun 113 passed, 9 skipped, 3 xfailed = my 3 pins); 1 failure test_verify_phase2_wave4p_compare::test_gw_and_mcs (MCS keeps only 2 of 3 equal models) also fails at 9a698ca, pre-existing and unrelated to these rows; 1 teardown error (torch thread-count state guard) on test_verify_phase2_wave4p_leakage::netforecaster, passes alone, environmental. tests/test_time_parse_autoprobe.py 3 failed 10 passed (Section 5 time-parse area, not ours, not fixed). ",
+  "limitations": "Verdict held: Implemented \u2014 unverified. DEFECT (strict pin test_pin_local_level_shift_invariance_holds_for_a_large_mean_to_sd_ratio): the claimed shift invariance 'to order 1e-7' fails in float64 because P0/H is about 1e7 (1+(mean/sd)^2) and P - K Z P cancels: smoothed level off the exact diffuse answer by 6.8e-5 to 1e-3 sd at mean/sd = 1e3 (series dependent), 7e-4 at 3e3, 1.5e-2 at 1e4, 4.4e-2 sd at 3e4 with log-likelihood off by 0.58; the Wave 4h tests used 1e-3 sd. Fix: filter the centred series and add the mean back. Second reason: api/ui are claimed yes but only the ARIMA route exists; no route or UI exposes local_level, local_linear_trend, time_varying_regression, kalman_hedge_ratio (exposure is row P29.2.01, Not started); the layer claim is unsupported for the state-space and Kalman part. Literal numerical criteria otherwise met (ARIMA part verified in Wave 4u). Parameter CI coverage of ARIMA is test-side only (no production parameter standard errors)."
+ },
+ {
+  "section": "P29",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-30",
+  "match": "^P29\\.1\\.02$",
+  "status": "In progress",
+  "files": [
+   "src/forecast/evaluate.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4w_statespace.py",
+   "tests/test_ts_wave4h_purge.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 4w) at tip 55ee039 (src/econometrics, src/forecast and src/benchmarks/policy.py unchanged since 9a698ca), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only, no network. Literal criterion: protocol implemented once in src/forecast/evaluate.py AND registered as a task-family entry in the benchmark policy registry (baselines, metrics, DM/MCS), fail closed under formal tier, exploratory stamped unvalidated, no threshold, OWNER DECISION. Checked: evaluate_fair formal tier without baselines raises ProtocolError (fail closed); exploratory run stamped UNVALIDATED; identical origins for formal and exploratory; loss matrix origins x models; promotion_eligible False with blocker; default accepts overlapping origins and labels them; purge_embargo opt-in refuses step < horizon+e. src/benchmarks/policy.py registers 11 policies, none a time-series forecast task family (ids listed: ml.forward_return.neural, ml.factor_mlp, tsfm.zero_shot, dist.mdn_pnn, scenario.generative, network.gnn, hedging.deep, sde.neural, pinn, graph.forecast, rl.deep). Strict pin test_pin_a_time_series_forecast_task_family_is_registered_in_the_benchmark_policy_registry fails under --runxfail. Opt-in purge is NOT required by the literal text (it names none), so its opt-in status is not the blocker; the missing registration is. Regression one worker: tests/test_ts_*.py (not test_ts_deep) + test_verify_phase2_wave4* + test_econometrics: 1110 passed, 24 skipped, 4 xfailed, 22 failed, 1 error in 3088 s; 21 failures were my new oracle tests (global mpmath precision altered by an earlier test; fixed in the test helper with a local workdps, then 4-file rerun 113 passed, 9 skipped, 3 xfailed = my 3 pins); 1 failure test_verify_phase2_wave4p_compare::test_gw_and_mcs (MCS keeps only 2 of 3 equal models) also fails at 9a698ca, pre-existing and unrelated to these rows; 1 teardown error (torch thread-count state guard) on test_verify_phase2_wave4p_leakage::netforecaster, passes alone, environmental. tests/test_time_parse_autoprobe.py 3 failed 10 passed (Section 5 time-parse area, not ours, not fixed). ",
+  "limitations": "Stays In progress: the literal criterion requires registration of a task-family entry, which does not exist and awaits an owner decision (docs/phase_ii/ts_forecast_policy_proposal.md); until then no formal run can be promotion eligible. policy.py not edited. api/ui layers not assessed in this pass."
+ },
+ {
+  "section": "P29",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-30",
+  "match": "^P29\\.4\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/econometrics/factor.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4w_statespace.py",
+   "tests/test_verify_phase2_wave4r_bvar_dfm.py",
+   "tests/test_verify_phase2_wave4e_bvar_dfm.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 4w) at tip 55ee039 (src/econometrics, src/forecast and src/benchmarks/policy.py unchanged since 9a698ca), Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data only, no network. Hand-coded eigenvalue Bai-Ng oracle equals production IC1/IC2/IC3 to 1e-10 on 30 random panels and in 200 of 200 reps at each of 9 settings. Selection rates, 200 reps, my seeds, AR(0.5) factors, unit idio variance, IC1/IC2/IC3: N=100,T=200,r=3 1.000/1.000/0.850; N=T=200 r=3 1.000/1.000/0.350; N=T=300 1.000/1.000/0.895; N=T=400 1.000/1.000/1.000; N=50,T=100 0.985/1.000/0.215; r=1 N=100,T=200 1/1/1; r=1 N=T=200 1/1/1; r=5 N=100,T=200 0.990/1.000/0.350; N=T=100 r=3 1.000/1.000/0.000. Factor-space angle through the production fit shrinks over (15,40),(50,120),(150,300) (monotone, 15 reps). Ragged edge: 10 percent MCAR keeps the factor space within 8 degrees of the dense fit (measured change 0.2 to 0.5 degrees) and the common component of the missing cells correlated >0.9 with the truth; error rises monotonically with the missing share (documented loss, ts_econometrics_dossier). Nowcast causality: with the model held fixed the filtered states up to the cut are bitwise unchanged by a rewritten future; the smoother changes (negative control); parameters fitted on the full sample are not causal (documented, refit required). Regression one worker: tests/test_ts_*.py (not test_ts_deep) + test_verify_phase2_wave4* + test_econometrics: 1110 passed, 24 skipped, 4 xfailed, 22 failed, 1 error in 3088 s; 21 failures were my new oracle tests (global mpmath precision altered by an earlier test; fixed in the test helper with a local workdps, then 4-file rerun 113 passed, 9 skipped, 3 xfailed = my 3 pins); 1 failure test_verify_phase2_wave4p_compare::test_gw_and_mcs (MCS keeps only 2 of 3 equal models) also fails at 9a698ca, pre-existing and unrelated to these rows; 1 teardown error (torch thread-count state guard) on test_verify_phase2_wave4p_leakage::netforecaster, passes alone, environmental. tests/test_time_parse_autoprobe.py 3 failed 10 passed (Section 5 time-parse area, not ours, not fixed). ",
+  "limitations": "Held In progress. Literal criterion 'Bai-Ng IC selects the true r in at least 95 percent of 200 replications for adequate N,T': MET by IC1 and IC2 (all N>=50,T>=100 settings tested, the default selector is ic2), MET by IC3 only at N=T>=400; NOT met by IC3 at N=T=200 (0.350) or N=100,T=200 (0.850), where IC1/IC2 are perfect, and bai_ng_criteria/select_n_factors return and accept IC3 unguarded. 'Adequate' is undefined in the criterion; I do not resolve that ambiguity in favour of Verified. Strict pin test_pin_ic3_selects_the_planted_r_at_n_t_200 fails under --runxfail. Second blocker: api and ui are 'no' in the tracker (no DFM or Bai-Ng route; exposure is P29.2.01, Not started); to Verify, the lead must either rule 'adequate' = N,T>=400 for IC3 (or gate ic3), and set api/ui to n/a with that reason, or build the surface."
+ }
+]

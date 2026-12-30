@@ -5,7 +5,12 @@ import mpmath as mp
 mp.mp.dps = 70
 
 
-def exact_diffuse(y, T, Z, H, Q, kappa=mp.mpf(10) ** 40):
+def exact_diffuse(y, T, Z, H, Q, kappa=None):
+    with mp.workdps(70):                              # local precision: other tests change the global mp.dps
+        return _exact_diffuse(y, T, Z, H, Q, mp.mpf(10) ** 40 if kappa is None else kappa)
+
+
+def _exact_diffuse(y, T, Z, H, Q, kappa):
     n, k = len(y), len(T)
     Tm = mp.matrix(T)
     Zm = mp.matrix([Z])                                  # 1 x k
