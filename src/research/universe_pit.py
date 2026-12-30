@@ -168,7 +168,16 @@ class PitUniverse:
 
     def coverage_on(self, dates, known_at=None, as_known: str = "final") -> pd.Series:
         """The declared completeness of the history on each date (``unavailable`` where nothing was declared by then). In ``decision`` mode a declaration counts from its known date."""
-        idx = _index(dates)
+        self._gate_dates(dates, as_known)
+        return self._coverage(_index(dates), known_at, as_known)
+
+    def _gate_dates(self, dates, as_known: str) -> None:
+        """In ``decision`` mode each date is a decision INSTANT: a zone-less clock time (text or naive intraday index) is refused like every other read (``naive_clock='utc'`` on the store is the explicit legacy policy)."""
+        if as_known == "decision" and getattr(self.store, "naive_clock", "refuse") == "refuse":
+            from ..utils.timeparse import refuse_naive_clock_times
+            refuse_naive_clock_times(dates, "dates", UniverseHistoryError)
+
+    def _coverage(self, idx, known_at, as_known: str) -> pd.Series:
         ev = self._events(known_at if known_at is not None else FOREVER, revisions=as_known == "decision")
         c = ev[ev["entity"] == COVERAGE_KEY]
         out = []
@@ -183,11 +192,12 @@ class PitUniverse:
         :class:`UniverseHistoryError` naming the first such date and its status. A security the universe never recorded is not a member (and is listed in ``unrecorded``)."""
         if as_known not in ("final", "decision"):
             raise UniverseHistoryError("as_known must be 'final' or 'decision'")
+        self._gate_dates(dates, as_known)
         idx = _index(dates)
         secs = [str(s).strip().upper() for s in securities]
         if len(idx) == 0 or not secs:
             raise UniverseHistoryError("dates and securities must not be empty")
-        cov = self.coverage_on(idx, known_at, as_known)
+        cov = self._coverage(idx, known_at, as_known)
         bad = cov[cov != "complete"]
         if strict and len(bad):
             raise UniverseHistoryError(f"the universe history is {bad.iloc[0]!r} on {bad.index[0].date()} ({len(bad)} of {len(idx)} dates are not covered by a complete history): research that depends on membership is refused; "

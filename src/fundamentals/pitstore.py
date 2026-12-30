@@ -15,6 +15,7 @@ records when and from what the export was made and the availability settings use
 from __future__ import annotations
 
 import json
+import threading
 import os
 from dataclasses import asdict
 from datetime import date, datetime, timezone
@@ -113,6 +114,11 @@ class PitStore:
             raise FundamentalsError(f"no point-in-time export in {self.dir}: run the export first")
         self.manifest = json.loads((self.dir / "manifest.json").read_text())
         self._con = None
+        self._lock = threading.RLock()                       # ONE DuckDB connection is not safe for concurrent execute()+fetch: every query holds the lock, so no thread ever sees another's result
+
+    def _run(self, sql: str, args=None) -> pd.DataFrame:
+        with self._lock:
+            return self.con().execute(sql, args).df() if args is not None else self.con().execute(sql).df()
 
     def con(self):
         if self._con is None:
@@ -150,18 +156,18 @@ class PitStore:
             where.append("NOT availability_estimated")
         sql = (f"SELECT * EXCLUDE (rn, rank) FROM (SELECT *, {self._rank_sql()} AS rank, ROW_NUMBER() OVER (PARTITION BY security_id, fiscal_period, period_end, metric_code "
                f"ORDER BY {self._rank_sql()}, vintage DESC, available_at DESC) AS rn FROM obs WHERE {' AND '.join(where)}) WHERE rn = 1 ORDER BY security_id, period_end, fiscal_period, metric_code")
-        return self.con().execute(sql, args).df()
+        return self._run(sql, args)
 
     def vintages(self, security_id: int, metric: str) -> pd.DataFrame:
         """Every vintage of one line of one company with its availability date: the original and each restatement, side by side."""
         if not self.manifest["rows"]:
             return pd.DataFrame(columns=COLUMNS)
-        return self.con().execute("SELECT fiscal_period, period_end, provider, vintage, value, is_restated, filing_date, available_at, availability_estimated, accession, extraction_method FROM obs "
-                                  "WHERE security_id = ? AND metric_code = ? ORDER BY period_end, fiscal_period, provider, vintage", [int(security_id), metric]).df()
+        return self._run("SELECT fiscal_period, period_end, provider, vintage, value, is_restated, filing_date, available_at, availability_estimated, accession, extraction_method FROM obs "
+                                  "WHERE security_id = ? AND metric_code = ? ORDER BY period_end, fiscal_period, provider, vintage", [int(security_id), metric])
 
     def summary(self) -> pd.DataFrame:
         """Rows, companies and the first and latest availability by country and provider."""
         if not self.manifest["rows"]:
             return pd.DataFrame()
-        return self.con().execute("SELECT country, provider, COUNT(*) AS rows, COUNT(DISTINCT security_id) AS companies, MIN(period_end) AS first_period, MAX(period_end) AS last_period, MAX(available_at) AS last_available, "
-                                  "SUM(CASE WHEN availability_estimated THEN 1 ELSE 0 END) AS estimated FROM obs GROUP BY country, provider ORDER BY country, provider").df()
+        return self._run("SELECT country, provider, COUNT(*) AS rows, COUNT(DISTINCT security_id) AS companies, MIN(period_end) AS first_period, MAX(period_end) AS last_period, MAX(available_at) AS last_available, "
+                                  "SUM(CASE WHEN availability_estimated THEN 1 ELSE 0 END) AS estimated FROM obs GROUP BY country, provider ORDER BY country, provider")

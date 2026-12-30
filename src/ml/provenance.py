@@ -58,15 +58,29 @@ def _column_bytes(values) -> bytes:
     return "\x1f".join("" if v is None or (isinstance(v, float) and v != v) else str(v) for v in s.tolist()).encode("utf-8")
 
 
-def frame_hash(obj) -> dict:
-    """The full-content hash of a frame or series: its index (every level), its columns and every value. ``{"sha256", "rows", "columns", "first", "last"}``; ``None`` hashes as an absent input."""
+FRAME_HASH_VERSION = 2          # 2: a datetime column hashes by its INSTANTS, not by its resolution (ns/us/ms/s give one hash). 1 is the legacy form (the unit was part of the dtype text), kept for old manifests
+
+
+def _dtype_text(t, version: int) -> str:
+    kind = str(getattr(t, "kind", "O"))
+    if version >= 2 and kind == "M":
+        tz = getattr(t, "tz", None)
+        return "M:datetime64" + ("" if tz is None else "[tz]")                                    # the unit is a storage detail; the bytes below are UTC nanoseconds whatever the unit
+    return kind + ":" + str(t)
+
+
+def frame_hash(obj, version: int = FRAME_HASH_VERSION) -> dict:
+    """The full-content hash of a frame or series: its index (every level), its columns and every value. ``{"sha256", "rows", "columns", "first", "last", "hash_version"}``; ``None`` hashes as an absent input.
+    ``version=1`` reproduces the legacy hash (a datetime column's unit changed it); it exists to verify old manifests and is never the default."""
+    if version not in (1, 2):
+        raise ValueError("version must be 1 (legacy) or 2")
     if obj is None:
-        return {"sha256": None, "rows": 0, "columns": 0, "first": None, "last": None}
+        return {"sha256": None, "rows": 0, "columns": 0, "first": None, "last": None, "hash_version": version}
     if isinstance(obj, pd.Series):
         obj = obj.to_frame("value")
     h = hashlib.sha256()
     h.update(canon([str(c) for c in obj.columns]).encode())
-    h.update(canon([str(getattr(t, "kind", "O")) + ":" + str(t) for t in obj.dtypes]).encode())
+    h.update(canon([_dtype_text(t, version) for t in obj.dtypes]).encode())
     index = obj.index
     levels = [index.get_level_values(i) for i in range(index.nlevels)]
     h.update(f"index:{index.nlevels}".encode())
@@ -76,7 +90,7 @@ def frame_hash(obj) -> dict:
         h.update(_column_bytes(obj[c]))
     first = str(index[0]) if len(index) else None
     last = str(index[-1]) if len(index) else None
-    return {"sha256": h.hexdigest(), "rows": int(len(obj)), "columns": int(obj.shape[1]), "first": first, "last": last}
+    return {"sha256": h.hexdigest(), "rows": int(len(obj)), "columns": int(obj.shape[1]), "first": first, "last": last, "hash_version": version}
 
 
 def mapping_hash(mapping: dict | None) -> str | None:

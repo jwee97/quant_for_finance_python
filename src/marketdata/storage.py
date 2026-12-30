@@ -27,7 +27,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp, format_time, parse_time
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp, format_time, parse_time, refuse_naive_clock_time
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS bars(provider TEXT, asset_class TEXT, symbol TEXT, timespan TEXT, multiplier INTEGER, adjusted INTEGER, ts TEXT,
@@ -145,8 +145,16 @@ class MarketStore:
                 c.execute("INSERT INTO versions VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", (*key, version, fetched, added, revised, stamps[0] if stamps else None, stamps[-1] if stamps else None, reason))
         return {"added": added, "revised": revised, "version": version, "rows": span[2], "first": span[0], "last": span[1]}
 
-    def read_bars(self, key: tuple, start: str | None = None, end: str | None = None) -> pd.DataFrame:
+    def read_bars(self, key: tuple, start: str | None = None, end: str | None = None, naive_clock: str = "refuse") -> pd.DataFrame:
+        """Bars of one series between ``start`` and ``end``. A date-only bound keeps its documented whole-day meaning. For an INTRADAY series a bound given as TEXT with a clock time must carry a zone
+        (``naive_clock='refuse'``; ``'utc'`` is the explicit legacy policy): the bound decides which observations a backtest sees."""
         provider, asset_class, symbol, timespan, mult, adjusted = key
+        if naive_clock not in ("refuse", "utc"):
+            raise ValueError("naive_clock must be 'refuse' or 'utc'")
+        if naive_clock == "refuse" and not is_daily(timespan):
+            for _n, _v in (("start", start), ("end", end)):
+                if isinstance(_v, str) and _v.strip():
+                    refuse_naive_clock_time(_v, _n, ValueError)
         q, args = "SELECT ts, open, high, low, close, volume, vwap, transactions, settlement_price FROM bars WHERE provider=? AND asset_class=? AND symbol=? AND timespan=? AND multiplier=? AND adjusted=?", list(key)
         daily = is_daily(timespan)
         if start is not None and not (isinstance(start, str) and not start.strip()):

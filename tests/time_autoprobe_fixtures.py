@@ -260,6 +260,10 @@ FIXTURES.update({
     "validation.dm_tests:long_run_covariance": lambda: {"z": np.random.default_rng(5).normal(size=(120, 2)), "lag": 3},
     "validation.dm_tests:resolve_lag": lambda: {"lag": 4, "horizon": 1, "n": 120, "kernel": "bartlett"},
     "validation.inference_adapter:forecast_comparison": lambda: {"loss_a": _losses(3)[0], "loss_b": _losses(3)[1], "horizon": 1},
+    "derivatives.synthetic:generate_market": lambda: {"n_days": 30},                       # a cheap baseline (the default 504 days takes over a minute under load and was skipped)
+    "engine.synthetic:synthetic_multi_asset_market": lambda: {"n_days": 30, "with_options": False},
+    "validation.inference_report:inference_stamp": lambda: {"method": "hac", "lag": 5},
+    "validation.inference_report:panel_interval": lambda: {"values": np.random.default_rng(3).normal(size=60), "entity": np.repeat(np.arange(6), 10), "period": np.tile(np.arange(10), 6)},
     "validation.inference_studies:clark_west_task": lambda: {"rng": np.random.default_rng(6), "beta": 0.0},
     "validation.inference_studies:mcs_task": lambda: {"rng": np.random.default_rng(7), "n": 60, "m": 3, "shift": 0.0, "statistic": "T_max", "n_boot": 49},
 })

@@ -22,7 +22,7 @@ import pandas as pd
 
 from .contracts import REVISION_POLICIES
 from .events import COLUMNS
-from src.utils.timeparse import as_datetime64, as_datetime_index, as_timestamp, ns_clamped, parse_duration, parse_time
+from src.utils.timeparse import as_datetime64, as_datetime_index, as_timestamp, ns_clamped, parse_duration, parse_time, refuse_naive_clock_time
 
 PRICE_ORDER = ("quote", "trade", "bar", "mark", "settlement")
 
@@ -87,6 +87,15 @@ class _Group:
             best[i] = cur
         self.best = best
         self.has_revisions = len(np.unique(obs)) != len(obs)
+
+
+def _gate_text_clock(t, name: str, naive_clock: str) -> None:
+    """The strict read gate for a decision instant given as TEXT: a zone-less clock time string ('2024-01-02 11:00') is refused (``naive_clock='utc'`` is the explicit legacy policy). A Timestamp / datetime
+    OBJECT is the engine's own clock (naive UTC by the platform convention) and is unchanged."""
+    if naive_clock not in ("refuse", "utc"):
+        raise ValueError("naive_clock must be 'refuse' or 'utc'")
+    if naive_clock == "refuse" and isinstance(t, str):
+        refuse_naive_clock_time(t, name, ValueError)
 
 
 class PointInTimeStore:
@@ -162,8 +171,9 @@ class PointInTimeStore:
             raise AssertionError(f"{self.violations} queries returned data that was not yet available")
 
     # ----------------------------------------------------------------------------------------------------------------------------- lookups
-    def latest(self, instrument_id: str, event_type: str, ts, max_age=None) -> Obs | None:
+    def latest(self, instrument_id: str, event_type: str, ts, max_age=None, naive_clock: str = "refuse") -> Obs | None:
         """The latest observation of ``(instrument, type)`` known at ``ts``, or None if there is none or it is older than ``max_age``."""
+        _gate_text_clock(ts, "ts", naive_clock)
         ts = parse_time(ts, "ts")                                    # parse BEFORE the lookup: an unknown instrument must not hide a bad time
         age_limit = self.max_age if max_age is None else parse_duration(max_age, "max_age")
         g = self._groups.get((instrument_id, event_type))
@@ -178,8 +188,10 @@ class PointInTimeStore:
         self._note(ts, g.avail[j])
         return Obs(self, int(g.rows[j]))
 
-    def history(self, instrument_id: str, event_type: str, field: str, ts, n: int | None = None, since=None) -> pd.Series:
+    def history(self, instrument_id: str, event_type: str, field: str, ts, n: int | None = None, since=None, naive_clock: str = "refuse") -> pd.Series:
         """The series of ``field`` over observation times known at ``ts`` (revisions resolved by the policy), last ``n`` points, from ``since`` if given."""
+        _gate_text_clock(ts, "ts", naive_clock)
+        _gate_text_clock(since, "since", naive_clock)
         ts = parse_time(ts, "ts")                                    # parse BEFORE the lookup
         since_ns = None if since is None else ns_clamped(parse_time(since, "since"))          # a bad `since` is refused whatever the lookup finds
         if n is not None:
