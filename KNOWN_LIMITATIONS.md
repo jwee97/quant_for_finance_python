@@ -437,3 +437,12 @@ What was implemented, without weakening the default and without editing MASTER_S
 * The per-cell object-column encoding is a Python loop: hashing a very large object column is slower than the v2 join.
 * `BitemporalStore`: still one SQLite connection per object, bound to its creating thread; the retry bound is 120 s and the typed error is `DataLayerError`. The loaded-machine test uses 16 threads x 60 appends and 6 busy processes; a heavier or networked file system was not tested. WAL leaves `-wal` and `-shm` files beside the database.
 * Retired older tests: see `tests/retired_round17.txt` (now with the round-15 hash control replaced in `tests/test_section5_round20_additions.py`).
+## Gate stage round 9 (Dec 30; Implemented, unverified)
+
+* The licence gate is still NOT activated; stage 4 must be repeated on this code (mapping digest `ff648e0f0dd3006a3b8117860095674e4eac718d75081ed19667db40e68329a8`).
+* The runtime audit hook is the primary control for in-process writers, but it is path-based: it cannot see child processes, native code that writes directly (scipy's Matrix Market writer), bytes on an open socket, or a program that never installed it, and it cannot know that bytes written to an allowed root are licensed data. It cannot be removed once installed. A deployment that bind-mounts or relocates `data/user` outside the allowed roots needs the roots changed (they are in the digest).
+* The static scan remains a tripwire with named residuals; its detection rate on fresh idioms is not 100 per cent and never will be.
+* Display and default-deny counting is a heuristic: words, ascii85, base32, escape-encoded text and one-bit-per-element encodings are not recognised.
+* A comment or reformatting change in a counted or scanned function changes the digest and invalidates a record.
+* Without `.git` the activation validator cannot compare the report with a commit copy; the optional `report_sha256` is the only protection there.
+

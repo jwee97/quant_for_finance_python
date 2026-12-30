@@ -51,6 +51,19 @@ STAGES = (
                "route enforcement is a heuristic over payload size and shape (a total budget of numbers, blobs and an unfinished walk are refused), not a content classifier."},
 )
 
+# The owner acceptance list of the round-9 stage 4 report (kept in the text of every activation report; round 9: R9 item 6).
+OWNER_ACCEPTANCE = (
+    "The 14 export paths with no runtime check (bundle.any, client.download, the data.committed_* files, package.free_data_csv, writer.markdown_renderers, writer.reports, writer.scripts): 8 of them are the tracked provider data files themselves, protected at commit time only.",
+    "The display limits (250 per series, 1000 in total, three per-route limits) are the implementer's rule of thumb, not a rights finding; they apply per request, so a route that takes a window parameter can be paged; the route classes are the implementer's.",
+    "Classified routes (none, internal) are not content-inspected; /api/job/ results are internal.",
+    "The writer scan is a tripwire: enforcement of writer paths is detection only at commit time; at run time the audit hook refuses writes outside the allowed roots by any API, but it cannot see child processes, native code that writes directly, bytes on an open socket, or a program that never installed it.",
+    "The activation validator trusts a self-declared verifier name and the report's own verdict line; it cannot prove the report is genuine.",
+    "Internal display of provider data stays allowed up to the limit; local backup creation is refused under enforcement.",
+    "Routes unexercised by any sweep (state, provider key or destructive): about 232 of 545.",
+    "The digest binds constants, tables, the patterns and the source text of the counting and scanning functions, not their behaviour on inputs no test has tried; a source reformatting changes it.",
+)
+
+
 _EXPORT_ROUTE = dict(gate.ROUTE_OWNER_OPERATIONS)
 PATH_OWNER_OPERATIONS = {
     **{pid: ops for pid, ops in _EXPORT_ROUTE.items()},
@@ -100,6 +113,34 @@ def mapping_verification() -> dict:
             "mapping_digest": mapping_digest()}
 
 
+_LOGIC_PATTERNS = ("_NUMTOKEN", "_B64", "_HEX", "_DIGITRUN", "_DATETIME", "_REDIRECT")
+_LOGIC_FUNCTIONS = ("payload_stats", "_text_numbers", "_is_chunk", "_chunked_blob", "_spaced_blob", "_blob_text", "_mime_blob", "looks_tabular", "_walk", "_rows_like", "longest_series", "display_limit", "route_result_guard",
+                    "command_writes", "ast_writes", "_round7_writes")
+_LOGIC_TABLES = ("_REF_WRITER_ATTRS", "_STREAM_CALLS", "_ALWAYS_WRITE", "_CANON_WRITERS", "_WRITER_METHODS", "_SHELL_WRITERS", "_SUBPROC", "_MODE_OPENERS", "DIGITRUN_CHARS_PER_NUMBER", "SHORT_TEXT", "CHUNK_MIN_CHARS")
+
+
+def _source_hash(fn) -> str:
+    """SHA-256 of a function's source text (falling back to its bytecode and constants when the source file is not shipped)."""
+    import inspect
+    fn = getattr(fn, "__wrapped__", fn)
+    try:
+        return hashlib.sha256(inspect.getsource(fn).encode()).hexdigest()
+    except (OSError, TypeError):
+        c = getattr(fn, "__code__", None)
+        return hashlib.sha256(repr((c.co_code, c.co_consts, c.co_names)).encode()).hexdigest() if c else "none"
+
+
+def _logic_digest_parts() -> dict:
+    """Round 9 (R9-G1): what the digest binds besides the constants and tables: the regular expressions that define a number, a blob and a date, the source of every function of the display counter, the default-deny
+    and the writer scan, the writer tables, and the runtime guard's allowed and licensed roots and checks. A change of the logic after verification therefore invalidates the record."""
+    from . import audit_guard
+    return {"patterns": {n: getattr(gate, n).pattern for n in _LOGIC_PATTERNS},
+            "functions": {n: _source_hash(getattr(gate, n)) for n in _LOGIC_FUNCTIONS},
+            "tables": {n: sorted(map(str, getattr(gate, n))) if isinstance(getattr(gate, n), (set, frozenset, tuple, list)) else str(getattr(gate, n)) for n in _LOGIC_TABLES},
+            "audit_guard": {"allowed": list(audit_guard.ALLOWED_WRITE_ROOTS), "licensed": list(audit_guard.LICENSED_ROOTS), "system": list(audit_guard.ALLOWED_SYSTEM_ROOTS), "patterns": list(audit_guard.ALLOWED_FILE_PATTERNS),
+                            "functions": {n: _source_hash(getattr(audit_guard, n)) for n in ("_check", "classify_path", "_hook", "_command_parts", "_opening_for_write")}}}
+
+
 def mapping_digest() -> str:
     """SHA-256 of the canonical mapping: an activation record must name the digest the independent verifier checked."""
     inventory = {i: {"operations": list(p.operations), "datasets": list(p.datasets), "locators": list(p.locators), "kind": p.kind} for i, p in sorted(gate._BY_ID.items())}
@@ -110,7 +151,8 @@ def mapping_digest() -> str:
                                   "verb_pattern": gate._EXPORTISH.pattern, "verb_exempt": list(gate._EXPORTISH_EXEMPT),
                                   "route_table": {k: list(v) for k, v in sorted(route_classes.ROUTE_TABLE.items())}, "prefix_table": {k: list(v) for k, v in sorted(route_classes.PREFIX_TABLE.items())}},
                        "thresholds": {c: getattr(gate, c) for c in ("DISPLAY_MAX_POINTS", "DISPLAY_TOTAL_POINTS", "COLUMN_MIN_LEN", "BLOB_MIN_CHARS", "HEX_MIN_CHARS", "WALK_MAX_DEPTH", "WALK_MAX_NODES", "STAT_MAX_NODES", "STAT_MAX_TEXT")},   # round 8: what the display class and the default-deny measure
-                       "display_limits": {k: list(v) for k, v in sorted(route_classes.DISPLAY_LIMITS.items())}, "tabular_keys": sorted(gate._TABULAR_KEYS)}, sort_keys=True, separators=(",", ":"))                                                      # what each path declares (V4-A2b)
+                       "display_limits": {k: list(v) for k, v in sorted(route_classes.DISPLAY_LIMITS.items())}, "tabular_keys": sorted(gate._TABULAR_KEYS),
+                       "logic": _logic_digest_parts()}, sort_keys=True, separators=(",", ":"))                                                      # what each path declares (V4-A2b)
     return hashlib.sha256(blob.encode()).hexdigest()
 
 
@@ -165,6 +207,7 @@ def staged_decision(path_id: str, datasets=None) -> StagedDecision:
 _COMMIT = re.compile(r"[0-9a-f]{40}")
 _DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})\Z")                                   # ASCII digits only
 ACTIVATION_FIELDS = ("activated_on", "commit", "mode", "mapping_digest", "independent_verifier", "verification_report", "owner_approval_ref")
+ACTIVATION_OPTIONAL = ("report_sha256",)         # round 9: the SHA-256 of the verification report's bytes; when present it must equal the file on disk AND the file at the activation commit
 ACTIVATION_SCHEMA = {
     "activated_on": "ISO date the gate was ACTUALLY switched to enforce (never a planned date)",
     "commit": "40-hex git commit at which enforcement became the default",
@@ -264,7 +307,7 @@ def validate_activation_record(rec: dict, implementers=("gate-stage-implementer"
     root = Path(root or ROOT)
     if not isinstance(rec, dict):
         raise GateStageError("an activation record is a JSON object")
-    extra, missing = set(rec) - set(ACTIVATION_FIELDS), [f for f in ACTIVATION_FIELDS if not rec.get(f)]
+    extra, missing = set(rec) - set(ACTIVATION_FIELDS) - set(ACTIVATION_OPTIONAL), [f for f in ACTIVATION_FIELDS if not rec.get(f)]
     if extra or missing:
         raise GateStageError(f"activation record fields: missing {missing}, unexpected {sorted(extra)}")
     m = _DATE.match(rec["activated_on"]) if isinstance(rec["activated_on"], str) else None
@@ -329,6 +372,22 @@ def validate_activation_record(rec: dict, implementers=("gate-stage-implementer"
     named = [m.group(1) for m in re.finditer(r"(?im)^\s*verifier\s*:\s*(.+?)\s*$", text)]                                                       # V4-A4: the report names its verifier
     if not named or any(_norm_identity(n) != _norm_identity(ver) for n in named):
         raise GateStageError("verification_report must carry a 'Verifier: <name>' line that names the recorded independent_verifier (and nobody else)")
+    if re.search(r"(?im)^.*stage\s*4\W*fail.*$", text) or re.search(r"(?im)^.*stage\s*4\W*fail.*$", working):
+        raise GateStageError("verification_report contains a 'STAGE 4 FAIL' line in some spelling: a report that records a failure anywhere is no verification")                    # R9: any spelling, anywhere
+    if git:
+        try:
+            disk = target.read_bytes()
+        except OSError:
+            raise GateStageError("verification_report cannot be read") from None
+        if disk != text.encode("utf-8", errors="ignore") and disk.decode("utf-8", errors="ignore") != text:
+            raise GateStageError("the verification report on disk differs from the report at the activation commit: a report edited after activation does not stand")           # R9
+    if "report_sha256" in rec:
+        try:
+            on_disk = hashlib.sha256(target.read_bytes()).hexdigest()
+        except OSError:
+            raise GateStageError("verification_report cannot be read") from None
+        if rec["report_sha256"] != on_disk or (git and hashlib.sha256(text.encode("utf-8", errors="ignore")).hexdigest() != on_disk and rec["report_sha256"] != hashlib.sha256(text.encode("utf-8", errors="ignore")).hexdigest()):
+            raise GateStageError("report_sha256 does not match the verification report")
     verdicts = [m.group(1) for m in _VERDICT_LINE.finditer(text)]                                                                                  # R8-V1: the report's own conclusion must be exactly 'STAGE 4 PASS'
     last = next((x.strip() for x in reversed(text.splitlines()) if x.strip()), "")
     if last != "STAGE 4 PASS" or any(v != "PASS" for v in verdicts):
@@ -409,7 +468,7 @@ def enforcement_coverage() -> dict:
 def report() -> dict:
     mv = mapping_verification()
     decisions = {p.id: staged_decision(p.id).as_dict() for p in gate.PATHS}
-    return {"stages": [dict(s) for s in STAGES], "activation": activation_state(), "mapping": mv, "decisions": decisions, "enforcement_coverage": enforcement_coverage(),
+    return {"stages": [dict(s) for s in STAGES], "owner_acceptance": list(OWNER_ACCEPTANCE), "activation": activation_state(), "mapping": mv, "decisions": decisions, "enforcement_coverage": enforcement_coverage(),
             "summary": {"paths": len(decisions), "would_refuse": sum(d["would_refuse"] for d in decisions.values()), "internal_unscoped_allowed": sum(d["internal_unscoped"] for d in decisions.values()),
                         "not_provider_data": sum(d["gate_class"] == "not_provider_data" for d in decisions.values())}}
 

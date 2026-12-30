@@ -137,7 +137,7 @@ def test_shape_is_refused_on_display_and_default_deny(tree, route, name):  # noq
     assert not served(route, S[name][0]), name
 
 
-@pytest.mark.parametrize("name", [pytest.param(k, marks=pytest.mark.xfail(strict=True, reason=v)) for k, v in sorted(PINNED.items())])
+@pytest.mark.parametrize("name", sorted(PINNED))
 def test_pinned_shape_is_refused_on_both_route_kinds(tree, name):  # noqa: F811
     assert not served(DISPLAY, S[name][0]) and not served(CLASSLESS, S[name][0]), name
 

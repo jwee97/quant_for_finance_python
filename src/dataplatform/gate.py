@@ -46,7 +46,7 @@ DEFAULT_MODE = "shadow"
 MODE_ENV = "QL_DATAPLATFORM_GATE_MODE"
 LOG_SIZE = 500
 ROOT = Path(__file__).resolve().parents[2]
-SELF = "src/dataplatform/gate.py"                      # excluded from the writer scan: it contains the search patterns
+SELF = "src/dataplatform/gate.py"                      # excluded from the writer scan: it contains the search patterns (audit_guard.py, which holds the audit event names as data, is excluded with it)
 CLASSIFICATION = "by file path and static search; not reviewed line by line, so what a writer writes is not established"
 
 
@@ -227,7 +227,28 @@ def _repo_root() -> Path:
     return Path(_SCRATCH_TREE) if _SCRATCH_TREE is not None else ROOT
 
 
+_ACT_LOCAL = __import__("threading").local()                  # set while THIS thread validates the record: the runtime guard must not re-enter the validation from the git subprocess it starts
+
+
+def tree_marker():
+    """Which tree the record is read from (an opaque value; the runtime guard re-reads the mode when it changes)."""
+    return _repo_root()
+
+
+def computing_activation() -> bool:
+    return bool(getattr(_ACT_LOCAL, "on", False))
+
+
 def _activation(root=None) -> dict:
+    prior = getattr(_ACT_LOCAL, "on", False)
+    _ACT_LOCAL.on = True
+    try:
+        return _activation_state(root)
+    finally:
+        _ACT_LOCAL.on = prior
+
+
+def _activation_state(root=None) -> dict:
     """The state of the activation record of THIS repository (V5-W1: callers cannot choose the tree). ``active``: a valid record. ``present`` and not ``active``: a record that does not validate (damaged, emptied, future-dated,
     stale digest, deleted report, unknown field, garbage): the gate FAILS CLOSED, see :func:`current_mode`. Absent file: shadow. A failure of git itself (transient) keeps the last validated decision of an UNCHANGED record, else
     fails closed. Cached for a few seconds per (root, file stat)."""
@@ -636,11 +657,54 @@ def _mime_blob(text: str) -> bool:
     return len(lines) >= 2 and all(_B64.fullmatch(x.strip()) for x in lines) and _blob_text("".join(x.strip() for x in lines))
 
 
+_DIGITRUN = re.compile(r"[0-9][0-9.]*")                                    # a run of digits and dots, whatever surrounds it (letters, underscores, commas, no separator at all)
+_DATETIME = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?")
+DIGITRUN_CHARS_PER_NUMBER = 8                                              # a run longer than this holds several numbers glued together (a protobuf-like length-prefixed stream)
+SHORT_TEXT = 64
+CHUNK_MIN_CHARS = 40                                                       # a base64-looking string at least this long, in a container with others, is a chunk of a cut blob
+
+
+def _text_numbers(text: str, key: bool = False) -> int:
+    """How many numbers a text carries (round 9: whatever delimits them, a letter, an underscore, nothing). A short value counts as one number when it is one whole numeric token or is at least 80 per cent digits
+    (``0b1010``-style strings); a long text, and every dict KEY, counts its runs of digits and dots after the ISO dates are taken out, a run longer than :data:`DIGITRUN_CHARS_PER_NUMBER` characters counting
+    as several numbers. Words, ascii85, base32 and similar encodings are not recognised (documented limits)."""
+    if not text:
+        return 0
+    if not key and len(text) <= SHORT_TEXT:
+        t = text.strip()
+        if not t or _DATETIME.fullmatch(t):
+            return 0
+        if _NUMTOKEN.fullmatch(t) or sum(c.isdigit() for c in t) >= 0.8 * len(t):
+            return 1
+        return len(_NUMTOKEN.findall(t))
+    body = _DATETIME.sub(" ", text)
+    n = sum(max(1, len(r) // DIGITRUN_CHARS_PER_NUMBER) for r in _DIGITRUN.findall(body) if any(c.isdigit() for c in r))
+    if key and not _NUMTOKEN.fullmatch(text.strip()):
+        return n if n >= 2 else 0                                           # a label such as vol_21 or s0 carries an index, not data; a key with two or more numbers (a pair, a point) is data
+    return n
+
+
+def _is_chunk(text) -> bool:
+    return isinstance(text, str) and len(text) >= CHUNK_MIN_CHARS and " " not in text and _B64.fullmatch(text) is not None and _HEX.fullmatch(text) is None
+
+
+def _chunked_blob(texts) -> bool:
+    """Base64 cut into several strings of one container (each too short to be a blob alone), or broken by spaces / newlines inside one text: the pieces are added up."""
+    chunks = [t for t in texts if _is_chunk(t)]
+    return len(chunks) >= 3 and sum(len(t) for t in chunks) >= BLOB_MIN_CHARS
+
+
+def _spaced_blob(text: str) -> bool:
+    parts = text.split()
+    return len(parts) >= 4 and sum(len(x) for x in parts) >= BLOB_MIN_CHARS and all(_is_chunk(x) for x in parts[:-1]) and (len(parts[-1]) >= 1 and _B64.fullmatch(parts[-1]) is not None)
+
+
 def payload_stats(result) -> dict:
-    """The TOTAL size of a payload whatever its container shape (round 8, R8-L1 / R8-D1): ``run`` is the largest number of numbers held directly by one container (a series, a dict of points, a text of tokens), ``numbers`` counts every numeric leaf (int or float, not bool) plus every whole numeric token inside a text (a date such as 2024-01-02
-    is not a token; a CSV, a single column, a space-separated list is), ``blob`` is true for bytes, a base64 text (also wrapped over lines) or a long hex text, and ``exhausted`` is true when the walk met more than
-    :data:`STAT_MAX_NODES` nodes, a nesting deeper than :data:`WALK_MAX_DEPTH`, or a text longer than :data:`STAT_MAX_TEXT`. A caller must treat ``exhausted`` as 'refuse' (fail closed). A heuristic, not a proof: an encoding that is
-    neither numeric nor base64 / hex (a compressed text, a number spelled in words) is not recognised."""
+    """The TOTAL size of a payload whatever its container shape (round 8: R8-L1 / R8-D1; round 9: R9-K1, R9-B1, R9-B2, R9-N1): ``numbers`` counts every numeric leaf (int or float, not bool), the numbers a text carries
+    (:func:`_text_numbers`) and the numbers in every dict KEY; ``run`` is the largest number of numbers held directly by one container (a series, a dict of points, a text of tokens, a dict whose KEYS are the data);
+    ``blob`` is true for bytes, a base64 text (also wrapped over lines, broken by spaces, or cut into several strings of one container) and a long hex text; ``exhausted`` is true when the walk met more than
+    :data:`STAT_MAX_NODES` nodes, a nesting deeper than :data:`WALK_MAX_DEPTH`, or a text longer than :data:`STAT_MAX_TEXT`. A caller must treat ``exhausted`` as 'refuse' (fail closed). A heuristic, not a proof:
+    words, ascii85, base32, a number spelled in words, one bit per element and a text over :data:`STAT_MAX_TEXT` characters are not recognised (the last is refused as unmeasurable)."""
     stack, nodes, numbers, blob, exhausted, run = [(result, 0)], 0, 0, False, False, 0
     while stack:
         node, depth = stack.pop()
@@ -658,10 +722,10 @@ def payload_stats(result) -> dict:
             if len(node) > STAT_MAX_TEXT:
                 exhausted = True
                 break
-            if _blob_text(node) or ("\n" in node and _mime_blob(node)):
+            if _blob_text(node) or ("\n" in node and _mime_blob(node)) or (len(node) >= BLOB_MIN_CHARS and _spaced_blob(node)):
                 blob = True
             else:
-                tokens = len(_NUMTOKEN.findall(node)) if len(node) > 2 else (1 if _NUMTOKEN.fullmatch(node) else 0)
+                tokens = _text_numbers(node)
                 numbers += tokens
                 run = max(run, tokens)
         elif isinstance(node, (dict, list, tuple, set, frozenset)):
@@ -669,10 +733,13 @@ def payload_stats(result) -> dict:
                 exhausted = True
                 break
             kids = list(node.values()) if isinstance(node, dict) else list(node)
-            run = max(run, sum(1 for v in kids if isinstance(v, (int, float)) and not isinstance(v, bool)) + sum(len(_NUMTOKEN.findall(v)) for v in kids if isinstance(v, str) and len(v) <= 64))
+            ktok = sum(_text_numbers(k, key=True) for k in node if isinstance(k, str)) if isinstance(node, dict) else 0
+            numbers += ktok + sum(1 for k in node if isinstance(k, (int, float)) and not isinstance(k, bool)) * (1 if isinstance(node, dict) else 0)
+            strs = [v for v in kids if isinstance(v, str)]
+            if len(strs) >= 3 and _chunked_blob(strs):
+                blob = True
+            run = max(run, ktok + sum(1 for v in kids if isinstance(v, (int, float)) and not isinstance(v, bool)) + sum(_text_numbers(v) for v in strs if len(v) <= SHORT_TEXT))
             stack.extend((v, depth + 1) for v in kids)
-        else:
-            numbers += 0
     return {"numbers": numbers, "run": run, "blob": blob, "exhausted": exhausted, "nodes": nodes}
 
 
@@ -806,7 +873,7 @@ def _writes_mode(value: str) -> bool:
 
 
 _CANDIDATE_EXTRA = r"open|replace|rename|move|urlretrieve|\.save|yaml|write|sink_|tofile|to_orc|to_gbq|touch|link|FileHandler|shelve|duckdb|copy|subprocess|system|popen|requests|httpx|urllib|sendmail|send_message|upload|put_object|" \
-                        r"zipapp|ctypes|CDLL|LoadLibrary|asyncio|extract|exec|spawn|print|import \*|methodcaller|getattr|attrgetter|pprint|print_|py_compile|compileall|runpy|cProfile|profile|faulthandler|dump_stats|to_|mkstemp|mkdtemp|Temporary|dump|FileIO|COPY|EXPORT|ATTACH|aiohttp|smtplib|boto|ipc|new_file|new_stream|csv\.|sqlite|memmap|HDFStore|__import__|import_module"
+                        r"imaplib|zipapp|ctypes|CDLL|LoadLibrary|asyncio|extract|exec|spawn|print|import \*|methodcaller|getattr|attrgetter|pprint|print_|py_compile|compileall|runpy|cProfile|profile|faulthandler|dump_stats|to_|mkstemp|mkdtemp|Temporary|dump|FileIO|COPY|EXPORT|ATTACH|aiohttp|smtplib|boto|ipc|new_file|new_stream|csv\.|sqlite|memmap|HDFStore|__import__|import_module"
 # Widened in gate stage round 2 (V2-G-W1..W7). Calls are resolved through the module's import aliases (``import shutil as sh``, ``from shutil import copyfile``) to a canonical dotted name.
 _CANON_WRITERS = {
     "shutil.copy", "shutil.copy2", "shutil.copyfile", "shutil.copyfileobj", "shutil.copytree", "shutil.move", "shutil.make_archive", "shutil.unpack_archive",
@@ -824,15 +891,15 @@ _CANON_WRITERS = {
     "skimage.io.imsave", "torch.jit.save", "torch.onnx.export", "torch.save", "onnx.save", "onnx.save_model", "safetensors.torch.save_file", "safetensors.numpy.save_file", "safetensors.save_file", "safetensors.torch.save_model",
     # round 6 (V6-S1)
     "matplotlib.pyplot.imsave", "matplotlib.image.imsave", "pyperclip.copy", "nbformat.write", "nbformat.v4.write", "zarr.save", "zarr.save_array", "zarr.save_group", "zarr.convenience.save",
-    "os.pwrite", "os.copy_file_range", "pickle.Pickler", "dill.Pickler", "cloudpickle.Pickler", "pyarrow.output_stream", "pyarrow.OSFile_write", "numpy.save", "numpy.savez", "numpy.savez_compressed", "numpy.savetxt",
+    "os.pwrite", "os.writev", "os.pwritev", "scipy.io.mmwrite", "shelve.DbfilenameShelf", "dbm.dumb.open", "dbm.gnu.open", "dbm.ndbm.open", "mailbox.mbox", "mailbox.Maildir", "mailbox.MH", "mailbox.Babyl", "mailbox.MMDF", "os.copy_file_range", "pickle.Pickler", "dill.Pickler", "cloudpickle.Pickler", "pyarrow.output_stream", "pyarrow.OSFile_write", "numpy.save", "numpy.savez", "numpy.savez_compressed", "numpy.savetxt",
 }
 # constructors that write only when opened with a writing mode (a missing mode is the library default: read for h5py / netCDF4 / tables, append for zarr)
 _MODE_OPENERS = {"h5py.File": False, "netCDF4.Dataset": False, "tables.open_file": False, "tables.openFile": False, "zarr.open_group": True, "zarr.open": True, "zarr.open_array": True, "pyarrow.OSFile": False, "h5netcdf.File": False}
-_WRITER_METHODS = {"write_csv", "write_parquet", "write_ipc", "write_ndjson", "write_json", "write_avro", "write_excel", "write_delta", "write_database", "write_image", "write_html",
+_WRITER_METHODS = {"storlines", "mmwrite", "write_csv", "write_parquet", "write_ipc", "write_ndjson", "write_json", "write_avro", "write_excel", "write_delta", "write_database", "write_image", "write_html",
                    "sink_parquet", "sink_csv", "sink_ipc", "sink_ndjson", "tofile", "to_orc", "to_gbq", "to_clipboard", "symlink_to", "hardlink_to", "touch", "sendmail", "send_message", "upload_file", "upload_fileobj",
                    "put_object", "upload_blob", "upload_from_filename", "upload_from_file", "upload_from_string", "write_to_dataset", "write_feather", "savefig", "to_parquet", "to_csv",
                    "to_netcdf", "to_zarr", "write_ipc_stream", "extractall", "imsave", "dump_stats", "savemat", "save_npz", "save_model", "to_hdf", "to_pickle", "to_feather", "to_excel", "to_json"}
-_SHELL_WRITERS = {"curl", "wget", "cp", "mv", "rsync", "scp", "sftp", "tee", "dd", "tar", "zip", "unzip", "ftp", "aws", "gsutil", "gcloud", "az", "install", "ln"}
+_SHELL_WRITERS = {"curl", "wget", "cp", "mv", "rsync", "scp", "sftp", "tee", "dd", "tar", "zip", "unzip", "ftp", "aws", "gsutil", "gcloud", "az", "install", "ln", "rclone", "s3cmd", "lftp", "nc", "ncat", "netcat", "7z", "7za", "7zr", "gzip", "bzip2", "xz", "zstd", "pg_dump", "pg_dumpall", "mysqldump", "restic", "borg", "mc"}
 _SUBPROC_LEAVES = ("run", "call", "check_call", "check_output", "Popen", "system", "popen", "getoutput", "getstatusoutput", "spawnl", "execv", "execl", "execle", "execlp", "execlpe", "execve", "execvp", "execvpe", "spawnv", "spawnve", "spawnvp", "spawnle", "spawnlp", "posix_spawn", "posix_spawnp", "create_subprocess_exec", "create_subprocess_shell")
 _SUBPROC = {"subprocess.run", "subprocess.call", "subprocess.check_call", "subprocess.check_output", "subprocess.Popen", "subprocess.getoutput", "subprocess.getstatusoutput", "os.system", "os.popen", "os.spawnl", "os.execv", "os.execl", "os.execle", "os.execlp", "os.execlpe", "os.execve", "os.execvp", "os.execvpe", "os.spawnv", "os.spawnve", "os.spawnvp",
           "os.spawnle", "os.spawnlp", "os.posix_spawn", "os.posix_spawnp", "asyncio.create_subprocess_exec", "asyncio.create_subprocess_shell"}
@@ -932,6 +999,18 @@ def _pathlike(node: ast.AST, aliases: dict, path_names: set) -> bool:
     return False
 
 
+def command_writes(parts, redirect_texts=()) -> bool:
+    """True when a command (its constant argument strings) runs an upload, archive, copy or in-place-edit tool (shared by the static scan and the runtime audit guard, so the two cannot drift): any tool of
+    ``_SHELL_WRITERS``, ``git push`` / ``add`` / ``commit`` and friends, ``gh release|gist`` upload / create, ``dvc push``, ``sed -i``, or a literal shell redirect."""
+    toks = {t for v in parts for t in re.split(r"[\s;|&]+", v) if t}
+    toks |= {t.rsplit("/", 1)[-1] for t in list(toks)}
+    if toks & _SHELL_WRITERS or ("git" in toks and ("push" in toks or toks & {"add", "commit", "rm", "mv", "tag", "stash"})):
+        return True
+    if ("gh" in toks and toks & {"upload", "create", "edit"} and toks & {"release", "gist", "repo"}) or ("dvc" in toks and "push" in toks) or ("sed" in toks and any(t.startswith("-i") or (t.startswith("-") and not t.startswith("--") and "i" in t[1:] and t[1:].replace("i", "").replace("n", "").replace("E", "") == "") for t in toks)):
+        return True
+    return any(_REDIRECT.search(v) for v in list(redirect_texts) + list(parts))
+
+
 @lru_cache(maxsize=4096)
 def ast_writes(text: str) -> bool:
     """True when the module CALLS something that writes. Resolves import aliases. Covers: ``open``-like calls with a writing mode (a mode that is not a string literal counts as possibly writing), ``os.open`` with a writing
@@ -1018,13 +1097,7 @@ def ast_writes(text: str) -> bool:
             direct = [v for a in _pargs for v in ([a.value] if isinstance(a, ast.Constant) and isinstance(a.value, str) else [e.value for e in getattr(a, "elts", []) if isinstance(e, ast.Constant) and isinstance(e.value, str)])]
             if not direct:                                                   # an f-string or a concatenation: its constant parts
                 direct = [v for a in _pargs if isinstance(a, (ast.JoinedStr, ast.BinOp)) for v in _strings(a)]
-            toks = {t for v in direct for t in re.split(r"[\s;|&]+", v)}
-            toks |= {t.rsplit("/", 1)[-1] for t in list(toks)}
-            if toks & _SHELL_WRITERS or ("git" in toks and "push" in toks):
-                return True
-            if any(_REDIRECT.search(v) for a in _pargs for v in _strings(a)):                  # a literal shell redirect (V3-G-W2), also with a variable target (V4-S4)
-                return True
-            if "git" in toks and toks & {"add", "commit", "rm", "mv", "tag", "stash"}:                  # git add / commit puts data into the history (V4-S6)
+            if command_writes(direct, [v for a in _pargs for v in _strings(a)]):
                 return True
         if attr in _ACQUIRE_CALLS or name in _ACQUIRE_CALLS:
             return True
@@ -1080,6 +1153,10 @@ def _round7_writes(tree: ast.AST, aliases: dict) -> bool:
                         return True
             if isinstance(node.func, ast.Attribute) and node.func.attr == "extract" and any(v.split(".")[0] in ("tarfile", "zipfile", "py7zr", "rarfile") for v in aliases.values()):
                 return True                                                                                            # tarfile / zipfile ``extract`` writes the member to disk
+            if isinstance(node.func, ast.Attribute) and node.func.attr == "append" and any(v.split(".")[0] == "imaplib" for v in aliases.values()):
+                return True                                                                                            # imaplib ``append`` uploads a message to a mail server
+            if isinstance(node.func, ast.Attribute) and node.func.attr == "open" and any(k.arg == "data" for k in node.keywords) and any(v.split(".")[0] == "urllib" for v in aliases.values()):
+                return True                                                                                            # urllib opener.open(url, data=...) is a POST
             if canon in _ALWAYS_WRITE or canon.endswith((".dump_stats", ".copy_tree")):
                 return True
             kw = _STREAM_CALLS.get(canon)
@@ -1120,7 +1197,7 @@ def scan(root: str | Path | None = None) -> set:
     for sub, pattern in SCAN_ROOTS:
         for p in sorted((root / sub).glob(pattern) if sub else root.glob(pattern)):
             rel = p.relative_to(root).as_posix()
-            if rel == SELF or "__pycache__" in rel:
+            if rel in (SELF, "src/dataplatform/audit_guard.py") or "__pycache__" in rel:
                 continue
             text = p.read_text(encoding="utf-8", errors="ignore")
             if _WRITER.search(text):
@@ -1159,6 +1236,14 @@ def inventory_locators() -> set:
     return {loc for p in PATHS for loc in p.locators}
 
 
+def warm_scan() -> None:
+    """Run the repository scan once so that its parsed results are cached (the first scan of a process parses about a thousand files: 16 s cold, 1 s warm). Started in a daemon thread by the server."""
+    try:
+        scan()
+    except Exception:                                                        # a warm-up must never stop the server
+        pass
+
+
 def unrouted(root: str | Path | None = None) -> list:
     """Writer or export locators found in the repository that no inventory entry names. Any entry here is a path nobody has mapped to an operation."""
     return sorted(scan(root) - inventory_locators())
@@ -1188,7 +1273,8 @@ def report(root: str | Path | None = None, log: ShadowLog | None = None) -> dict
         d = check_path(p.id, None, mode["mode"])
         decisions.append({**p.as_dict(), "decision": d.as_dict()})
     rows = _row_matrix()
-    un, st = unrouted(root), stale(root)
+    found = scan(root)                                                       # round 9: one scan serves the three figures (it was run three times)
+    un, st = sorted(found - inventory_locators()), sorted(inventory_locators() - found)
     log_entries = (log if log is not None else LOG).entries()
     return {
         "mode": mode,
@@ -1196,7 +1282,7 @@ def report(root: str | Path | None = None, log: ShadowLog | None = None) -> dict
         "paths": decisions,
         "rows": rows,
         "log": log_entries,
-        "scan": {"unrouted": un, "stale": st, "n_found": len(scan(root)), "classification": CLASSIFICATION},
+        "scan": {"unrouted": un, "stale": st, "n_found": len(found), "classification": CLASSIFICATION},
         "summary": {"paths": len(PATHS), "paths_would_refuse": sum(1 for d in decisions if d["decision"]["would_refuse"]), "paths_wired": sum(1 for p in PATHS if p.wired), "rows": len(rows),
                     "rows_quarantined": sum(1 for r in rows if r["quarantined"]), "rows_verified": sum(1 for r in rows if r["verified"]), "log_entries": len(log_entries)},
         "provenance": {"paths": "inventory by static search; operation mapping is a proposal awaiting an owner decision",

@@ -126,7 +126,6 @@ def test_export_routes_are_never_served_under_enforcement_whatever_the_spelling_
         r.httpd.shutdown(); r.httpd.server_close()
 
 
-@pytest.mark.xfail(strict=True, reason="R9-K1 over real HTTP: a display route whose handler returns 3000 prices as dict KEYS (values null) is answered 200 with all 3000 under an activation record")
 def test_prices_carried_by_dict_keys_are_not_served_from_a_display_route_over_http(app, tree, no_outbound):  # noqa: F811
     payload = {"series": {f"2024-01-{(i % 28) + 1:02d}#{i} {100 + i * 0.37 % 41:.3f}": None for i in range(3000)}}
     app.extra_get[DISPLAY] = lambda q: payload

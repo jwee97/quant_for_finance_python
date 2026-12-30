@@ -29,9 +29,9 @@ def test_display_limits_and_tabular_keys_change_the_digest(monkeypatch):
 
 
 @pytest.mark.parametrize("attr, new", [
-    pytest.param("_NUMTOKEN", re.compile(r"(?!x)x"), marks=pytest.mark.xfail(strict=True, reason="R9-G1: the regular expression that defines a number in a text is not in the digest: it can be replaced by one that matches nothing (every text counts as zero numbers) and the record stays valid")),
-    pytest.param("_B64", re.compile(r"(?!x)x"), marks=pytest.mark.xfail(strict=True, reason="R9-G1: the base64 alphabet pattern that decides what a blob is is not in the digest")),
-    pytest.param("_HEX", re.compile(r"(?!x)x"), marks=pytest.mark.xfail(strict=True, reason="R9-G1: the hex pattern that decides what a blob is is not in the digest")),
+    ("_NUMTOKEN", re.compile(r"(?!x)x")),
+    ("_B64", re.compile(r"(?!x)x")),
+    ("_HEX", re.compile(r"(?!x)x")),
 ])
 def test_the_patterns_that_define_a_number_and_a_blob_change_the_digest(monkeypatch, attr, new):
     before = S.mapping_digest()

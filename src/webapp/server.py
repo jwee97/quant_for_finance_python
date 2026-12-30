@@ -34,6 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, parse_qsl, urlparse
 
+from ..dataplatform import audit_guard
 from ..dataplatform import gate as licence_gate
 from ..experiment.validate import MAX_SPEC_BYTES
 from . import obs
@@ -516,6 +517,8 @@ def start(app: App, host: str = "127.0.0.1", port: int = 8765, access_code: str 
     speaks HTTPS."""
     token = secrets.token_urlsafe(16)
     holder: list = []
+    threading.Thread(target=licence_gate.warm_scan, daemon=True).start()   # round 9: parse the repository scan once in the background so /api/dataplatform/gate is cheap
+    audit_guard.install()                            # round 9: the runtime guard for in-process writers (inert unless an activation record is in force)
     if licence_gate.enforcing():                    # a handler that looks like an export and is in no inventory entry is refused at START under an activation record (V5-R1)
         offenders = licence_gate.startup_offenders([*app.extra_get, *app.extra_post, *BUILTIN_POST_ROUTES])
         if offenders:
