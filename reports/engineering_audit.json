@@ -1,9 +1,9 @@
 {
  "files": 1013,
  "annotation": {
-  "fully_annotated_public_functions": 5518,
-  "public_functions": 9505,
-  "fraction": 0.5805,
+  "fully_annotated_public_functions": 5519,
+  "public_functions": 9506,
+  "fraction": 0.5806,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -66,9 +66,9 @@
     "fraction": 0.777
    },
    "dataplatform": {
-    "annotated": 122,
-    "public": 184,
-    "fraction": 0.663
+    "annotated": 123,
+    "public": 185,
+    "fraction": 0.665
    },
    "derivatives": {
     "annotated": 121,

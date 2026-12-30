@@ -574,7 +574,7 @@
     "convergence": 1,
     "dimensional_consistency": 20,
     "extreme_values": 15,
-    "invalid_inputs": 493,
+    "invalid_inputs": 496,
     "known_solutions": 2,
     "limiting_cases": 3,
     "parameter_recovery": 1,
@@ -610,7 +610,7 @@
     "solver_feasibility": 15,
     "timestamp_integrity": 57
    },
-   "tests_direct": 1213
+   "tests_direct": 1216
   },
   "derivatives": {
    "categories": {
@@ -948,14 +948,14 @@
     "computational_performance": 6,
     "constraint_satisfaction": 0,
     "convergence": 0,
-    "dimensional_consistency": 0,
+    "dimensional_consistency": 1,
     "extreme_values": 8,
-    "invalid_inputs": 277,
+    "invalid_inputs": 282,
     "known_solutions": 0,
     "limiting_cases": 0,
     "parameter_recovery": 1,
     "reproducibility": 6,
-    "stability": 1,
+    "stability": 2,
     "statistical_calibration": 0,
     "synthetic_recovery": 0
    },
@@ -969,7 +969,7 @@
     "out_of_sample": 8,
     "prospective": 0,
     "purged_cv": 0,
-    "robustness": 1,
+    "robustness": 2,
     "walk_forward": 0
    },
    "modules_without_direct_test": 0,
@@ -986,7 +986,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 4
    },
-   "tests_direct": 562
+   "tests_direct": 569
   },
   "features": {
    "categories": {
@@ -1843,7 +1843,7 @@
     "convergence": 0,
     "dimensional_consistency": 10,
     "extreme_values": 32,
-    "invalid_inputs": 383,
+    "invalid_inputs": 384,
     "known_solutions": 13,
     "limiting_cases": 1,
     "parameter_recovery": 16,
@@ -1879,7 +1879,7 @@
     "solver_feasibility": 2,
     "timestamp_integrity": 36
    },
-   "tests_direct": 922
+   "tests_direct": 923
   },
   "research_db": {
    "categories": {
@@ -2695,14 +2695,14 @@
  "totals": {
   "families": 56,
   "model_cells_supported": 269,
-  "model_cells_thin": 126,
+  "model_cells_thin": 127,
   "model_cells_total": 615,
-  "model_cells_with_a_tagged_test": 395,
+  "model_cells_with_a_tagged_test": 396,
   "model_families": 41,
   "property_based_tests": 680,
-  "test_files": 1208,
-  "tests_scanned": 16705,
-  "tests_with_any_family": 14793,
-  "tests_with_no_category_tag": 9421
+  "test_files": 1209,
+  "tests_scanned": 16714,
+  "tests_with_any_family": 14802,
+  "tests_with_no_category_tag": 9422
  }
 }
