@@ -22,7 +22,7 @@ from tests.test_verify_phase2_temporal_v3_manifest import KW, canon
 
 @pytest.fixture(autouse=True)
 def _key(monkeypatch):
-    monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", "ab" * 32)
+    monkeypatch.setenv("QUANT_LAB_INTEGRITY_KEY", "3fa81c07d2e94b6e5a10c9f2b87d4e63a1f05c92e7b84d3016fa29cb58e07d41")
 
 
 def test_a_formal_node_is_refused_over_the_output_of_an_untiered_gated_node():

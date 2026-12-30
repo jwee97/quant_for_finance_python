@@ -394,10 +394,25 @@ def _retire_temporal4(items) -> None:
             item.add_marker(skip)
 
 
+def _retire_temporal5(items) -> None:
+    """Temporal round 5/6: skip the OLD cases in tests/retired_temporal5.txt (premise superseded: a policy-gated node with no tier now gets the explicit exploratory status, never 'run_unclaimed'). Old assertions untouched;
+    replacements in tests/test_phase2_temporal_v5_fixes.py."""
+    path = os.path.join(os.path.dirname(__file__), "retired_temporal5.txt")
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as fh:
+        retired = {ln.strip() for ln in fh if ln.strip() and not ln.startswith("#")}
+    skip = pytest.mark.skip(reason="RETIRED temporal round 5: gated node with no tier is exploratory now; replacement in tests/test_phase2_temporal_v5_fixes.py")
+    for item in items:
+        if item.nodeid in retired:
+            item.add_marker(skip)
+
+
 def pytest_collection_modifyitems(config, items):
     """Skip the OLD tests listed in tests/retired_round17.txt (premise legitimately changed by the strict scalar-time gate; the unchanged bodies run under the explicit legacy policy in tests/test_section5_round16_legacy_policy.py)."""
     _retire_gatestage6(items)
     _retire_temporal4(items)
+    _retire_temporal5(items)
     path = os.path.join(os.path.dirname(__file__), "retired_round17.txt")
     if not os.path.exists(path):
         return

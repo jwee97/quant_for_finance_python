@@ -28,3 +28,5 @@ Status: IMPLEMENTED, unverified (`src/experiment/inheritance.py`, `verdict.py`, 
 ## Status update (round 4)
 
 `judge()` fails closed for policy-gated nodes; `judge_benchmarked` is the only formal path and seals `run_formal` verdicts with the durable integrity key; `experiment.nodes.judge_spec` walks a spec through it. The vintage of a run is derived from the store read (`temporal_bridge.read_revisions`) and is part of the new `exec-v3` identity. See `docs/temporal_contract.md` section 9.
+
+**Status update (temporal round 6).** A policy-gated claim-bearing node with no requested tier now takes the explicit exploratory status (refused under the operator floor); an unclaimed claim-bearing ancestor marks every descendant with the `untiered_lineage` data flag, which bars formal descendants through any number of neutral nodes. See docs/temporal_contract.md section 10.

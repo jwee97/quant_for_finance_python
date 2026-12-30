@@ -42,9 +42,6 @@ def untiered(env=ENF, node="fc"):
 
 
 # ------------------------------------------------------------------------------------------------ PINS
-@pytest.mark.xfail(strict=True, reason="PIN T5-V1: P25.06.01 says every node that trains an architecture covered by the registry 'obtains the formal verdict or the explicit exploratory status before running'. A policy-gated trainer judged with "
-                                       "requested_tier=None (judge and judge_benchmarked, any environment except an invalid gate) gets final_verdict 'run_unclaimed' / label tier 'unclaimed' claim_bearing False: permission to run with NEITHER a formal "
-                                       "verdict NOR an exploratory status; its output carries the same label as raw data. Words unmet: 'obtains the formal verdict OR the explicit exploratory status'. Expected: refused (a tier is required) or an explicit exploratory verdict")
 @pytest.mark.parametrize("env", [ENF, PERM, FLAG], ids=["enforce", "unset", "flag"])
 def test_pin_a_gated_trainer_without_a_tier_gets_neither_a_formal_verdict_nor_an_exploratory_status(env):
     v, a = judge_benchmarked("fc", "forecast.ml_neural", [], h("a"), None, env=env)
