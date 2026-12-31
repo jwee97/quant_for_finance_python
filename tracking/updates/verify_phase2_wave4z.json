@@ -1,0 +1,120 @@
+[
+ {
+  "section": "P29",
+  "evidence_commit": "0220046",
+  "evidence_date": "2026-12-31",
+  "match": "^P29\\.2\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/econometrics/statespace.py",
+   "src/econometrics/arima.py",
+   "src/webapp/tsresearch_statespace.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4z_oracle.py",
+   "tests/test_verify_phase2_wave4z_hostile_budget.py",
+   "tests/test_verify_phase2_wave4z_browser.py",
+   "tests/test_verify_phase2_wave4z_arima_optimum.py",
+   "tests/test_verify_econometrics_arima_suite.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 4z) at tip 0220046, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data, no network, no protected holdout, src/ untouched. HELD: the 6 flipped state-space/API pins fail under --runxfail on 65842e0 (6 failed) and pass at the tip (decorator-only diff); the 7th (browser mistyped q) passes in my browser run. Exact-diffuse mpmath oracle (70 digits), fresh series seeds 7001/7002, 216 cases (ll, llt x causal True and default x gaps none/5,6,17/0 x scale 1e-6..1e6 x mean/sd 0,1e3,1e6): level error max 2.5e-8 sd, slope 3.2e-7 rel, loglik 4.0e-7 (claim 2.7e-8/5e-8 slightly optimistic, within test tolerances). causal=True prefix: 480 fields (filtered/predicted state and covariance, innovations, F) at 5 cuts x 4 rewrites x 2 seeds x 2 models bitwise equal with the model fixed; end to end with variances fixed 1e-16 (level) / 8e-12 (trend) vs default prior leaking 5e-10..6e-3; regression/hedge fixed q: filtered, filtered_std (1e9 rewrites finite), standardised errors, beta, alpha, spread, zscore bitwise causal, smoothed leaks (negative control); route flags true for all 8 model/q/causal combinations. Shift invariance, 20 seeds, sd shifts 1e3/1e5/1e7: local level variances max rel 3.0e-7 (eps) / 8.6e-7 (eta), loglik diff <=1.1e-7; trend sigma2_eps max 6.9e-5, identified level/slope variance <=8.7e-4, boundary variances (1e-9..1e-13) compared to sigma2_eps <=8.8e-8; so the corrected 'optimiser tolerance, not exactly' wording is honest (the dossier 2e-8 is a single-series number). ARMA likelihood engine vs statsmodels at same parameters 5e-13 over 26 fits incl d=0,1,2 and boundary roots; missing-value likelihood equals marginal multivariate normal to 4e-14 and SARIMAX; seasonal multiplicative expansions equal SARIMAX seasonal likelihood to 5e-9; forecast variance equals lfilter psi-weight formula to 5e-15 for d=0..2 (except near non-invertible MA where finite-sample filter differs legitimately, equal to statsmodels 1e-15); rolling forecast leakage 0.0. Hostile bodies (17 hostile values x every field on both routes, homoglyph/duplicate keys, nesting, invalid UTF-8): all 4xx, never 5xx, no silent coercion. Caps exact: 600/601 and 1200/1201 refused/accepted. Browsers one at a time all pass (ts_arima 1, ts_multi 3, ts_research 4, wave4x 29, wave4y 7, wave4e 1, wave4u 1, mine 11). Retirement audit: wave4t lint replacement keeps the same lint function, exempts exactly IC1/IC2/IC3 and keeps positive controls (accepted); wave4y n_factors-null replacement asserts refusal plus unchanged absent-key meaning (accepted, consistent with the old pin); the six 4v gap tests and the route inventory were retired in Wave 4x, not 4z (retired_wave4x.txt), and the Wave 4z claim that they were 'retired in 4z' is inaccurate bookkeeping only. The arima suite alias genuinely runs: 69 passed in 500 s. Regression (one worker, 71 files: test_ts_* not deep, test_verify_phase2_wave4*, test_econometrics, arima suite alias, gatestage7 futures-series route): 1498 passed, 25 skipped, 6 xfailed, 9 failed, 1 error in 4177 s. The 9 failed are all listed in tests/retired_wave4x.txt or tests/retired_wave4z.txt (six 4v local_level gap tests, test_route_inventory_after_wave4e, wave4y n_factors-null test, wave4t lint) and fail on the pre-fix tree 65842e0 too (the 4v and inventory ones); the error (wave4p_leakage deep net) passes in isolation. FAILED (fresh evidence): fit_arima (BFGS from 2 starts) stops at a local optimum below statsmodels' L-BFGS/Nelder-Mead optimum: 3 of 120 fresh fits (ARMA(2,2) seed 70000 gap 3.79 loglik units with MA root 0.99998; ARMA(3,1) seeds 70002 gap 4.65 and 9203 gap 0.32). 3 strict pins in tests/test_verify_phase2_wave4z_arima_optimum.py (fail under --runxfail). The criterion 'likelihood and parameters match statsmodels' is not met on those fits.",
+  "limitations": "Exact diffuse initialisation not implemented (gap in first k steps). Seasonal ARIMA not offered by fit_arima (likelihood engine checked with expanded polynomials only). Compute budgets measured under load ~20: local_level n=1200 22 s, trend n=600 22 s, hedge n=600 13 s. Not covered: independent re-measurement of CI coverage over 200 replications (relied on the existing wave4e test, which passes in the alias run). Nits: route_classes.py holds the two route entries twice in one dict literal (harmless); local_linear_trend optimiser emits RuntimeWarning overflow in exp while probing."
+ },
+ {
+  "section": "P29",
+  "evidence_commit": "0220046",
+  "evidence_date": "2026-12-31",
+  "match": "^P29\\.4\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/econometrics/factor.py",
+   "src/webapp/tsresearch_factor.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4z_oracle.py",
+   "tests/test_verify_phase2_wave4z_hostile_budget.py",
+   "tests/test_verify_phase2_wave4z_browser.py",
+   "tests/test_verify_phase2_wave4w_statespace.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 4z) at tip 0220046, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data, no network, no protected holdout, src/ untouched. Bai-Ng selection rates (fresh seeds 880000+, 200 replications per cell, AR(0.5) factors, N(0,1) loadings and noise, k_max 8), IC1/IC2/IC3 by N=T (r=1,3,5): N=T=50: 1.0/1.0/0.015, .995/1.0/0.0, .945/1.0/0.0; 100: 1/1/.925, 1/1/.03, 1/1/.01; 200: 1/1/1, 1/1/.85, 1/1/.36; 300: 1/1/1, 1/1/1, 1/1/.725; 400: 1/1/1, 1/1/1, 1/1/.94. Selection identical under per-series scale/shift nuisance (0 differing in 3000 replications). Reading applied: 'Bai-Ng IC' as the criteria the module recommends (IC1, IC2): IC2 meets 95 percent in all 15 cells, IC1 in 14 (0.945 at N=T=50 r=5). Under the reading that every criterion the module returns must meet it (IC3 included) the criterion FAILS at every N=T tested up to 400 for r=5 (0.94 at 400) and at N=T=200 (0.85 r=3, 0.36 r=5): the literal 'adequate N,T' is undefined and I did not amend it, so P29.4.01 is NOT marked Verified (existing pin test_pin_ic3_selects_the_planted_r_at_n_t_200 stays xfail, owner decision). Other criteria held: PCA factor space equals an independent eigen-decomposition (ZZ') to 4e-13 degrees; angle to truth shrinks 27.0, 18.9, 12.4, 8.6 degrees at N=T 40, 80, 160, 320; 10 percent missing at random: angle to dense case max 4.2 degrees (<8), common-component correlation >=0.979 (>0.9), 30 percent: 8.6 degrees; ragged edge h=1,3,10: 0.2, 0.4, 1.0 degrees; nowcast filter bitwise prefix-equal with fitted model fixed (32 of 32), refit after future rewrite moves early factors by 2.2 (parameter leak, flagged). bai_ng_criteria and route refuse k_max >= min(N,T); route budgets exact (50^3 x 480 = 6e7 accepted, 481 refused); hostile bodies and browsers as for P29.2.02 all pass. Regression (one worker, 71 files: test_ts_* not deep, test_verify_phase2_wave4*, test_econometrics, arima suite alias, gatestage7 futures-series route): 1498 passed, 25 skipped, 6 xfailed, 9 failed, 1 error in 4177 s. The 9 failed are all listed in tests/retired_wave4x.txt or tests/retired_wave4z.txt (six 4v local_level gap tests, test_route_inventory_after_wave4e, wave4y n_factors-null test, wave4t lint) and fail on the pre-fix tree 65842e0 too (the 4v and inventory ones); the error (wave4p_leakage deep net) passes in isolation. ",
+  "limitations": "IC3 reading fails (owner decision on 'adequate N,T'). The replication budget cap (4e8) can never bind within the route caps (max reps*N*T*min about 5e7); a DFM request at n_series 50, n 480 with 50 replications took 116 s under load 20 (no timeout guard). fit_dynamic_factor library accepts n_factors == N (degenerate) and gives an unhelpful ValueError for n_factors > N; the route guards both. Parameters/standardisation are whole-panel (nowcast causal only given them)."
+ },
+ {
+  "section": "P29",
+  "evidence_commit": "0220046",
+  "evidence_date": "2026-12-31",
+  "match": "^P29\\.1\\.02$",
+  "status": "In progress",
+  "files": [
+   "src/forecast/evaluate.py",
+   "src/research/ts_forecast.py",
+   "src/webapp/tsresearch_api.py"
+  ],
+  "tests": [
+   "tests/test_ts_research_api.py",
+   "tests/test_webapp_ts_research_browser.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 4z) at tip 0220046, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data, no network, no protected holdout, src/ untouched. Literal judgement: the clause 'registered as a task-family entry in the benchmark policy registry' is UNMET (src/benchmarks/policy.py untouched, owner decision pending, docs/phase_ii/ts_forecast_policy_proposal.md); the pin test_pin_a_time_series_forecast_task_family_is_registered stays xfail. Assessed this time: library evaluate_fair under formal tier without baselines fails closed (ProtocolError 'requires the baselines random_walk, drift, ar_bic ... refused (fail closed)'); exploratory tier stamps validation_status unvalidated, promotion_eligible False; a formal run reports identical origins for all five models (25 origins), identical fit_calls, retains every loss and failure (negative results), applies no outperformance threshold, and states 'policy_registered False' and the promotion blocker honestly. API: /api/tsresearch/compare injects default baselines under formal (cannot be run without), n bounds 900..2600 enforced; ui browser tests of the compare mode pass (ts_research 4, wave4e 1). HAR baseline for volatility not exercised by me. Regression (one worker, 71 files: test_ts_* not deep, test_verify_phase2_wave4*, test_econometrics, arima suite alias, gatestage7 futures-series route): 1498 passed, 25 skipped, 6 xfailed, 9 failed, 1 error in 4177 s. The 9 failed are all listed in tests/retired_wave4x.txt or tests/retired_wave4z.txt (six 4v local_level gap tests, test_route_inventory_after_wave4e, wave4y n_factors-null test, wave4t lint) and fail on the pre-fix tree 65842e0 too (the 4v and inventory ones); the error (wave4p_leakage deep net) passes in isolation. ",
+  "limitations": "Registered policy entry required by the literal text: unmet pending the owner. Not independently re-verified: DM/MCS inference correctness (other rows), HAR baseline."
+ }
+]
