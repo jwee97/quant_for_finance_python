@@ -1238,10 +1238,12 @@ def inventory_locators() -> set:
 
 def warm_scan() -> None:
     """Run the repository scan once so that its parsed results are cached (the first scan of a process parses about a thousand files: 16 s cold, 1 s warm). Started in a daemon thread by the server."""
+    import logging
+
     try:
         scan()
     except Exception:                                                        # a warm-up must never stop the server
-        pass
+        logging.getLogger(__name__).warning("gate warm-up scan failed; the first request will scan on demand", exc_info=True)
 
 
 def unrouted(root: str | Path | None = None) -> list:

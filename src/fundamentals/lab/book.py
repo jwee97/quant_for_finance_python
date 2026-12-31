@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 from .. import canonical
-from src.utils.timeparse import as_datetime, as_timestamp
+from src.utils.timeparse import as_datetime, as_timestamp, utc_clock_timestamp
 
 COLUMNS = ["security_id", "ticker", "country", "sector", "fiscal_year", "fiscal_period", "period_end", "provider", "vintage", "metric_code", "value", "currency", "available_at", "availability_estimated",
            "quality_flag", "source_metric", "source_ref", "accession", "extraction_method", "confidence"]
@@ -55,14 +55,15 @@ def verify_provenance(token) -> str | None:
     return token["source"] if hmac.compare_digest(token["signature"], sign_provenance(token["source"], token["digest"])) else None
 
 
-def ts(x) -> pd.Timestamp:
+def ts(x, naive_clock: str = "refuse") -> pd.Timestamp:
+    """The instant ``x`` on the lab's naive-UTC clock: a zone-less clock TEXT is refused (``naive_clock='utc'`` is the explicit legacy policy), an aware value is converted to UTC before its zone is dropped."""
     try:
-        t = as_timestamp(x)
-    except Exception:
-        raise BookError(f"not a date: {x!r}") from None
+        t = utc_clock_timestamp(x, "date", BookError, naive_clock)
+    except BookError as exc:
+        raise BookError(f"not a date: {x!r} ({exc})") from None
     if pd.isna(t):
         raise BookError(f"not a date: {x!r}")
-    return t.tz_localize(None) if t.tzinfo else t
+    return t
 
 
 class StatementBook:

@@ -70,7 +70,7 @@ from .ml_strategy_api import StrategyRoutes
 from .payload import clean
 from .training_api import TrainingApi, prepare as prepare_training
 from .universe import MAX_TICKERS, UniverseError, normalise
-from src.utils.timeparse import as_timestamp
+from src.utils.timeparse import as_timestamp, utc_clock_timestamp
 
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,100}\Z")
 KEY = re.compile(r"^[a-z_]{1,20}\.[a-z_0-9]{1,30}\Z")
@@ -276,7 +276,11 @@ def _float(q: dict, key: str, default: float, lo: float, hi: float) -> float:
 
 def _date(path: str, raw) -> str:
     try:
-        return str(as_timestamp(str(raw)).date())
+        return str(utc_clock_timestamp(str(raw), path, ApiError).date())               # a zone-less clock text is refused; an aware text is converted to UTC before its date is taken
+    except ApiError as exc:
+        if "zone" in str(exc):
+            raise
+        raise ApiError(f"{path} must be a date such as 2015-01-31") from None
     except (ValueError, TypeError):
         raise ApiError(f"{path} must be a date such as 2015-01-31") from None
 

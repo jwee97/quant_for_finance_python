@@ -35,7 +35,7 @@ from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ..utils.timeparse import parse_time
+from ..utils.timeparse import parse_time, refuse_naive_clock_time
 
 STATUSES = ("verified_live", "verified_recorded", "mock_tested", "subscription_blocked", "unsupported", "not_tested")
 STALE_AFTER_DAYS = 30
@@ -404,6 +404,7 @@ def record_probe(provider: str, dataset: str, kind: str, outcome: str, probed_at
     get(provider, dataset)
     if kind not in PROBE_KINDS or outcome not in PROBE_OUTCOMES:
         raise RegistryError(f"kind must be one of {PROBE_KINDS} and outcome one of {PROBE_OUTCOMES}")
+    refuse_naive_clock_time(probed_at, "probed_at", RegistryError)                    # a probe stamp states its zone
     rec = {"provider": provider, "dataset": dataset, "kind": kind, "outcome": outcome, "probed_at": str(parse_time(probed_at, "probed_at", RegistryError)), "http_status": http_status, "host": host, "detail": detail[:300]}
     path = Path(root or ROOT) / PROBE_FILE
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"schema": 1, "records": []}

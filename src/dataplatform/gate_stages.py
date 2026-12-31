@@ -474,4 +474,6 @@ def report() -> dict:
 
 
 if __name__ == "__main__":
-    print(json.dumps(report()["summary"], indent=1))
+    import sys
+
+    sys.stdout.write(json.dumps(report()["summary"], indent=1) + "\n")                  # the command-line summary: a stream write, not a library print

@@ -44,7 +44,7 @@ from .api import ApiError
 from .typed import only as _only
 from .typed import boolean as _bool, choice as _choice, num as _num
 from .payload import clean
-from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp, utc_clock_timestamp
 
 SYNC_SECONDS, JOB_SECONDS = 6.0, 240.0
 TRIVIAL_SECONDS = 0.3                                                               # a request estimated at no more than this always runs inline: its typed payload is then validated by the run itself, never accepted as a job and failed later
@@ -132,12 +132,14 @@ def _date(body: dict, key: str, default=None):
     if isinstance(v, bool) or not isinstance(v, str):
         raise ApiError(f"{key} must be a date such as 2022-12-31")
     try:
-        t = as_timestamp(v)
-    except Exception:
+        t = utc_clock_timestamp(v, key, ApiError)                                    # a zone-less clock text is refused; an aware one is converted to UTC, never just stripped
+    except ApiError as exc:
+        if "explicit zone" in str(exc) or "no zone" in str(exc):
+            raise
         raise ApiError(f"{key} must be a date such as 2022-12-31") from None
     if pd.isna(t) or not 1990 <= t.year <= 2100:
         raise ApiError(f"{key} must be between 1990 and 2100")
-    return t.tz_localize(None) if t.tzinfo else t
+    return t
 
 
 def _list(body: dict, key: str, cap: int, default=None, minimum: int = 1) -> list:
