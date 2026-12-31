@@ -172,8 +172,8 @@ class PitUniverse:
         return self._coverage(_index(dates), known_at, as_known)
 
     def _gate_dates(self, dates, as_known: str) -> None:
-        """In ``decision`` mode each date is a decision INSTANT: a zone-less clock time (text or naive intraday index) is refused like every other read (``naive_clock='utc'`` on the store is the explicit legacy policy)."""
-        if as_known == "decision" and getattr(self.store, "naive_clock", "refuse") == "refuse":
+        """In BOTH reading modes each date is judged as an instant (round 21: the final mode used to read a zone-less clock text as naive UTC, so membership flipped with the hour): a zone-less clock time (text or naive intraday index) is refused like every other read (``naive_clock='utc'`` on the store is the explicit legacy policy)."""
+        if getattr(self.store, "naive_clock", "refuse") == "refuse":
             from ..utils.timeparse import refuse_naive_clock_times
             refuse_naive_clock_times(dates, "dates", UniverseHistoryError)
 

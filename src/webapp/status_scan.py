@@ -15,6 +15,7 @@ from __future__ import annotations
 import ast
 import functools
 import inspect
+import logging
 import textwrap
 import types
 from pathlib import Path
@@ -101,7 +102,7 @@ def _static_attr(obj, name):
         d = object.__getattribute__(obj, "__dict__")
         if name in d:
             return d[name]
-    except Exception:                                                                       # noqa: BLE001
+    except (AttributeError, TypeError):                                                     # an object without an instance __dict__ (slots, builtins): fall back to the class
         pass
     try:
         attr = inspect.getattr_static(obj, name)
@@ -259,7 +260,7 @@ def _log(msg):                                                                  
     import os
 
     if os.environ.get("QUANT_STATUS_SCAN_DEBUG"):
-        print("status_scan:", msg)
+        logging.getLogger(__name__).warning("status_scan: %s", msg)
 
 
 def _source(f):

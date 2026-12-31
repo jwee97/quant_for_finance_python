@@ -29,8 +29,8 @@ ROOT = Path(__file__).resolve().parent.parent
 ALLOWLIST = Path(__file__).with_name("time_parse_allowlist.txt")
 SRC_ROOT = "src"
 PRIMITIVE = "src/utils/timeparse.py"
-TARGETS = {"pandas.Timestamp", "pandas.to_datetime", "pandas.DatetimeIndex", "numpy.datetime64", "dateutil.parse"}
-MODULES = {"pandas", "numpy", "dateutil", "pyarrow"}
+TARGETS = {"pandas.Timestamp", "pandas.to_datetime", "pandas.DatetimeIndex", "numpy.datetime64", "dateutil.parse", "arrow.get", "pendulum.parse", "pendulum.from_format", "pendulum.instance"}
+MODULES = {"pandas", "numpy", "dateutil", "pyarrow", "arrow", "pendulum"}
 OPTION_KEYWORDS = {"tz", "utc", "errors", "dayfirst", "yearfirst", "exact", "cache", "origin", "name", "freq", "dtype", "copy", "closed", "normalize", "infer_datetime_format"}
 DATETIME_DTYPE = re.compile(r"^\s*(datetime64|[<>=]?M8|timedelta64\[ns\]|[<>=]?m8\[ns\])", re.I)
 TARGETS_PARAM = {"pandas.date_range", "pandas.bdate_range", "pandas.Period", "pandas.PeriodIndex", "pandas.Timedelta", "pandas.to_timedelta", "numpy.timedelta64", "pandas.period_range", "pandas.interval_range", "pandas.timedelta_range"}      # flagged when an argument is a bare parameter of the enclosing function
@@ -40,6 +40,9 @@ STDLIB_PARSE_METHODS = {"strptime", "fromtimestamp", "utcfromtimestamp", "fromor
 PYARROW_TIME_TYPES = {"timestamp", "date32", "date64"}
 READERS_WITH_DATES = {"read_csv", "read_sql", "read_sql_query", "read_sql_table", "read_excel", "read_table", "read_fwf", "read_html", "read_clipboard"}      # a parse_dates= that is not False/None reads text through pandas' own parser
 DATEUTIL_NAMES = {"parse", "isoparse"}
+SQL_CALLS = {"sql", "execute", "executemany", "executescript", "query", "read_sql", "read_sql_query", "read_sql_table", "from_query"}
+SQL_TIME_TEXT = re.compile(r"cast\s*\(.*\bas\s+(timestamp|timestamptz|date|datetime|time)\b|::\s*(timestamp|timestamptz|date|datetime)\b|\b(strptime|try_strptime|to_timestamp|strftime|julianday|unixepoch|datetime|date|timestamp)\s*\(", re.I | re.S)
+STR_TIME_METHODS = {"to_datetime", "to_date", "to_time", "strptime"}                    # polars: pl.col('a').str.to_datetime() converts TEXT into instants
 NOT_VALUE_CALLS = {"isinstance", "issubclass", "issubdtype", "isdtype", "hasattr", "getattr", "setattr", "type", "Optional", "Union", "cast"}
 
 
@@ -394,6 +397,10 @@ class _Visitor(ast.NodeVisitor):
         f = node.func
         target = self._resolve(f)
         name = f.id if isinstance(f, ast.Name) else (f.attr if isinstance(f, ast.Attribute) else "")
+        if name in SQL_CALLS and node.args and SQL_TIME_TEXT.search(" ".join(x.value for x in ast.walk(node.args[0]) if isinstance(x, ast.Constant) and isinstance(x.value, str))):
+            self._flag(node, None, "SQL text-to-time conversion")                                # duckdb / sqlite turn text into an instant inside the query: no strict gate
+        elif isinstance(f, ast.Attribute) and f.attr in STR_TIME_METHODS and isinstance(f.value, ast.Attribute) and f.value.attr == "str":
+            self._flag(node, None, "str accessor text-to-time conversion")
         if name in ("cast", "array", "scalar", "chunked_array", "from_pandas", "from_arrays") and any(self._pyarrow_time_type(x) for a in list(node.args) + [k.value for k in node.keywords] for x in ast.walk(a)):          # table.cast(pa.timestamp('ns')): typing.cast is not this
             self._flag(node, None, "pyarrow time cast")
         elif self._extra_forms(node, f, name):

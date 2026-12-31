@@ -259,6 +259,23 @@ def refuse_naive_clock_text(x: object, name: str, error: type[Exception]) -> obj
     return refuse_naive_clock_time(x, name, error) if isinstance(x, str) else x
 
 
+def utc_clock_timestamp(x: object, name: str, error: type[Exception], naive_clock: str = "refuse") -> pd.Timestamp:
+    """The instant ``x`` as a naive-UTC Timestamp for a reader that works on a naive-UTC clock: a zone-less clock TEXT is refused (``naive_clock='utc'`` is the explicit legacy policy that reads it as UTC), a zone-aware
+    value (text, datetime, Timestamp) is CONVERTED to UTC before the zone is dropped (``2023-02-10T00:30:00+05:00`` is 2023-02-09 19:30, never 2023-02-10 00:30); a date-only text is midnight UTC. ``error`` is raised
+    for anything that is not a time."""
+    if naive_clock not in ("refuse", "utc"):
+        raise error("naive_clock must be 'refuse' or 'utc'")
+    if naive_clock == "refuse":
+        refuse_naive_clock_text(x, name, error)
+    try:
+        t = as_timestamp(x, name=name, required=True)
+    except error:
+        raise
+    except Exception as exc:
+        raise error(f"{name}: {exc}") from None
+    return t.tz_convert("UTC").tz_localize(None) if t.tzinfo is not None else t
+
+
 def refuse_naive_clock_times(values: object, name: str, error: type[Exception]) -> object:
     """The vector form of :func:`refuse_naive_clock_time`: every element is judged by the same grammar and rules. A naive datetime-typed collection holding a clock time, and any text without an explicit zone
     that carries a clock, is refused; a zone-aware collection, dates at midnight and date-only texts pass. Returns ``values`` unchanged. ``None`` and a scalar are judged by the scalar gate."""

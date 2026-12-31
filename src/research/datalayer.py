@@ -93,7 +93,8 @@ class BitemporalStore:
     def __init__(self, path: str | Path | None = None, naive_clock: str = "refuse"):
         refuse_zoneless_known(None, "naive_clock", naive_clock)
         self.naive_clock = naive_clock
-        self._db = sqlite3.connect(":memory:" if path is None else str(path), timeout=self.BUSY_SECONDS)       # SQLite waits this long for a lock itself ...
+        self._lock = threading.RLock()
+        self._db = sqlite3.connect(":memory:" if path is None else str(path), timeout=self.BUSY_SECONDS, check_same_thread=False)       # one connection shared by threads, every operation serialised by ``self._lock`` (round 21: another thread used to raise a raw ProgrammingError); SQLite waits this long for a lock itself ...
         self._run(lambda: self._db.executescript(self.SCHEMA))
         if path is not None:
             try:
@@ -111,7 +112,8 @@ class BitemporalStore:
         delay, waited = 0.01, 0.0
         while True:
             try:
-                return fn()
+                with self._lock:
+                    return fn()
             except sqlite3.OperationalError as error:
                 msg = str(error).lower()
                 if "locked" not in msg and "busy" not in msg:
@@ -296,6 +298,12 @@ def _same_content(a: pd.DataFrame, b: pd.DataFrame) -> bool:
     from ..ml.provenance import _enc_cell, _time_parts
     if a.shape != b.shape or a.index.nlevels != b.index.nlevels:
         return False
+    if list(a.index.names) != list(b.index.names):                                              # index names, categorical categories / ordered flag and dtypes are part of the content
+        return False
+    for x, y in zip(a.dtypes.tolist(), b.dtypes.tolist()):
+        if isinstance(x, pd.CategoricalDtype) or isinstance(y, pd.CategoricalDtype):
+            if not (isinstance(x, pd.CategoricalDtype) and isinstance(y, pd.CategoricalDtype)) or x.ordered != y.ordered or [_enc_cell(c) for c in x.categories.tolist()] != [_enc_cell(c) for c in y.categories.tolist()]:
+                return False
     if [_enc_cell(c) for c in a.columns] != [_enc_cell(c) for c in b.columns]:
         return False
 
@@ -354,6 +362,12 @@ class DatasetVersions:
             before = self.manifest(name, parent).get("known_at")
             if before is not None and _stamp(stamp, "known_at") < _stamp(before, "known_at"):
                 raise DataLayerError(f"a version cannot be known ({stamp}) before the version it derives from ({before}): the derived dataset would be visible to a decision that cannot yet see its source")
+        if not isinstance(frame, pd.DataFrame):
+            raise DataLayerError("a dataset version is a DataFrame")
+        if not frame.columns.is_unique:
+            raise DataLayerError(f"{name}: duplicate column names {sorted({str(c) for c in frame.columns[frame.columns.duplicated()]})} cannot be stored (a column is addressed by its name)")
+        if frame.shape[1] == 0:
+            raise DataLayerError(f"{name}: a frame with no columns cannot be stored (the parquet round trip loses its rows)")
         h = frame_hash(frame)
         vid = self._version_id(name, h["sha256"], parent)
         d = self._dir(name, vid)
@@ -368,15 +382,31 @@ class DatasetVersions:
                 if not same:
                     raise DataLayerError(f"{name}@{vid} was already committed with known_at={have.get('known_at')}; this commit states known_at={stamp}: a conflicting availability stamp is refused (commit new content, or pass the original stamp)")
             return have
-        d.mkdir(parents=True)
-        data = d / "data.parquet"
-        frame.to_parquet(data)
-        manifest = {"schema_version": MANIFEST_SCHEMA_VERSION, "name": name, "version": vid, "parent": parent, "content": h, "meta": meta or {}, "known_at": stamp, "source": source,
-                    "created_at": _iso(pd.Timestamp.now(tz="UTC")), "file_sha256": hashlib.sha256(data.read_bytes()).hexdigest()}
-        manifest["manifest_sha256"] = self._seal(manifest)
-        mp = d / "manifest.json"
-        mp.write_text(json.dumps(manifest, sort_keys=True, indent=1, default=str))
-        for p in (data, mp):
+        import shutil
+        import uuid
+        d.parent.mkdir(parents=True, exist_ok=True)
+        tmp = d.parent / f".tmp-{vid}-{uuid.uuid4().hex[:8]}"                                  # written beside the final directory and renamed in one step: a failure leaves no version behind
+        try:
+            tmp.mkdir()
+            data = tmp / "data.parquet"
+            try:
+                frame.to_parquet(data)
+                back = pd.read_parquet(data)
+                same = frame_hash(back)["sha256"] == h["sha256"] and _same_content(back, frame)
+            except Exception as exc:                                                            # noqa: BLE001  (the writer / reader raise many types; one typed refusal for all)
+                raise DataLayerError(f"{name}: the frame cannot be stored as parquet ({type(exc).__name__}: {str(exc)[:200]}); nothing was written") from exc
+            if not same:
+                raise DataLayerError(f"{name}: the frame does not survive the parquet round trip unchanged (a tuple, Decimal or other cell type, or a layout parquet cannot hold): it would not verify or load back, so it is refused and nothing was written")
+            manifest = {"schema_version": MANIFEST_SCHEMA_VERSION, "name": name, "version": vid, "parent": parent, "content": h, "meta": meta or {}, "known_at": stamp, "source": source,
+                        "created_at": _iso(pd.Timestamp.now(tz="UTC")), "file_sha256": hashlib.sha256(data.read_bytes()).hexdigest()}
+            manifest["manifest_sha256"] = self._seal(manifest)
+            mp = tmp / "manifest.json"
+            mp.write_text(json.dumps(manifest, sort_keys=True, indent=1, default=str))
+            os.replace(tmp, d)                                                                  # atomic on one file system
+        except BaseException:
+            shutil.rmtree(tmp, ignore_errors=True)
+            raise
+        for p in (d / "data.parquet", d / "manifest.json"):
             os.chmod(p, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
         return manifest
 
@@ -461,7 +491,7 @@ class DatasetVersions:
 
     def versions(self, name: str) -> list[str]:
         base = self.root / name
-        return sorted(p.name for p in base.iterdir()) if base.exists() else []
+        return sorted(p.name for p in base.iterdir() if re.fullmatch(r"[0-9a-f]{16}", p.name) and (p / "manifest.json").exists()) if base.exists() else []
 
 
 def experiment_manifest(datasets: dict[str, tuple[str, str]], versions: DatasetVersions, code_hash: str | None = None, seed: int | None = None, params: dict | None = None) -> dict:

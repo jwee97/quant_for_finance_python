@@ -45,7 +45,7 @@ from .typed import num_optional as _num
 from .typed import boolean_text as _bool
 from .typed import only as _only
 from .payload import clean
-from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp, utc_clock_timestamp
 
 MAX_ROWS, MAX_ASSETS, MAX_COINT_ASSETS = 4000, 30, 20
 COMPARE_BUDGET = 460_000                      # rows x assets x strategies: the hard cap (2500 rows x 15 ETFs x 12 strategies fits); a comparison slower than nc.SYNC_SECONDS runs as a job
@@ -424,7 +424,7 @@ class NetworkApi:
         if isinstance(raw, float) and (not np.isfinite(raw) or raw != int(raw)):
             raise ApiError("as_of must be a whole row number or a date")
         try:
-            pos = int(raw) if isinstance(raw, (int, float)) else int(index.searchsorted(as_timestamp(raw), side="right") - 1)
+            pos = int(raw) if isinstance(raw, (int, float)) else int(index.searchsorted(utc_clock_timestamp(raw, "as_of", ApiError), side="right") - 1)
         except (ValueError, TypeError):
             raise ApiError("as_of must be a row number or a date") from None
         if pos < 0:

@@ -22,7 +22,7 @@ from datetime import time
 import numpy as np
 import pandas as pd
 from src.utils.numeric import finite_limit, finite_number
-from src.utils.timeparse import as_datetime, as_datetime_index, parse_clock
+from src.utils.timeparse import as_datetime, as_datetime_index, parse_clock, refuse_naive_clock_times
 
 
 def ns(index) -> np.ndarray:
@@ -45,6 +45,7 @@ class Session:
 
     def close_utc(self, dates) -> pd.DatetimeIndex:
         """The UTC instant at which the bar labelled each date is final, from the zone's rules for that date."""
+        refuse_naive_clock_times(dates, "dates", SessionError)                                       # a bar is labelled by its DATE: a zone-less clock time is not a label (it used to be cut to midnight silently)
         idx = as_datetime_index(as_datetime(dates, naive=True), naive=True, what="dates", required=True).normalize()
         local = idx + pd.Timedelta(days=self.day_offset) + pd.Timedelta(hours=self.close.hour, minutes=self.close.minute)
         try:
@@ -181,6 +182,7 @@ def release_instant(dates, local_time: time, tz: str) -> pd.DatetimeIndex:
         clock = pd.Timedelta(hours=local_time.hour, minutes=local_time.minute)
     else:                                                                       # 'HH:MM' text (parse_clock refuses a number, NaT, '' or a date)
         clock = parse_clock(local_time, "local_time")
+    refuse_naive_clock_times(dates, "release dates", SessionError)
     idx = as_datetime_index(as_datetime(dates, naive=True), naive=True, required=True, what="release dates").normalize() + clock
     return idx.tz_localize(tz).tz_convert("UTC")
 

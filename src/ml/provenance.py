@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from src.utils.timeparse import as_datetime_index, as_timestamp
+from src.utils.timeparse import as_datetime_index, as_timestamp, refuse_naive_clock_time
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = 1
@@ -122,10 +122,26 @@ def _enc_cell(v) -> bytes:
         return b"d" + sec.to_bytes(8, "little", signed=True) + frac.to_bytes(8, "little", signed=True)
     if isinstance(v, tuple):
         return b"T" + len(v).to_bytes(8, "little") + b"".join(_lp(_enc_cell(x)) for x in v)
+    if isinstance(v, np.ndarray):                                                                   # exact: dtype, shape and every element (repr() summarises a large array and would collide)
+        shape = b"".join(int(n).to_bytes(8, "little") for n in v.shape)
+        if v.dtype.kind == "O":
+            body = b"".join(_lp(_enc_cell(x)) for x in v.ravel().tolist())
+        elif v.dtype.kind in "Mm":
+            body = _lp(np.ascontiguousarray(v.view("int64")).tobytes()) + _lp(str(v.dtype).encode())
+        else:
+            x = np.ascontiguousarray(v)
+            if x.dtype.kind == "f":
+                x = x.copy()
+                x[np.isnan(x)] = np.nan
+            body = _lp(x.tobytes())
+        return b"a" + _lp(str(v.dtype).encode()) + _lp(shape) + body
     return b"o" + _lp(type(v).__qualname__.encode()) + _lp(repr(v).encode("utf-8", "surrogatepass"))
 
 
 def _dtype_text_v3(t) -> str:
+    if isinstance(t, pd.CategoricalDtype):                                                          # the categories (in order, typed) and the ordered flag are part of the dataset
+        cats = hashlib.sha256(b"".join(_lp(_enc_cell(c)) for c in t.categories.tolist())).hexdigest()
+        return f"category:{t.categories.dtype}:{'ordered' if t.ordered else 'unordered'}:{len(t.categories)}:{cats}"
     kind = str(getattr(t, "kind", "O"))
     if kind == "M":
         return "M:datetime64" + ("" if getattr(t, "tz", None) is None else "[tz]")                  # unit is storage; the zone-awareness is part of the dataset
@@ -166,8 +182,13 @@ def _frame_digest_v3(obj) -> "hashlib._Hash":
         h.update(_lp(_dtype_text_v3(level.dtype).encode()))
         h.update(_lp(_column_bytes_v3(level)))
     h.update(len(obj).to_bytes(8, "little"))
-    for c in obj.columns:
-        h.update(_lp(_column_bytes_v3(obj[c])))
+    for j in range(obj.shape[1]):                                                                  # positional: duplicate column names are hashed, not an error
+        h.update(_lp(_column_bytes_v3(obj.iloc[:, j])))
+    names = list(index.names)
+    if any(n is not None for n in names):                                                           # index names are part of the dataset (parquet keeps them); unnamed frames keep their hash
+        h.update(b"index_names")
+        for n in names:
+            h.update(_lp(_enc_cell(n) if n is not None else b"-"))
     return h
 
 
@@ -237,6 +258,8 @@ def dataset_manifest(ds) -> dict:
 
 def outcome_hash(ds, first, last) -> str:
     """The hash of the realised returns of every asset over ``[first, last]``: the identity of the outcomes a holdout would reveal, whatever the dataset was called and however it was keyed."""
+    refuse_naive_clock_time(first, "first", ValueError)
+    refuse_naive_clock_time(last, "last", ValueError)
     window = ds.returns.loc[as_timestamp(first):as_timestamp(last)]
     return frame_hash(window)["sha256"]
 

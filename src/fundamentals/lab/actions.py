@@ -67,7 +67,8 @@ def reconcile_shares(book: StatementBook, day, ticker: str, splits, drift_tolera
     """See the module docstring. ``drift_tolerance`` is the largest change in shares outstanding (after removing known splits) treated as ordinary buybacks and issuance."""
     if isinstance(drift_tolerance, bool) or not isinstance(drift_tolerance, (int, float)) or not 0 <= drift_tolerance <= 1:
         raise ActionError("drift_tolerance must be between 0 and 1")
-    sp = [s for s in _splits(splits) if s[0] <= ts(day)]                                               # a split after the research day is not known
+    research_day = ts(day)                                                                              # the gate first: a zone-less clock text is refused, an aware one is converted to UTC
+    sp = [s for s in _splits(splits) if s[0] <= research_day]                                               # a split after the research day is not known
     w = book.wide(day, "FY", [ticker])
     if w.empty or "shares_outstanding" not in w.columns:
         raise ActionError("no annual shares outstanding public for that company")

@@ -23,6 +23,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from datetime import timezone
 import yaml
 
 from . import execution as xe
@@ -127,11 +128,12 @@ def ledger_view(registry: Registry, experiment_id: str) -> dict:
 def _aware_created(created):
     """The registry stores ``created`` as LOCAL wall-clock text (``%Y-%m-%d %H:%M:%S``, no zone). The prospective ledger refuses a zone-less clock time (Section 5 round 19), so the creation instant is passed as an aware UTC timestamp:
     the local text is read as local time (``time.mktime``), which is what ``Registry.log_experiment`` wrote. ``None`` and anything unparsable stay as they are (the ledger then classifies a missing creation time as a replay)."""
-    import time as _time
+    from src.utils.timeparse import as_timestamp
 
     try:
-        return pd.Timestamp(_time.mktime(_time.strptime(str(created), "%Y-%m-%d %H:%M:%S")), unit="s", tz="UTC")
-    except (TypeError, ValueError, OverflowError):
+        local = as_timestamp(str(created), format="%Y-%m-%d %H:%M:%S").to_pydatetime().astimezone()               # a naive datetime is read as the machine's local time (what time.mktime did)
+        return as_timestamp(local.astimezone(timezone.utc))
+    except (TypeError, ValueError, OverflowError, OSError):
         return created
 
 class ForwardTracker:

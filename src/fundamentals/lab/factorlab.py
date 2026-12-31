@@ -32,7 +32,7 @@ from ..pit import step_panel
 from ..quality import IDENTITY_TOLERANCE  # noqa: F401  (documented dependency: the same balance-sheet tolerance family)
 from .book import StatementBook, ts, verify_provenance
 from .surprise import piotroski
-from src.utils.timeparse import as_datetime, as_datetime64, as_datetime_index, as_timestamp
+from src.utils.timeparse import as_datetime, as_datetime64, as_datetime_index, as_timestamp, refuse_naive_clock_times
 
 FACTORS = {
     "gross_profitability": ("profitability", lambda p: (p["revenue"] - p["cost_of_revenue"]) / p["total_assets"]),
@@ -70,6 +70,7 @@ def factor_events(book: StatementBook, names: list[str], tickers=None, until=Non
         fy = fy[fy["ticker"].isin(list(tickers))]
     days = sorted(fy["available_at"].unique())
     if until is not None:
+        until = ts(until)                                                                              # a zone-less clock text is refused; an aware one is converted to UTC
         days = [d for d in days if d <= as_datetime64(until)]
     rows = []
     want = [n for n in names if n != "quality_composite"] + (["gross_profitability", "roe", "cash_accruals", "low_leverage"] if "quality_composite" in names else [])
@@ -110,6 +111,7 @@ def factor_events(book: StatementBook, names: list[str], tickers=None, until=Non
 
 def factor_panel(events: pd.DataFrame, name: str, dates, max_age_days: int = 640) -> pd.DataFrame:
     """Dates by tickers: the latest value of ``name`` public on each date (a step function), NaN once the company has not filed for ``max_age_days`` after the last period end."""
+    refuse_naive_clock_times(dates, "dates", FactorError)                                              # before any conversion: zone-less clock text is refused
     e = events[events["factor"] == name]
     if e.empty:
         raise FactorError(f"no values of {name}")
@@ -237,6 +239,7 @@ def planted_event_returns(events: pd.DataFrame, name: str, dates, gamma: float, 
     for n, v, lo, hi in (("gamma", gamma, -1.0, 1.0), ("rho", rho, 0.01, 0.99), ("sigma", sigma, 1e-6, 10.0)):
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= v <= hi:
             raise FactorError(f"{n} must be a number between {lo:g} and {hi:g}")
+    refuse_naive_clock_times(dates, "dates", FactorError)
     dates = as_datetime_index(dates)
     e = events[events["factor"] == name].copy()
     e["z"] = e.groupby("period_end")["value"].transform(_z)

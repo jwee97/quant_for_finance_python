@@ -1,9 +1,9 @@
 {
  "files": 1017,
  "annotation": {
-  "fully_annotated_public_functions": 5542,
-  "public_functions": 9543,
-  "fraction": 0.5807,
+  "fully_annotated_public_functions": 5543,
+  "public_functions": 9544,
+  "fraction": 0.5808,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -276,9 +276,9 @@
     "fraction": 0.778
    },
    "utils": {
-    "annotated": 75,
-    "public": 119,
-    "fraction": 0.63
+    "annotated": 76,
+    "public": 120,
+    "fraction": 0.633
    },
    "validation": {
     "annotated": 120,
@@ -293,14 +293,13 @@
   }
  },
  "print_calls_outside_cli": {
-  "total": 51,
+  "total": 49,
   "by_package": {
    "ml": 37,
-   "webapp": 8,
+   "webapp": 7,
    "algo": 1,
    "alphalab": 1,
    "books": 1,
-   "dataplatform": 1,
    "framework": 1,
    "fundamentals": 1
   }
@@ -311,16 +310,16 @@
    "examples": []
   },
   "except_exception_pass": {
-   "count": 16,
+   "count": 14,
    "examples": [
     "src/__init__.py:7",
     "src/alphalab/dashboard.py:101",
     "src/assets/experiments.py:38",
-    "src/dataplatform/gate.py:1243",
     "src/framework/dashboard.py:85",
     "src/framework/data.py:193",
     "src/ml/deep/checkpoint.py:211",
-    "src/ml/deep/session.py:187"
+    "src/ml/deep/session.py:187",
+    "src/ml/live.py:145"
    ]
   }
  },
