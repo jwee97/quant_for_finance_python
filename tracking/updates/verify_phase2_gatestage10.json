@@ -1,0 +1,15 @@
+[
+ {
+  "section": "P24",
+  "evidence_commit": "HEAD",
+  "evidence_date": "2026-12-31",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "files": ["src/dataplatform/audit_guard.py", "src/dataplatform/gate.py", "src/dataplatform/gate_stages.py", "src/dataplatform/route_classes.py", "src/webapp/server.py", "src/benchmarks/policy.py", "src/ml/registry.py"],
+  "tests": ["tests/test_verify_phase2_gatestage_r10_hook.py", "tests/test_verify_phase2_gatestage_r10_digest.py", "tests/test_verify_phase2_gatestage_r10_records.py", "tests/test_verify_phase2_gatestage_r10_shapes.py", "tests/test_verify_phase2_gatestage_r10_workflows.py", "tests/test_verify_phase2_gatestage_r10_sweep.py"],
+  "layers": {"backend": "yes", "api": "yes", "ui": "yes", "unit_test": "yes", "integration_test": "yes", "numerical": "n/a", "empirical": "n/a", "docs": "yes"},
+  "layer_results": {"backend": "failed", "api": "failed", "ui": "passed", "unit_test": "passed", "integration_test": "passed", "numerical": "not_applicable", "empirical": "not_applicable", "docs": "passed"},
+  "evidence": "STAGE 4 FAIL. Independent gate verification round 10 at tip ec93e34, one worker, synthetic scratch-tree records only, nothing activated, no network. Digest ff648e0f... recomputed independently (equal). 38 r9 pins fail on 3c750a5 under --runxfail and pass at the tip (decorator-only diff); 5 retirements judged (one dropped two still-true assertions, restored). Mutation experiment: guard _refuse/_enforcing/_under/install, event tables, scan helpers and validator do not change the digest. Blind hook attack: 286 idioms in-process, 276 valid, 193 refused (69.9 percent; 79.5 percent in-process); 40 undocumented misses; hook disabled by one statement in-process; legitimate ML registry (artifacts/ml) and benchmark ledger (benchmarks/) refused (53 refusals in a 547-route sweep, 357 exercised). 108 shapes over HTTP: display 24 served, classless 10 served. 100 strict pin cases (20 defects). Report docs/phase_ii/gate_stage4_report_r10.md.",
+  "limitations": "STAGE 4 FAIL: 20 defects pinned (100 cases); owner list candidates in the report; 190 of 547 routes unexercised; gate route cold cost load-dependent; stage 5 not done. Not Verified."
+ }
+]
