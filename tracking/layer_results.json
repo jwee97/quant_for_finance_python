@@ -90,10 +90,10 @@
    "evidence_tree_dirty": true
   },
   "S14.0.27": {
-   "evidence_commit": "0220046ae240878575d5f95783b5a9781e73a8cb",
+   "evidence_commit": "23efd877dc6b7125fac3231c48aef53333d0620e",
    "evidence_commit_source": "apply_head",
-   "evidence_date": "2026-12-30",
-   "evidence_tree_dirty": true,
+   "evidence_date": "2026-12-31",
+   "evidence_tree_dirty": false,
    "layer_results": {
     "api": "passed",
     "backend": "failed",
@@ -101,7 +101,7 @@
     "empirical": "not_applicable",
     "integration_test": "passed",
     "numerical": "not_applicable",
-    "ui": "failed",
+    "ui": "passed",
     "unit_test": "passed"
    }
   },
