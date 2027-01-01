@@ -90,10 +90,10 @@
    "evidence_tree_dirty": true
   },
   "S14.0.27": {
-   "evidence_commit": "23efd877dc6b7125fac3231c48aef53333d0620e",
+   "evidence_commit": "0064a8893c10e02d8b22d24613b658b44b2447f0",
    "evidence_commit_source": "apply_head",
-   "evidence_date": "2026-12-31",
-   "evidence_tree_dirty": false,
+   "evidence_date": "2027-01-01",
+   "evidence_tree_dirty": true,
    "layer_results": {
     "api": "passed",
     "backend": "failed",

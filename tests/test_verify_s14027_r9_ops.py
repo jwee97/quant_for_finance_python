@@ -57,19 +57,16 @@ def test_control_realistic_non_neural_kind_names_are_not_over_blocked_under_the_
 
 
 @pytest.mark.parametrize("name", ["lstms", "grus", "tcns", "vaes", "mlps"])
-@pytest.mark.xfail(strict=True, reason="R9-3: a plural of an inventory name is promotable under the kind key (33 of the 34 inventory names)")
 def test_pin_a_plural_of_a_neural_kind_is_still_neural(tmp_path, name):
     assert _promotable(tmp_path, {"kind": name}) is False
 
 
 @pytest.mark.parametrize("name", ["LSTMModel", "LSTMRegressor", "GRUClassifier", "TorchLSTM", "MyLSTM", "LSTMCell", "GRUCell", "kerasLSTM", "lstmcell", "deeplstm", "stackedlstm", "attentionlstm", "xlstm", "LSTM2D"])
-@pytest.mark.xfail(strict=True, reason="R9-4: CamelCase / glued class names that contain an inventory token (LSTMModel, GRUCell, kerasLSTM, deeplstm) are promotable under the kind key; only a MODEL_KEYS key catches them (by failing closed on unknown values)")
 def test_pin_a_camelcase_or_glued_class_name_that_contains_a_neural_kind_is_still_neural(tmp_path, name):
     assert _promotable(tmp_path, {"kind": name}) is False
 
 
 @pytest.mark.parametrize("name", ["MLPRegressor", "MLPClassifier", "perceptron", "multilayer perceptron", "convnet", "resnet", "bert", "gpt", "mamba", "informer", "autoformer", "wavenet", "deepar", "seq2seq", "ddpg"])
-@pytest.mark.xfail(strict=True, reason="R9-5: neural architectures outside the closed inventory (sklearn MLP classes, perceptron, convnet, resnet, transformers, wavenet, deepar, ddpg ...) are promotable under the kind key")
 def test_pin_a_neural_architecture_outside_the_inventory_is_blocked_under_the_kind_key(tmp_path, name):
     assert _promotable(tmp_path, {"kind": name}) is False
 
@@ -80,6 +77,8 @@ def test_control_the_same_names_are_blocked_under_a_model_naming_key_because_unk
 
 
 @pytest.mark.parametrize("name", ["hist_gb", "catboost", "ngboost", "lightgbm", "ridge", "ols"])
+# RETIRED (S14.0.27 round 9): hist_gb, catboost and ngboost are now on the documented allow list; replacement in tests/test_s14027_ops_battery_round9.py
+@pytest.mark.skip(reason="RETIRED: hist_gb, catboost and ngboost are now on the documented allow list; see tests/test_s14027_ops_battery_round9.py")
 def test_characterise_known_non_neural_kinds_under_the_model_key_are_over_blocked_only_when_not_in_the_known_list(tmp_path, name):
     """records the false-positive rate of the fail-closed rule: only kinds missing from KNOWN_NON_NEURAL are over-blocked under a model-naming key (hist_gb, catboost, ngboost)."""
     expected_blocked = name in ("hist_gb", "catboost", "ngboost")

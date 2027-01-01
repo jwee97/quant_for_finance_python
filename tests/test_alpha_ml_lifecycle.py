@@ -31,6 +31,8 @@ def test_strategy_version_naming_and_validation():
         lc.strategy_version(" ", "1")
 
 
+# RETIRED (S14.0.27 round 9): commits a model created before the decision with no stated fit cutoff (defaults to the decision date): a fit after the model creation, a replay under the round-18 order rule; the same body runs with the real call shape (rule_based=True) in tests/test_s14027_alpha_ledger_order.py
+@pytest.mark.skip(reason="RETIRED: see tests/test_s14027_alpha_ledger_order.py")
 def test_commit_before_the_outcome_is_prospective_and_after_is_a_replay(reg, world):
     sig = world["signals"]["signal_0"]
     d = sig.index[20]
@@ -65,6 +67,8 @@ def test_settlement_needs_a_complete_window_and_matches_the_price_ratio(reg, wor
         lc.settle_from_prices(reg, c["commitment_id"], pd.Timestamp("1999-01-01"), 5, px)
 
 
+# RETIRED (S14.0.27 round 9): commits a model created before the decision with no stated fit cutoff (defaults to the decision date): a fit after the model creation, a replay under the round-18 order rule; the same body runs with the real call shape (rule_based=True) in tests/test_s14027_alpha_ledger_order.py
+@pytest.mark.skip(reason="RETIRED: see tests/test_s14027_alpha_ledger_order.py")
 def test_prospective_evidence_counts_only_prospective_and_finds_planted_skill(reg, world):
     sig, px = world["signals"]["signal_0"], world["prices"]
     for i in range(10, 110):                                                                        # 100 decisions committed the evening of each decision day

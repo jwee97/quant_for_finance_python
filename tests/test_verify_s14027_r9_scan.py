@@ -262,13 +262,7 @@ def test_control_a_plain_handler_is_seen_and_an_unrelated_one_is_not():
     assert scan(_plain) and not scan(_unrelated)
 
 
-_PINS = {
-    "staticmethod_call": "R9-6: `Class.static(...)` : _static_attr returns the raw staticmethod object from the class __dict__ (not unwrapped), whose type is not a repository type, so the body is never scanned",
-    "classmethod_call": "R9-6: same for a classmethod called on the class",
-    "callable_instance": "R9-7: `Cls()(body)`: a call whose callee is itself a call (a constructed callable instance) is not resolved",
-    "facade_object_from_other_module": "R9-7: `make_service(registry).row(id)`: the object returned by a factory is not resolved, so its method is never scanned",
-    "local_from_import_alias": "R9-8: a function-local `from src.ml.registry import Registry as RR` then `RR(root).get_experiment(...)` is not recognised (the module-level alias and the function-local `import ... as` forms are)",
-}
+_PINS = {}                                                                          # round 9 fixer: all five pins fixed (R9-6/7/8); entries removed, decorators only
 _CHARACTERISE = {                                                                   # contrived or non-evidence idioms, recorded and not pinned
     "dunder_getattribute": "a registry reader fetched by __getattribute__ with a literal name",
     "type_call": "type(registry).get_experiment(registry, id)",

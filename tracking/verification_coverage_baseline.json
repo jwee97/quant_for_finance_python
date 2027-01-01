@@ -111,7 +111,7 @@
     "reproducibility": 4,
     "stability": 0,
     "statistical_calibration": 14,
-    "synthetic_recovery": 16
+    "synthetic_recovery": 17
    },
    "empirical": {
     "benchmarks": 1,
@@ -121,7 +121,7 @@
     "multiple_testing": 8,
     "nested_selection": 0,
     "out_of_sample": 5,
-    "prospective": 13,
+    "prospective": 17,
     "purged_cv": 0,
     "robustness": 5,
     "walk_forward": 6
@@ -140,7 +140,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 4
    },
-   "tests_direct": 297
+   "tests_direct": 307
   },
   "assets": {
    "categories": {
@@ -1202,7 +1202,7 @@
     "multiple_testing": 6,
     "nested_selection": 0,
     "out_of_sample": 5,
-    "prospective": 3,
+    "prospective": 4,
     "purged_cv": 2,
     "robustness": 9,
     "walk_forward": 8
@@ -1221,7 +1221,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 11
    },
-   "tests_direct": 1093
+   "tests_direct": 1095
   },
   "instruments": {
    "categories": {
@@ -1465,9 +1465,9 @@
     "computational_performance": 5,
     "constraint_satisfaction": 31,
     "convergence": 0,
-    "dimensional_consistency": 10,
+    "dimensional_consistency": 11,
     "extreme_values": 53,
-    "invalid_inputs": 561,
+    "invalid_inputs": 562,
     "known_solutions": 15,
     "limiting_cases": 17,
     "parameter_recovery": 14,
@@ -1484,7 +1484,7 @@
     "multiple_testing": 15,
     "nested_selection": 41,
     "out_of_sample": 36,
-    "prospective": 50,
+    "prospective": 55,
     "purged_cv": 7,
     "robustness": 30,
     "walk_forward": 14
@@ -1503,7 +1503,7 @@
     "solver_feasibility": 7,
     "timestamp_integrity": 22
    },
-   "tests_direct": 1771
+   "tests_direct": 1782
   },
   "mllab": {
    "categories": {
@@ -1708,7 +1708,7 @@
     "parameter_recovery": 0,
     "reproducibility": 1,
     "stability": 1,
-    "statistical_calibration": 2,
+    "statistical_calibration": 3,
     "synthetic_recovery": 1
    },
    "empirical": {
@@ -1738,7 +1738,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 0
    },
-   "tests_direct": 91
+   "tests_direct": 95
   },
   "portfolio": {
    "categories": {
@@ -2700,9 +2700,9 @@
   "model_cells_with_a_tagged_test": 400,
   "model_families": 41,
   "property_based_tests": 700,
-  "test_files": 1307,
-  "tests_scanned": 17656,
-  "tests_with_any_family": 15568,
-  "tests_with_no_category_tag": 9947
+  "test_files": 1312,
+  "tests_scanned": 17681,
+  "tests_with_any_family": 15588,
+  "tests_with_no_category_tag": 9967
  }
 }

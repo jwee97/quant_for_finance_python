@@ -22,6 +22,7 @@ points; a script run from the command line is covered only by the static scan.
 
 from __future__ import annotations
 
+import logging
 import ipaddress
 import os
 import re
@@ -439,8 +440,8 @@ def _wrap_sqlite() -> None:
         try:
             if _enforcing():                                                # the authorizer is called for every SQL action: it is installed only while the gate enforces
                 conn.set_authorizer(_sql_authorizer)
-        except Exception:
-            pass
+        except Exception:                                           # a connection must still open when the authorizer cannot be installed; the failure is logged, not hidden
+            logging.getLogger(__name__).warning("gate SQL authorizer could not be installed on a new sqlite connection", exc_info=True)
         return conn
     connect._licence_guard = True
     sqlite3.connect = connect

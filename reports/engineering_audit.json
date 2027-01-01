@@ -310,16 +310,16 @@
    "examples": []
   },
   "except_exception_pass": {
-   "count": 15,
+   "count": 14,
    "examples": [
     "src/__init__.py:7",
     "src/alphalab/dashboard.py:101",
     "src/assets/experiments.py:38",
-    "src/dataplatform/audit_guard.py:442",
     "src/framework/dashboard.py:85",
     "src/framework/data.py:193",
     "src/ml/deep/checkpoint.py:211",
-    "src/ml/deep/session.py:187"
+    "src/ml/deep/session.py:187",
+    "src/ml/live.py:145"
    ]
   }
  },
