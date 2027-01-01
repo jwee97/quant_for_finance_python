@@ -419,6 +419,8 @@ def test_a_declared_future_label_start_no_longer_disguises_a_replay():
     assert pr.MAX_FILL_LAG_BDAYS == 1
 
 
+# RETIRED (S14.0.27 round 9): fit cutoff 2024-02-10 after model creation 2024-02-01 (round-18 order rule); replacement in tests/test_s14027_mllab_prospective_order.py
+@pytest.mark.skip(reason="RETIRED: see tests/test_s14027_mllab_prospective_order.py")
 def test_legitimate_prospective_commitments_still_count_when_written_before_the_first_return_day():
     assert _c(now=BEFORE)["classification"] == "prospective"                                                 # the evening of the decision day
     assert _c(now=BEFORE, label_start=DEC + pd.offsets.BDay(5))["classification"] == "prospective"            # a lag-5 strategy committing at the decision
@@ -440,6 +442,8 @@ def test_the_other_classification_rules_are_unchanged():
         assert _c(**over)["classification"] == "replay", over
 
 
+# RETIRED (S14.0.27 round 9): fit_cutoff=DEC after model_created 2024-02-01 is a replay under the round-18 order rule; replacement in tests/test_s14027_mllab_prospective_order.py
+@pytest.mark.skip(reason="RETIRED: see tests/test_s14027_mllab_prospective_order.py")
 def test_the_ledger_is_still_immutable_and_idempotent_after_the_fix():
     reg = _fresh()
     a = pr.commit(reg, strategy_version=SV, decision_ts=DEC, universe_version="u", horizon=3, forecasts=F, data_cutoff=DEC, fit_cutoff=DEC, model_created=pd.Timestamp("2024-02-01"), actor="v", now=BEFORE)

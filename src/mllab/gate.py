@@ -594,8 +594,14 @@ def model_kinds(model) -> set:
     return out
 
 
+def _kind_key(k) -> str:
+    return str(k).strip().lower().replace("-", "_").replace(" ", "_")
+
+
 def neural_in(kinds) -> list:
-    return sorted(set(kinds) & neural_kinds())
+    """The neural kinds among ``kinds``, matched case-, padding- and separator-insensitively (``'LSTM '`` and ``'Recurrent-PPO'`` are the networks ``lstm`` and ``recurrent_ppo``); the canonical names are returned."""
+    known = neural_kinds()
+    return sorted({_kind_key(k) for k in kinds if isinstance(k, str)} & known)
 
 
 def body_kinds(body) -> list:

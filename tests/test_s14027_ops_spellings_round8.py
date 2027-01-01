@@ -20,6 +20,8 @@ def test_ordinary_non_neural_kinds_are_not_over_blocked_under_the_kind_key(value
     assert not _names_neural({"kind": value}), value
 
 
+# RETIRED (S14.0.27 round 9): `kind` is now a default-deny model-naming key; replacement in tests/test_s14027_ops_battery_round9.py
+@pytest.mark.skip(reason="RETIRED: `kind` is now a default-deny model-naming key; see tests/test_s14027_ops_battery_round9.py")
 def test_the_known_remaining_limit_a_lookalike_that_is_not_a_spelling_of_a_name_is_not_classified_under_the_kind_key(tmp_path):
     """LIMIT: 'ѕtm' folds to 'stm', which is not an inventory name; only a model-naming key (MODEL_KEYS) fails closed on unknown values."""
     assert not _names_neural({"kind": "ѕtm"}) and _names_neural({"model": "ѕtm"})

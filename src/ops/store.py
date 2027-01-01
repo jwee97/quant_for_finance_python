@@ -45,6 +45,20 @@ NEURAL_KINDS = frozenset({"ae", "autoencoder", "dlinear", "gat", "gcn", "gru", "
 MODEL_KEYS = frozenset({"model", "model_kind", "estimator", "net", "network", "architecture", "algo", "algorithm", "learner", "base", "member", "members"})
 KNOWN_NON_NEURAL = frozenset({"ridge", "lasso", "enet", "elasticnet", "ols", "linear", "naive", "mean", "persistence", "random_walk", "seasonal_naive", "gbm", "lightgbm", "xgboost", "rf", "random_forest", "extra_trees", "logit",
                               "logistic", "knn", "svr", "svm", "tree", "arima", "ets", "var", "har", "garch", "kalman", "momentum", "reversal", "equal_weight", "none"})
+# Round 9: default-deny under the keys that NAME a model. ``kind`` (and ``model_type`` / ``model_name``) joins MODEL_KEYS, and a value there is promotable without a benchmark record ONLY when it is on this positive allow
+# list of known non-neural kinds (compact, lower-case, separators removed; a trailing word such as Regressor / Classifier / CV / Regression / Estimator / Model or a version suffix is ignored). ANYTHING else under a model-naming
+# key (a plural, a CamelCase class name, a neural architecture outside the inventory, a typo) is treated as neural: unknown fails closed. Extend the list here, with a test, when a new non-neural kind is introduced.
+MODEL_KEYS = MODEL_KEYS | frozenset({"kind", "model_type", "model_name"})
+ALLOWED_NON_NEURAL = frozenset({
+    "ridge", "ridgecv", "lasso", "lassocv", "lassolars", "lars", "enet", "elasticnet", "elasticnetcv", "bayesianridge", "huber", "quantile", "quantileregression", "ols", "linear", "linearregression", "logit", "logistic",
+    "logisticregression", "naive", "mean", "persistence", "randomwalk", "seasonalnaive", "drift", "historicalmean", "gbm", "gradientboosting", "histgradientboosting", "histgb", "hgb", "lightgbm", "lgbm", "xgboost", "xgb",
+    "catboost", "ngboost", "adaboost", "randomforest", "rf", "extratrees", "isolationforest", "decisiontree", "tree", "cart", "forest", "svr", "svm", "svc", "knn", "kneighbors", "kmeans", "gmm", "gaussianmixture", "dbscan", "pca",
+    "pcaresidual", "pcr", "pls", "kalman", "kalmanfilter", "hmm", "markovswitching", "garch", "garcht", "egarch", "gjrgarch", "arch", "hawkes", "bocpd", "cox", "kaplanmeier", "arima", "sarima", "ets", "var", "vecm", "har", "harrv",
+    "ewma", "ledoitwolf", "shrinkage", "sample", "momentum", "reversal", "meanreversion", "equalweight", "meanvariance", "minimumvariance", "hrp", "riskparity", "blacklitterman", "none", "baseline"})
+BENIGN_SUFFIX = frozenset({"regressor", "classifier", "cv", "regression", "estimator", "model", "models", "v1", "v2", "v3"})
+ARCH_VOCAB = frozenset({"perceptron", "multilayerperceptron", "convnet", "convolutional", "resnet", "bert", "gpt", "mamba", "informer", "autoformer", "wavenet", "deepar", "seq2seq", "ddpg", "td3", "dqn", "a2c", "a3c", "trpo",
+                        "neuralnetwork", "deepnet", "rnn", "cnn", "dnn", "gnn", "pinn", "transformer", "attention", "lstm", "gru", "bilstm", "bigru", "unet", "gan", "wgan", "diffusion", "vae", "autoencoder", "mlp", "tcn", "tft"})
+_STEMS = ("lstm", "nbeats", "nhits", "patchtst", "itransformer", "dlinear", "transformer", "perceptron", "autoencoder", "wavenet", "convnet", "resnet", "mamba", "informer", "autoformer", "deepar", "seq2seq", "neuralnet", "deepnet", "pinn")
 _SPLIT = re.compile(r"[\s,;/+|:&()\[\]{}\"']+")
 _PARTS = re.compile(r"[^0-9a-z]+")
 NEURAL_ALIASES = frozenset({"gnn", "pinn", "rnn", "cnn", "dnn", "bilstm", "bigru", "convlstm", "transformer", "neuralnet", "neuralnetwork"})   # names outside the inventory that are plainly networks
@@ -69,6 +83,45 @@ _INVENTORY_COMPACT = frozenset(_compact(x) for x in NEURAL_KINDS | NEURAL_STRATE
 _KNOWN_COMPACT = frozenset(_compact(x) for x in KNOWN_NON_NEURAL)
 
 
+def _word_forms(value: str) -> list[list[str]]:
+    """The word lists of a string under both lookalike foldings: NFKD, format characters and combining marks dropped, split at every non-alphanumeric run AND at CamelCase boundaries (``LSTMModel`` -> lstm, model; ``kerasLSTM`` -> keras, lstm), lower-cased."""
+    out = []
+    for j in (0, 1):
+        raw = "".join(ch for ch in unicodedata.normalize("NFKD", value) if unicodedata.category(ch) not in ("Cf", "Mn", "Cc") or ch in "\t\n ")
+        raw = raw.translate(str.maketrans({**_CONFUSABLE, **{k: v[j] for k, v in _ILIKE.items()}}))
+        spaced = re.sub(r"[^0-9A-Za-z]+", " ", raw)
+        spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", spaced)
+        out.append([w.lower() for w in spaced.split() if w])
+    return out
+
+
+def _allowed_kind(value: str) -> bool:
+    """True only for a known non-neural kind (``ALLOWED_NON_NEURAL``): the words, minus benign trailing words (Regressor, Classifier, CV, a version), joined compactly, must be on the list under EVERY folding."""
+    for words in _word_forms(value):
+        w = list(words)
+        while len(w) > 1 and w[-1] in BENIGN_SUFFIX:
+            w.pop()
+        if not w or "".join(w) not in ALLOWED_NON_NEURAL:
+            return False
+    return True
+
+
+def _architecture_named(value: str) -> bool:
+    """A neural architecture named anywhere in a string beyond the closed inventory: a CamelCase / separated word (or its plural) in the inventory or ``ARCH_VOCAB``, or a long architecture stem glued into a word (``deeplstm``)."""
+    for words in _word_forms(value):
+        for w in words:
+            for c in {w, w[:-1] if w.endswith("s") else w}:
+                if c in _INVENTORY_COMPACT or c in ARCH_VOCAB:
+                    return True
+        glued = "".join(words)
+        if any(stem in glued for stem in _STEMS):
+            return True
+        for i in range(len(words) - 1):
+            if words[i] + words[i + 1] in _INVENTORY_COMPACT | ARCH_VOCAB:
+                return True
+    return False
+
+
 def _neural_part(p: str) -> bool:
     if not p:
         return False
@@ -89,6 +142,10 @@ def _norm_tokens(value: str) -> list[str]:
 
 
 def _is_neural_string(value: str) -> bool:
+    return _is_neural_string_closed(value) or _architecture_named(value)
+
+
+def _is_neural_string_closed(value: str) -> bool:
     """A neural inventory name, alias or dotted class path (``torch.nn.LSTM``), a versioned (``lstm2``) or ``bi``-prefixed (``bilstm``) one, in any spelling of ``_norm_tokens``; two-word names such as ``neural sde`` meet ``neural_sde``."""
     for form in _canon_forms(value):
         whole = form.strip()
@@ -122,8 +179,7 @@ def _names_neural(node, key: str | None = None) -> bool:
     elif isinstance(node, str):
         if _is_neural_string(node):
             return True
-        toks = _norm_tokens(node)
-        if key in MODEL_KEYS and toks and not all(t in _KNOWN_COMPACT for t in toks if t):
+        if key in MODEL_KEYS and node.strip() and not _allowed_kind(node):                               # default-deny under a model-naming key
             return True
     return False
 

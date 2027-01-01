@@ -359,6 +359,8 @@ def _commit(reg, sig, d, now, name="x", horizon=1, model_created=True, **kw):
     return lc.commit_signal(reg, name, "1", ts, sig.loc[ts], horizon, model_created=mc, now=now.timestamp() if hasattr(now, "timestamp") else now, **kw)
 
 
+# RETIRED (S14.0.27 round 9): commits a model created before the decision with no stated fit cutoff (defaults to the decision date): a fit after the model creation, a replay under the round-18 order rule; the same body runs with the real call shape (rule_based=True) in tests/test_s14027_alpha_ledger_order.py
+@pytest.mark.skip(reason="RETIRED: see tests/test_s14027_alpha_ledger_order.py")
 def test_ledger_only_counts_commitments_made_before_the_outcome_and_a_replay_never_counts_however_it_is_labelled(tmp_path):
     reg = _ledger(tmp_path)
     sig, px = _world()
@@ -480,6 +482,8 @@ def test_ledger_commitments_are_immutable_settlement_needs_a_complete_window_and
         lc.settle_from_prices(reg, c5b["commitment_id"], pd.Timestamp("1990-01-01"), 5, px)
 
 
+# RETIRED (S14.0.27 round 9): commits a model created before the decision with no stated fit cutoff (defaults to the decision date): a fit after the model creation, a replay under the round-18 order rule; the same body runs with the real call shape (rule_based=True) in tests/test_s14027_alpha_ledger_order.py
+@pytest.mark.skip(reason="RETIRED: see tests/test_s14027_alpha_ledger_order.py")
 def test_evidence_thins_by_the_horizon_of_the_commitments_not_by_whatever_horizon_the_reader_passes(tmp_path):
     reg = _ledger(tmp_path)
     sig, px = _world(140)

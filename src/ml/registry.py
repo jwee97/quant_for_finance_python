@@ -276,28 +276,41 @@ def _facts_of(db, exp_id: str) -> dict | None:
     return f
 
 
-def _tombstone_of(db, exp_id: str) -> str | None:
-    """The sealed status kept in a deleted experiment's tombstone: ``None`` when it has no tombstone, ``unvalidated`` when the tombstone's status is missing, unsealed or forged."""
+def _tombstone_of(db, exp_id: str, live: bool = True) -> str | None:
+    """The status a DELETED id is held to, derived from SEALED data first (R9-1): the sealed ``tombstone_status`` row decides whether a tombstone exists, so deleting the unsealed ``experiment_tombstones`` existence row
+    (a database write, no key) hides nothing. In order: (1) a ``tombstone_status`` row whose seal verifies -> its status; one that does not verify, or has no status -> ``unvalidated``; (2) an existence row with no status row
+    -> ``unvalidated``; (3) ``live=False`` (the id has no live row, the caller is asking about a deleted id) and a ``status_facts`` row survives -> the weakest of that sealed fact, ``unvalidated`` when the fact is unsealed or
+    unreadable. ``None`` only when nothing at all records the id. A missing or damaged existence row is therefore never read as 'not deleted'."""
     if db is None:
         return None
     try:
-        if not _db_query(db, "SELECT 1 FROM experiment_tombstones WHERE experiment_id=?", (exp_id,)):
-            return None
-    except Exception:                                                                                  # noqa: BLE001
-        return None
+        status_rows = _db_query(db, "SELECT validation_status, seal FROM tombstone_status WHERE experiment_id=?", (exp_id,))
+    except Exception:                                                                                  # noqa: BLE001 - no such table (no deletion ever recorded), or unreadable
+        status_rows = None
     try:
-        rows = _db_query(db, "SELECT validation_status, seal FROM tombstone_status WHERE experiment_id=?", (exp_id,))
-    except Exception:                                                                                  # noqa: BLE001 - a tombstone from before the status was kept
-        return "unvalidated"
-    if not rows or not rows[0]["seal"] or not isinstance(rows[0]["validation_status"], str):
-        return "unvalidated"
-    from .deep import integrity
+        exists = bool(_db_query(db, "SELECT 1 FROM experiment_tombstones WHERE experiment_id=?", (exp_id,)))
+    except Exception:                                                                                  # noqa: BLE001
+        exists = False
+    if status_rows:
+        r = status_rows[0]
+        if not r["seal"] or not isinstance(r["validation_status"], str):
+            return "unvalidated"
+        from .deep import integrity
 
-    try:
-        ok = integrity.hmac.compare_digest(Registry._tomb_seal(exp_id, rows[0]["validation_status"]) or "", rows[0]["seal"])
-    except Exception:                                                                                  # noqa: BLE001
-        ok = False
-    return rows[0]["validation_status"] if ok else "unvalidated"
+        try:
+            ok = integrity.hmac.compare_digest(Registry._tomb_seal(exp_id, r["validation_status"]) or "", r["seal"])
+        except Exception:                                                                              # noqa: BLE001
+            ok = False
+        return r["validation_status"] if ok else "unvalidated"
+    if exists:
+        return "unvalidated"                                                                           # a tombstone from before the status was kept (or its status row was removed)
+    if not live:
+        f = _facts_of(db, exp_id)
+        if f is not None:
+            if not f["trusted"] or f["neural_kinds"] or f["validation_status"] == "unvalidated" or f["derived_from"]:
+                return "unvalidated" if (not f["trusted"] or f["validation_status"] == "unvalidated" or f["derived_from"]) else "benchmark_recorded"
+            return "not_applicable"
+    return None
 
 
 def _config_neural(row: dict) -> list:
@@ -591,7 +604,7 @@ class Registry:
             if prow:
                 statuses.append(Registry._benchmark_status_unsafe(dict(prow[0]), _path))
             elif db is not None:
-                t = _tombstone_of(db, pid)                                                              # R8-12: a deleted parent keeps its sealed status
+                t = _tombstone_of(db, pid, live=False)                                                  # R8-12 / R9-1: a deleted parent keeps its sealed status, found even when the existence row was removed
                 statuses.append(t if t is not None else "unknown/legacy")
         return vs.inherit(statuses[0], statuses[1:])
 
@@ -609,23 +622,11 @@ class Registry:
         c.execute("INSERT OR REPLACE INTO tombstone_status VALUES (?,?,?)", (exp_id, status, self._tomb_seal(exp_id, status)))
 
     def tombstone_status(self, exp_id: str) -> str | None:
-        """``None`` when ``exp_id`` has no tombstone; otherwise the status kept when it was deleted, ``unvalidated`` when the tombstone predates this record, carries no valid seal or cannot be read (fail closed)."""
+        """``None`` when nothing records ``exp_id`` as deleted; otherwise the status kept when it was deleted (``unvalidated`` when it has none, no valid seal, or only the unsealed existence row remains). Derived from the SEALED
+        rows first, see ``_tombstone_of``; a surviving sealed fact of an id with no live row also counts as a deletion."""
         with self._conn() as c:
-            if c.execute("SELECT 1 FROM experiment_tombstones WHERE experiment_id=?", (exp_id,)).fetchone() is None:
-                return None
-            try:
-                row = c.execute("SELECT validation_status, seal FROM tombstone_status WHERE experiment_id=?", (exp_id,)).fetchone()
-            except Exception:                                                                              # noqa: BLE001 - no table: a tombstone from before this record
-                return "unvalidated"
-        if row is None or not row["seal"] or not isinstance(row["validation_status"], str):
-            return "unvalidated"
-        from .deep import integrity
-
-        try:
-            ok = integrity.hmac.compare_digest(self._tomb_seal(exp_id, row["validation_status"]) or "", row["seal"])
-        except Exception:                                                                                  # noqa: BLE001
-            ok = False
-        return row["validation_status"] if ok else "unvalidated"
+            live = c.execute("SELECT 1 FROM experiments WHERE id=?", (exp_id,)).fetchone() is not None
+        return _tombstone_of(self.path, exp_id, live)
 
     def delete_experiment(self, exp_id: str) -> None:
         """Remove an experiment's files and rows. What the research record needs survives it: a tombstone (its look still counts toward the trial count), the lineage events, the provenance record, the holdout

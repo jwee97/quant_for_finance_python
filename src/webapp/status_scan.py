@@ -100,7 +100,8 @@ def _static_attr(obj, name):
     try:
         d = object.__getattribute__(obj, "__dict__")
         if name in d:
-            return d[name]
+            got = d[name]
+            return got.__func__ if isinstance(got, (staticmethod, classmethod)) else got                # R9-6: Class.static(...) / Class.cls(...): the function body, not the raw descriptor
     except Exception:                                                                       # noqa: BLE001
         pass
     try:
@@ -122,6 +123,25 @@ def _property_getter(base, name):
     except AttributeError:
         return None
     return attr.fget if isinstance(attr, property) and attr.fget is not None else None
+
+
+def _returned_object(fn, depth):
+    """The first resolvable ``return <expr>`` of a repository function, resolved in that function's own environment (not executed)."""
+    src = _source(fn)
+    tree = _parse(src) if src else None
+    if tree is None:
+        return None
+    env = _Env(fn)
+    for a in ast.walk(tree):
+        if isinstance(a, ast.Assign) and len(a.targets) == 1 and isinstance(a.targets[0], ast.Name):
+            env.aliases[a.targets[0].id] = a.value
+    env.add_imports(tree)
+    for a in ast.walk(tree):
+        if isinstance(a, ast.Return) and a.value is not None:
+            got = env.resolve(a.value, depth)
+            if got is not None:
+                return got
+    return None
 
 
 def _property_value(fget, base, depth):
@@ -224,6 +244,10 @@ class _Env:
             fn = self.resolve(node.func, depth - 1)
             if fn is functools.partial and node.args:
                 return self.resolve(node.args[0], depth - 1)
+            if inspect.isclass(fn) and _in_repo(fn):                                          # R9-7: ``Cls(...)``: an instance is stood for by its class (class attribute lookup finds its methods)
+                return fn
+            if isinstance(fn, (types.FunctionType, types.MethodType)) and _in_repo(fn) and depth > 0:   # R9-7: one-level return-type propagation: what a factory in another module returns
+                return _returned_object(fn, depth - 1)
             return None
         return None
 
@@ -299,6 +323,11 @@ def reaches_experiment_store(handler, depth: int = 7, _seen: set | None = None) 
         for n in ast.walk(tree):
             if isinstance(n, (ast.Name, ast.Attribute, ast.Subscript, ast.Call)):
                 node = n.func if isinstance(n, ast.Call) else n
+                if isinstance(n, ast.Call) and isinstance(n.func, ast.Call):                      # R9-7: ``Cls(...)(x)``: the constructed instance is called, so its __call__ runs
+                    cls = env.resolve(n.func)
+                    call = _static_attr(cls, "__call__") if inspect.isclass(cls) and _in_repo(cls) else None
+                    if call is not None:
+                        refs.append(call)
                 obj = env.resolve(node)
                 if obj is not None:
                     refs.append(obj)

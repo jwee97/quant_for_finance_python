@@ -60,3 +60,33 @@ def test_random_search_for_a_replay_that_counts_every_commitment_whose_outcome_w
 def test_the_sixty_on_time_commitments_still_count_and_one_business_day_commitments_count_but_not_after_the_first_return_day_starts(tmp_path, explicit_fit_cutoff):
     from tests import test_verify_alpha_round3 as m
     m.test_the_sixty_on_time_commitments_still_count_and_one_business_day_commitments_count_but_not_after_the_first_return_day_starts(tmp_path)
+
+
+# ---- round 9: five more tests of the same class, run under the REAL production call shape (rule_based=True through lc.commit_signal; the fixture only supplies that argument the old bodies omit)
+@pytest.fixture
+def rule_based_commits(monkeypatch):
+    real = lc.commit_signal
+    monkeypatch.setattr(lc, "commit_signal", lambda *a, **k: real(*a, **{"rule_based": True, **k}))
+
+
+from tests.test_alpha_ml_lifecycle import reg, world  # noqa: E402,F401
+
+
+def test_commit_before_the_outcome_is_prospective_and_after_is_a_replay(reg, world, rule_based_commits):
+    from tests import test_alpha_ml_lifecycle as m
+    m.test_commit_before_the_outcome_is_prospective_and_after_is_a_replay(reg, world)
+
+
+def test_prospective_evidence_counts_only_prospective_and_finds_planted_skill(reg, world, rule_based_commits):
+    from tests import test_alpha_ml_lifecycle as m
+    m.test_prospective_evidence_counts_only_prospective_and_finds_planted_skill(reg, world)
+
+
+def test_ledger_only_counts_commitments_made_before_the_outcome_and_a_replay_never_counts_however_it_is_labelled(tmp_path, rule_based_commits):
+    from tests import test_verify_alpha_evidence as m
+    m.test_ledger_only_counts_commitments_made_before_the_outcome_and_a_replay_never_counts_however_it_is_labelled(tmp_path)
+
+
+def test_evidence_thins_by_the_horizon_of_the_commitments_not_by_whatever_horizon_the_reader_passes(tmp_path, rule_based_commits):
+    from tests import test_verify_alpha_evidence as m
+    m.test_evidence_thins_by_the_horizon_of_the_commitments_not_by_whatever_horizon_the_reader_passes(tmp_path)

@@ -372,7 +372,7 @@ def portfolio_alpha(panel: pd.DataFrame, returns: pd.DataFrame, horizon: int = 1
 COMMITTABLE_SOURCES = ("platform", "platform_historical")
 
 
-def commit_to_ledger(ml_registry, name: str, version: str, decision_ts, signal_row: pd.Series, horizon: int = 1, model_created=None, now: float | None = None, source: str | None = None) -> dict:
+def commit_to_ledger(ml_registry, name: str, version: str, decision_ts, signal_row: pd.Series, horizon: int = 1, model_created=None, now: float | None = None, source: str | None = None, data_cutoff=None, fit_cutoff=None, rule_based: bool = False) -> dict:
     """Commit one date's factor values to the platform's immutable prospective ledger (the Alpha Lab lifecycle): a commitment made before its outcome is PROSPECTIVE, later ones are replays and never count.
 
     REFUSED unless the signal carries a valid provenance token (``attrs['provenance']``, set by ``factor_events`` / ``factor_panel`` from the book that built it): a token signed in this process for a book
@@ -387,4 +387,4 @@ def commit_to_ledger(ml_registry, name: str, version: str, decision_ts, signal_r
                           f"{list(COMMITTABLE_SOURCES)}, unchanged since) may enter the prospective ledger; simulated or typed data never counts as prospective evidence, and a declared source cannot relabel a signal")
     if source is not None and source != proven:
         raise FactorError(f"source={source!r} does not match the signal's proven source {proven!r}: a declaration cannot relabel a signal")
-    return lc.commit_signal(ml_registry, name, version, decision_ts, signal_row, horizon, model_created=model_created, now=now)
+    return lc.commit_signal(ml_registry, name, version, decision_ts, signal_row, horizon, data_cutoff=data_cutoff, fit_cutoff=fit_cutoff, model_created=model_created, now=now, rule_based=rule_based)
