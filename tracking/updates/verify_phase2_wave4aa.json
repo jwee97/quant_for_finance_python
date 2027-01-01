@@ -1,0 +1,116 @@
+[
+ {
+  "section": "P29",
+  "evidence_commit": "a4606ef",
+  "evidence_date": "2027-01-01",
+  "match": "^P29\\.2\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/econometrics/arima.py",
+   "src/econometrics/statespace.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4aa_arima_fresh.py",
+   "tests/test_verify_phase2_wave4aa_arima_extra.py",
+   "tests/test_verify_phase2_wave4aa_statespace.py",
+   "tests/test_verify_phase2_wave4aa_hostile.py",
+   "tests/test_verify_phase2_wave4aa_browser.py",
+   "tests/test_verify_phase2_wave4aa_protocol.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 4aa), econometrics code = 5a17e71 lineage (src/econometrics unchanged through merge tip a4606ef; regression ran on af5ebde), Python 3.13, statsmodels 0.15.0, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one pytest worker at a time, machine load 10-14, synthetic data, no network, src/ untouched. HELD: the 3 Wave 4z pins fail under --runxfail on fcb224a (3 failed) and pass at the tip (decorator-only diff). FRESH sweep (seeds 88000000+, disjoint from 70000-70010/9203): 336 ARMA(p,q) fits, p,q<=3 (p+q 1..6), n 100/200/500/1000 (86/81/77/92), 116 with a root modulus >=0.98, series with mean, trend, outliers; reference = best of statsmodels SARIMAX L-BFGS/Nelder-Mead/Powell x3 starts + NM polish. Deficit (ref minus ours): median -8e-9, p90 -1.7e-11, p99 3.7e-13; 54 fits ours higher than the reference by >1e-6 (max 17.7 loglik units); ONE fit violates the predeclared 1e-6: seed 88000033 ARMA(3,2) n=100 linear trend, deficit 1.5407 (ours -136.2171, best known -134.6764 at a valid invertible point with inverse MA root 0.9999999934, evaluated with OUR likelihood engine so it is not a convention difference); fit_info reported converged=True there. No non-stationary/non-invertible result (max inverse roots 0.99999999900 AR, 0.99999999999 MA, both <1); our loglik equals statsmodels' at our params to 3.5e-8 max. converged=False in 202 of 336 fits but none hides a deficit >1e-6 (flag is uninformative). Runtime under load: median 2.8 s, p90 44.6 s, p99 180 s, max 392 s (ARMA(3,3)/(2,3)). Also HELD: ARIMA d=1,2 (5 fits) optimum on statsmodels' surface within 1e-6 (note statsmodels' approximate diffuse init shifts its loglik by ~1e-6 for d>=1); constants (3 fits); forecasts/intervals equal statsmodels at our parameters; interior NaN refused typed, edge NaN trimmed equal to trimmed fit. State space: 90 local-level/trend fits vs UnobservedComponents: local level max deficit 1.5e-9, local linear trend 45 fits max 8.8e-3 (seed 88700059 n=400: our own likelihood is higher by 8.8e-3 at statsmodels' optimum than at the returned parameters: optimiser stops short on a flat ridge; 1 of 45 above 1e-3, 5 of 90 above 1e-6); our vs statsmodels loglik at same params max 1.2e-4 (approximate vs our diffuse prior). No seasonal structural model exists, so no seasonal comparison. Wave 4z re-runs: oracle/causal/prefix tests (480 fields), shift invariance, route flags all pass (85 passed incl. wave4aa optimum pins). Hostile bodies on arima/statespace/dfm (24 raw hostile values x every field, duplicate keys, 5000-deep nesting, invalid UTF-8, lone surrogate, huge numbers): all 4xx or valid 200, never 5xx; empty body is accepted as defaults (200). Regression (one worker, 81 files: test_ts_*, test_verify_phase2_wave4*, test_verify_econometrics_*, readiness/architecture/count-guard files): 1569 passed, 24 skipped, 5 xfailed, 8 failed, 1 error. The 8 failed are all listed in tests/retired_wave4x.txt / retired_wave4z.txt (six 4v local_level gap tests, test_route_inventory_after_wave4e, wave4y n_factors-null test); the error (wave4p_leakage deep net) passes in isolation (29 passed). Browser one file at a time: wave4z 6 + wave4aa 3 + earlier wave4aa panels, 14 passed. FAILED (fresh evidence): criterion 'likelihood and parameters match statsmodels' not met on seed 88000033 (3 of 336 is gone, 1 of 336 remains), plus the local linear trend optimiser gap.",
+  "limitations": "Global optimality not claimed or shown. exog not offered by fit_arima (not verified). Seasonal ARIMA and seasonal structural models not offered. p+q>=5 only 34 fits in the sweep (slow). Sweep reference is best-of statsmodels, itself not a proof of the global optimum. Parameter-recovery CI coverage (200 replications) of the row was not re-run by me beyond existing suite. Not covered: browser suite for every older panel, full baseline."
+ },
+ {
+  "section": "P29",
+  "evidence_commit": "a4606ef",
+  "evidence_date": "2027-01-01",
+  "match": "^P29\\.4\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/econometrics/factor.py",
+   "src/webapp/tsresearch_factor.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4aa_hostile.py",
+   "tests/test_verify_phase2_wave4aa_browser.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 4aa), econometrics code = 5a17e71 lineage (src/econometrics unchanged through merge tip a4606ef; regression ran on af5ebde), Python 3.13, statsmodels 0.15.0, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one pytest worker at a time, machine load 10-14, synthetic data, no network, src/ untouched. Fresh Bai-Ng grid (seeds 88.5e6+, N,T in {50,100,200,400}, r in {1,3,5}, 200 reps per cell, 48 cells, AR(0.5) factors, N(0,1) loadings and noise, k_max 8): IC1 selects the planted r in >=95% in 44 of 48 cells (min 0.785, all four misses at N=50, r=5), IC2 in 46 of 48 (min 0.845, misses N=50 r=5 T=200/400), IC3 in only 27 of 48 (min 0.0; e.g. N=200,T=200,r=3 0.285; N=100,T=100,r=3 0.0; N=400,T=400,r=5 0.53). Literal row: 'Bai-Ng IC selects the true r in at least 95 percent of 200 replications for adequate N,T': 'adequate' is undefined; IC1/IC2 meet it for every cell with N>=100 (36 of 36), IC3 (the paper's third criterion) does not, including at large N,T. Whether 'Bai-Ng IC' means any one criterion is an owner wording decision; I do not amend it and do not mark Verified. Factor-space angle (10 reps, max principal angle, smoothed factors, r=3): N20 T50 26.9 deg, N20 T200 18.1, N50 T50 26.0, N50 T200 12.3, N100 T100 15.9, N100 T200 12.6: shrinks with T, not monotone in N at T=200 (10 reps, noisy; not a convergence proof). Ragged edge MCAR: angle dense-vs-missing 0 / 2.2 / 3.2 / 5.0 / 6.4 deg at 0/5/10/20/30% missing (grows, documented loss not quantified as a bound by me). Causality: filtered factors with the model fixed are exactly prefix-equal (diff 0) but fitted parameters use the whole sample (perturbing data after t=100 changes early filtered factors by up to 5.5), which the route states (causal.parameters_estimated_on_full_sample true). Typed ValueError for n_factors >= N verified (6,7,100 on 6 series); route caps: replications*N*T*min(N,T) exactly 2e7 accepted (N50 T200 40 reps), 41 refused; kmax/n_factors boundaries 4xx; hostile bodies 4xx never 5xx; browser DFM panel: empty state, payload numbers audited, selected counts and causal flags displayed. Regression (one worker, 81 files: test_ts_*, test_verify_phase2_wave4*, test_verify_econometrics_*, readiness/architecture/count-guard files): 1569 passed, 24 skipped, 5 xfailed, 8 failed, 1 error. The 8 failed are all listed in tests/retired_wave4x.txt / retired_wave4z.txt (six 4v local_level gap tests, test_route_inventory_after_wave4e, wave4y n_factors-null test); the error (wave4p_leakage deep net) passes in isolation (29 passed). Browser one file at a time: wave4z 6 + wave4aa 3 + earlier wave4aa panels, 14 passed. ",
+  "limitations": "The 95 percent criterion is unmet for IC3 and at N=50,r=5 for IC1/IC2; 'adequate N,T' undefined. Angle-convergence and ragged-edge 'documented loss' evidence is small-sample (10 reps). Row left In progress: owner must decide IC3 wording."
+ },
+ {
+  "section": "P29",
+  "evidence_commit": "a4606ef",
+  "evidence_date": "2027-01-01",
+  "match": "^P29\\.1\\.02$",
+  "status": "In progress",
+  "files": [
+   "src/forecast/evaluate.py",
+   "src/benchmarks/policy.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave4aa_protocol.py"
+  ],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Independent verification (Wave 4aa), econometrics code = 5a17e71 lineage (src/econometrics unchanged through merge tip a4606ef; regression ran on af5ebde), Python 3.13, statsmodels 0.15.0, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one pytest worker at a time, machine load 10-14, synthetic data, no network, src/ untouched. evaluate_fair (src/forecast/evaluate.py): formal tier without baselines, with a missing rung ('drift') or a wrong model class under a baseline name is refused (ProtocolError, fail closed); exploratory run stamped validation_status 'unvalidated', label 'UNVALIDATED', promotion_eligible False; one common refit schedule (equal fit_calls), identical origins, mean losses independent of the other rungs (1e-12), negative results retained, no outperformance threshold; required baselines are random_walk, drift, ar_bic (HAR is a registry candidate, not a required baseline, though the row lists HAR for volatility). UNMET literal clause: 'registered as a task-family entry in the benchmark policy registry': src/benchmarks/policy.py has no time-series forecasting policy (no 'ts.' id in POLICIES) and is unchanged by Wave 4aa (git diff empty); every formal run reports policy_registered False, promotion_eligible False. Strict xfail pin tests/test_verify_phase2_wave4aa_protocol.py::test_pin_a_time_series_forecast_task_family_is_registered_in_the_benchmark_policy_registry fails under --runxfail. The registration is an OWNER DECISION (new policy family, row text says so); it cannot be satisfied by the implementer without editing policy.py. DM/MCS inference wiring not re-verified here. 4 other protocol tests pass.",
+  "limitations": "Row cannot be Verified until the owner approves and registers the policy family (and arguably HAR baseline requirement). Not assessed: api/ui layers and DM/MCS inference pieces."
+ }
+]
