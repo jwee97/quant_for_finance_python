@@ -60,13 +60,11 @@ def test_control_the_workflows_that_use_the_allowed_roots_work(enforcing):
     assert AG.COUNTS["refused"] >= 0
 
 
-@pytest.mark.xfail(strict=True, reason="R10-L1: the ML Lab registry (default root <root>/artifacts/ml, git-ignored; it holds experiments, trials, the prospective ledger and the benchmark status) is not an allowed write root: creating it under an activation record is refused (51 refusals in the 547-route sweep)")
 def test_the_ml_lab_registry_can_be_created_under_enforcement(enforcing):
     from src.ml.registry import Registry
     Registry(enforcing / "artifacts" / "ml")
 
 
-@pytest.mark.xfail(strict=True, reason="R10-L2: the benchmark gate's own append-only ledger (<root>/benchmarks/benchmark_gate.jsonl, src/benchmarks/policy.py) is not an allowed write root: recording a verdict under an activation record is refused")
 def test_the_benchmark_gate_ledger_can_be_appended_under_enforcement(enforcing):
     from src.benchmarks import policy
     policy._append(enforcing, policy.FILE, {"verdict": "passed", "note": "synthetic"})

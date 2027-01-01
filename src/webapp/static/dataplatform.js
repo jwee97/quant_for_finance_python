@@ -42,7 +42,7 @@
     let r; try { r = await api("/api/dataplatform/gate"); } catch (e) { h("p", "hint", card, "Could not be read: " + e.message); return; }
     const k = h("div", "kpis", card), sm = r.summary;
     Q.tile(k, "Mode", r.mode.mode + " (" + r.mode.source + ")"); Q.tile(k, "Paths", String(sm.paths)); Q.tile(k, "Would refuse", String(sm.paths_would_refuse), { dir: sm.paths_would_refuse ? "down" : "" });
-    Q.tile(k, "Already wired", String(sm.paths_wired)); Q.tile(k, "Rows quarantined", sm.rows_quarantined + " of " + sm.rows); Q.tile(k, "Unrouted paths found", String(r.scan.unrouted.length), { dir: r.scan.unrouted.length ? "down" : "" });
+    Q.tile(k, "Already wired", String(sm.paths_wired)); Q.tile(k, "Rows quarantined", sm.rows_quarantined + " of " + sm.rows); Q.tile(k, "Unrouted paths found", r.scan.unrouted ? String(r.scan.unrouted.length) : "scan pending", { dir: r.scan.unrouted && r.scan.unrouted.length ? "down" : "" });
     h("p", "hint", card, "Paths (" + r.provenance.paths + "). Decisions: " + r.provenance.decisions + ".");
     Q.simpleTable(card, [{ label: "Path", get: (x) => x.id }, { label: "Kind", get: (x) => x.kind }, { label: "Operation", get: (x) => (x.operations.length ? x.operations.join(", ") : "none") },
       { label: "Datasets declared", get: (x) => (x.datasets.length ? x.datasets.join(", ") : "none: scope unknown") }, { label: "Calls the gate", get: (x) => (x.wired ? "yes" : "no") },
