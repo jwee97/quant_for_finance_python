@@ -136,6 +136,72 @@ def bootstrap_distribution(data, statistic: str | Callable = "mean", method: str
     return {"replicates": reps, "block": b, "method": method, "n": len(x), "n_boot": int(n_boot)}
 
 
+_REPORT = None
+
+
+def coverage_label(method: str) -> dict | None:
+    """The honest label of a block-bootstrap or subsampling interval: its nominal level is NOT demonstrated. The percentile intervals were measured BELOW nominal in every cell of the AR(1) study (``mean_interval_ar1``
+    in ``reports/phase2_inference_simulations.json``); the label quotes the saved numbers for rho = 0.5 and 0.8 (none typed here), and a result that carries it must not be described as a 95% interval without them.
+    ``None`` for the i.i.d. and the HAC intervals (which have their own statements)."""
+    global _REPORT
+    if method not in ("stationary", "moving", "circular", "subsampling", "stationary_bootstrap", "moving_block_bootstrap", "circular_block_bootstrap", "studentised"):
+        return None
+    if method == "studentised":
+        return _studentised_label()
+    measured = None
+    try:
+        if _REPORT is None:
+            import json
+            from pathlib import Path
+            _REPORT = json.loads((Path(__file__).resolve().parents[2] / "reports" / "phase2_inference_simulations.json").read_text(encoding="utf-8"))
+        summ = _REPORT["studies"]["mean_interval_ar1"]["summary"]
+        key = "stationary"
+        measured = {f"n={n}, AR(1) rho={r}": summ[f'{{"n": {n}, "rho": {r}}}'][key] for n in (100, 250, 1000) for r in (0.5, 0.8) if f'{{"n": {n}, "rho": {r}}}' in summ}
+    except Exception:                                                              # the saved report is optional
+        measured = None
+    return {"claim": "nominal coverage NOT demonstrated: the percentile block interval under-covers in finite samples",
+            "measured_coverage_of_the_stationary_bootstrap_interval_at_nominal_0.95": measured, "source": "reports/phase2_inference_simulations.json, study mean_interval_ar1 (synthetic AR(1), 'simulation recovery under assumed generator')",
+            "use": "report it as an approximate interval whose measured coverage is below its nominal level; prefer the HAC interval (series_interval(method='hac')) for the mean"}
+
+
+def _studentised_label() -> dict:
+    """Label of the studentised stationary-bootstrap interval: approximate, measured coverage quoted from the saved study ``mean_interval_ar1_studentised`` (none typed here)."""
+    measured = None
+    try:
+        import json
+        from pathlib import Path
+        rep = json.loads((Path(__file__).resolve().parents[2] / "reports" / "phase2_inference_simulations.json").read_text(encoding="utf-8"))
+        summ = rep["studies"]["mean_interval_ar1_studentised"]["summary"]
+        measured = {f"n={json.loads(k)['n']}, AR(1) rho={json.loads(k)['rho']}": v["studentised"] for k, v in summ.items()}
+    except Exception:
+        measured = None
+    return {"claim": "approximate interval: the studentised bootstrap is asymptotically valid; its finite-sample coverage is MEASURED (quoted below), not guaranteed",
+            "measured_coverage_at_nominal_0.95": measured, "source": "reports/phase2_inference_simulations.json, study mean_interval_ar1_studentised (synthetic AR(1), 'simulation recovery under assumed generator')"}
+
+
+def unit_scale(x: np.ndarray) -> tuple[np.ndarray, float]:
+    """Scale-aware handling of a series: ``(x / s, s)`` with ``s = max |x|``. A series is CONSTANT only when all its values are exactly equal (``ptp == 0``), whatever its magnitude; a series of magnitude 1e-300 or 1e300 is not constant, and its
+    variance is computed on the unit scale so it neither underflows nor overflows. Statistics are mapped back by :func:`rescale`."""
+    if float(np.ptp(x)) == 0.0:
+        raise InferenceError("the series is constant: its sampling distribution is degenerate, so no interval is reported (zero width or NaN would read as certainty)")
+    s = float(np.max(np.abs(x)))
+    if 1e-100 <= s <= 1e100:                     # a series of ordinary magnitude is left untouched (no needless rounding); only extreme scales are normalised
+        return x, 1.0
+    return x / s, s
+
+
+def rescale(value: float, s: float, power: int = 1) -> float:
+    """Map a statistic computed on the unit scale back: ``value * s**power``; a result that overflows is a typed refusal, never an infinity or a bare numpy warning."""
+    try:
+        with np.errstate(over="ignore", invalid="ignore"):
+            out = float(value) * float(s) ** power
+    except OverflowError:
+        out = float("inf")
+    if not math.isfinite(out):
+        raise InferenceError("the interval is not representable in floating point (the series scale is too large for this statistic): rescale the series and report the unit")
+    return out
+
+
 def _need_interval(lo, hi) -> None:
     """A reported interval is finite and has positive width: a NaN or zero-width bootstrap interval is a degenerate statistic, not a result."""
     if not (np.isfinite(lo) and np.isfinite(hi)) or not hi > lo:
@@ -153,9 +219,9 @@ def dependent_interval(data, statistic: str = "mean", method: str = "stationary"
     x = as_vector(data, "data", 30)
     if len(x) > MAX_N or n_boot > MAX_BOOT:
         raise InferenceError("data or n_boot exceed the caps")
-    if float(np.ptp(x)) == 0.0 or not float(x.std()) > 0.0:
-        raise InferenceError("the series is constant: its sampling distribution is degenerate, so no interval is reported (zero width or NaN would read as certainty)")
-    fn = statistic_function(statistic)
+    fn = statistic_function(statistic)                                           # refuses an unknown statistic first
+    x, scale = unit_scale(x)                                                     # all work is done on the unit scale (no underflow or overflow of the variance); results are mapped back
+    power = {"mean": 1, "std": 1, "variance": 2, "sharpe": 0}[statistic]
     lb = require_dependence_aware(x, method) if guard_iid else ljung_box(x)
     alpha = 1.0 - float(level)
     est = fn(x)
@@ -166,12 +232,16 @@ def dependent_interval(data, statistic: str = "mean", method: str = "stationary"
         res = rs.subsample_statistics(x, fn, b, 0.5)
         lo, hi = rs.subsample_ci(res, alpha)
         _need_interval(lo, hi)
-        return {"estimate": est, "lower": lo, "upper": hi, "method": method, "block": b, "level": level, "n": len(x), "ljung_box": lb, "delegated_to": "probability.resampling.subsample_statistics/subsample_ci"}
+        est, lo, hi = rescale(est, scale, power), rescale(lo, scale, power), rescale(hi, scale, power)
+        _need_interval(lo, hi)
+        return {"estimate": est, "lower": lo, "upper": hi, "method": method, "block": b, "level": level, "n": len(x), "ljung_box": lb, "coverage_label": coverage_label(method), "delegated_to": "probability.resampling.subsample_statistics/subsample_ci"}
     b = float(block) if block is not None else (1.0 if method == "iid" else block_length(x, "stationary" if method == "stationary" else "circular"))
     r = si.bootstrap_ci(x, fn, alpha=alpha, n_boot=n_boot, method="percentile", resample=method, block=b, seed=seed)
     _need_interval(r["lower"], r["upper"])
-    return {"estimate": est, "lower": r["lower"], "upper": r["upper"], "method": method, "block": b, "level": level, "n": len(x), "n_boot": int(n_boot), "ljung_box": lb,
-            "bootstrap_se": r.get("bootstrap_se"), "delegated_to": "stats.inference.bootstrap_ci -> probability.resampling.bootstrap_indices"}
+    est, lo, hi = rescale(est, scale, power), rescale(r["lower"], scale, power), rescale(r["upper"], scale, power)
+    _need_interval(lo, hi)
+    return {"estimate": est, "lower": lo, "upper": hi, "method": method, "block": b, "level": level, "n": len(x), "n_boot": int(n_boot), "ljung_box": lb, "coverage_label": coverage_label(method),
+            "bootstrap_se": None if r.get("bootstrap_se") is None else rescale(r["bootstrap_se"], scale, power), "delegated_to": "stats.inference.bootstrap_ci -> probability.resampling.bootstrap_indices"}
 
 
 @checked_counts(positive=("n",), whole=("n", "seed"), non_negative=("seed",), error=InferenceError)

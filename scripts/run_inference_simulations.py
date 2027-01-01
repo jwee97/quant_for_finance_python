@@ -27,6 +27,7 @@ SEED = 20261223
 
 FRONT_DOOR, FRONT_DOOR_SEED_OFFSET = "multiple_testing_front_door", 1000
 PANEL, PANEL_SEED_OFFSET = "panel_interval_coverage", 1100
+STUDENTISED, STUDENTISED_SEED_OFFSET = "mean_interval_ar1_studentised", 1200
 
 
 def _reps(base: int, scale: float) -> int:
@@ -54,8 +55,9 @@ def build(scale: float, jobs: int, only: set | None) -> dict:
     cells("dm_heavy_tail", st.dm_heavy_tail_task, [{"n": n} for n in (50, 100, 250)], 2000, 100)
     cells("clark_west_nested", st.clark_west_task, [{"beta": b} for b in (0.0, 0.15, 0.3)], 2000, 200)
     cells("gw_size_power", st.gw_task, [{"n": 250, "delta": d} for d in (0.0, 0.2, 0.4)], 1000, 300)
-    # 3000 replications per cell, 499 bootstrap draws, default procedure (detect block rule + bootstrap-t studentisation, Wave 3g); chi-square(1) losses; shift = margin of the last model (0: all equal); rho > 0: squared AR(1) losses (violation)
-    cells("mcs_size_power", st.mcs_task, [{"n": n, "m": m, "shift": sh, "statistic": stt, "rho": r, "n_boot": 499} for m, n, sh, stt, r in tuple((m, n, 0.0, "T_R", 0.0) for m in (2, 3, 5) for n in (100, 250, 500)) + ((3, 250, 0.0, "T_max", 0.0),) + tuple((5, 250, sh, "T_R", 0.0) for sh in (0.25, 0.5, 1.0)) + tuple((3, n, 0.0, "T_R", 0.5) for n in (100, 250, 500))], 3000, 400)
+    # 4000 replications per cell, 499 bootstrap draws, default procedure (Politis-White median block + bootstrap-t for T_R and for T_max with two models, Wave 3h); chi-square(1) losses; shift = margin of the last model (0: all equal);
+    # rho > 0: squared AR(1) losses (violation). The full 3 x 3 grid (m 2, 3, 5 by n 100, 250, 500) for BOTH statistics, three power cells and three dependent-loss cells.
+    cells("mcs_size_power", st.mcs_task, [{"n": n, "m": m, "shift": sh, "statistic": stt, "rho": r, "n_boot": 499} for m, n, sh, stt, r in tuple((m, n, 0.0, stt, 0.0) for stt in ("T_R", "T_max") for m in (2, 3, 5) for n in (100, 250, 500)) + tuple((5, 250, sh, "T_R", 0.0) for sh in (0.25, 0.5, 1.0)) + tuple((3, n, 0.0, "T_R", 0.5) for n in (100, 250, 500))], 4000, 400)
     cells("bootstrap_coverage_ar1", st.coverage_ar1_task, [{"n": n, "rho": r} for r in (0.0, 0.5, 0.9) for n in (100, 500)], 400, 500, {"methods": METHODS})
     cells("bootstrap_coverage_other", st.coverage_other_task, [{"generator": g, "n": 250} for g in st.GENERATORS], 400, 600, {"methods": METHODS})
     cells("mean_interval_ar1", st.mean_interval_task, [{"n": n, "rho": r} for n in (100, 250, 1000) for r in (0.0, 0.5, 0.8, -0.5)], 2000, 700)
@@ -64,6 +66,8 @@ def build(scale: float, jobs: int, only: set | None) -> dict:
     # P28.3.08 front door through the shared harness (a separate registration: tests/test_verify_phase2_wave3_math.py pins the number of `cells("...` lines at 10; the seed offset below is distinct from all of them)
     cells(FRONT_DOOR, st.fdr_task, [{"rho": r, "pi1": q} for r in (0.0, 0.5) for q in (0.0, 0.2)], 1000, FRONT_DOOR_SEED_OFFSET)
     cells(PANEL, st.panel_task, [{"entity_sd": e, "period_sd": t, "rho": r} for e, t, r in ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (1.0, 1.0, 0.5), (0.3, 0.3, 0.8))], 1000, PANEL_SEED_OFFSET)
+    # Wave 3h: the studentised stationary-bootstrap interval (prewhitened-HAC pivot, Politis-White block), 199 draws per replication; a separate registration (see the note above) with its own seed offset
+    cells(STUDENTISED, st.studentised_task, [{"n": n, "rho": r} for n in (100, 250, 1000) for r in (0.0, 0.5, 0.8)], 2000, STUDENTISED_SEED_OFFSET)
     _summaries(studies)
     return studies
 
@@ -91,6 +95,8 @@ def _summaries(studies: dict) -> None:
         studies["multiple_testing_front_door"]["summary"] = {k: {f"{m}.{q}": fmt(_g(c, f"{m}.{q}")) for m in st.FDR_METHODS for q in ("fdp", "any_false")} for k, c in studies["multiple_testing_front_door"]["cells"].items()}
     if "panel_interval_coverage" in studies:
         studies["panel_interval_coverage"]["summary"] = {k: {f"{m}.covered": fmt(_g(c, f"{m}.covered")) for m in ("none", "entity", "time", "two_way")} for k, c in studies["panel_interval_coverage"]["cells"].items()}
+    if STUDENTISED in studies:
+        studies[STUDENTISED]["summary"] = {k: {m: fmt(_g(c, f"{m}.covered")) for m in ("hac", "studentised", "stationary")} for k, c in studies[STUDENTISED]["cells"].items()}
     if "mean_interval_ar1" in studies:
         studies["mean_interval_ar1"]["summary"] = {k: {m: fmt(_g(c, f"{m}.covered")) for m in ("iid_t", "hac", "hac_plain", "stationary")} for k, c in studies["mean_interval_ar1"]["cells"].items()}
 

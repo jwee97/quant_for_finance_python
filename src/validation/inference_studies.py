@@ -128,7 +128,7 @@ def ar1_columns(rng, n: int, k: int, rho: float, burn: int = 100) -> np.ndarray:
 
 
 @checked_counts(positive=("n", "m", "n_boot"), whole=("n", "m", "n_boot"), error=ValueError)
-def mcs_task(rng, n: int, m: int, shift: float, statistic: str, alpha: float = 0.10, n_boot: int = 499, rho: float = 0.0, block_rule: str = "detect") -> dict:
+def mcs_task(rng, n: int, m: int, shift: float, statistic: str, alpha: float = 0.10, n_boot: int = 499, rho: float = 0.0, block_rule: str = "auto") -> dict:
     """m models, losses chi-square(1) (``rho`` = 0: i.i.d.; otherwise the square of an AR(1) with coefficient ``rho``, an assumption violation of the i.i.d. benchmark); the LAST model's loss is raised by ``shift``
     (0: all equal). Seed of the bootstrap comes from the replication's stream."""
     if isinstance(shift, (bool, np.bool_)) or not isinstance(shift, (int, float, np.number)) or not np.isfinite(shift):
@@ -196,6 +196,19 @@ def mean_interval_task(rng, n: int, rho: float, n_boot: int = 199) -> dict:
     plain = ia.series_interval(x, "mean", "hac", prewhiten=False)
     sb = ia.series_interval(x, "mean", "stationary", n_boot=n_boot, seed=int(rng.integers(0, 2 ** 31 - 1)))
     return {"iid_t.covered": bool(abs(x.mean()) <= crit * se), "hac.covered": bool(hac["lower"] <= 0 <= hac["upper"]), "hac_plain.covered": bool(plain["lower"] <= 0 <= plain["upper"]), "stationary.covered": bool(sb["lower"] <= 0 <= sb["upper"])}
+
+
+@checked_counts(positive=("n", "n_boot"), whole=("n", "n_boot"), error=ValueError)
+def studentised_task(rng, n: int, rho: float, n_boot: int = 199) -> dict:
+    """P26.00.04 (Wave 3h): coverage of the studentised stationary-bootstrap interval for the mean of an AR(1), beside the prewhitened HAC interval and the percentile bootstrap interval of the same data."""
+    from . import inference_adapter as ia
+
+    x = ar1(rng, n, rho)
+    seed = int(rng.integers(0, 2 ** 31 - 1))
+    t = ia.series_interval(x, "mean", "studentised", n_boot=n_boot, seed=seed)
+    hac = ia.series_interval(x, "mean", "hac")
+    pc = ia.series_interval(x, "mean", "stationary", n_boot=n_boot, seed=seed)
+    return {"studentised.covered": bool(t["lower"] <= 0 <= t["upper"]), "hac.covered": bool(hac["lower"] <= 0 <= hac["upper"]), "stationary.covered": bool(pc["lower"] <= 0 <= pc["upper"])}
 
 
 @checked_counts(positive=("n",), whole=("n",), error=ValueError)

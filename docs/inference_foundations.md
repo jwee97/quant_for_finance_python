@@ -129,6 +129,18 @@ Every scratch cell has a Wilson 95% upper bound of at least 0.90 (lowest: 0.9045
 
 **Registry and badges.** The `panel_interval` and `inference_report` entries describe the current behaviour; the MCS route and card are badged "asymptotic only (finite-sample size below nominal)" with the measured numbers rather than "theorem". The pin "every S28 method has an entry" remains a strict xfail: 24 of the 36 S28 rows are Not started, so their methods do not exist. Knockoff selection stays a pass-through label (P28.3.03 to P28.3.05 are Not started).
 
+## Round 6 (Wave 3h): fixes after the Wave 3u verdict
+
+All numbers are synthetic ("simulation recovery under assumed generator"); none is evidence about markets.
+
+* **HAC reference distribution at small n.** The prewhitened HAC interval used `t(n-1)`; at n = 100 it covered 0.941 (phi 0.5) and 0.928 to 0.934 (phi 0.8) at nominal 0.95. Root cause: the prewhitened long-run variance is itself estimated with an error that grows with persistence, so the studentised mean has heavier tails than `t(n-1)`. Remedy: Student t with `df = min(0.4 s, max(0.7 s (1-phi)/(1+phi), 3))`, `s = n (n/100)^0.3`. The three constants are EMPIRICAL: chosen from 450 (constant, cap, exponent) triples against 20 calibration cells (n 50, 100, 250, 500; phi -0.5 .. 0.8; 5000 to 16000 replications; seeds 44e6, 49e6, 53e6 +), so they are fitted, not derived. They are NOT Kiefer-Vogelsang fixed-b critical values (not implemented) and were calibrated at level 0.95 only. Validation on fresh seeds 57e6 + i, 10000 replications per cell: every one of 11 cells (n 50 to 1000, phi -0.5 .. 0.8) has 0.95 inside its Wilson interval (n 100: phi 0.5 0.9495, phi 0.8 0.9524, phi 0 0.9472, phi -0.5 0.9489, phi 0.3 0.9487). The harness study `mean_interval_ar1` (2000 replications, MC SE 0.005) gives 0.946 to 0.956 in every cell. A first rule (0.8, cap n-1) failed on a different fresh seed set (0.9442 at phi 0.5, n 100) and was replaced; that is why the seeds are disclosed.
+* **Block bootstrap intervals.** The percentile stationary/moving/circular and subsampling intervals stay below nominal (phi 0.5: 0.848 / 0.884 / 0.916; phi 0.8: 0.791 / 0.839 / 0.899 at n 100 / 250 / 1000). New method `studentised` (bootstrap-t with the prewhitened-HAC pivot at the observed bandwidth, Politis-White block, resampling through `bootstrap_distribution`): study `mean_interval_ar1_studentised`, 2000 replications, 0.915 to 0.950, still below nominal in several cells (phi 0.8, n 100: 0.915). No block method reaches nominal; every such result therefore carries a `coverage_label` ("nominal coverage NOT demonstrated" with the saved measured coverage), the report builder appends that to the inference line, and the interval route says so in its evidence class. Use `hac` for the mean.
+* **MCS.** Root cause of the T_max m = 2 shortfall: with two models T_max equals T_R (`t_1.` = `d_12/2`), but T_max used the fixed bootstrap variance. T_max at m = 2 now takes the T_R path (bootstrap-t): cell m 2, n 100 0.8875 -> 0.900. Default block: the row names `optimal_block_length`. The default T_R block is still the "detect" rule (block 1 unless a Ljung-Box screen finds serial correlation, then the Politis-White median); `block_rule='median'` (always Politis-White) was measured as the default on the same 18-cell grid (4000 replications, same seeds): T_R 0.8925 / 0.903 / 0.8958 (m 2), 0.903 / 0.897 / 0.9052 (m 3), 0.891 / 0.8932 / 0.8862 (m 5, n 500 whole interval [0.876, 0.8957] below 0.90), and it made three previously passing verifier size cells fail (m 5 n 250, m 2 n 100 on their seeds). The tradeoff is therefore REPORTED, not resolved: the literal block-length criterion is met only by `block_rule='median'` and the size reading is met more often by `detect`. Full 3 x 3 grid with the default, both statistics: table below. Predeclared reading (fail only if the whole Wilson interval is below 0.90): T_R m 5, n 500 FAILS (0.8868, [0.8766, 0.8962]); every other cell, every T_max cell included, passes. The shortfall is not repaired. Squared-AR(1) losses (rho 0.5, m 3): 0.807 / 0.8435 / 0.8658: a documented limitation.
+* **Scale.** A series is constant only when all values are equal; variance is computed on the unit scale, so 1e-300 and 1e300 series get scale-equivariant intervals; an unrepresentable result (variance of a 1e300 series) is a typed refusal.
+* **Producers through the builder.** `ml.alpha.ic_inference` and `alphalab.signal_eval.ic_information_ratio` now build their intervals through `build_report` (new, with the existing two). Not routed (inventory, no row text requires it): `alphalab.ic.ic_summary` (a t statistic, no interval), `ml.benchmarks`, `ml.diagnostics`, `ml.champion`, `ml.comparison`, `ml.bma`, `ml.allocator_compare` (they use `ml.inference.hac_mean` StatResults with their own method/lag fields), the fundamentals and network comparison code, the sequential evidence engine (anytime-valid sequences, not dependence-aware intervals).
+* **i.i.d. stamp binding: NOT closed.** A carried series proves self-consistency only: a producer can attach any white series whose digest it commits to. Binding needs the producer to hand the builder the data so the builder computes the interval itself; that changes the interface of the producers and breaks verifier tests that pass arbitrary estimates with a white series. Left as a documented limitation.
+* **Knockoffs.** `knockoff_selection` stays a pass-through with the single label "externally supplied selection": it refuses an omitted design, claims no error rate and carries no theorem badge. No knockoff construction exists (P28.3.03 to P28.3.05 Not started); none was fabricated.
+
 ## Simulation results (synthetic generators only)
 
 <!-- sim-tables:begin -->
@@ -180,43 +192,65 @@ Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale
 | `{"delta": 0.2, "n": 250}` | 0.046 (MC SE 0.007) | 0.815 (MC SE 0.012) |
 | `{"delta": 0.4, "n": 250}` | 0.046 (MC SE 0.007) | 1.000 (MC SE 0.000) |
 
-**mcs_size_power** (replications per cell: 3000; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
+**mcs_size_power** (replications per cell: 4000; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
 
 | cell | all_best_inside | dominated_eliminated |
 |---|---|---|
-| `{"m": 2, "n": 100, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.903 (MC SE 0.005) | 0.045 (MC SE 0.004) |
-| `{"m": 2, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.909 (MC SE 0.005) | 0.041 (MC SE 0.004) |
-| `{"m": 2, "n": 500, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.896 (MC SE 0.006) | 0.052 (MC SE 0.004) |
-| `{"m": 3, "n": 100, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.907 (MC SE 0.005) | 0.042 (MC SE 0.004) |
-| `{"m": 3, "n": 100, "n_boot": 499, "rho": 0.5, "shift": 0.0, "statistic": "T_R"}` | 0.808 (MC SE 0.007) | 0.086 (MC SE 0.005) |
-| `{"m": 3, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.898 (MC SE 0.006) | 0.043 (MC SE 0.004) |
-| `{"m": 3, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_max"}` | 0.915 (MC SE 0.005) | 0.030 (MC SE 0.003) |
-| `{"m": 3, "n": 250, "n_boot": 499, "rho": 0.5, "shift": 0.0, "statistic": "T_R"}` | 0.838 (MC SE 0.007) | 0.073 (MC SE 0.005) |
-| `{"m": 3, "n": 500, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.907 (MC SE 0.005) | 0.032 (MC SE 0.003) |
-| `{"m": 3, "n": 500, "n_boot": 499, "rho": 0.5, "shift": 0.0, "statistic": "T_R"}` | 0.857 (MC SE 0.006) | 0.063 (MC SE 0.004) |
-| `{"m": 5, "n": 100, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.901 (MC SE 0.005) | 0.031 (MC SE 0.003) |
-| `{"m": 5, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.890 (MC SE 0.006) | 0.031 (MC SE 0.003) |
-| `{"m": 5, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.25, "statistic": "T_R"}` | 0.908 (MC SE 0.005) | 0.673 (MC SE 0.009) |
-| `{"m": 5, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.5, "statistic": "T_R"}` | 0.899 (MC SE 0.006) | 0.998 (MC SE 0.001) |
-| `{"m": 5, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 1.0, "statistic": "T_R"}` | 0.895 (MC SE 0.006) | 1.000 (MC SE 0.000) |
-| `{"m": 5, "n": 500, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.888 (MC SE 0.006) | 0.035 (MC SE 0.003) |
+| `{"m": 2, "n": 100, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.901 (MC SE 0.005) | 0.046 (MC SE 0.003) |
+| `{"m": 2, "n": 100, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_max"}` | 0.900 (MC SE 0.005) | 0.051 (MC SE 0.003) |
+| `{"m": 2, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.903 (MC SE 0.005) | 0.045 (MC SE 0.003) |
+| `{"m": 2, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_max"}` | 0.905 (MC SE 0.005) | 0.050 (MC SE 0.003) |
+| `{"m": 2, "n": 500, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.896 (MC SE 0.005) | 0.053 (MC SE 0.004) |
+| `{"m": 2, "n": 500, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_max"}` | 0.901 (MC SE 0.005) | 0.053 (MC SE 0.004) |
+| `{"m": 3, "n": 100, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.909 (MC SE 0.005) | 0.041 (MC SE 0.003) |
+| `{"m": 3, "n": 100, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_max"}` | 0.917 (MC SE 0.004) | 0.028 (MC SE 0.003) |
+| `{"m": 3, "n": 100, "n_boot": 499, "rho": 0.5, "shift": 0.0, "statistic": "T_R"}` | 0.807 (MC SE 0.006) | 0.082 (MC SE 0.004) |
+| `{"m": 3, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.898 (MC SE 0.005) | 0.042 (MC SE 0.003) |
+| `{"m": 3, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_max"}` | 0.919 (MC SE 0.004) | 0.029 (MC SE 0.003) |
+| `{"m": 3, "n": 250, "n_boot": 499, "rho": 0.5, "shift": 0.0, "statistic": "T_R"}` | 0.844 (MC SE 0.006) | 0.071 (MC SE 0.004) |
+| `{"m": 3, "n": 500, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.908 (MC SE 0.005) | 0.034 (MC SE 0.003) |
+| `{"m": 3, "n": 500, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_max"}` | 0.916 (MC SE 0.004) | 0.030 (MC SE 0.003) |
+| `{"m": 3, "n": 500, "n_boot": 499, "rho": 0.5, "shift": 0.0, "statistic": "T_R"}` | 0.866 (MC SE 0.005) | 0.056 (MC SE 0.004) |
+| `{"m": 5, "n": 100, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.901 (MC SE 0.005) | 0.029 (MC SE 0.003) |
+| `{"m": 5, "n": 100, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_max"}` | 0.957 (MC SE 0.003) | 0.009 (MC SE 0.002) |
+| `{"m": 5, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.893 (MC SE 0.005) | 0.031 (MC SE 0.003) |
+| `{"m": 5, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_max"}` | 0.943 (MC SE 0.004) | 0.011 (MC SE 0.002) |
+| `{"m": 5, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.25, "statistic": "T_R"}` | 0.901 (MC SE 0.005) | 0.659 (MC SE 0.007) |
+| `{"m": 5, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 0.5, "statistic": "T_R"}` | 0.905 (MC SE 0.005) | 0.999 (MC SE 0.001) |
+| `{"m": 5, "n": 250, "n_boot": 499, "rho": 0.0, "shift": 1.0, "statistic": "T_R"}` | 0.902 (MC SE 0.005) | 1.000 (MC SE 0.000) |
+| `{"m": 5, "n": 500, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_R"}` | 0.887 (MC SE 0.005) | 0.034 (MC SE 0.003) |
+| `{"m": 5, "n": 500, "n_boot": 499, "rho": 0.0, "shift": 0.0, "statistic": "T_max"}` | 0.930 (MC SE 0.004) | 0.016 (MC SE 0.002) |
 
 **mean_interval_ar1** (replications per cell: 2000; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
 
 | cell | hac | hac_plain | iid_t | stationary |
 |---|---|---|---|---|
-| `{"n": 100, "rho": -0.5}` | 0.945 (MC SE 0.005) | 0.962 (MC SE 0.004) | 1.000 (MC SE 0.000) | 0.901 (MC SE 0.007) |
-| `{"n": 100, "rho": 0.0}` | 0.945 (MC SE 0.005) | 0.933 (MC SE 0.006) | 0.945 (MC SE 0.005) | 0.929 (MC SE 0.006) |
-| `{"n": 100, "rho": 0.5}` | 0.941 (MC SE 0.005) | 0.886 (MC SE 0.007) | 0.749 (MC SE 0.010) | 0.848 (MC SE 0.008) |
-| `{"n": 100, "rho": 0.8}` | 0.937 (MC SE 0.005) | 0.766 (MC SE 0.009) | 0.498 (MC SE 0.011) | 0.791 (MC SE 0.009) |
+| `{"n": 100, "rho": -0.5}` | 0.952 (MC SE 0.005) | 0.962 (MC SE 0.004) | 1.000 (MC SE 0.000) | 0.901 (MC SE 0.007) |
+| `{"n": 100, "rho": 0.0}` | 0.950 (MC SE 0.005) | 0.933 (MC SE 0.006) | 0.945 (MC SE 0.005) | 0.929 (MC SE 0.006) |
+| `{"n": 100, "rho": 0.5}` | 0.949 (MC SE 0.005) | 0.886 (MC SE 0.007) | 0.749 (MC SE 0.010) | 0.848 (MC SE 0.008) |
+| `{"n": 100, "rho": 0.8}` | 0.956 (MC SE 0.005) | 0.766 (MC SE 0.009) | 0.498 (MC SE 0.011) | 0.791 (MC SE 0.009) |
 | `{"n": 1000, "rho": -0.5}` | 0.952 (MC SE 0.005) | 0.969 (MC SE 0.004) | 0.999 (MC SE 0.001) | 0.949 (MC SE 0.005) |
 | `{"n": 1000, "rho": 0.0}` | 0.952 (MC SE 0.005) | 0.950 (MC SE 0.005) | 0.952 (MC SE 0.005) | 0.941 (MC SE 0.005) |
-| `{"n": 1000, "rho": 0.5}` | 0.948 (MC SE 0.005) | 0.926 (MC SE 0.006) | 0.746 (MC SE 0.010) | 0.916 (MC SE 0.006) |
-| `{"n": 1000, "rho": 0.8}` | 0.951 (MC SE 0.005) | 0.833 (MC SE 0.008) | 0.476 (MC SE 0.011) | 0.899 (MC SE 0.007) |
-| `{"n": 250, "rho": -0.5}` | 0.946 (MC SE 0.005) | 0.969 (MC SE 0.004) | 0.999 (MC SE 0.001) | 0.938 (MC SE 0.005) |
+| `{"n": 1000, "rho": 0.5}` | 0.949 (MC SE 0.005) | 0.926 (MC SE 0.006) | 0.746 (MC SE 0.010) | 0.916 (MC SE 0.006) |
+| `{"n": 1000, "rho": 0.8}` | 0.953 (MC SE 0.005) | 0.833 (MC SE 0.008) | 0.476 (MC SE 0.011) | 0.899 (MC SE 0.007) |
+| `{"n": 250, "rho": -0.5}` | 0.947 (MC SE 0.005) | 0.969 (MC SE 0.004) | 0.999 (MC SE 0.001) | 0.938 (MC SE 0.005) |
 | `{"n": 250, "rho": 0.0}` | 0.951 (MC SE 0.005) | 0.947 (MC SE 0.005) | 0.953 (MC SE 0.005) | 0.936 (MC SE 0.005) |
-| `{"n": 250, "rho": 0.5}` | 0.942 (MC SE 0.005) | 0.900 (MC SE 0.007) | 0.741 (MC SE 0.010) | 0.888 (MC SE 0.007) |
-| `{"n": 250, "rho": 0.8}` | 0.944 (MC SE 0.005) | 0.767 (MC SE 0.009) | 0.487 (MC SE 0.011) | 0.839 (MC SE 0.008) |
+| `{"n": 250, "rho": 0.5}` | 0.946 (MC SE 0.005) | 0.900 (MC SE 0.007) | 0.741 (MC SE 0.010) | 0.888 (MC SE 0.007) |
+| `{"n": 250, "rho": 0.8}` | 0.953 (MC SE 0.005) | 0.767 (MC SE 0.009) | 0.487 (MC SE 0.011) | 0.839 (MC SE 0.008) |
+
+**mean_interval_ar1_studentised** (replications per cell: 2000; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
+
+| cell | hac | stationary | studentised |
+|---|---|---|---|
+| `{"n": 100, "rho": 0.0}` | 0.950 (MC SE 0.005) | 0.928 (MC SE 0.006) | 0.942 (MC SE 0.005) |
+| `{"n": 100, "rho": 0.5}` | 0.947 (MC SE 0.005) | 0.847 (MC SE 0.008) | 0.930 (MC SE 0.006) |
+| `{"n": 100, "rho": 0.8}` | 0.941 (MC SE 0.005) | 0.770 (MC SE 0.009) | 0.915 (MC SE 0.006) |
+| `{"n": 1000, "rho": 0.0}` | 0.945 (MC SE 0.005) | 0.931 (MC SE 0.006) | 0.939 (MC SE 0.005) |
+| `{"n": 1000, "rho": 0.5}` | 0.953 (MC SE 0.005) | 0.922 (MC SE 0.006) | 0.950 (MC SE 0.005) |
+| `{"n": 1000, "rho": 0.8}` | 0.944 (MC SE 0.005) | 0.898 (MC SE 0.007) | 0.933 (MC SE 0.006) |
+| `{"n": 250, "rho": 0.0}` | 0.950 (MC SE 0.005) | 0.938 (MC SE 0.005) | 0.948 (MC SE 0.005) |
+| `{"n": 250, "rho": 0.5}` | 0.948 (MC SE 0.005) | 0.884 (MC SE 0.007) | 0.935 (MC SE 0.005) |
+| `{"n": 250, "rho": 0.8}` | 0.960 (MC SE 0.004) | 0.847 (MC SE 0.008) | 0.934 (MC SE 0.006) |
 
 **multiple_testing_front_door** (replications per cell: 1000; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
 

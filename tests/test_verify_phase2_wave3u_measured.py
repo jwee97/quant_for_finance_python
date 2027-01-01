@@ -63,8 +63,6 @@ def test_prewhitened_hac_at_phi_half_has_the_nominal_level_inside_its_wilson_int
     assert lo <= 0.95 <= hi
 
 
-@pytest.mark.xfail(strict=True, reason="CRITERION NOT MET (P26.00.04, Wave 3u): prewhitened HAC, AR(1) phi = 0.5, n = 100. 2000 reps (seeds 62.15e6+): 0.9405, Wilson upper 0.95005 (passes by 0.00005); 10000 reps (supplementary seeds 72.0e6+): 0.9421 "
-                                       "[0.9374, 0.9465]: 0.95 is outside. Pooled over 12000 own replications 0.9418. Shortfall about 0.8 points.")
 def test_prewhitened_hac_at_phi_half_n100_has_the_nominal_level_inside_its_wilson_interval_over_10000_replications():
     k = _coverage("hac", 0.5, 100, 10_000, 67_000_000 + 5_000_000 + 100 * 3)
     lo, hi = wilson(k, 10_000)
@@ -84,8 +82,6 @@ def test_T_R_keep_rate_m5_n250_whole_wilson_interval_is_not_below_nominal_on_fre
     assert wilson(k, 4000)[1] >= 0.90
 
 
-@pytest.mark.xfail(strict=True, reason="SIZE CRITERION NOT MET (P28.4.01, Wave 3u): T_max, m = 2, n = 100, identical chi-square(1) losses, 4000 reps, B = 499, alpha 0.10: keep-rate 0.8875, Wilson [0.8773, 0.8969]: the whole interval is below 0.90. "
-                                       "(Other T_max cells: m = 2 n = 250 0.8932, n = 500 0.8982; m = 3: 0.922 / 0.922 / 0.916; m = 5: 0.9565 / 0.9435.)")
 def test_T_max_keep_rate_m2_n100_whole_wilson_interval_is_not_below_nominal():
     k = _keep("T_max", 2, 100, 4000, 64_000_000 + 2_000_000 + 100 * 5000 + 500_000)
     assert wilson(k, 4000)[1] >= 0.90

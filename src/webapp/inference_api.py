@@ -114,7 +114,12 @@ class InferenceApi:
         x = numbers(body, "series", 30, MAX_SERIES)
         r = _guard(ia.series_interval, x, choice(body, "statistic", dr.STATISTICS, "mean"), choice(body, "method", ia.INTERVALS, "hac"), num(body, "level", 0.95, 0.5, 0.999),
                    num(body, "n_boot", 499, 99, 3000, integer=True), num(body, "seed", 0, 0, 2 ** 31 - 1, integer=True))
-        return clean({**r, "source": "user_provided", "evidence_class": "simulation (asymptotic method; coverage measured under assumed generators)", "registry_id": "dependent_bootstrap" if r["method"] != "hac" else "diebold_mariano"})
+        cls = "simulation (asymptotic method; coverage measured under assumed generators)"
+        if r.get("coverage_label") and r["method"] != "studentised":
+            cls = "simulation (asymptotic method; the measured coverage of this percentile interval is BELOW its nominal level: nominal coverage not demonstrated, see coverage_label)"
+        elif r["method"] == "studentised":
+            cls = "simulation (asymptotic method; approximate interval, measured coverage quoted in coverage_label)"
+        return clean({**r, "source": "user_provided", "evidence_class": cls, "registry_id": "dependent_bootstrap" if r["method"] != "hac" else "diebold_mariano"})
 
     def multiple_testing(self, body: dict) -> dict:
         only(body, {"method", "p", "e", "selection", "alpha", "lam", "q", "design", "returns", "n_boot", "seed", "block"}, "/api/inference/multiple_testing")
@@ -145,6 +150,8 @@ class InferenceApi:
             opts["design"] = choice(body, "design", ("fixed_x_n_ge_2p", "model_x_known_covariance", "other"), "other")
         r = _guard(tf.multiple_testing, method, alpha=num(body, "alpha", 0.05, 0.0001, 0.5), **kw, **opts)
         rid = f"mt_{method}"
+        if method == "knockoff_selection":                                                   # a pass-through never carries a theorem badge: the registry class would read as a guarantee
+            return clean({**r.as_dict(), "source": "user_provided", "registry_id": rid, "evidence_class": f"{tf.EXTERNAL_CLAIM} (no guarantee is claimed or checked here: no knockoff filter exists in this repository)"})
         return clean({**r.as_dict(), "source": "user_provided", "registry_id": rid, "evidence_class": f"{reg.entry(rid)['evidence_class']} (class assigned in the assumption registry, entry {rid})"})
 
     def panel_interval(self, body: dict) -> dict:

@@ -76,7 +76,13 @@ def ic_inference(table: pd.DataFrame, horizon: int, *, level: float = 0.95, labe
     ic = table["ic"].dropna()
     res = inf.hac_mean(ic, horizon=int(horizon), level=level, label=label or "rank IC")
     states = table["state"].value_counts().to_dict()
-    return {"version": VERSION, "mean": res.as_dict(), "n_dates": int(len(table)), "n_with_ic": int(len(ic)), "unavailable_by_reason": {k: int(v) for k, v in states.items() if k != "ok"},
+    report = None
+    if res.value is not None and res.interval is not None and float(res.interval[0]) < float(res.interval[1]):      # P26.00.04: the interval names its method and lag through the shared report builder
+        from ..validation import inference_report as inrep
+
+        report = inrep.build_report("ml.alpha.ic_inference", [{"name": label or "rank IC", "estimate": float(res.value), "lower": float(res.interval[0]), "upper": float(res.interval[1]),
+                                                              "inference": inrep.inference_stamp("hac", lag=int(res.settings.get("lags", 0)), level=float(level), assumptions="Newey-West (Bartlett) long-run variance of the mean IC with at least horizon - 1 lags; Student t(n - 1) reference")}])
+    return {"version": VERSION, "mean": res.as_dict(), "inference_report": report, "n_dates": int(len(table)), "n_with_ic": int(len(ic)), "unavailable_by_reason": {k: int(v) for k, v in states.items() if k != "ok"},
             "information_ratio_per_date": None if len(ic) < 5 or ic.std(ddof=1) == 0 else float(ic.mean() / ic.std(ddof=1)), "hit_rate": None if not len(ic) else float((ic > 0).mean()),
             "mean_assets_per_date": float(table["n"].mean()) if len(table) else None,
             "note": "the standard error is Newey-West with a lag of at least horizon - 1 because consecutive labels overlap; the information ratio and hit rate are descriptive"}
