@@ -60,15 +60,11 @@ def test_knockoff_selection_delegates_to_an_existing_implementation():
     assert not spec["delegate"].startswith("caller-supplied")
 
 
-@pytest.mark.xfail(strict=True, reason="BADGE DISHONESTY (P28.8.01, Wave 3u): the registry labels the pass-through mt_knockoff_selection 'theorem' (and says 'FDR control') although nothing in the repository builds knockoffs: the theorem applies "
-                                       "to a filter that is not implemented, and there is no empirical observation ('None: pass-through only').")
 def test_a_pass_through_with_no_implementation_is_not_badged_theorem():
     e = {m["method_id"]: m for m in reg.catalogue()["methods"]}["mt_knockoff_selection"]
     assert e["evidence_class"] != "theorem"
 
 
-@pytest.mark.xfail(strict=True, reason="INCONSISTENT BADGE (P28.8.01, Wave 3u): the registry entry of model_confidence_set has evidence_class 'theorem', while the /api/inference/mcs route and the card say 'asymptotic only; finite-sample size is "
-                                       "below nominal'. A registry consumer (API catalogue) is told 'theorem' for a procedure measured below its nominal size in a Monte Carlo grid (T_max m=2 n=100: 0.8875, Wilson 0.877-0.897, 4000 reps).")
 def test_the_registry_badge_of_the_mcs_agrees_with_the_route_badge():
     e = {m["method_id"]: m for m in reg.catalogue()["methods"]}["model_confidence_set"]
     assert e["evidence_class"] != "theorem"

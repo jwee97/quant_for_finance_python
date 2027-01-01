@@ -108,6 +108,9 @@ def validate_stamp(stamp: Any, name: str = "result") -> dict:
             out["series_digest"] = dg
     if stamp.get("purpose") == "comparison_only":
         out["purpose"] = "comparison_only"
+    lab = dr.coverage_label(method)
+    if lab is not None:
+        out["coverage_label"] = lab
     return out
 
 
@@ -255,5 +258,7 @@ def build_report(programme: str, results: list) -> dict:
             raise InferenceError(f"result {name!r} carries a comparison-only i.i.d. stamp: not a programme inference method, refused")
         need = NEEDS.get(s["method"])
         line = f"{s['method']}" + (f", {need} {s[need]}" if need else ", reason: " + str(s.get("reason")) if s["method"] == "iid" else "") + f", level {s['level']}"
+        if s.get("coverage_label"):
+            line += " [nominal coverage not demonstrated: block-bootstrap intervals under-cover in simulation]"
         out.append({"name": name, "estimate": est, "interval": [lo, hi], "inference": s, "inference_line": line})
     return {"programme": programme, "n_results": len(out), "results": out, "evidence_class": "theorem (asymptotic); finite-sample coverage: simulation only"}

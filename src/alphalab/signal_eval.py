@@ -23,6 +23,7 @@ import pandas as pd
 from scipy import stats
 
 from ..models.regression import cross_sectional_ic
+from ..validation import inference_report as inrep
 from . import ic as icm
 
 
@@ -158,8 +159,15 @@ def ic_information_ratio(ic: pd.Series, horizon: int = 1, periods_per_year: floa
         bs.append(y.mean() / s if s > 0 else np.nan)
     ann = float(np.sqrt(periods_per_year / max(int(horizon), 1)))
     lo, hi = np.nanpercentile(bs, [2.5, 97.5])
-    return {"n": int(n), "mean_ic": m, "sd_ic": sd, "ir": ir, "ir_annualised": ir * ann, "se_iid": se_iid, "se_hac": se_hac, "hac_inflation": float(infl), "ci95_hac": (ir - 1.96 * se_hac, ir + 1.96 * se_hac),
-            "ci95_bootstrap": (float(lo), float(hi)), "annualisation": ann, "horizon": int(horizon)}
+    out = {"n": int(n), "mean_ic": m, "sd_ic": sd, "ir": ir, "ir_annualised": ir * ann, "se_iid": se_iid, "se_hac": se_hac, "hac_inflation": float(infl), "ci95_hac": (ir - 1.96 * se_hac, ir + 1.96 * se_hac),
+           "ci95_bootstrap": (float(lo), float(hi)), "annualisation": ann, "horizon": int(horizon)}
+    if np.isfinite(ir) and se_hac > 0 and np.isfinite(lo) and np.isfinite(hi) and lo < hi:                      # P26.00.04: both dependence-aware intervals name their method, lag and block through the shared report builder
+        out["inference_report"] = inrep.build_report("alphalab.signal_eval.ic_information_ratio", [
+            {"name": "ir_hac", "estimate": ir, "lower": out["ci95_hac"][0], "upper": out["ci95_hac"][1],
+             "inference": inrep.inference_stamp("hac", lag=max(int(horizon) - 1, 0), level=0.95, assumptions="delta-method standard error of the IR scaled by the Newey-West to naive ratio of the mean IC (horizon - 1 lags); normal reference, not t")},
+            {"name": "ir_block_bootstrap", "estimate": ir, "lower": float(lo), "upper": float(hi),
+             "inference": inrep.inference_stamp("circular_block_bootstrap", block=float(max(int(horizon), 10)), level=0.95, assumptions="percentile interval of the IR over circular-block resamples of the IC series")}])
+    return out
 
 
 def expanding_bins(state: pd.Series, n_bins: int = 3, min_history: int = 60) -> pd.Series:

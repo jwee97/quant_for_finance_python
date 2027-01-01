@@ -52,10 +52,11 @@ SPECS: dict[str, dict] = {
                        "invalid": "dependent p-values (use e_lond with e-values)"},
     "saffron": {"input": "p", "error_rate": "FDR (online)", "dependence": "independence of the p-values", "delegate": "validation.sequential.saffron", "valid": "independent p-values in a fixed order",
                 "invalid": "dependent p-values"},
-    "knockoff_selection": {"input": "selection", "error_rate": "FDR (modified FDR for fixed-X knockoffs without the +)", "dependence": "stated by the caller: fixed-X needs n >= 2p and Gaussian noise; model-X needs the covariate distribution",
+    "knockoff_selection": {"input": "selection", "error_rate": "none claimed or checked here: an externally supplied selection (an FDR statement, if any, belongs to the procedure that built it)", "dependence": "stated by the caller: fixed-X needs n >= 2p and Gaussian noise; model-X needs the covariate distribution",
                            "delegate": "caller-supplied (no knockoff implementation in the repository)", "valid": "designs for which the knockoff theorem holds and a correctly built knockoff filter",
                            "invalid": "serially dependent features (i.i.d. knockoffs are not valid; see P28.3.05), estimated covariance without a theorem"},
 }
+EXTERNAL_CLAIM = "externally supplied selection"      # the only label a pass-through selection may carry (no theorem, no FDR claim)
 METHODS = tuple(SPECS)
 
 
@@ -162,6 +163,9 @@ def multiple_testing(method: str, p: Any = None, e: Any = None, returns: Any = N
     sel = np.asarray(selection)
     if sel.dtype != bool or sel.ndim != 1 or not 1 <= len(sel) <= MAX_TESTS:
         raise InferenceError("selection must be a one-dimensional list of true/false")
+    design = options.get("design")
+    if not isinstance(design, str) or not design.strip():
+        raise InferenceError("knockoff_selection is an externally supplied selection: state the design it was built under (design=...); an unstated design is refused because no guarantee can be attached to it")
     q = options.get("q", alpha)
-    return TestingResult(**meta, n_tests=len(sel), rejected=list(sel), n_rejected=int(sel.sum()), extras={"q": float(q), "design": str(options.get("design", "unstated"))},
-                         notes=["pass-through of a selection computed elsewhere: this front door cannot verify that it was built by a valid knockoff filter"])
+    return TestingResult(**meta, n_tests=len(sel), rejected=list(sel), n_rejected=int(sel.sum()), extras={"q": float(q), "design": design.strip(), "claim": EXTERNAL_CLAIM},
+                         notes=["externally supplied selection: pass-through of a selection computed elsewhere; this front door cannot verify that it was built by a valid knockoff filter, and it claims no error-rate guarantee for it"])

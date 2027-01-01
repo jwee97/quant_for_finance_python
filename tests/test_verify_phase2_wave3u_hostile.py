@@ -57,8 +57,6 @@ def test_a_series_scaled_by_1e_300_is_not_called_constant_FACT():
         ia.series_interval(x, "mean", "stationary", n_boot=99)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (P26.00.04, Wave 3u): a non-constant series of magnitude 1e300 overflows; the HAC interval is refused with the WRONG reason ('constant series'), and moving / circular raise a bare ValueError "
-                                       "('block must be finite, got nan') that is not an InferenceError; the library contract (typed InferenceError for every refusal) is broken for large-scale series.")
 def test_a_series_of_magnitude_1e300_is_refused_with_a_typed_inference_error_for_every_method():
     x = np.random.default_rng(92_000_003).standard_normal(100) * 1e300
     for m in ("moving", "circular"):

@@ -62,6 +62,7 @@ def _loss_matrix(losses: Any) -> np.ndarray:
 
 BLOCK_RULES = ("auto", "detect", "median", "max")
 STUDENTISATIONS = ("auto", "fixed", "bootstrap_t")
+AUTO_BLOCK_RULE = "detect"   # the rule behind block_rule="auto" for T_R (and for T_max with two models); changed only with a measured grid, see docs/inference_foundations.md
 DETECT_LEVEL = 0.05      # familywise level of the serial-correlation screen behind the "detect" block rule
 
 
@@ -69,7 +70,7 @@ def automatic_block(losses: np.ndarray, rule: str = "detect") -> float:
     """Politis-White stationary block length of each model's loss minus the cross-sectional mean loss, aggregated over models by ``rule``: ``median`` (default) or ``max``. The maximum of m noisy estimates is
     biased upwards (on i.i.d. losses it averages about 2.6 against a true block of 1 for m = 5, and the resulting bootstrap is liberal for T_R); the median is robust to one noisy estimate.
 
-    ``detect`` (default since Wave 3g): the Politis-White block (median over models) is used ONLY when a Ljung-Box screen finds serial correlation in some model's deviation series (smallest p-value times the number
+    ``detect`` (default; a Wave 3h trial of ``median`` as the default was reverted: it fixed the block to the Politis-White length the row names but moved the size below the predeclared reading on three previously passing verifier cells): the Politis-White block (median over models) is used ONLY when a Ljung-Box screen finds serial correlation in some model's deviation series (smallest p-value times the number
     of models below :data:`DETECT_LEVEL`, a Bonferroni screen); otherwise the block is 1 (the i.i.d. bootstrap). An estimated block above 1 on i.i.d. data is estimation noise, and it inflates the resampling variance of the
     studentised statistic; the screen does not impose dependence the data do not show. A dependence too weak to pass the screen is treated as absent."""
     if rule not in BLOCK_RULES:
@@ -156,11 +157,12 @@ def model_confidence_set(losses: Any, alpha: float = 0.10, statistic: str = "T_R
     labels = [str(x) for x in names] if names is not None else [f"model_{i}" for i in range(m)]
     if mean_block is not None and (isinstance(mean_block, bool) or not isinstance(mean_block, (int, float)) or not 1.0 <= mean_block <= n / 2):
         raise InferenceError("mean_block must be between 1 and n / 2")
-    rule = ("detect" if statistic == "T_R" else "median") if block_rule == "auto" else block_rule        # T_max keeps the median Politis-White block: its size is conservative (0.91 to 0.95) and was not improved
+    pairwise = statistic == "T_R" or m == 2                          # with m = 2 models T_max IS T_R: t_1. = d_12 / 2 and t_2. = -t_1., so max(t_1., t_2.) = |t_12|; the same procedure applies
+    rule = (AUTO_BLOCK_RULE if pairwise else "median") if block_rule == "auto" else block_rule        # T_max (m >= 3) keeps the median Politis-White block: its size is conservative (0.91 to 0.95) and was not improved
     block = float(mean_block) if mean_block is not None else automatic_block(L, rule)
     dbar = L.mean(axis=0)
     if studentisation == "auto":                                    # an explicit block is the paper's procedure (fixed bootstrap variance); the automatic block gets the bootstrap-t correction
-        studentisation = "bootstrap_t" if (mean_block is None and statistic == "T_R") else "fixed"      # bootstrap-t only for T_R with the automatic block: it made T_max undersized (0.888 against 0.91 uncorrected at m = 3, n = 250)
+        studentisation = "bootstrap_t" if (mean_block is None and pairwise) else "fixed"      # bootstrap-t for T_R and for the m = 2 case of T_max (where the statistic is the same): it made T_max undersized at m >= 3 (0.888 against 0.91 uncorrected at m = 3, n = 250)
     cross, s2_obs = None, None
     boot = None
     if studentisation == "fixed":
