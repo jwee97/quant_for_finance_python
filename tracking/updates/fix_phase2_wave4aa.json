@@ -1,0 +1,46 @@
+[
+ {
+  "section": "P29",
+  "match": "^P29\\.2\\.02$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/econometrics/arima.py",
+   "src/econometrics/factor.py",
+   "src/econometrics/statespace.py",
+   "src/webapp/tsresearch_factor.py",
+   "docs/phase_ii/ts_econometrics_dossier.md"
+  ],
+  "tests": [
+   "tests/test_ts_wave4aa_arima_optimum.py",
+   "tests/test_verify_phase2_wave4z_arima_optimum.py",
+   "tests/test_verify_econometrics_arima_suite.py",
+   "tests/test_ts_wave4e_arima.py",
+   "tests/test_verify_phase2_wave4y_arima_spot.py"
+  ],
+  "evidence": "Wave 4aa fixer, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data, no network. ARIMA optimum fix at the root (src/econometrics/arima.py): optimisation stays in the tanh-PACF (Jones/Monahan) space for AR and MA; four starts (zeros, shifted, Hannan-Rissanen, Yule-Walker long-AR), BFGS from each, L-BFGS-B + Nelder-Mead polish of the two best distinct optima, 8 seeded random restarts in PACF space for p+q>=2, and for p,q>=1 starts lifted from the best ARMA(p-1,q-1) fit by a near-cancelling common root pair (rho +-0.97, +-0.7; found necessary by the sweep: one ARMA(2,3) n=500 case had a separate mode 1.79 log-lik units higher near AR/MA root cancellation that no local search reached). ARIMAResult.fit_info reports winning start, polish improvement, evaluations, convergence flag of the winning run, largest inverse AR/MA root moduli. Pins flipped decorator-only: 3 of test_pin_fit_arima_reaches_the_statsmodels_optimum_on_fresh_arma_series (ARMA(2,2) seed 70000, ARMA(3,1) seeds 70002 and 9203); the --runxfail failure was the verifier's recorded deficits 0.32/3.79/4.65 (pre-fix run not re-captured after the edit; the fixed fit has deficits -1.0e-6, -6.8e-5, -2.4e-6, i.e. better than statsmodels L-BFGS). Measured sweep (script in scratchpad, reference = best over statsmodels SARIMAX L-BFGS / Nelder-Mead / Powell each plus an NM polish from its optimum; p,q<=3, one in three with roots up to 0.999, n in {200,300,500}): sweep A, 320 fresh fits before the common-root lift: max deficit 1.79 (one fit, index 286), all other 319 <= 1.6e-7 (median -2.3e-8, 90th pct -9.4e-10, 99th pct 1.6e-12; 7 fits with deficit >0, all <1e-6 apart from index 286); after the lift index 286 gives -700.38037937 vs statsmodels -700.38037937 (deficit 3e-10). Sweep B after the lift, the 37 fits with p,q>=1 among the first 65 cases (slow: the run was stopped, see limitations): max deficit 2.7e-11, none above 1e-6. Fits with p=0 or q=0 use the code path of sweep A unchanged. Per-fit runtime (loaded machine, load average 8-14): median 1.3 s, 90th pct 10 s, 99th pct 51 s, max 75 s in sweep A; sweep B (with lift) median 11.5 s, 90th pct 43 s, max 147 s. Tests: tests/test_ts_wave4aa_arima_optimum.py (light sweep of 12 fits against statsmodels at 1e-6, fit_info, starts stationary/invertible, white noise, DFM typed error, reachable replication budget, no overflow warning) 18 tests (12 parametrised sweep cases + 6). Nits: dynamic-factor library raises ValueError for n_factors >= number of series (and >= usable dates); DFM MAX_REP_COST 4e8 -> 2e7 (the old value could not bind; n_series 50, n 480, 50 replications took 116 s at load average 20 and is now refused; the test asserts the budget binds inside the other caps); structural optimiser clips log-variances to +-30 (no exp overflow RuntimeWarning: test runs local_linear_trend with RuntimeWarning as error); statespace caps unchanged (measured at load: local_level n=1200 22 s, trend n=600 22 s, DFM n_series 50 n 480 50 reps 116 s at load 20 now refused). route_classes.py not touched: it contains duplicate keys '/api/tsresearch/dfm' (lines 550 and 555) and '/api/tsresearch/statespace' (551 and 559), same value, for the gate fixer. FINAL CODE (after the sweeps above) adds a single-mode shortcut: for p+q<=2, when BFGS from at least three of the four starts reaches the same likelihood (1e-7), restarts, common-root lift and Nelder-Mead are skipped (an ARMA(1,1) n=500 fit fell from 4.2 s to 0.22 s at load 17; without it rolling_forecasts/select_arima tests took tens of minutes); NM tolerances xatol 1e-6 / fatol 1e-9 (loglik target is 1e-6). Sweep C on the final code, the 140 fresh fits with 1<=p+q<=2 (same generator): max deficit -5.7e-13 (none worse than the reference), none above 1e-6, median 0.21 s, 90th pct 0.59 s, max 14.8 s. Sweeps A and B ran the pre-shortcut code for p+q>=3; that code path is unchanged in the final code except the lift NM gate (skipped when the lifted L-BFGS point is >3 log-lik units below the best) and the NM tolerances, so the p+q>=3 sweep numbers are from a very slightly earlier code version (not re-run for time). Final test runs (one worker): test_ts_wave4aa_arima_optimum 18 passed; test_verify_phase2_wave4z_arima_optimum 3 passed (pins flipped); test_verify_econometrics_arima_suite 69 passed; test_verify_phase2_wave4y_arima_spot 10 passed; test_ts_wave4x_exposure 29 passed; test_ts_wave4z_causal_prior 22 passed; test_ts_wave4z_static_lint 1 passed; test_verify_phase2_wave4z_hostile_budget 8 passed; test_ts_wave4e_arima 10 passed, 1 failed = test_route_inventory_after_wave4e, already retired in tests/retired_wave4x.txt (replaced by test_route_inventory_after_wave4x). No new retirements in Wave 4aa.",
+  "limitations": "fit_arima is slower (median ~1 s, hard ARMA(3,3)/(2,3) up to 1-2.5 minutes on a loaded machine; the route caps are unchanged so a hard fit can approach the request time budget: a route-level ARIMA budget is not added in this wave). Global optimality is not guaranteed: the claim is that no independent optimiser tried found a higher likelihood in the measured sweeps; the post-lift sweep covers only 37 p,q>=1 fits (sweep A is pre-lift, 320 fits, one violation since fixed and verified on that case). Near-cancelling ARMA fits are weakly identified (MA root modulus ~1). The converged flag is False when the winning Nelder-Mead hit its evaluation cap. P29.4.01 IC3 result and P29.1.02 policy registration unchanged (owner decisions); policy.py untouched."
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.4\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/econometrics/factor.py",
+   "src/webapp/tsresearch_factor.py"
+  ],
+  "tests": [
+   "tests/test_ts_wave4aa_arima_optimum.py"
+  ],
+  "evidence": "Wave 4aa: row text and IC results unchanged (IC2 15/15 cells, IC1 14/15, IC3 fails: owner wording decision). Library refuses n_factors >= number of series with a typed ValueError; DFM replication budget made reachable (2e7).",
+  "limitations": "IC3 criterion unchanged and unmet at N=T=200; empirical layer open."
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.1\\.02$",
+  "status": "In progress",
+  "files": [],
+  "tests": [],
+  "evidence": "Wave 4aa: no change; policy registration in src/benchmarks/policy.py remains an owner decision (file untouched).",
+  "limitations": "Literal criterion needs a registered policy."
+ }
+]
