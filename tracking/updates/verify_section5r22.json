@@ -1,0 +1,186 @@
+[
+ {
+  "section": "S05.1.03",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_section5r22_pins.py",
+   "tests/test_verify_section5r21_pins.py",
+   "tests/test_verify_section5r21_properties.py",
+   "tests/test_section5_round21_additions.py",
+   "tests/test_section5_round21_guard.py",
+   "tests/test_time_parse_guard.py"
+  ],
+  "tests": [
+   "tests/test_verify_section5r22_pins.py",
+   "tests/test_verify_section5r21_pins.py",
+   "tests/test_verify_section5r21_properties.py",
+   "tests/test_section5_round21_additions.py",
+   "tests/test_section5_round21_guard.py",
+   "tests/test_time_parse_guard.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "failed",
+   "ui": "failed",
+   "unit_test": "failed",
+   "integration_test": "failed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "failed"
+  },
+  "evidence": "Round 22 independent verification at merged tip 20921e4 (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data, no network, src/ unedited, no protected holdout/NVDA-MU/mllab, no freeze/evaluate call, no config/gate_activation.json). HELD: 33 round-21 pin cases fail under --runxfail on the 0e21d0e worktree (33 failed, 3 controls passed) and pass now, decorator-only diff (11 @_xf removed, confirmed by git diff 05f3597..cc482ec); round-21 test files 93 passed. 28,000 fresh random frames (seeds 880001-880004, 75,000 pairs, 20 dtype families) against an independent type-aware oracle: 0 false-distinct, 0 collisions except the container-of-large-array class above; 8,084 commit/verify/load round trips (seeds 990001-2, 5,096 exact round trips, 2,988 typed DataLayerError refusals, 0 raw errors, 0 phantom versions, 0 leftover tmp dirs); 40 kill -9 mid-commit trials: 0 phantom version directories, 0 verify failures, retry always succeeded (but killed commits leave hidden .tmp-* directories that are never cleaned); 24+24 concurrent process commits: same frame -> 1 version, different frames -> 24 all verifying; BitemporalStore 6 processes x 40 and 12 threads x 60 and 10 threads read+write: no loss, no error. Universe: Hypothesis-style model test 600 examples x both modes x plain/aware/offset inputs x random known_at matches an independent model; zone-less clock refused in final and decision mode on eligible/coverage_on (known_at refusals raise DataLayerError not UniverseHistoryError: typed but a different class). Route sweep: 350 of 542 routes (200 GET + 342 POST in the table) x 32 time keys x 26 hostile values (sweep interrupted by the usage limit; 9,713 key records): 0 HTTP-500 class exceptions, no silent failure except the routes pinned. Regression one worker 104 files in 11 chunks: 6,911 passed, 226 skipped, 10 xfailed, 1 failed (tests/test_fund_lab_research.py::test_handoff_to_alpha_lab_ml_portfolio_and_the_prospective_ledger: classification 'replay' not 'prospective'; red identically at the round-20 tip 0e21d0e, so pre-existing, root cause not established, not caused by round 21). VERDICT S05.1.03 FAILED: zone-dropping/zone-less readers remain at API and holdout boundaries (pins d,e). Browsers one at a time: datacontracts 7 passed 1 skipped; datalayer 4 passed; research_integration 4 passed; fundlab 8 passed; research_pages 2 passed 1 FAILED (evidence page control run) twice in a row: a round-21 REGRESSION, bisected: green at c41d4ad (cc482ec^) and at 0e21d0e, red at cc482ec, green again when only src/research/ts_foundation.py is reverted (check_evaluation_window now refuses naive Timestamp objects with a clock, called with h.index[-1] of a History). Pinned (test_pin_check_evaluation_window_accepts_a_naive_timestamp_object_clock_after_the_cutoff). The fixer's 206-file regression did not include this browser test. Pins total 60 cases: 55 strict xfail + 5 controls.",
+  "evidence_commit": "20921e4",
+  "evidence_date": "2026-12-31",
+  "limitations": "Pinned in tests/test_verify_section5r22_pins.py (59 cases, 54 strict xfail, 5 controls): (a) frame_hash v3 changed IN PLACE in round 21: a v3 digest from the round-20 tip (0e21d0e) for a named-index or categorical frame no longer reproduces, and a DatasetVersions version committed at that tip (hash_version 3, named DatetimeIndex) now fails verify()/load() with 'content hash differs' (demonstrated by committing at 0e21d0e and verifying at the tip); the 'no v3 manifest exists outside the branch' claim is unverifiable (v3 was pushed in round 20, commit 2aaca3e) and the repository's own rule is that old hashes are not reinterpreted (KNOWN_LIMITATIONS line 166); (b) frame_hash collides for a list/dict/nested-list/Series cell holding a numpy array of 3000 elements differing in the middle (repr summarisation; 166 collisions in 75,000 fuzz pairs, all this class); (c) commit of a frame differing only by tz NAME (Asia/Tokyo vs UTC) returns the first version and load() returns UTC; (d) POST /api/ml/combine development_end keeps the local calendar date of an offset text (+05:00 shifts +1 day, -05:00 shifts -1 day) and accepts zone-less clock text; data_api._chain_date the same; /api/regimes/bayes/illustration start shifts a day on an offset text and accepts zone-less text; GET /api/fund/custom as_of accepts zone-less clock text; (e) prereg.classify_use treats covers_through as midnight so a confirmatory use starting at any clock time on the last covered day is NOT classified as overlapping a consumed holdout, and accepts zone-less text; prereg.holdout_start_from_freeze and RestPollingAdapter.poll (stamps available_at) accept zone-less clock text: these ARE S05.1.03 boundary readers and are pinned (the fixer's exempt list and revert are not accepted as a reason); (f) strict-time-gate guard accepts 12 fresh idioms (scalar gate on a collection or wrapper, hard-coded naive_clock='utc', parameter rebound after the gate, use before the gate in one statement, custom swallowing context) and never lists time read from a request dict/kwargs/getattr; the parse guard misses 8 fresh text-to-time idioms (email.utils parsedate, numpy busday on text, polars cast Datetime, pandas DatetimeArray/_libs.tslib). Guard detection on 79 fresh gate idioms: 48 rejected, 31 missed (about 3 invalid idioms of mine: NoRaise/callable error classes still raise); on 88 fresh parse idioms: 43 flagged, 45 missed (about 19 genuine text-to-instant, the rest wall-clock reads or tz helpers). NOT covered: the remaining 192 routes of the sweep; fundamentals PitStore concurrency (code inspection only); semantic equality of each of the 244 retired tests (40 sampled: 24 traced to a replacement file and reason, 16 only traced to a group comment or a legacy17->legacy19 replacement chain, none found weakened); ml/realism, engine, ledger, portfolio, strategies, signals, alphalab, fundamentals filings/importer/providers/service were classified from source only (not reachable with zone-less text from a route except as listed); object-dtype string columns are refused by commit under pandas 3 (typed, fail-safe, but a usability gap); observatory-registry reds and dataplatform registry time.time( scan were not separately re-run."
+ },
+ {
+  "section": "S05.1.05",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_section5r22_pins.py",
+   "tests/test_verify_section5r21_pins.py",
+   "tests/test_verify_section5r21_properties.py",
+   "tests/test_section5_round21_additions.py",
+   "tests/test_section5_round21_guard.py",
+   "tests/test_time_parse_guard.py"
+  ],
+  "tests": [
+   "tests/test_verify_section5r22_pins.py",
+   "tests/test_verify_section5r21_pins.py",
+   "tests/test_verify_section5r21_properties.py",
+   "tests/test_section5_round21_additions.py",
+   "tests/test_section5_round21_guard.py",
+   "tests/test_time_parse_guard.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "failed",
+   "unit_test": "failed",
+   "integration_test": "failed",
+   "numerical": "failed",
+   "empirical": "not_applicable",
+   "docs": "failed"
+  },
+  "evidence": "Round 22 independent verification at merged tip 20921e4 (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data, no network, src/ unedited, no protected holdout/NVDA-MU/mllab, no freeze/evaluate call, no config/gate_activation.json). HELD: 33 round-21 pin cases fail under --runxfail on the 0e21d0e worktree (33 failed, 3 controls passed) and pass now, decorator-only diff (11 @_xf removed, confirmed by git diff 05f3597..cc482ec); round-21 test files 93 passed. 28,000 fresh random frames (seeds 880001-880004, 75,000 pairs, 20 dtype families) against an independent type-aware oracle: 0 false-distinct, 0 collisions except the container-of-large-array class above; 8,084 commit/verify/load round trips (seeds 990001-2, 5,096 exact round trips, 2,988 typed DataLayerError refusals, 0 raw errors, 0 phantom versions, 0 leftover tmp dirs); 40 kill -9 mid-commit trials: 0 phantom version directories, 0 verify failures, retry always succeeded (but killed commits leave hidden .tmp-* directories that are never cleaned); 24+24 concurrent process commits: same frame -> 1 version, different frames -> 24 all verifying; BitemporalStore 6 processes x 40 and 12 threads x 60 and 10 threads read+write: no loss, no error. Universe: Hypothesis-style model test 600 examples x both modes x plain/aware/offset inputs x random known_at matches an independent model; zone-less clock refused in final and decision mode on eligible/coverage_on (known_at refusals raise DataLayerError not UniverseHistoryError: typed but a different class). Route sweep: 350 of 542 routes (200 GET + 342 POST in the table) x 32 time keys x 26 hostile values (sweep interrupted by the usage limit; 9,713 key records): 0 HTTP-500 class exceptions, no silent failure except the routes pinned. Regression one worker 104 files in 11 chunks: 6,911 passed, 226 skipped, 10 xfailed, 1 failed (tests/test_fund_lab_research.py::test_handoff_to_alpha_lab_ml_portfolio_and_the_prospective_ledger: classification 'replay' not 'prospective'; red identically at the round-20 tip 0e21d0e, so pre-existing, root cause not established, not caused by round 21). VERDICT S05.1.05 FAILED: frame_hash v3 reinterpreted in place (a stored v3 version stops verifying) and container-cell collision (pins a,b,c). Browsers one at a time: datacontracts 7 passed 1 skipped; datalayer 4 passed; research_integration 4 passed; fundlab 8 passed; research_pages 2 passed 1 FAILED (evidence page control run) twice in a row: a round-21 REGRESSION, bisected: green at c41d4ad (cc482ec^) and at 0e21d0e, red at cc482ec, green again when only src/research/ts_foundation.py is reverted (check_evaluation_window now refuses naive Timestamp objects with a clock, called with h.index[-1] of a History). Pinned (test_pin_check_evaluation_window_accepts_a_naive_timestamp_object_clock_after_the_cutoff). The fixer's 206-file regression did not include this browser test. Pins total 60 cases: 55 strict xfail + 5 controls.",
+  "evidence_commit": "20921e4",
+  "evidence_date": "2026-12-31",
+  "limitations": "Pinned in tests/test_verify_section5r22_pins.py (59 cases, 54 strict xfail, 5 controls): (a) frame_hash v3 changed IN PLACE in round 21: a v3 digest from the round-20 tip (0e21d0e) for a named-index or categorical frame no longer reproduces, and a DatasetVersions version committed at that tip (hash_version 3, named DatetimeIndex) now fails verify()/load() with 'content hash differs' (demonstrated by committing at 0e21d0e and verifying at the tip); the 'no v3 manifest exists outside the branch' claim is unverifiable (v3 was pushed in round 20, commit 2aaca3e) and the repository's own rule is that old hashes are not reinterpreted (KNOWN_LIMITATIONS line 166); (b) frame_hash collides for a list/dict/nested-list/Series cell holding a numpy array of 3000 elements differing in the middle (repr summarisation; 166 collisions in 75,000 fuzz pairs, all this class); (c) commit of a frame differing only by tz NAME (Asia/Tokyo vs UTC) returns the first version and load() returns UTC; (d) POST /api/ml/combine development_end keeps the local calendar date of an offset text (+05:00 shifts +1 day, -05:00 shifts -1 day) and accepts zone-less clock text; data_api._chain_date the same; /api/regimes/bayes/illustration start shifts a day on an offset text and accepts zone-less text; GET /api/fund/custom as_of accepts zone-less clock text; (e) prereg.classify_use treats covers_through as midnight so a confirmatory use starting at any clock time on the last covered day is NOT classified as overlapping a consumed holdout, and accepts zone-less text; prereg.holdout_start_from_freeze and RestPollingAdapter.poll (stamps available_at) accept zone-less clock text: these ARE S05.1.03 boundary readers and are pinned (the fixer's exempt list and revert are not accepted as a reason); (f) strict-time-gate guard accepts 12 fresh idioms (scalar gate on a collection or wrapper, hard-coded naive_clock='utc', parameter rebound after the gate, use before the gate in one statement, custom swallowing context) and never lists time read from a request dict/kwargs/getattr; the parse guard misses 8 fresh text-to-time idioms (email.utils parsedate, numpy busday on text, polars cast Datetime, pandas DatetimeArray/_libs.tslib). Guard detection on 79 fresh gate idioms: 48 rejected, 31 missed (about 3 invalid idioms of mine: NoRaise/callable error classes still raise); on 88 fresh parse idioms: 43 flagged, 45 missed (about 19 genuine text-to-instant, the rest wall-clock reads or tz helpers). NOT covered: the remaining 192 routes of the sweep; fundamentals PitStore concurrency (code inspection only); semantic equality of each of the 244 retired tests (40 sampled: 24 traced to a replacement file and reason, 16 only traced to a group comment or a legacy17->legacy19 replacement chain, none found weakened); ml/realism, engine, ledger, portfolio, strategies, signals, alphalab, fundamentals filings/importer/providers/service were classified from source only (not reachable with zone-less text from a route except as listed); object-dtype string columns are refused by commit under pandas 3 (typed, fail-safe, but a usability gap); observatory-registry reds and dataplatform registry time.time( scan were not separately re-run."
+ },
+ {
+  "section": "S05.1.07",
+  "match": "^.*$",
+  "status": "Verified",
+  "files": [
+   "tests/test_verify_section5r22_pins.py",
+   "tests/test_verify_section5r21_pins.py",
+   "tests/test_verify_section5r21_properties.py",
+   "tests/test_section5_round21_additions.py",
+   "tests/test_section5_round21_guard.py",
+   "tests/test_time_parse_guard.py"
+  ],
+  "tests": [
+   "tests/test_verify_section5r22_pins.py",
+   "tests/test_verify_section5r21_pins.py",
+   "tests/test_verify_section5r21_properties.py",
+   "tests/test_section5_round21_additions.py",
+   "tests/test_section5_round21_guard.py",
+   "tests/test_time_parse_guard.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Round 22 independent verification at merged tip 20921e4 (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data, no network, src/ unedited, no protected holdout/NVDA-MU/mllab, no freeze/evaluate call, no config/gate_activation.json). HELD: 33 round-21 pin cases fail under --runxfail on the 0e21d0e worktree (33 failed, 3 controls passed) and pass now, decorator-only diff (11 @_xf removed, confirmed by git diff 05f3597..cc482ec); round-21 test files 93 passed. 28,000 fresh random frames (seeds 880001-880004, 75,000 pairs, 20 dtype families) against an independent type-aware oracle: 0 false-distinct, 0 collisions except the container-of-large-array class above; 8,084 commit/verify/load round trips (seeds 990001-2, 5,096 exact round trips, 2,988 typed DataLayerError refusals, 0 raw errors, 0 phantom versions, 0 leftover tmp dirs); 40 kill -9 mid-commit trials: 0 phantom version directories, 0 verify failures, retry always succeeded (but killed commits leave hidden .tmp-* directories that are never cleaned); 24+24 concurrent process commits: same frame -> 1 version, different frames -> 24 all verifying; BitemporalStore 6 processes x 40 and 12 threads x 60 and 10 threads read+write: no loss, no error. Universe: Hypothesis-style model test 600 examples x both modes x plain/aware/offset inputs x random known_at matches an independent model; zone-less clock refused in final and decision mode on eligible/coverage_on (known_at refusals raise DataLayerError not UniverseHistoryError: typed but a different class). Route sweep: 350 of 542 routes (200 GET + 342 POST in the table) x 32 time keys x 26 hostile values (sweep interrupted by the usage limit; 9,713 key records): 0 HTTP-500 class exceptions, no silent failure except the routes pinned. Regression one worker 104 files in 11 chunks: 6,911 passed, 226 skipped, 10 xfailed, 1 failed (tests/test_fund_lab_research.py::test_handoff_to_alpha_lab_ml_portfolio_and_the_prospective_ledger: classification 'replay' not 'prospective'; red identically at the round-20 tip 0e21d0e, so pre-existing, root cause not established, not caused by round 21). VERDICT S05.1.07 VERIFIED: PitUniverse eligible/coverage_on refuse zone-less clock text in final and decision mode, match an independent model on 600 random histories; survivorship/future-leak behaviour held. Residual (not a criterion failure): known_at refusals raise DataLayerError, not UniverseHistoryError. Browsers one at a time: datacontracts 7 passed 1 skipped; datalayer 4 passed; research_integration 4 passed; fundlab 8 passed; research_pages 2 passed 1 FAILED (evidence page control run) twice in a row: a round-21 REGRESSION, bisected: green at c41d4ad (cc482ec^) and at 0e21d0e, red at cc482ec, green again when only src/research/ts_foundation.py is reverted (check_evaluation_window now refuses naive Timestamp objects with a clock, called with h.index[-1] of a History). Pinned (test_pin_check_evaluation_window_accepts_a_naive_timestamp_object_clock_after_the_cutoff). The fixer's 206-file regression did not include this browser test. Pins total 60 cases: 55 strict xfail + 5 controls.",
+  "evidence_commit": "20921e4",
+  "evidence_date": "2026-12-31",
+  "limitations": "Pinned in tests/test_verify_section5r22_pins.py (59 cases, 54 strict xfail, 5 controls): (a) frame_hash v3 changed IN PLACE in round 21: a v3 digest from the round-20 tip (0e21d0e) for a named-index or categorical frame no longer reproduces, and a DatasetVersions version committed at that tip (hash_version 3, named DatetimeIndex) now fails verify()/load() with 'content hash differs' (demonstrated by committing at 0e21d0e and verifying at the tip); the 'no v3 manifest exists outside the branch' claim is unverifiable (v3 was pushed in round 20, commit 2aaca3e) and the repository's own rule is that old hashes are not reinterpreted (KNOWN_LIMITATIONS line 166); (b) frame_hash collides for a list/dict/nested-list/Series cell holding a numpy array of 3000 elements differing in the middle (repr summarisation; 166 collisions in 75,000 fuzz pairs, all this class); (c) commit of a frame differing only by tz NAME (Asia/Tokyo vs UTC) returns the first version and load() returns UTC; (d) POST /api/ml/combine development_end keeps the local calendar date of an offset text (+05:00 shifts +1 day, -05:00 shifts -1 day) and accepts zone-less clock text; data_api._chain_date the same; /api/regimes/bayes/illustration start shifts a day on an offset text and accepts zone-less text; GET /api/fund/custom as_of accepts zone-less clock text; (e) prereg.classify_use treats covers_through as midnight so a confirmatory use starting at any clock time on the last covered day is NOT classified as overlapping a consumed holdout, and accepts zone-less text; prereg.holdout_start_from_freeze and RestPollingAdapter.poll (stamps available_at) accept zone-less clock text: these ARE S05.1.03 boundary readers and are pinned (the fixer's exempt list and revert are not accepted as a reason); (f) strict-time-gate guard accepts 12 fresh idioms (scalar gate on a collection or wrapper, hard-coded naive_clock='utc', parameter rebound after the gate, use before the gate in one statement, custom swallowing context) and never lists time read from a request dict/kwargs/getattr; the parse guard misses 8 fresh text-to-time idioms (email.utils parsedate, numpy busday on text, polars cast Datetime, pandas DatetimeArray/_libs.tslib). Guard detection on 79 fresh gate idioms: 48 rejected, 31 missed (about 3 invalid idioms of mine: NoRaise/callable error classes still raise); on 88 fresh parse idioms: 43 flagged, 45 missed (about 19 genuine text-to-instant, the rest wall-clock reads or tz helpers). NOT covered: the remaining 192 routes of the sweep; fundamentals PitStore concurrency (code inspection only); semantic equality of each of the 244 retired tests (40 sampled: 24 traced to a replacement file and reason, 16 only traced to a group comment or a legacy17->legacy19 replacement chain, none found weakened); ml/realism, engine, ledger, portfolio, strategies, signals, alphalab, fundamentals filings/importer/providers/service were classified from source only (not reachable with zone-less text from a route except as listed); object-dtype string columns are refused by commit under pandas 3 (typed, fail-safe, but a usability gap); observatory-registry reds and dataplatform registry time.time( scan were not separately re-run."
+ },
+ {
+  "section": "S05.1.10",
+  "match": "^.*$",
+  "status": "Verified",
+  "files": [
+   "tests/test_verify_section5r22_pins.py",
+   "tests/test_verify_section5r21_pins.py",
+   "tests/test_verify_section5r21_properties.py",
+   "tests/test_section5_round21_additions.py",
+   "tests/test_section5_round21_guard.py",
+   "tests/test_time_parse_guard.py"
+  ],
+  "tests": [
+   "tests/test_verify_section5r22_pins.py",
+   "tests/test_verify_section5r21_pins.py",
+   "tests/test_verify_section5r21_properties.py",
+   "tests/test_section5_round21_additions.py",
+   "tests/test_section5_round21_guard.py",
+   "tests/test_time_parse_guard.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "evidence": "Round 22 independent verification at merged tip 20921e4 (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, synthetic data, no network, src/ unedited, no protected holdout/NVDA-MU/mllab, no freeze/evaluate call, no config/gate_activation.json). HELD: 33 round-21 pin cases fail under --runxfail on the 0e21d0e worktree (33 failed, 3 controls passed) and pass now, decorator-only diff (11 @_xf removed, confirmed by git diff 05f3597..cc482ec); round-21 test files 93 passed. 28,000 fresh random frames (seeds 880001-880004, 75,000 pairs, 20 dtype families) against an independent type-aware oracle: 0 false-distinct, 0 collisions except the container-of-large-array class above; 8,084 commit/verify/load round trips (seeds 990001-2, 5,096 exact round trips, 2,988 typed DataLayerError refusals, 0 raw errors, 0 phantom versions, 0 leftover tmp dirs); 40 kill -9 mid-commit trials: 0 phantom version directories, 0 verify failures, retry always succeeded (but killed commits leave hidden .tmp-* directories that are never cleaned); 24+24 concurrent process commits: same frame -> 1 version, different frames -> 24 all verifying; BitemporalStore 6 processes x 40 and 12 threads x 60 and 10 threads read+write: no loss, no error. Universe: Hypothesis-style model test 600 examples x both modes x plain/aware/offset inputs x random known_at matches an independent model; zone-less clock refused in final and decision mode on eligible/coverage_on (known_at refusals raise DataLayerError not UniverseHistoryError: typed but a different class). Route sweep: 350 of 542 routes (200 GET + 342 POST in the table) x 32 time keys x 26 hostile values (sweep interrupted by the usage limit; 9,713 key records): 0 HTTP-500 class exceptions, no silent failure except the routes pinned. Regression one worker 104 files in 11 chunks: 6,911 passed, 226 skipped, 10 xfailed, 1 failed (tests/test_fund_lab_research.py::test_handoff_to_alpha_lab_ml_portfolio_and_the_prospective_ledger: classification 'replay' not 'prospective'; red identically at the round-20 tip 0e21d0e, so pre-existing, root cause not established, not caused by round 21). S05.1.10 not re-judged: tests/test_units_fx.py and fx route tests pass in the regression; no FX/unit change in round 21. Browsers one at a time: datacontracts 7 passed 1 skipped; datalayer 4 passed; research_integration 4 passed; fundlab 8 passed; research_pages 2 passed 1 FAILED (evidence page control run) twice in a row: a round-21 REGRESSION, bisected: green at c41d4ad (cc482ec^) and at 0e21d0e, red at cc482ec, green again when only src/research/ts_foundation.py is reverted (check_evaluation_window now refuses naive Timestamp objects with a clock, called with h.index[-1] of a History). Pinned (test_pin_check_evaluation_window_accepts_a_naive_timestamp_object_clock_after_the_cutoff). The fixer's 206-file regression did not include this browser test. Pins total 60 cases: 55 strict xfail + 5 controls.",
+  "evidence_commit": "20921e4",
+  "evidence_date": "2026-12-31",
+  "limitations": "Pinned in tests/test_verify_section5r22_pins.py (59 cases, 54 strict xfail, 5 controls): (a) frame_hash v3 changed IN PLACE in round 21: a v3 digest from the round-20 tip (0e21d0e) for a named-index or categorical frame no longer reproduces, and a DatasetVersions version committed at that tip (hash_version 3, named DatetimeIndex) now fails verify()/load() with 'content hash differs' (demonstrated by committing at 0e21d0e and verifying at the tip); the 'no v3 manifest exists outside the branch' claim is unverifiable (v3 was pushed in round 20, commit 2aaca3e) and the repository's own rule is that old hashes are not reinterpreted (KNOWN_LIMITATIONS line 166); (b) frame_hash collides for a list/dict/nested-list/Series cell holding a numpy array of 3000 elements differing in the middle (repr summarisation; 166 collisions in 75,000 fuzz pairs, all this class); (c) commit of a frame differing only by tz NAME (Asia/Tokyo vs UTC) returns the first version and load() returns UTC; (d) POST /api/ml/combine development_end keeps the local calendar date of an offset text (+05:00 shifts +1 day, -05:00 shifts -1 day) and accepts zone-less clock text; data_api._chain_date the same; /api/regimes/bayes/illustration start shifts a day on an offset text and accepts zone-less text; GET /api/fund/custom as_of accepts zone-less clock text; (e) prereg.classify_use treats covers_through as midnight so a confirmatory use starting at any clock time on the last covered day is NOT classified as overlapping a consumed holdout, and accepts zone-less text; prereg.holdout_start_from_freeze and RestPollingAdapter.poll (stamps available_at) accept zone-less clock text: these ARE S05.1.03 boundary readers and are pinned (the fixer's exempt list and revert are not accepted as a reason); (f) strict-time-gate guard accepts 12 fresh idioms (scalar gate on a collection or wrapper, hard-coded naive_clock='utc', parameter rebound after the gate, use before the gate in one statement, custom swallowing context) and never lists time read from a request dict/kwargs/getattr; the parse guard misses 8 fresh text-to-time idioms (email.utils parsedate, numpy busday on text, polars cast Datetime, pandas DatetimeArray/_libs.tslib). Guard detection on 79 fresh gate idioms: 48 rejected, 31 missed (about 3 invalid idioms of mine: NoRaise/callable error classes still raise); on 88 fresh parse idioms: 43 flagged, 45 missed (about 19 genuine text-to-instant, the rest wall-clock reads or tz helpers). NOT covered: the remaining 192 routes of the sweep; fundamentals PitStore concurrency (code inspection only); semantic equality of each of the 244 retired tests (40 sampled: 24 traced to a replacement file and reason, 16 only traced to a group comment or a legacy17->legacy19 replacement chain, none found weakened); ml/realism, engine, ledger, portfolio, strategies, signals, alphalab, fundamentals filings/importer/providers/service were classified from source only (not reachable with zone-less text from a route except as listed); object-dtype string columns are refused by commit under pandas 3 (typed, fail-safe, but a usability gap); observatory-registry reds and dataplatform registry time.time( scan were not separately re-run."
+ }
+]
