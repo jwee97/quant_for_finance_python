@@ -2,9 +2,9 @@
  "note": "Additive evidence metadata; the csv layer columns are not reinterpreted. See docs/tracker_evidence_semantics.md.",
  "rows": {
   "S05.1.03": {
-   "evidence_commit": "20921e4",
-   "evidence_commit_source": "explicit",
-   "evidence_date": "2026-12-31",
+   "evidence_commit": "f14c9b3e6e4c35074fcb7bb8ee0c3f0b74f4b7ea",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2027-01-01",
    "evidence_tree_dirty": false,
    "layer_results": {
     "api": "failed",
@@ -18,9 +18,9 @@
    }
   },
   "S05.1.05": {
-   "evidence_commit": "20921e4",
-   "evidence_commit_source": "explicit",
-   "evidence_date": "2026-12-31",
+   "evidence_commit": "f14c9b3e6e4c35074fcb7bb8ee0c3f0b74f4b7ea",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2027-01-01",
    "evidence_tree_dirty": false,
    "layer_results": {
     "api": "passed",
