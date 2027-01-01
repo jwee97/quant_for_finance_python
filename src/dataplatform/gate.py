@@ -1260,24 +1260,16 @@ _SCAN_STATE = {"result": None, "at": 0.0, "running": False, "fn": None}
 
 
 def warm_scan() -> None:
-<<<<<<< HEAD
-    """Run the repository scan once so that its parsed results are cached (the first scan of a process parses about a thousand files: 16 s cold, 1 s warm). Started in a daemon thread by the server."""
-    import logging
-
-=======
     """Run the repository scan once so that its parsed results are cached (the first scan of a process parses about a thousand files: 16 s cold on an idle machine, 30 s under load). Started in a daemon thread by the
     server; the gate report answers ``scan pending`` while it runs instead of making a request wait for it (round 10)."""
+    import logging
     import time
     _SCAN_STATE["running"] = True
->>>>>>> worktree-agent-a0bfdf8ae1933a0e8
     try:
         found = scan()
         _SCAN_STATE.update(result=found, at=time.monotonic(), fn=scan)
     except Exception:                                                        # a warm-up must never stop the server
-<<<<<<< HEAD
         logging.getLogger(__name__).warning("gate warm-up scan failed; the first request will scan on demand", exc_info=True)
-=======
-        pass
     finally:
         _SCAN_STATE["running"] = False
 
@@ -1295,7 +1287,6 @@ def _scan_for_report(root):
     found = scan()
     st.update(result=found, at=time.monotonic(), fn=scan)
     return found, "fresh"
->>>>>>> worktree-agent-a0bfdf8ae1933a0e8
 
 
 def unrouted(root: str | Path | None = None) -> list:
