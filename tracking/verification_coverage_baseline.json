@@ -758,11 +758,11 @@
     "analytical_benchmarks": 11,
     "boundary_conditions": 6,
     "computational_performance": 0,
-    "constraint_satisfaction": 7,
-    "convergence": 2,
+    "constraint_satisfaction": 8,
+    "convergence": 3,
     "dimensional_consistency": 7,
-    "extreme_values": 29,
-    "invalid_inputs": 66,
+    "extreme_values": 30,
+    "invalid_inputs": 67,
     "known_solutions": 8,
     "limiting_cases": 1,
     "parameter_recovery": 19,
@@ -795,10 +795,10 @@
     "property_based": 4,
     "psd_checks": 5,
     "simulation_based_calibration": 0,
-    "solver_feasibility": 5,
+    "solver_feasibility": 6,
     "timestamp_integrity": 10
    },
-   "tests_direct": 323
+   "tests_direct": 329
   },
   "engine": {
    "categories": {
@@ -2591,11 +2591,11 @@
     "analytical_benchmarks": 25,
     "boundary_conditions": 23,
     "computational_performance": 38,
-    "constraint_satisfaction": 30,
+    "constraint_satisfaction": 31,
     "convergence": 1,
     "dimensional_consistency": 14,
     "extreme_values": 108,
-    "invalid_inputs": 1108,
+    "invalid_inputs": 1109,
     "known_solutions": 7,
     "limiting_cases": 11,
     "parameter_recovery": 19,
@@ -2631,7 +2631,7 @@
     "solver_feasibility": 18,
     "timestamp_integrity": 15
    },
-   "tests_direct": 2532
+   "tests_direct": 2533
   }
  },
  "family_kinds": {
@@ -2694,15 +2694,15 @@
  },
  "totals": {
   "families": 56,
-  "model_cells_supported": 269,
-  "model_cells_thin": 130,
+  "model_cells_supported": 270,
+  "model_cells_thin": 129,
   "model_cells_total": 615,
   "model_cells_with_a_tagged_test": 399,
   "model_families": 41,
   "property_based_tests": 700,
-  "test_files": 1301,
-  "tests_scanned": 17580,
-  "tests_with_any_family": 15512,
-  "tests_with_no_category_tag": 9910
+  "test_files": 1302,
+  "tests_scanned": 17587,
+  "tests_with_any_family": 15519,
+  "tests_with_no_category_tag": 9912
  }
 }
