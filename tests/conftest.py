@@ -17,6 +17,15 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# scipy loads its Matrix Market extension (an OpenMP library) lazily, on the first scipy.io.mmwrite / mmread. A test that triggered it changed the process-wide thread counts and the isolation guard reported an error at
+# teardown, for whichever test came first (nine errors in tests/test_verify_phase2_gatestage_r9_records.py after another test had used it). Loading it here, once, before any test, makes the count constant.
+try:
+    import scipy.io  # noqa: E402,F401
+    import scipy.io._fast_matrix_market  # noqa: E402,F401
+    import scipy.sparse  # noqa: E402,F401
+except Exception:  # pragma: no cover - scipy is a hard dependency; a broken extension must not stop collection
+    pass
+
 # The dashboards default to observed-only data. Most tests exercise the platform's simulated chains, curves and coins on purpose, so the session runs with model data allowed (the app reads this when
 # it is built, and module-scoped app fixtures are built before any function fixture); a test of the observed-only behaviour sends ``data_mode=observed`` itself.
 os.environ["QUANT_OBSERVED_ONLY"] = "0"

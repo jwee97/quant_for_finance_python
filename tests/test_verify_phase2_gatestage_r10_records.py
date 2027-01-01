@@ -26,14 +26,12 @@ def test_control_plain_fail_anywhere_is_refused_and_a_clean_report_is_accepted(t
     assert not ok(tmp_path / "b", rec2)
 
 
-@pytest.mark.xfail(strict=True, reason="R10-R1: the validator's 'stage 4 fail in any spelling' rule is a plain regular expression: a failing verdict written with a Cyrillic or Greek lookalike, a zero-width or soft-hyphen character, or fullwidth letters is not read, and a report that ends in 'STAGE 4 PASS' is accepted")
 @pytest.mark.parametrize("name", sorted(HOMOGLYPH_FAILS))
 def test_a_failing_verdict_in_a_lookalike_spelling_refuses_the_report(tmp_path, name):
     rec = build(tmp_path, text=rep("STAGE 4 PASS", middle=HOMOGLYPH_FAILS[name] + "\n"))
     assert not ok(tmp_path, rec)
 
 
-@pytest.mark.xfail(strict=True, reason="R10-R2: activated_on is not compared with anything in git: a record dated 1970-01-01 (before the verification report or the activation commit existed) is valid")
 @pytest.mark.parametrize("date", ["1970-01-01", "2020-01-01"])
 def test_an_activation_date_before_the_report_was_committed_is_refused(tmp_path, date):
     rec = build(tmp_path)

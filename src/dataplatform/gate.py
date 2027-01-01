@@ -664,19 +664,38 @@ SHORT_TEXT = 64
 CHUNK_MIN_CHARS = 40                                                       # a base64-looking string at least this long, in a container with others, is a chunk of a cut blob
 
 
+_B64SHORT = re.compile(r"[A-Za-z0-9+/]+={0,2}")
+_NFKC = __import__("unicodedata").normalize
+
+
+def _encoded_units(text: str, key: bool = False) -> int:
+    """Round 10 (B1/B2): a short string made only of base64 or hex characters that looks like encoded data (it holds a digit, a '+' or '/', or - for a value, not a key - several lower/upper case changes) counts as
+    one number per :data:`DIGITRUN_CHARS_PER_NUMBER` characters, so a series cut into many short strings (or into groups of two to four) is added up instead of being invisible. Plain words, tickers and ISO dates are
+    not counted (no digit and no case changes, or a hyphen)."""
+    t = text.strip()
+    if len(t) < 8 or _B64SHORT.fullmatch(t) is None or t.isdigit():
+        return 0
+    if any(c.isdigit() for c in t) or "+" in t or "/" in t or (not key and sum(1 for a, b in zip(t, t[1:]) if a.isalpha() and b.isalpha() and a.islower() != b.islower()) >= 2):
+        return len(t) // DIGITRUN_CHARS_PER_NUMBER
+    return 0
+
+
 def _text_numbers(text: str, key: bool = False) -> int:
-    """How many numbers a text carries (round 9: whatever delimits them, a letter, an underscore, nothing). A short value counts as one number when it is one whole numeric token or is at least 80 per cent digits
-    (``0b1010``-style strings); a long text, and every dict KEY, counts its runs of digits and dots after the ISO dates are taken out, a run longer than :data:`DIGITRUN_CHARS_PER_NUMBER` characters counting
-    as several numbers. Words, ascii85, base32 and similar encodings are not recognised (documented limits)."""
+    """How many numbers a text carries (round 9: whatever delimits them, a letter, an underscore, nothing; round 10: after Unicode compatibility normalisation, so subscript, superscript, fullwidth and circled digits are
+    digits, and a letter or currency code glued to a number does not hide it). A short value counts as one number when it is one whole numeric token or is at least 80 per cent digits (``0b1010``-style strings), and
+    otherwise its runs of digits and dots (a run longer than :data:`DIGITRUN_CHARS_PER_NUMBER` characters counts as several numbers); a long text, and every dict KEY, counts its runs after the ISO dates are taken
+    out. Words, ascii85, base32 and similar encodings are not recognised (documented limits)."""
     if not text:
         return 0
+    text = _NFKC("NFKC", text)
     if not key and len(text) <= SHORT_TEXT:
         t = text.strip()
         if not t or _DATETIME.fullmatch(t):
             return 0
         if _NUMTOKEN.fullmatch(t) or sum(c.isdigit() for c in t) >= 0.8 * len(t):
             return 1
-        return len(_NUMTOKEN.findall(t))
+        body = _DATETIME.sub(" ", t)
+        return max(sum(max(1, len(r) // DIGITRUN_CHARS_PER_NUMBER) for r in _DIGITRUN.findall(body) if any(c.isdigit() for c in r)), len(_NUMTOKEN.findall(t)))
     body = _DATETIME.sub(" ", text)
     n = sum(max(1, len(r) // DIGITRUN_CHARS_PER_NUMBER) for r in _DIGITRUN.findall(body) if any(c.isdigit() for c in r))
     if key and not _NUMTOKEN.fullmatch(text.strip()):
@@ -725,7 +744,7 @@ def payload_stats(result) -> dict:
             if _blob_text(node) or ("\n" in node and _mime_blob(node)) or (len(node) >= BLOB_MIN_CHARS and _spaced_blob(node)):
                 blob = True
             else:
-                tokens = _text_numbers(node)
+                tokens = max(_text_numbers(node), _encoded_units(node))
                 numbers += tokens
                 run = max(run, tokens)
         elif isinstance(node, (dict, list, tuple, set, frozenset)):
@@ -733,12 +752,12 @@ def payload_stats(result) -> dict:
                 exhausted = True
                 break
             kids = list(node.values()) if isinstance(node, dict) else list(node)
-            ktok = sum(_text_numbers(k, key=True) for k in node if isinstance(k, str)) if isinstance(node, dict) else 0
+            ktok = sum(max(_text_numbers(k, key=True), _encoded_units(k, key=True)) for k in node if isinstance(k, str)) if isinstance(node, dict) else 0
             numbers += ktok + sum(1 for k in node if isinstance(k, (int, float)) and not isinstance(k, bool)) * (1 if isinstance(node, dict) else 0)
             strs = [v for v in kids if isinstance(v, str)]
             if len(strs) >= 3 and _chunked_blob(strs):
                 blob = True
-            run = max(run, ktok + sum(1 for v in kids if isinstance(v, (int, float)) and not isinstance(v, bool)) + sum(_text_numbers(v) for v in strs if len(v) <= SHORT_TEXT))
+            run = max(run, ktok + sum(1 for v in kids if isinstance(v, (int, float)) and not isinstance(v, bool)) + sum(max(_text_numbers(v), _encoded_units(v)) for v in strs if len(v) <= SHORT_TEXT))
             stack.extend((v, depth + 1) for v in kids)
     return {"numbers": numbers, "run": run, "blob": blob, "exhausted": exhausted, "nodes": nodes}
 
@@ -1236,14 +1255,47 @@ def inventory_locators() -> set:
     return {loc for p in PATHS for loc in p.locators}
 
 
+RUNTIME_STATE_NAMES = frozenset(("LOG", "COUNTS", "_STATE", "_LOCAL", "_ACT_LOCAL", "_ACTIVATION_CACHE", "_LAST_GOOD", "_BY_ID", "PATHS", "_UNRESOLVED", "_SCAN_CACHE", "_SCAN_STATE", "_WARM", "_CACHE", "RUNTIME_STATE_NAMES"))      # excluded from the mapping digest: they change while the process runs
+_SCAN_STATE = {"result": None, "at": 0.0, "running": False, "fn": None}
+
+
 def warm_scan() -> None:
+<<<<<<< HEAD
     """Run the repository scan once so that its parsed results are cached (the first scan of a process parses about a thousand files: 16 s cold, 1 s warm). Started in a daemon thread by the server."""
     import logging
 
+=======
+    """Run the repository scan once so that its parsed results are cached (the first scan of a process parses about a thousand files: 16 s cold on an idle machine, 30 s under load). Started in a daemon thread by the
+    server; the gate report answers ``scan pending`` while it runs instead of making a request wait for it (round 10)."""
+    import time
+    _SCAN_STATE["running"] = True
+>>>>>>> worktree-agent-a0bfdf8ae1933a0e8
     try:
-        scan()
+        found = scan()
+        _SCAN_STATE.update(result=found, at=time.monotonic(), fn=scan)
     except Exception:                                                        # a warm-up must never stop the server
+<<<<<<< HEAD
         logging.getLogger(__name__).warning("gate warm-up scan failed; the first request will scan on demand", exc_info=True)
+=======
+        pass
+    finally:
+        _SCAN_STATE["running"] = False
+
+
+def _scan_for_report(root):
+    """(found, state): ``fresh`` (scanned now), ``cached`` (the warm-up's result, at most five minutes old and of the same scan function) or ``pending`` (the warm-up is still running: no figures, an honest state)."""
+    import time
+    if root is not None:
+        return scan(root), "fresh"
+    st = _SCAN_STATE
+    if st["result"] is not None and st["fn"] is scan and time.monotonic() - st["at"] < 300:
+        return st["result"], "cached"
+    if st["running"]:
+        return None, "pending"
+    found = scan()
+    st.update(result=found, at=time.monotonic(), fn=scan)
+    return found, "fresh"
+>>>>>>> worktree-agent-a0bfdf8ae1933a0e8
 
 
 def unrouted(root: str | Path | None = None) -> list:
@@ -1275,8 +1327,8 @@ def report(root: str | Path | None = None, log: ShadowLog | None = None) -> dict
         d = check_path(p.id, None, mode["mode"])
         decisions.append({**p.as_dict(), "decision": d.as_dict()})
     rows = _row_matrix()
-    found = scan(root)                                                       # round 9: one scan serves the three figures (it was run three times)
-    un, st = sorted(found - inventory_locators()), sorted(inventory_locators() - found)
+    found, scan_state = _scan_for_report(root)                              # round 9: one scan serves the three figures; round 10: a cached or pending scan never blocks the request
+    un, st = (sorted(found - inventory_locators()), sorted(inventory_locators() - found)) if found is not None else (None, None)
     log_entries = (log if log is not None else LOG).entries()
     return {
         "mode": mode,
@@ -1284,7 +1336,7 @@ def report(root: str | Path | None = None, log: ShadowLog | None = None) -> dict
         "paths": decisions,
         "rows": rows,
         "log": log_entries,
-        "scan": {"unrouted": un, "stale": st, "n_found": len(found), "classification": CLASSIFICATION},
+        "scan": {"state": scan_state, "unrouted": un, "stale": st, "n_found": len(found) if found is not None else None, "classification": CLASSIFICATION},
         "summary": {"paths": len(PATHS), "paths_would_refuse": sum(1 for d in decisions if d["decision"]["would_refuse"]), "paths_wired": sum(1 for p in PATHS if p.wired), "rows": len(rows),
                     "rows_quarantined": sum(1 for r in rows if r["quarantined"]), "rows_verified": sum(1 for r in rows if r["verified"]), "log_entries": len(log_entries)},
         "provenance": {"paths": "inventory by static search; operation mapping is a proposal awaiting an owner decision",

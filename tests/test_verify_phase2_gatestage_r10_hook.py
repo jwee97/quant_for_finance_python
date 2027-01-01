@@ -72,7 +72,6 @@ def test_control_plain_writes_are_refused_and_reads_and_allowed_roots_work(enfor
 
 
 # --------------------------------------------------------------------------------------------- H1 write-through hard link
-@pytest.mark.xfail(strict=True, reason="R10-H1: os.link(raw, data/user/lnk) is allowed (only the link NAME is classified) and the append through the link rewrites the tracked data/raw file: the guard says data/raw is never written")
 @pytest.mark.parametrize("where", ["data_user", "tmp"])
 def test_a_hard_link_to_the_tracked_data_cannot_be_used_to_write_it(enforcing, where):
     root = enforcing
@@ -92,7 +91,6 @@ def test_a_hard_link_to_the_tracked_data_cannot_be_used_to_write_it(enforcing, w
 
 
 # --------------------------------------------------------------------------------------------- H2 code that runs inside the hook is not audited
-@pytest.mark.xfail(strict=True, reason="R10-H2: the hook sets its re-entrancy flag while it decodes the arguments of an event; an argv item whose __fspath__ writes a file runs INSIDE that window and the write is not audited")
 def test_code_reached_from_the_hook_s_own_argument_decoding_is_audited(enforcing):
     root = enforcing
     out = str(root / "outside/x.bin")
@@ -109,7 +107,6 @@ def test_code_reached_from_the_hook_s_own_argument_decoding_is_audited(enforcing
 
 
 # --------------------------------------------------------------------------------------------- H3 sqlite
-@pytest.mark.xfail(strict=True, reason="R10-H3: only sqlite3.connect() of a NEW file is checked; ATTACH DATABASE, VACUUM INTO and a write into an existing database outside the allowed roots or in data/raw are not (the C library opens the file itself)")
 @pytest.mark.parametrize("how", ["attach_new_file", "vacuum_into", "existing_outside_db", "existing_data_raw_db"])
 def test_sqlite_cannot_write_where_the_guard_refuses_files(enforcing, how):
     import sqlite3
@@ -137,7 +134,6 @@ def test_sqlite_cannot_write_where_the_guard_refuses_files(enforcing, how):
 
 
 # --------------------------------------------------------------------------------------------- H4 metadata of the tracked data and special files
-@pytest.mark.xfail(strict=True, reason="R10-H4: os.chmod / os.chown / os.utime of a file in data/raw (events the hook does not watch) succeed: the tracked provider data is changed")
 @pytest.mark.parametrize("op", ["chmod", "chown", "utime"])
 def test_metadata_of_the_tracked_data_is_not_changed(enforcing, op):
     root = enforcing
@@ -147,7 +143,6 @@ def test_metadata_of_the_tracked_data_is_not_changed(enforcing, op):
     assert (f.stat().st_mode, f.stat().st_uid, f.stat().st_mtime_ns) == before
 
 
-@pytest.mark.xfail(strict=True, reason="R10-H5: os.mkfifo, os.mknod and a bound AF_UNIX socket create a file outside the allowed write roots without an audited open")
 @pytest.mark.parametrize("how", ["mkfifo", "mknod", "unix_socket_bind"])
 def test_special_files_are_not_created_outside_the_allowed_roots(enforcing, how):
     out = str(enforcing / "outside/x.bin")
@@ -168,7 +163,6 @@ def test_special_files_are_not_created_outside_the_allowed_roots(enforcing, how)
 
 
 # --------------------------------------------------------------------------------------------- H6 egress logging
-@pytest.mark.xfail(strict=True, reason="R10-H6: a host NAME that starts with '127.' (127.0.0.1.evil.example) is treated as loopback by a string prefix test and the connection is not even logged")
 def test_a_host_name_that_looks_like_loopback_is_logged(enforcing):
     AG.LOG.clear(); n0 = AG.COUNTS["logged"]
     s = socket.socket()
@@ -179,7 +173,6 @@ def test_a_host_name_that_looks_like_loopback_is_logged(enforcing):
     assert AG.COUNTS["logged"] > n0
 
 
-@pytest.mark.xfail(strict=True, reason="R10-H6b: with deny_egress=True the connection to 127.0.0.1.evil.example is STILL allowed (the prefix test on the host string), so denying egress can be defeated by choosing a host name")
 def test_deny_egress_refuses_a_host_name_that_looks_like_loopback(enforcing, monkeypatch):
     monkeypatch.setitem(AG._STATE, "deny_egress", True)
     s = socket.socket()
@@ -215,7 +208,6 @@ COMMANDS = {
 }
 
 
-@pytest.mark.xfail(strict=True, reason="R10-H7: the guard claims to refuse in-place-edit and copy tools, but its tool table lacks these (sed --in-place long form, perl -i, truncate, rm of tracked data, git archive/bundle/clone, sort -o, split, find -fprint, touch)")
 @pytest.mark.parametrize("name", sorted(COMMANDS))
 def test_a_command_cannot_edit_delete_or_export_what_the_guard_protects(enforcing, name):
     from types import SimpleNamespace

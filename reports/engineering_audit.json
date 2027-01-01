@@ -1,9 +1,9 @@
 {
  "files": 1017,
  "annotation": {
-  "fully_annotated_public_functions": 5547,
-  "public_functions": 9549,
-  "fraction": 0.5809,
+  "fully_annotated_public_functions": 5527,
+  "public_functions": 9511,
+  "fraction": 0.5811,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -66,9 +66,9 @@
     "fraction": 0.777
    },
    "dataplatform": {
-    "annotated": 130,
-    "public": 196,
-    "fraction": 0.663
+    "annotated": 110,
+    "public": 158,
+    "fraction": 0.696
    },
    "derivatives": {
     "annotated": 121,
@@ -310,16 +310,16 @@
    "examples": []
   },
   "except_exception_pass": {
-   "count": 14,
+   "count": 15,
    "examples": [
     "src/__init__.py:7",
     "src/alphalab/dashboard.py:101",
     "src/assets/experiments.py:38",
+    "src/dataplatform/audit_guard.py:442",
     "src/framework/dashboard.py:85",
     "src/framework/data.py:193",
     "src/ml/deep/checkpoint.py:211",
-    "src/ml/deep/session.py:187",
-    "src/ml/live.py:145"
+    "src/ml/deep/session.py:187"
    ]
   }
  },
@@ -352,13 +352,10 @@
   "utils": 1
  },
  "cached_functions": {
-  "count": 19,
+  "count": 16,
   "examples": [
    "src/assets/free_data/finzdata_catalog.py:57 bundled",
    "src/assets/free_data/yahoo_futures.py:106 bundled",
-   "src/dataplatform/gate.py:498 _route_index",
-   "src/dataplatform/gate.py:545 _all_route_index",
-   "src/dataplatform/gate.py:1015 ast_writes",
    "src/execution_sim/settlement.py:44 _us_settlement_calendar",
    "src/instruments/calendars.py:257 get_calendar",
    "src/ml/param_schema.py:331 schema",
@@ -369,7 +366,10 @@
    "src/research/observatory.py:343 _read",
    "src/research/observatory.py:382 _definitions",
    "src/research/observatory.py:443 _tracker_rows_cached",
-   "src/research/observatory.py:610 _records_cached"
+   "src/research/observatory.py:610 _records_cached",
+   "src/research/verification_coverage.py:263 _scan",
+   "src/swaps/contracts.py:38 _leg_tables",
+   "src/webapp/observatory_api.py:243 _labels_cached"
   ]
  }
 }

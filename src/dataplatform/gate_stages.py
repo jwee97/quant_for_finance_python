@@ -23,6 +23,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import unicodedata
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timezone
@@ -54,13 +55,16 @@ STAGES = (
 # The owner acceptance list of the round-9 stage 4 report (kept in the text of every activation report; round 9: R9 item 6).
 OWNER_ACCEPTANCE = (
     "The 14 export paths with no runtime check (bundle.any, client.download, the data.committed_* files, package.free_data_csv, writer.markdown_renderers, writer.reports, writer.scripts): 8 of them are the tracked provider data files themselves, protected at commit time only.",
-    "The display limits (250 per series, 1000 in total, three per-route limits) are the implementer's rule of thumb, not a rights finding; they apply per request, so a route that takes a window parameter can be paged; the route classes are the implementer's.",
+    "The display limits (250 per series, 1000 in total, three per-route limits) are the implementer's rule of thumb, not a rights finding; they apply per request, so a route that takes a window parameter can be paged; the route classes are the implementer's. The counter is a heuristic: words, ascii85, base32, escape-encoded text, one bit per element and any encoding it does not recognise pass.",
     "Classified routes (none, internal) are not content-inspected; /api/job/ results are internal.",
-    "The writer scan is a tripwire: enforcement of writer paths is detection only at commit time; at run time the audit hook refuses writes outside the allowed roots by any API, but it cannot see child processes, native code that writes directly, bytes on an open socket, or a program that never installed it.",
-    "The activation validator trusts a self-declared verifier name and the report's own verdict line; it cannot prove the report is genuine.",
-    "Internal display of provider data stays allowed up to the limit; local backup creation is refused under enforcement.",
-    "Routes unexercised by any sweep (state, provider key or destructive): about 232 of 545.",
-    "The digest binds constants, tables, the patterns and the source text of the counting and scanning functions, not their behaviour on inputs no test has tried; a source reformatting changes it.",
+    "The writer scan is a tripwire: enforcement of writer paths is detection only at commit time. The runtime audit hook refuses writes by path, but it is a tripwire for honest code, NOT a security boundary: any code in the process can disable it with one statement (its state dictionary, its re-entrancy flag, replacing one of its functions, emptying its event table, patching the gate's mode, or deleting the record through a native call). Only the REGISTRATION of the hook cannot be removed.",
+    "The hook cannot see: a file descriptor opened before it was installed, native code that writes directly (pyarrow, pandas to_parquet, write_csv, scipy mmwrite, readline, libc through ctypes), a child Python process or a spawned or forkserver worker, dir_fd writes where /proc/self/fd cannot be read, a hard link made in /tmp before it was installed, the bytes on a socket, or a program that never installed it. A SQLite ATTACH with a bound parameter is refused (its file name is hidden); a connection built with sqlite3.Connection directly is not covered.",
+    "Command checks read the text of the command: quoting (c''p), variables, command substitution, eval, script files, a copied or renamed binary and mount --bind defeat them; the default-deny rule for commands that mention the tracked provider data covers only the plain spelling and refuses python scripts that name the data (use -m pytest).",
+    "The allowed write roots include /tmp, /var/tmp, /dev/shm, ~/.cache, ~/.local/share, ~/.ccr and ~/.numba, the repository's artifacts, benchmarks, models, data/processed, data/features and data/experiments, and mkdir outside the roots is allowed by design. Egress is logged, not refused, by default; deny_egress must be set to refuse it.",
+    "The activation validator trusts a self-declared verifier name and the report's own verdict line; semantic negatives ('did not pass', 'STAGE FOUR FAIL') are not read; a report that passes cannot quote an earlier failing verdict (a line with 'stage 4 fail' anywhere refuses it); a verdict-like line with a non-ASCII character is refused; the activation date is bound only by a floor (2026-12-23) and the present, because the clock is not verifiable.",
+    "Internal display of provider data stays allowed up to the limit, and local backup creation is refused under enforcement. Routes unexercised by any sweep (state, provider key or destructive): about 190 of 547.",
+    "The digest binds the normalised syntax tree of every function and class, every regular expression and every constant of the gate modules and of the web functions that call the gate (comments, docstrings and layout are normalised away; it is bound to the Python minor version; the three exclusions are `_git`, the process-invocation wrapper, `gate._activation`, the record-lookup wrapper, and `activation_state`, the record-read entry point, which tests replace; their callees and callers are bound), not their behaviour on inputs no test has tried.",
+    "The first gate report after a server start answers 'scan pending' while the repository scan runs in the background (about 16 s idle, 30 s under load); the runtime hook costs about 10 microseconds more per file open and about 25 times more per rename (path resolution), and SQLite connections carry an authorizer callback while the gate enforces.",
 )
 
 
@@ -113,32 +117,107 @@ def mapping_verification() -> dict:
             "mapping_digest": mapping_digest()}
 
 
-_LOGIC_PATTERNS = ("_NUMTOKEN", "_B64", "_HEX", "_DIGITRUN", "_DATETIME", "_REDIRECT")
-_LOGIC_FUNCTIONS = ("payload_stats", "_text_numbers", "_is_chunk", "_chunked_blob", "_spaced_blob", "_blob_text", "_mime_blob", "looks_tabular", "_walk", "_rows_like", "longest_series", "display_limit", "route_result_guard",
-                    "command_writes", "ast_writes", "_round7_writes")
-_LOGIC_TABLES = ("_REF_WRITER_ATTRS", "_STREAM_CALLS", "_ALWAYS_WRITE", "_CANON_WRITERS", "_WRITER_METHODS", "_SHELL_WRITERS", "_SUBPROC", "_MODE_OPENERS", "DIGITRUN_CHARS_PER_NUMBER", "SHORT_TEXT", "CHUNK_MIN_CHARS")
+_RUNTIME_STATE = gate.RUNTIME_STATE_NAMES                  # defined in gate.py: the module-level names that hold runtime state (logs, caches, counters) and are not part of the mapping
+_DIGEST_EXCLUDED = frozenset(("_git", "_activation", "activation_state"))   # three thin wrappers that tests replace (``_git`` the process invocation, simulating a transient git failure; ``gate._activation`` the record lookup, redirected to a scratch tree, ``activation_state`` the record read that one test wraps to swap the file between stat and read); everything they call or that uses their answer is bound
+_GATE_MARKERS = ("licence_gate", "audit_guard", "gate.", "LicenceError")
+_GATE_FILES = ("src/webapp/server.py", "src/webapp/dataplatform_api.py")
+
+
+def _normalised_dump(source: str) -> str:
+    """The abstract syntax tree of a piece of source with docstrings removed: comments, blank lines, line breaks and indentation style do not change it; any change of a name, literal, operator, statement or
+    expression does. (``ast.unparse`` output is stable inside one Python minor version; a record is therefore bound to the Python minor version that produced it, which the image pins.)"""
+    import ast
+    import textwrap
+    tree = ast.parse(textwrap.dedent(source))
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Module)) and node.body and isinstance(node.body[0], ast.Expr) and isinstance(getattr(node.body[0], "value", None), ast.Constant) \
+                and isinstance(node.body[0].value.value, str):
+            node.body = node.body[1:] or [ast.Pass()]
+    return ast.unparse(tree)
 
 
 def _source_hash(fn) -> str:
-    """SHA-256 of a function's source text (falling back to its bytecode and constants when the source file is not shipped)."""
+    """SHA-256 of the normalised syntax tree of a function or class (falling back to its bytecode and constants when the source file is not shipped)."""
     import inspect
-    fn = getattr(fn, "__wrapped__", fn)
+    while hasattr(fn, "__wrapped__"):
+        fn = fn.__wrapped__
     try:
-        return hashlib.sha256(inspect.getsource(fn).encode()).hexdigest()
-    except (OSError, TypeError):
+        return hashlib.sha256(_normalised_dump(inspect.getsource(fn)).encode()).hexdigest()
+    except (OSError, TypeError, SyntaxError):
         c = getattr(fn, "__code__", None)
         return hashlib.sha256(repr((c.co_code, c.co_consts, c.co_names)).encode()).hexdigest() if c else "none"
 
 
+def _const_repr(v):
+    """A canonical text for a constant value, or None when the value is not a constant (a module, a lock, a log)."""
+    if isinstance(v, (bool, int, float, str, bytes, type(None), date)):
+        return repr(v)
+    if isinstance(v, (tuple, list)):
+        parts = [_const_repr(x) for x in v]
+        return None if any(x is None for x in parts) else "[" + ",".join(parts) + "]"
+    if isinstance(v, (set, frozenset)):
+        parts = [_const_repr(x) for x in v]
+        return None if any(x is None for x in parts) else "{" + ",".join(sorted(parts)) + "}"
+    if isinstance(v, dict):
+        items = [(_const_repr(k), _const_repr(x)) for k, x in v.items()]
+        return None if any(k is None or x is None for k, x in items) else "{" + ",".join(f"{k}:{x}" for k, x in sorted(items)) + "}"
+    return None
+
+
+def _module_parts(module) -> dict:
+    """Every function, class, regular expression and constant bound in a module's namespace (round 10: by introspection, not by a hand-kept list, so nothing can be forgotten). A function counts when its source file
+    is inside this repository (a helper imported from the standard library is not part of the mapping). Runtime state (logs, caches, counters) is excluded by name."""
+    import inspect
+    import re as _re
+    root = os.path.realpath(str(gate.ROOT))
+    out = {}
+    for name, obj in sorted(vars(module).items()):
+        if name.startswith("__") or name in _RUNTIME_STATE or name in _DIGEST_EXCLUDED:
+            continue
+        if isinstance(obj, _re.Pattern):
+            out[name] = ["re", obj.pattern, obj.flags]
+        elif inspect.isfunction(obj) or inspect.isclass(obj) or hasattr(obj, "__wrapped__"):
+            try:
+                src = inspect.getsourcefile(obj) or ""
+            except (TypeError, OSError):
+                src = ""
+            if src and os.path.realpath(src).startswith(root + os.sep):
+                out[name] = ["code", _source_hash(obj)]
+        else:
+            c = _const_repr(obj)
+            if c is not None and c != "None":                                  # a name bound to None carries nothing (and the test-only scratch tree is None or a path depending on the test)
+                out[name] = ["const", c]
+    return out
+
+
+def _wiring_parts() -> dict:
+    """The functions of the web application that call the gate or the runtime guard (``server.start``, the request handlers, the data platform API): their normalised syntax trees, found by reading the source files
+    (no import of the web layer from here)."""
+    import ast
+    out = {}
+    for rel in _GATE_FILES:
+        f = Path(gate.ROOT) / rel
+        try:
+            text = f.read_text(encoding="utf-8")
+            tree = ast.parse(text)
+        except (OSError, SyntaxError):
+            out[rel] = "unreadable"
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                seg = ast.get_source_segment(text, node) or ""
+                if any(m in seg for m in _GATE_MARKERS):
+                    out.setdefault(f"{rel}:{node.name}", []).append(hashlib.sha256(_normalised_dump(seg).encode()).hexdigest())
+        out[rel + ":imports"] = sorted(ast.unparse(n) for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) and any(m in ast.unparse(n) for m in ("gate", "audit_guard")))
+    return out
+
+
 def _logic_digest_parts() -> dict:
-    """Round 9 (R9-G1): what the digest binds besides the constants and tables: the regular expressions that define a number, a blob and a date, the source of every function of the display counter, the default-deny
-    and the writer scan, the writer tables, and the runtime guard's allowed and licensed roots and checks. A change of the logic after verification therefore invalidates the record."""
+    """What the digest binds besides the data tables (round 10): the normalised syntax tree of EVERY function and class, every regular expression and every constant of the gate modules (``gate``, ``gate_stages`` itself
+    with the validator and this digest, ``audit_guard``, ``route_classes``, ``registry``), and the normalised syntax tree of the web application's functions that call them. A change of any of these after verification
+    invalidates a record; a reformatting, a comment or a docstring does not."""
     from . import audit_guard
-    return {"patterns": {n: getattr(gate, n).pattern for n in _LOGIC_PATTERNS},
-            "functions": {n: _source_hash(getattr(gate, n)) for n in _LOGIC_FUNCTIONS},
-            "tables": {n: sorted(map(str, getattr(gate, n))) if isinstance(getattr(gate, n), (set, frozenset, tuple, list)) else str(getattr(gate, n)) for n in _LOGIC_TABLES},
-            "audit_guard": {"allowed": list(audit_guard.ALLOWED_WRITE_ROOTS), "licensed": list(audit_guard.LICENSED_ROOTS), "system": list(audit_guard.ALLOWED_SYSTEM_ROOTS), "patterns": list(audit_guard.ALLOWED_FILE_PATTERNS),
-                            "functions": {n: _source_hash(getattr(audit_guard, n)) for n in ("_check", "classify_path", "_hook", "_command_parts", "_opening_for_write")}}}
+    return {"modules": {m.__name__: _module_parts(m) for m in (gate, sys.modules[__name__], audit_guard, route_classes, registry)}, "wiring": _wiring_parts()}
 
 
 def mapping_digest() -> str:
@@ -276,6 +355,27 @@ def _generated_by_scripts(root: Path) -> set:
     return out
 
 
+ACTIVATION_FLOOR = date(2026, 12, 23)                  # the licence-gate staging began with the owner directive of this date: no activation can predate it (round 10, R2); the clock itself is not verifiable
+
+# Lookalike letters folded to ASCII before the verdict is read (round 10, R1): Cyrillic, Greek and a few others that NFKC leaves alone.
+_CONFUSABLES = {**{c: a for c, a in zip("\u0405\u0455\u0422\u0442\u0410\u0430\u0413\u0433\u0415\u0435\u0412\u0432\u041c\u043c\u041d\u043d\u041e\u043e\u0420\u0440\u0421\u0441\u0425\u0445\u0423\u0443\u0406\u0456\u0408\u0458\u0417\u0437\u0431\u0414\u0434\u0424\u0444\u041a\u043a",
+                                         "SsTtAaGgEeBbMmHhOoPpCcXxYyIiJjZzbDdFfKk")},
+                **{c: a for c, a in zip("\u0391\u0392\u0395\u0396\u0397\u0399\u039a\u039c\u039d\u039f\u03a1\u03a4\u03a5\u03a7\u03b1\u03b5\u03b9\u03ba\u03bd\u03bf\u03c1\u03c4\u03c5\u03c7\u03c3", "ABEZHIKMNOPTYXaeiknoptyxs")},
+                "\u0131": "i", "\u017f": "s", "\u2c7a": "o", "\u1d00": "A", "\u0299": "B", "\u1d04": "C", "\u1d05": "D", "\u1d07": "E", "\u0262": "G", "\u029c": "H", "\u026a": "I", "\u1d0a": "J", "\u1d0b": "K", "\u029f": "L", "\u1d0d": "M",
+                "\u0274": "N", "\u1d0f": "O", "\u1d18": "P", "\u0280": "R", "\ua731": "S", "\u1d1b": "T", "\u1d1c": "U", "\u1d20": "V", "\u1d21": "W", "\u1d22": "Z"}
+
+
+def _fold_verdict(text: str) -> str:
+    """The text as an ASCII reader would see it: NFKC (fullwidth, subscript and circled forms), every format, control (except line ends) and combining character removed, lookalike letters folded, case folded."""
+    out = []
+    for ch in unicodedata.normalize("NFKC", text):
+        cat = unicodedata.category(ch)
+        if cat in ("Cf", "Mn", "Me", "Co", "Cs") or (cat == "Cc" and ch not in "\n\r\t"):
+            continue
+        out.append(_CONFUSABLES.get(ch, ch))
+    return "".join(out).casefold()
+
+
 _VERDICT_LINE = re.compile(r"(?m)^\s*(?:#+\s*)?(?:Result\s*:\s*)?STAGE 4 (PASS|FAIL)\s*$")
 MAX_RECORD_BYTES = 64 * 1024                                                                       # R8-C2: a record is a few hundred bytes; a larger file is invalid and is not read
 
@@ -317,6 +417,8 @@ def validate_activation_record(rec: dict, implementers=("gate-stage-implementer"
         day = date(int(m.group(1)), int(m.group(2)), int(m.group(3)))                                  # calendar-validated without a free-text parser
     except ValueError:
         raise GateStageError("activated_on is not a real calendar date") from None
+    if day < ACTIVATION_FLOOR:
+        raise GateStageError(f"activated_on is before {ACTIVATION_FLOOR}: the licence-gate staging began then, so no activation can be dated earlier")
     if day > (parse_time(today, "today", GateStageError).date() if today is not None else datetime.now(timezone.utc).date()):
         raise GateStageError("activated_on is in the future: the record holds the actual activation date")
     if not isinstance(rec["commit"], str) or not _COMMIT.fullmatch(rec["commit"]):
@@ -372,8 +474,13 @@ def validate_activation_record(rec: dict, implementers=("gate-stage-implementer"
     named = [m.group(1) for m in re.finditer(r"(?im)^\s*verifier\s*:\s*(.+?)\s*$", text)]                                                       # V4-A4: the report names its verifier
     if not named or any(_norm_identity(n) != _norm_identity(ver) for n in named):
         raise GateStageError("verification_report must carry a 'Verifier: <name>' line that names the recorded independent_verifier (and nobody else)")
-    if re.search(r"(?im)^.*stage\s*4\W*fail.*$", text) or re.search(r"(?im)^.*stage\s*4\W*fail.*$", working):
-        raise GateStageError("verification_report contains a 'STAGE 4 FAIL' line in some spelling: a report that records a failure anywhere is no verification")                    # R9: any spelling, anywhere
+    for body in (text, working):
+        for line in body.splitlines():
+            folded = _fold_verdict(line)
+            if re.search(r"stage\s*4\W*fail", folded) or re.search(r"stage\W*(?:4|four|iv)\W*(?:fail|not\W*pass)", folded):
+                raise GateStageError("verification_report contains a 'STAGE 4 FAIL' line in some spelling (including lookalike letters, zero-width characters and fullwidth forms): a report that records a failure anywhere is no verification")
+            if ("stage" in folded and "4" in folded) and (any(ord(c) > 127 for c in line) or any(unicodedata.category(c) in ("Cf", "Cc") and c not in "\r\t" for c in line)):
+                raise GateStageError("a verdict-like line of the verification report (it names 'stage' and '4') holds a non-ASCII or format character: a verdict must be plain ASCII")
     if git:
         try:
             disk = target.read_bytes()
@@ -389,7 +496,7 @@ def validate_activation_record(rec: dict, implementers=("gate-stage-implementer"
         if rec["report_sha256"] != on_disk or (git and hashlib.sha256(text.encode("utf-8", errors="ignore")).hexdigest() != on_disk and rec["report_sha256"] != hashlib.sha256(text.encode("utf-8", errors="ignore")).hexdigest()):
             raise GateStageError("report_sha256 does not match the verification report")
     verdicts = [m.group(1) for m in _VERDICT_LINE.finditer(text)]                                                                                  # R8-V1: the report's own conclusion must be exactly 'STAGE 4 PASS'
-    last = next((x.strip() for x in reversed(text.splitlines()) if x.strip()), "")
+    last = next((x.strip(" \t\r\n") for x in reversed(text.splitlines()) if x.strip(" \t\r\n")), "")
     if last != "STAGE 4 PASS" or any(v != "PASS" for v in verdicts):
         raise GateStageError("verification_report must end with the verdict line 'STAGE 4 PASS' and contain no 'STAGE 4 FAIL' verdict: a failing or undecided report is no verification")
     return dict(rec)
