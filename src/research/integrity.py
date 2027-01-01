@@ -31,9 +31,9 @@ from ..ml.provenance import frame_hash
 
 
 def _legacy_hashes(frame) -> tuple:
-    """The version-2 and version-1 content hashes of a frame (legacy, labelled); a frame the legacy forms cannot represent (a datetime outside the nanosecond range) has none."""
+    """The version-3 (round-20 algorithm), version-2 and version-1 content hashes of a frame (legacy, labelled); a frame the legacy forms cannot represent (a datetime outside the nanosecond range) has none."""
     out = []
-    for v in (2, 1):
+    for v in (3, 2, 1):
         try:
             out.append(frame_hash(frame, v)["sha256"])
         except (OverflowError, ValueError, pd.errors.OutOfBoundsDatetime):

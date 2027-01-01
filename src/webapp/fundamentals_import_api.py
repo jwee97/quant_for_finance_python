@@ -21,6 +21,7 @@ from ..fundamentals.filings.base import FilingRef
 from ..fundamentals.importer import coverage_overview as overview_module
 from ..fundamentals.importer.fetch import Fetcher
 from ..fundamentals.importer.pipeline import MAX_FILE, ImportService
+from src.utils.timeparse import utc_clock_timestamp
 from .api import ApiError
 
 UPLOAD_KEEP_SECONDS = 1800
@@ -401,7 +402,13 @@ class ImportRoutes:
             v = q.get(k)
             return v[0] if isinstance(v, list) else v
         sid = one("security_id")
-        return {"rows": self._guard(self.bench("real").store.custom_observations, [int(sid)] if sid else None, one("as_of"))}
+        as_of = one("as_of")
+        if as_of not in (None, ""):
+            try:
+                utc_clock_timestamp(as_of, "as_of", ValueError)                                    # a zone-less clock time is refused; an offset text is an instant
+            except ValueError as exc:
+                raise ApiError(str(exc)) from None
+        return {"rows": self._guard(self.bench("real").store.custom_observations, [int(sid)] if sid else None, as_of)}
 
     def import_approve(self, body: dict) -> dict:
         """``POST /api/fund/import/approve {item_id, security_id | company, decision?, restated_on?}``: store the item's periods, with their provenance, once every check passes."""

@@ -1858,7 +1858,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
               "risk_aversion": _float(body, "risk_aversion", 5.0, 0.5, 50.0), "eta": _float(body, "eta", 5.0, 0.5, 50.0), "seed": _int(body, "seed", 0, 0, 1_000_000)}
         if body.get("development_end"):                                                                  # the best single member is chosen up to this date and each mixture is judged after it
             try:
-                kw["development_end"] = str(as_timestamp(str(body["development_end"])).date())
+                kw["development_end"] = str(utc_clock_timestamp(str(body["development_end"]), "development_end", ValueError).date())
             except (ValueError, TypeError):
                 raise ApiError("development_end is a date, for example 2021-12-31") from None
         with _user_errors(), self._heavy:

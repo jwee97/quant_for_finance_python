@@ -53,7 +53,7 @@ from .api import ApiError, Job, _number
 from .finzdata import FinzdataError
 from .payload import clean
 from ..utils.providers import RateLimitTimeout
-from src.utils.timeparse import as_datetime, as_timestamp
+from src.utils.timeparse import as_datetime, as_timestamp, utc_clock_timestamp
 
 MAX_ITEMS = 15
 OPTION_PRESETS = ("SPY", "QQQ", "IWM", "DIA", "TLT", "GLD", "AAPL", "MSFT", "NVDA", "TSLA", "AMZN", "SPX")
@@ -522,7 +522,7 @@ class DataApi:
         if str(body.get("chain_source") or "") != "massive_past":
             return None
         try:
-            day = as_timestamp(str(body.get("chain_date") or ""))
+            day = utc_clock_timestamp(str(body.get("chain_date") or ""), "chain_date", ValueError)
         except (ValueError, TypeError):
             raise ApiError("chain_date must be a date (YYYY-MM-DD) for a chain rebuilt from a past day") from None
         if pd.isna(day) or day >= pd.Timestamp.now().normalize():

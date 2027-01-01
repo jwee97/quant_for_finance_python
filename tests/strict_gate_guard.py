@@ -27,6 +27,16 @@ PARSE_CALLS = {"parse", "to_datetime", "Timestamp", "as_timestamp", "as_datetime
                "isoparse", "fromtimestamp"}
 # The roots: gate functions defined in src/utils/timeparse.py (checked to exist by the guard's own tests). Every other gate is DERIVED: a function that calls a gate on one of its own parameters.
 BASE_GATES = {"refuse_naive_clock_time", "refuse_naive_clock_times", "refuse_naive_clock_text", "utc_clock_timestamp"}
+SCALAR_GATES = {"refuse_naive_clock_time", "utc_clock_timestamp"}             # judge ONE value
+TEXT_GATES = {"refuse_naive_clock_text"}                                         # judge text only: a collection or a Timestamp object passes unjudged
+COLLECTION_NAME = re.compile(r"(dates|times|_ts|timestamps|index|idx|decision_times|known_dates|decision_dates)$|^(dates|times|idx)$")
+COLLECTION_ANNOTATION = re.compile(r"list|List|Sequence|Iterable|Index|Series|ndarray|array|tuple|Tuple|Mapping|dict|Dict|Collection|set|Set")
+SAFE_CONTEXTS = {"open", "Lock", "RLock", "catch_warnings", "errstate", "option_context", "no_grad", "connect", "cursor", "TemporaryDirectory", "NamedTemporaryFile", "ThreadPoolExecutor",
+                 "closing", "nullcontext", "redirect_stdout", "redirect_stderr", "chdir", "patch", "object", "setitem", "ZipFile", "TarFile", "Popen", "ExitStack", "_txn", "flock", "timer"}
+# round 22: time keys read from a request mapping (the shape of an API route handler)
+REQUEST_KEYS = re.compile(r"^(as_of|asof|as_of_date|since|until|from|to|day|date|dates|start|end|decision_time|known_at|cutoff|timestamp|ts|at|when|expiry|chain_date|development_end|"
+                          r".+_(end|start|date|dates|time|times|at|ts|from|until|asof|as_of))$")
+REQUEST_OWNERS = re.compile(r"^(body|req|request|query|params|kw|kwargs|payload|form|qs|args)$")
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -217,6 +227,40 @@ def time_params(fn) -> list[str]:
     for var in (a.vararg, a.kwarg):                                                                   # *args / **kwargs forwarded straight into a parse or gate call
         if var is not None and var.arg in used:
             out.append(var.arg)
+    out += [lab for lab, _n, _v in request_reads(fn)]
+    return out
+
+
+def _const_str(n) -> str | None:
+    return n.value if isinstance(n, ast.Constant) and isinstance(n.value, str) else None
+
+
+def request_reads(fn) -> list:
+    """Time-named keys a function READS FROM A REQUEST-SHAPED PARAMETER: ``body.get('day')``, ``body['as_of']``, ``kw['as_of']``, ``getattr(req, 'as_of')`` and a tuple-unpack ``as_of, = args`` of a parameter.
+    Returns ``(label, read node, bound variable or None)``; the label is ``'<owner>:<key>'``, so a key is never confused with a parameter. Round 22: the API handlers read their times this way, so a parameter-only
+    guard never listed them (the round-21 ``development_end`` / ``chain_date`` defects lived there)."""
+    ps = _params(fn)
+    out = []
+    parents = {}
+    for n in _own_nodes(fn):
+        for c in ast.iter_child_nodes(n):
+            parents[id(c)] = n
+    for n in _own_nodes(fn):
+        key = owner = None
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in ("get", "pop", "getlist", "getfirst") and n.args and _const_str(n.args[0]) and isinstance(n.func.value, ast.Name):
+            key, owner = _const_str(n.args[0]), n.func.value.id
+        elif isinstance(n, ast.Subscript) and _const_str(n.slice) and isinstance(n.value, ast.Name) and isinstance(n.ctx, ast.Load):
+            key, owner = _const_str(n.slice), n.value.id
+        elif isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "getattr" and len(n.args) >= 2 and _const_str(n.args[1]) and isinstance(n.args[0], ast.Name):
+            key, owner = _const_str(n.args[1]), n.args[0].id
+        if key and owner in ps and REQUEST_OWNERS.match(owner) and REQUEST_KEYS.match(key):
+            par = parents.get(id(n))
+            var = par.targets[0].id if isinstance(par, ast.Assign) and len(par.targets) == 1 and isinstance(par.targets[0], ast.Name) and par.value is n else None
+            out.append((f"{owner}:{key}", n, var))
+        elif isinstance(n, ast.Assign) and isinstance(n.value, ast.Name) and n.value.id in ps and n.value.id not in ("self", "cls") and len(n.targets) == 1 and isinstance(n.targets[0], (ast.Tuple, ast.List)):
+            for e in n.targets[0].elts:                                                              # as_of, = args
+                if isinstance(e, ast.Name) and REQUEST_KEYS.match(e.id) and n.value.id in ("args", "a", "argv", "vals", "values", "params"):
+                    out.append((f"{n.value.id}:{e.id}", n, e.id))
     return out
 
 
@@ -257,10 +301,33 @@ def _consumes_policy(name: str) -> bool:
     return True
 
 
-def _gate_call_on(node, p: str, fn=None, policy_ok: bool = False) -> bool:
-    """A call certain to run (see :func:`_walk_eval`) that applies a REAL gate callable to ``p`` directly, or hands ``p`` to a callee that consumes a ``naive_clock`` policy together with this function's own policy
-    parameter (default 'refuse', never rebound; a literal such as ``naive_clock='utc'`` is not forwarding)."""
+def _is_collection_param(fn, p: str) -> bool:
+    """A parameter that holds a COLLECTION of times (by name, annotation or iteration): a scalar or text gate applied to it judges nothing per element."""
+    if fn is None:
+        return False
+    for arg in fn.args.posonlyargs + fn.args.args + fn.args.kwonlyargs:
+        if arg.arg == p:
+            if COLLECTION_NAME.search(p) or (arg.annotation is not None and COLLECTION_ANNOTATION.search(ast.unparse(arg.annotation))):
+                return True
+    return any(isinstance(n, ast.For) and isinstance(n.iter, ast.Name) and n.iter.id == p for n in _own_nodes(fn))
+
+
+def _policy_expr_ok(e, policy_ok: bool) -> bool:
+    """The policy handed to a gate: the literal 'refuse', this function's own ``naive_clock`` parameter (default 'refuse', never rebound) or a store's ``self.naive_clock``; a hard-coded 'utc' or any other
+    variable is a legacy bypass, not a gate."""
+    if isinstance(e, ast.Constant):
+        return e.value == "refuse"
+    if isinstance(e, ast.Name):
+        return e.id == "naive_clock" and policy_ok
+    return isinstance(e, ast.Attribute) and e.attr == "naive_clock" and isinstance(e.value, ast.Name) and e.value.id in ("self", "cls")
+
+
+def _gate_call_on(node, p: str, fn=None, policy_ok: bool = False):
+    """The call (certain to run, see :func:`_walk_eval`) that applies a REAL gate callable to ``p`` directly, or hands ``p`` to a callee that consumes a ``naive_clock`` policy together with this function
+    parameter (default 'refuse', never rebound; a literal such as ``naive_clock='utc'`` is not forwarding); None when there is none. A scalar or text gate counts only when ``p`` itself (not a wrapper
+    ``(p,)`` / ``[p]``) is its first argument and ``p`` is not a collection; a policy argument other than 'refuse' / the function's own parameter is a bypass."""
     local = _local_names(fn) if fn is not None else set()
+    found = []
     for n in _walk_eval(node, p):
         if isinstance(n, ast.Call):
             name = _call_name(n)
@@ -270,13 +337,70 @@ def _gate_call_on(node, p: str, fn=None, policy_ok: bool = False) -> bool:
                 continue
             if isinstance(n.func, ast.Name) and name in local:
                 continue                                                                              # shadowed: a local def / assignment / parameter, not the module gate
+            pol = next((k.value for k in n.keywords if k.arg == "naive_clock"), n.args[3] if name == "utc_clock_timestamp" and len(n.args) > 3 else None)
+            if pol is not None and not _policy_expr_ok(pol, policy_ok) and not (isinstance(pol, ast.Name) and pol.id == "naive_clock"):
+                continue
+            if name in SCALAR_GATES | TEXT_GATES and (not (n.args and isinstance(n.args[0], ast.Name) and n.args[0].id == p) or _is_collection_param(fn, p)):
+                continue                                                                              # wrong arity: a wrapper, or a scalar / text gate on a collection
             via_self = isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Name) and n.func.value.id in ("self", "cls")
             if _resolves_to_gate(name, via_self, _CTX["path"], _CTX["cls"]):
-                return True
+                found.append(n)
+                continue
             fwd = any(k.arg == "naive_clock" and isinstance(k.value, ast.Name) and k.value.id == "naive_clock" for k in n.keywords) or any(isinstance(a, ast.Name) and a.id == "naive_clock" for a in n.args)
             if policy_ok and fwd and _consumes_policy(name):
+                found.append(n)
+    return min(found, key=lambda c: (c.lineno, c.col_offset)) if found else None                    # the EARLIEST one: a later second call does not excuse a use before the first
+
+
+def _used_before(stmt, p: str, g) -> bool:
+    """A Load of ``p`` that is evaluated before the gate call ``g`` in the same statement (source order is evaluation order for calls, tuples, lists and dicts) and is not inside ``g``."""
+    skip = {id(c.left) for c in ast.walk(stmt) if isinstance(c, ast.Compare) and len(c.ops) == 1 and isinstance(c.ops[0], (ast.Is, ast.IsNot)) and isinstance(c.comparators[0], ast.Constant) and c.comparators[0].value is None}
+    inside = {id(x) for x in ast.walk(g)}
+    pos = (g.lineno, g.col_offset)
+    return any(isinstance(n, ast.Name) and n.id == p and isinstance(n.ctx, ast.Load) and id(n) not in inside and id(n) not in skip and (n.lineno, n.col_offset) < pos for n in ast.walk(stmt))
+
+
+def _rebound_after_gate(fn, p: str, policy_ok: bool) -> bool:
+    """``p`` is assigned a different value after the gate ran (``as_of = body['when']``, ``as_of = other``, ``as_of = str(as_of) + ' 10:00'``): the value used later is not the gated one. Allowed: the gate's own
+    result, a parse of ``p`` (``as_timestamp(p)``) and a method call on ``p`` (``p.normalize()``)."""
+    lines = [c.lineno for c in _own_nodes(fn) if isinstance(c, ast.Call) and _gate_call_on(c, p, fn, policy_ok) is not None]
+    if not lines:
+        return False
+    first = min(lines)
+
+    def fine(v) -> bool:
+        if isinstance(v, ast.IfExp):
+            return all(fine(x) or (isinstance(x, ast.Constant) and x.value is None) for x in (v.body, v.orelse))
+        if isinstance(v, ast.Call):
+            f = v.func
+            if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == p:
                 return True
+            if _call_name(v) in PARSE_CALLS | BASE_GATES | {"_stamp", "_iso", "_ts"} and any(isinstance(a, ast.Name) and a.id == p for a in v.args[:1]):
+                return True
+            return _gate_call_on(v, p, fn, policy_ok) is not None
+        return isinstance(v, ast.Name) and v.id == p
+    for n in _own_nodes(fn):
+        if isinstance(n, ast.Assign) and n.lineno > first and any(isinstance(t, ast.Name) and t.id == p for t in n.targets) and not fine(n.value):
+            return True
+        if isinstance(n, ast.AugAssign) and n.lineno > first and isinstance(n.target, ast.Name) and n.target.id == p:
+            return True
+        if isinstance(n, ast.AnnAssign) and n.lineno > first and isinstance(n.target, ast.Name) and n.target.id == p and n.value is not None and not fine(n.value):
+            return True
     return False
+
+
+def _context_safe(e) -> bool:
+    """A ``with`` item that cannot swallow the gate's error: a non-call (a lock, a file object), a known standard context, or a context function defined under src/ whose body has no try / suppress. Anything else
+    (an unknown or custom context manager, whose ``__exit__`` may return True) is unsafe."""
+    if not isinstance(e, ast.Call):
+        return True
+    name = _call_name(e)
+    if name in ("suppress", "ignore"):
+        return False
+    if name in SAFE_CONTEXTS:
+        return True
+    defs = _index().get(name, [])
+    return bool(defs) and all(not any(isinstance(x, (ast.Try, ast.ExceptHandler)) or (isinstance(x, ast.Call) and _call_name(x) in ("suppress", "ignore")) for x in ast.walk(d)) for _, d in defs)
 
 
 def _const_truth(test):
@@ -327,7 +451,8 @@ def _test_ok(t, p: str, policy_ok: bool) -> bool:
 def _stmt_gates(s, p: str, fn, policy_ok: bool) -> bool:
     """True when statement ``s`` itself gates ``p`` on every path through it."""
     if isinstance(s, (ast.Expr, ast.Assign, ast.AnnAssign, ast.AugAssign, ast.Return)):
-        return _gate_call_on(s, p, fn, policy_ok)
+        g = _gate_call_on(s, p, fn, policy_ok)
+        return g is not None and not _used_before(s, p, g)
     if isinstance(s, ast.If):
         truth = _const_truth(s.test)
         if truth is True:
@@ -346,7 +471,7 @@ def _stmt_gates(s, p: str, fn, policy_ok: bool) -> bool:
             return True
         return _block_gates(s.finalbody, p, fn, policy_ok, True) and not any(_mentions(x, p) for x in s.body)      # a gate in ``finally`` runs AFTER the body: it cannot dominate a use inside it
     if isinstance(s, (ast.With, ast.AsyncWith)):
-        if any(isinstance(i.context_expr, ast.Call) and _call_name(i.context_expr) in ("suppress", "ignore") for i in s.items):
+        if not all(_context_safe(i.context_expr) for i in s.items):
             return False
         return _block_gates(s.body, p, fn, policy_ok, True)
     return False                                                                                      # loops, match, nested defs: a gate there does not dominate
@@ -390,12 +515,62 @@ def _decorator_gates(fn, p: str) -> bool:
     return False
 
 
+def _find_block(block, node):
+    """``(block, index)`` of the statement that contains ``node``, descending into compound statements."""
+    for i, s in enumerate(block):
+        if any(x is node for x in ast.walk(s)):
+            for attr in ("body", "orelse", "finalbody"):
+                inner = getattr(s, attr, None)
+                if isinstance(inner, list) and isinstance(s, (ast.If, ast.Try, ast.With, ast.AsyncWith, ast.For, ast.While)):
+                    got = _find_block(inner, node)
+                    if got:
+                        return got
+            for h in getattr(s, "handlers", []):
+                got = _find_block(h.body, node)
+                if got:
+                    return got
+            return block, i
+    return None
+
+
+def _request_gated(fn, label: str, policy_ok: bool) -> bool:
+    """A time read from a request mapping is gated when the read sits inside a gate call (``gate(str(body.get('day')), ...)``) or its variable is gated before any later use."""
+    parents = {}
+    for n in _own_nodes(fn):
+        for c in ast.iter_child_nodes(n):
+            parents[id(c)] = n
+    for lab, node, var in request_reads(fn):
+        if lab != label:
+            continue
+        cur, ok = node, False
+        while id(cur) in parents:
+            cur = parents[id(cur)]
+            if isinstance(cur, ast.Call) and _resolves_to_gate(_call_name(cur), isinstance(cur.func, ast.Attribute), _CTX["path"], _CTX["cls"]) and _call_name(cur) not in _local_names(fn):
+                pol = next((k.value for k in cur.keywords if k.arg == "naive_clock"), None)
+                if pol is None or _policy_expr_ok(pol, policy_ok):
+                    ok = True
+                    break
+            if isinstance(cur, ast.stmt):
+                break
+        if ok:
+            continue
+        if var is None:
+            return False
+        got = _find_block(fn.body, node)
+        if not got:
+            return False
+        block, i = got
+        if not _block_gates(block[i + 1:], var, fn, policy_ok, strict=True):
+            return False
+    return True
+
+
 def is_gated(fn, names: list[str], path: Path | None = None, cls: str | None = None) -> bool:
     """Every time parameter in ``names`` is gated before any use (see the module docstring). ``path`` / ``cls`` (the file and class the function is defined in) let a call resolve to the NEAREST definitions of its name. A decorator counts only when it resolves to a definition that calls a base gate and names the parameter (``_decorator_gates``); a name such as ``_strict*`` proves nothing."""
     policy_ok = _policy_default_is_refuse(fn)
     _index()
     _CTX["path"], _CTX["cls"] = (Path(path).resolve() if path is not None else None), cls
     try:
-        return all(_decorator_gates(fn, p) or _block_gates(fn.body, p, fn, policy_ok) for p in names)
+        return all(_request_gated(fn, p, policy_ok) if ":" in p else (_decorator_gates(fn, p) or (_block_gates(fn.body, p, fn, policy_ok) and not _rebound_after_gate(fn, p, policy_ok))) for p in names)
     finally:
         _CTX["path"] = _CTX["cls"] = None

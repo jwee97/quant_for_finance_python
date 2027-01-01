@@ -33,7 +33,7 @@ import pandas as pd
 from src.utils.numeric import checked_counts
 
 from ..forecast import causality
-from ..utils.timeparse import parse_time, refuse_naive_clock_time
+from ..utils.timeparse import parse_time, refuse_naive_clock_text
 from ..forecast.base import Forecast, Forecaster, ForecastError, History
 from ..forecast.protocol import samples_from_quantiles
 
@@ -120,7 +120,7 @@ def check_evaluation_window(record: IdentityRecord | None, first_origin) -> None
     """Refuse an evaluation whose first origin precedes the training cutoff: the targets may lie inside the model's training data."""
     if record is None:
         raise FoundationRefusal("no identity record: contamination cannot be assessed")
-    refuse_naive_clock_time(first_origin, "first_origin", FoundationRefusal)
+    refuse_naive_clock_text(first_origin, "first_origin", FoundationRefusal)                  # a zone-less clock TEXT is refused; a naive Timestamp OBJECT is the engine clock (a History index)
     first_origin = parse_time(first_origin, "first_origin", FoundationRefusal)
     if first_origin < record.cutoff:
         raise FoundationRefusal(f"contamination: the first origin {first_origin.date()} precedes the training cutoff {record.training_cutoff}; the model may have seen the targets ({record.contamination_note})")
