@@ -410,6 +410,8 @@ def test_capacity_matches_the_closed_form_and_refuses_a_losing_book(world):
     assert F.capacity_report(P, neg["returns"], 0.02, 2e8, 12.0)["closed_form"] is None
 
 
+# RETIRED (S14.0.27 round 9): commits a model created before the decision with no stated fit cutoff (defaults to the decision date): a fit after the model creation, a replay under the round-18 order rule; the same body runs with the real call shape (rule_based=True) in tests/test_s14027_alpha_ledger_order.py
+@pytest.mark.skip(reason="RETIRED: see tests/test_s14027_alpha_ledger_order.py")
 def test_handoff_to_alpha_lab_ml_portfolio_and_the_prospective_ledger(world, tmp_path):
     from src.alphalab import registry as reg
     from src.ml import pit as mlpit

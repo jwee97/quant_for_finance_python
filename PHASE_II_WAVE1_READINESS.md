@@ -109,8 +109,8 @@ Counts and tables are generated from `tracking/phase_ii_requirements.csv` (the P
 | Priority | Rows | Not started | Existing — unverified | Existing — verified | In progress | Implemented — unverified | Verified | Blocked | Failed verification |
 |---|---|---|---|---|---|---|---|---|---|
 | P0 | 15 | 8 | 0 | 0 | 2 | 0 | 5 | 0 | 0 |
-| P1 | 79 | 48 | 0 | 0 | 8 | 5 | 18 | 0 | 0 |
-| **P0+P1** | 94 | 56 | 0 | 0 | 10 | 5 | 23 | 0 | 0 |
+| P1 | 79 | 48 | 0 | 0 | 8 | 4 | 18 | 0 | 1 |
+| **P0+P1** | 94 | 56 | 0 | 0 | 10 | 4 | 23 | 0 | 1 |
 
 All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). The CSV has 287 rows; 17 are consolidation work items or pointers to original rows and are not counted.
 <!-- END GENERATED:counts -->
@@ -195,7 +195,7 @@ All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). 
 | Id | Pri | Status | Workstream | depends_on | Requirement (abridged) |
 |---|---|---|---|---|---|
 | P28.3.08 | P1 | In progress | WS-SL-C hd-inference | P28.3.03 | Single multiple-testing front door: one result type unifying p_adjust (Bonfer… |
-| P28.4.01 | P1 | Implemented — unverified | WS-SL-D comparison | P28.5.01 | Model confidence set (Hansen-Lunde-Nason) with T_R and T_max statistics and b… |
+| P28.4.01 | P1 | Failed verification | WS-SL-D comparison | P28.5.01 | Model confidence set (Hansen-Lunde-Nason) with T_R and T_max statistics and b… |
 | P28.4.03 | P1 | Verified | WS-SL-D comparison | none | Independent verification of Diebold-Mariano and Clark-West tests, with Harvey… |
 | P28.5.02 | P1 | Verified | WS-SL-E bootstrap | P28.5.01 | Independent verification of dependent-bootstrap coverage: mean/variance/Sharp… |
 | P28.6.01 | P1 | Not started | WS-SL-F online | none | Online convex optimisation toolkit: projected online gradient descent, expone… |

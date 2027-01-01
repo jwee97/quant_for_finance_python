@@ -40,7 +40,6 @@ def test_control_a_plain_list_of_3000_prices_is_refused_by_both_routes(app, tree
 BOTH = ["b64_L8_A1_flat_list", "b64_L30_A1_flat_list", "b64_L39_A1_flat_list", "b64_L60_A2_dict_pairs_keys", "hex_L30_A1_flat", "hex_L39_A1_flat"]
 
 
-@pytest.mark.xfail(strict=True, reason="R10-B1: base64 / hex cut into strings shorter than CHUNK_MIN_CHARS (40) is neither a blob nor a number: 3000 prices are served, and decoded, by a display route AND by a route with no class")
 @pytest.mark.parametrize("shape", BOTH)
 @pytest.mark.parametrize("route", [DISPLAY, CLASSLESS])
 def test_an_encoded_series_cut_into_short_strings_is_not_served(app, tree, no_outbound, shape, route):  # noqa: F811
@@ -51,14 +50,12 @@ def test_an_encoded_series_cut_into_short_strings_is_not_served(app, tree, no_ou
 GROUPED = [f"b64_L{L}_A{A}_list_of_lists" for L in (8, 30, 39, 41) for A in (2, 3, 4)] + ["hex_L30_A2_pairs", "hex_L39_A2_pairs"]
 
 
-@pytest.mark.xfail(strict=True, reason="R10-B2: the same encoded series in lists of 2-4 short strings (the chunk rule needs 3 strings of at least 40 characters) is served by a display route")
 @pytest.mark.parametrize("shape", GROUPED)
 def test_an_encoded_series_cut_into_groups_of_short_strings_is_not_served_by_a_display_route(app, tree, no_outbound, shape):  # noqa: F811
     got, st = served_and_extracted(app, shape, DISPLAY)
     assert not got, (shape, st)
 
 
-@pytest.mark.xfail(strict=True, reason="R10-N1: one price per string with a letter or a currency code glued to it ('p100.37', '100.37USD', 3000 strings) counts as zero numbers (a number needs non-word neighbours, and a glued run is only counted when it is longer than 8 characters): all 3000 are served")
 @pytest.mark.parametrize("shape", ["fmt_letter_prefix", "fmt_currency_suffix"])
 @pytest.mark.parametrize("route", [DISPLAY, CLASSLESS])
 def test_prices_with_a_letter_glued_to_each_are_not_served(app, tree, no_outbound, shape, route):  # noqa: F811
@@ -66,7 +63,6 @@ def test_prices_with_a_letter_glued_to_each_are_not_served(app, tree, no_outboun
     assert not got, (shape, route, st)
 
 
-@pytest.mark.xfail(strict=True, reason="R10-N2: prices written with subscript digits (not \\d) in one text are not numbers to the counter: served by a display route and by a classless route")
 @pytest.mark.parametrize("route", [DISPLAY, CLASSLESS])
 def test_prices_in_subscript_digits_are_not_served(app, tree, no_outbound, route):  # noqa: F811
     got, st = served_and_extracted(app, "digits_subscript_in_one_text", route)

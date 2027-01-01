@@ -47,6 +47,8 @@ def enforcing(scratch):
     for sub in ("data/user", "data/raw", "reports", "outside"):
         (scratch / sub).mkdir(parents=True, exist_ok=True)
     (scratch / "data/raw/prices.csv").write_text("date,close\n2024-01-02,100\n")
+    import sqlite3 as _sq
+    _db = _sq.connect(str(scratch / "data/raw/m.db")); _db.execute("create table t(x)"); _db.commit(); _db.close()
     AG.install()
     with gate_testing.use_root(scratch):
         AG.refresh()

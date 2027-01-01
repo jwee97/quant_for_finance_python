@@ -129,6 +129,7 @@ class ARIMAResult:
     fitted: pd.Series
     _y: pd.Series
     _model: StateSpace
+    fit_info: dict | None = None            # which start won, convergence of the last polish, evaluation counts (Wave 4aa)
 
     @checked_counts(positive=('steps',), whole=('steps',))
     def forecast(self, steps: int = 1, alpha: float = 0.05) -> pd.DataFrame:
@@ -184,8 +185,75 @@ class ARIMAResult:
         return ljung_box(self.residuals.dropna(), lags, model_df=len(self.ar) + len(self.ma))
 
 
-def fit_arima(y: pd.Series, order=(1, 0, 0), trend: str = "c") -> ARIMAResult:
-    """Exact ML estimate of an ARIMA(p, d, q). ``trend='c'`` includes a mean (only meaningful when ``d = 0``), ``'n'`` none."""
+def _max_inv_root(c) -> float:
+    """Largest modulus of the inverse roots of ``1 - c_1 z - ... - c_k z^k`` (< 1 stationary; reported for the AR and, with the sign of the MA polynomial, the MA part)."""
+    c = np.asarray(c, dtype=float)
+    return float(np.max(np.abs(np.roots(np.r_[1.0, -c])))) if len(c) else 0.0
+
+
+def _shrink_into_region(c: np.ndarray, sign: float) -> np.ndarray:
+    """Scale ``c_k`` by ``rho^k`` until the polynomial ``1 - sign * sum c_k z^k`` has all inverse roots inside 0.98 (a start must be stationary / invertible)."""
+    c = np.asarray(c, dtype=float).copy()
+    for _ in range(200):
+        if len(c) == 0 or _max_inv_root(sign * c) < 0.98:
+            return c
+        c = c * (0.95 ** np.arange(1, len(c) + 1))
+    return np.zeros_like(c)
+
+
+def _to_theta(ar: np.ndarray, ma: np.ndarray, mean_val, s2: float, mean: bool) -> np.ndarray:
+    pa = np.arctanh(np.clip(ar_to_pacf(ar), -0.995, 0.995)) if len(ar) else np.zeros(0)
+    pm = np.arctanh(np.clip(ar_to_pacf(-ma), -0.995, 0.995)) if len(ma) else np.zeros(0)
+    return np.r_[[mean_val] if mean else [], pa, pm, np.log(max(s2, 1e-12))]
+
+
+def _starting_values(w: np.ndarray, p: int, q: int, mean: bool) -> list:
+    """Starting points in the unconstrained (tanh-PACF) space: zeros; zeros shifted by 0.3; Hannan-Rissanen (long-AR residuals then OLS of w on its lags and the lagged residuals); the long-AR OLS fit itself (AR part
+    from the long AR projected onto p lags by Yule-Walker, MA part zero). Every start is made stationary and invertible before the map."""
+    n = len(w)
+    mu0 = float(w.mean()) if mean else 0.0
+    v0 = max(float(w.var()), 1e-12)
+    base = np.zeros(int(mean) + p + q + 1)
+    if mean:
+        base[0] = mu0
+    base[-1] = np.log(v0)
+    shifted = base + np.r_[np.zeros(int(mean)), 0.3 * np.ones(p + q), 0.0]
+    out = [("zeros", base), ("shifted", shifted)]
+    if p + q == 0:
+        return out
+    x = w - mu0
+    m = int(min(max(2 * (p + q), 10), max(n // 4, 2)))
+    try:
+        Xl = np.column_stack([x[m - j: n - j] for j in range(1, m + 1)])
+        long_ar = np.linalg.lstsq(Xl, x[m:], rcond=None)[0]
+        e = np.zeros(n)
+        e[m:] = x[m:] - Xl @ long_ar
+        k = max(p, q)
+        rows = np.arange(m + k, n)
+        cols = [x[rows - j] for j in range(1, p + 1)] + [e[rows - j] for j in range(1, q + 1)]
+        beta = np.linalg.lstsq(np.column_stack(cols), x[rows], rcond=None)[0] if cols else np.zeros(0)
+        ar_hr = _shrink_into_region(beta[:p], 1.0)
+        ma_hr = _shrink_into_region(beta[p:], -1.0)                        # MA polynomial 1 + theta z: invertible iff 1 - (-theta) z has inverse roots inside the circle
+        s2 = float(np.var(x[rows] - np.column_stack(cols) @ np.r_[ar_hr, ma_hr])) if cols else v0
+        out.append(("hannan_rissanen", _to_theta(ar_hr, ma_hr, mu0, s2, mean)))
+        if p:
+            g = np.array([x[: n - k_] @ x[k_:] / n for k_ in range(p + 1)])
+            R = np.array([[g[abs(i - j)] for j in range(p)] for i in range(p)])
+            ar_yw = _shrink_into_region(np.linalg.solve(R, g[1: p + 1]), 1.0)
+            out.append(("long_ar_yule_walker", _to_theta(ar_yw, np.zeros(q), mu0, max(float(g[0] - ar_yw @ g[1: p + 1]), 1e-12), mean)))
+        else:
+            out.append(("long_ar_residual", _to_theta(np.zeros(0), _shrink_into_region(np.zeros(q), -1.0), mu0, v0, mean)))
+    except (np.linalg.LinAlgError, ValueError):
+        pass
+    return out
+
+
+def fit_arima(y: pd.Series, order=(1, 0, 0), trend: str = "c", lift_common_roots: bool = True) -> ARIMAResult:
+    """Exact ML estimate of an ARIMA(p, d, q). ``trend='c'`` includes a mean (only meaningful when ``d = 0``), ``'n'`` none.
+
+    Optimisation (Wave 4aa): four starting points in the tanh-PACF space, BFGS from each, L-BFGS-B + Nelder-Mead polish of the two best distinct optima, seeded random restarts around the best point
+    (p + q >= 2), and, for p, q >= 1 and ``lift_common_roots``, starts built from the best ARMA(p-1, q-1) fit multiplied by a near-cancelling AR and MA root pair (the likelihood has a separate
+    mode there that local searches do not reach). The best likelihood over everything is kept; ``ARIMAResult.fit_info`` reports which start won."""
     p, d, q = order
     check_time_index(y, "series")
     refuse_interior_gaps(y, "series")
@@ -209,15 +277,60 @@ def fit_arima(y: pd.Series, order=(1, 0, 0), trend: str = "c") -> ARIMAResult:
         except (np.linalg.LinAlgError, ValueError):
             return 1e12
 
-    x0 = np.zeros(int(mean) + p + q + 1)
-    if mean:
-        x0[0] = w.mean()
-    x0[-1] = np.log(max(w.var(), 1e-12))
-    best = None
-    for start in (x0, x0 + np.r_[np.zeros(int(mean)), 0.3 * np.ones(p + q), 0.0]):
-        res = optimize.minimize(nll, start, method="BFGS", options={"gtol": 1e-6, "maxiter": 200})
-        if best is None or res.fun < best.fun:
-            best = res
+    starts = _starting_values(w, p, q, mean)
+    runs = []
+    for name, x_start in starts:
+        res = optimize.minimize(nll, x_start, method="BFGS", options={"gtol": 1e-6, "maxiter": 200})
+        runs.append((float(res.fun), name, res))
+    runs.sort(key=lambda t: t[0])
+    # polish the two best distinct BFGS optima: L-BFGS-B from the optimum, then Nelder-Mead; keep the best likelihood over everything (BFGS stalls on the flat, boundary-near ridge of ARMA likelihoods)
+    best, best_name, nfev, polished = runs[0][2], runs[0][1], sum(int(r[2].nfev) for r in runs), False
+    # low-order models whose BFGS runs from (at least) three of the starts reach the same likelihood have a single visible mode: skip the expensive searches (saves about 80% of the work, which matters
+    # for rolling_forecasts / select_arima that refit many times); higher orders and disagreeing starts always run everything
+    agree = p + q <= 2 and sum(abs(r[0] - runs[0][0]) < 1e-7 for r in runs) >= 3
+    done = []
+    for fun, name, res in (runs[:1] if agree else runs):
+        if any(np.allclose(res.x, d, atol=1e-3) for d in done):
+            continue
+        done.append(res.x)
+        if len(done) > 2:
+            break
+        lb = optimize.minimize(nll, res.x, method="L-BFGS-B", options={"ftol": 1e-13, "gtol": 1e-8, "maxiter": 400})
+        nm = best if agree else optimize.minimize(nll, lb.x if lb.fun <= res.fun else res.x, method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-9, "maxiter": 600 * len(res.x), "maxfev": 600 * len(res.x)})
+        nfev += int(lb.nfev) + int(nm.nfev)
+        for cand, label in ((lb, name + "+lbfgs"), (nm, name + "+lbfgs+neldermead")):
+            if cand.fun < best.fun - 1e-12:
+                best, best_name, polished = cand, label, True
+    if p + q >= 2 and not agree:
+        # ARMA likelihoods with p, q >= 1 are multimodal (near AR/MA cancellation, root pairs on the unit circle): restart from seeded random perturbations of the best point in PACF space
+        rng = np.random.default_rng(0)
+        scale = np.r_[np.zeros(int(mean)), 0.8 * np.ones(p + q), 0.0]
+        improved = False
+        for k in range(3 if p + q == 2 else 8):
+            x_try = best.x + scale * rng.standard_normal(len(best.x))
+            lb = optimize.minimize(nll, x_try, method="L-BFGS-B", options={"ftol": 1e-13, "gtol": 1e-8, "maxiter": 400})
+            nfev += int(lb.nfev)
+            if lb.fun < best.fun - 1e-9:
+                nm = optimize.minimize(nll, lb.x, method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-9, "maxiter": 600 * len(lb.x), "maxfev": 600 * len(lb.x)})
+                nfev += int(nm.nfev)
+                best, best_name, polished = (nm if nm.fun < lb.fun else lb), f"restart{k}", True
+    if lift_common_roots and p >= 1 and q >= 1 and not agree:
+        sub = fit_arima(y, (p - 1, d, q - 1), trend, lift_common_roots=False)
+        for rho in (0.97, -0.97, 0.7, -0.7):
+            ar_l = -np.convolve(np.r_[1.0, -sub.ar], [1.0, -rho])[1:]
+            ma_l = np.convolve(np.r_[1.0, sub.ma], [1.0, -0.98 * rho])[1:]
+            if _max_inv_root(ar_l) >= 0.999 or _max_inv_root(-ma_l) >= 0.999:
+                continue
+            x_l = _to_theta(ar_l, ma_l, sub.mean if mean else 0.0, sub.sigma2, mean)
+            lb = optimize.minimize(nll, x_l, method="L-BFGS-B", options={"ftol": 1e-13, "gtol": 1e-8, "maxiter": 400})
+            cand = lb
+            nfev += int(lb.nfev)
+            if lb.fun < best.fun + 3.0:                                              # a lifted start that is still far below the best point is not a competing mode: skip the expensive polish
+                nm = optimize.minimize(nll, lb.x, method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-9, "maxiter": 600 * len(lb.x), "maxfev": 600 * len(lb.x)})
+                nfev += int(nm.nfev)
+                cand = nm if nm.fun < lb.fun else lb
+            if cand.fun < best.fun - 1e-9:
+                best, best_name, polished = cand, f"common_root_lift({rho:+.2f})", True
     mu, ar, ma, s2 = _unpack(best.x, p, q, mean)
     model = arma_state_space(ar, ma, s2)
     filt = model.filter(w - mu)
@@ -225,7 +338,8 @@ def fit_arima(y: pd.Series, order=(1, 0, 0), trend: str = "c") -> ARIMAResult:
     ll = filt.loglik
     resid = pd.Series(filt.innovations[:, 0] / np.sqrt(filt.innovation_var[:, 0, 0]), index=yy.index[d:])
     fitted = pd.Series(w - mu - filt.innovations[:, 0] + mu, index=yy.index[d:])
-    return ARIMAResult(order, float(mu), ar, ma, s2, ll, -2 * ll + 2 * k, -2 * ll + np.log(n) * k, n, resid, fitted, yy, model)
+    info = {"winning_start": best_name, "polish_improved": polished, "n_starts": len(starts), "function_evaluations": nfev, "converged": bool(getattr(best, "success", True)), "max_ar_root_modulus_inverse": _max_inv_root(ar), "max_ma_root_modulus_inverse": _max_inv_root(-ma)}
+    return ARIMAResult(order, float(mu), ar, ma, s2, ll, -2 * ll + 2 * k, -2 * ll + np.log(n) * k, n, resid, fitted, yy, model, info)
 
 
 def select_arima(y: pd.Series, max_p: int = 3, max_q: int = 3, d: int = 0, criterion: str = "bic", trend: str = "c") -> pd.DataFrame:

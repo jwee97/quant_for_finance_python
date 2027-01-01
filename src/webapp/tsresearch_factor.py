@@ -32,7 +32,7 @@ from .typed import choice, num, only, whole
 
 CRITERIA = ("ic1", "ic2", "ic3")
 MAX_FILTER_COST = 60_000_000                         # n_series^3 * n: cost of the dense Kalman filter/smoother (measured: n_series 50, n 200 = 25e6 in 1.7 s)
-MAX_REP_COST = 400_000_000                            # replications * n_series * n * min(n_series, n): cost of the SVD replications
+MAX_REP_COST = 20_000_000                             # replications * n_series * n * min(n_series, n): cost of the SVD replications. Reachable (the largest request the other caps allow is about 6e7: n_series 50, n 480, 50 replications took 116 s at load average 20 and is now refused; 2e7 is about 40 s at that load)
 
 
 @checked_counts(positive=('n_series', 'n', 'r'), whole=('n_series', 'n', 'r'), maximum={'n_series': MAX_COUNT, 'n': MAX_COUNT, 'r': MAX_COUNT})

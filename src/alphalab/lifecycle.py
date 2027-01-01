@@ -38,13 +38,19 @@ def strategy_version(name: str, version: str = "1") -> str:
 
 
 def commit_signal(registry, name: str, version: str, decision_ts, signal_row: pd.Series, horizon: int, universe_version: str = "default", data_cutoff=None, fit_cutoff=None, model_created=None, label_start=None,
-                  actor: str = "alpha_lab", now: float | None = None) -> dict:
+                  actor: str = "alpha_lab", now: float | None = None, rule_based: bool = False) -> dict:
     """Commit one date's signal values (``signal_row``: asset -> value, missing dropped) to the ledger. ``now`` is for tests only; the API never passes it. Returns the ledger's reply (classification
     ``prospective`` or ``replay`` with the reasons). The classification rests on the ledger's clock and the decision timestamp, not on caller-declared fields: a ``label_start`` more than
-    ``prospective.MAX_FILL_LAG_BDAYS`` business days after the decision is capped, so a historical decision cannot be disguised as prospective."""
+    ``prospective.MAX_FILL_LAG_BDAYS`` business days after the decision is capped, so a historical decision cannot be disguised as prospective.
+
+    The fit cutoff defaults to the decision date (the signal is computed from data up to it). With a ``model_created`` before the decision that is a fit AFTER the model's creation, which the ledger's order rule (a model
+    cannot be fitted on data that arrived after it was created) classifies as a replay. A caller states the truth: pass the real ``fit_cutoff`` and ``model_created``, or ``rule_based=True`` for a fixed rule that was
+    written at ``model_created`` and never fitted afterwards (then ``fit_cutoff`` is ``model_created``). Both are caller claims recorded with the commitment; nothing here relaxes the rule."""
     row = signal_row.dropna()
     if len(row) < 5:
         raise ValueError("a commitment needs at least 5 assets with a signal value (a rank IC needs a cross-section)")
+    if fit_cutoff is None and rule_based and model_created is not None:                       # a FIXED RULE (nothing is fitted after the rule was written): its fit cutoff is its creation; the ledger's order rule (fit cutoff not after model creation) is unchanged
+        fit_cutoff = model_created
     return pr.commit(registry, strategy_version=strategy_version(name, version), decision_ts=decision_ts, universe_version=universe_version, horizon=int(horizon),
                      forecasts={str(k): float(v) for k, v in row.items()}, data_cutoff=data_cutoff if data_cutoff is not None else decision_ts, fit_cutoff=fit_cutoff if fit_cutoff is not None else decision_ts,
                      model_created=model_created, label_start=label_start, actor=actor, now=now)

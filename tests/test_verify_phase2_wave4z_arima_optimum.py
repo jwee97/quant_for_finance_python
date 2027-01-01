@@ -31,8 +31,6 @@ def _gap(y, p, q):
 
 
 @pytest.mark.parametrize("p,q,ar,ma,seed", [(2, 2, [.5, -.25], [.4, .2], 70000), (3, 1, [.4, .1, -.2], [.3], 70002), (3, 1, [.4, .1, -.2], [.3], 9203)])
-@pytest.mark.xfail(strict=True, reason="PIN P29.2.02 backend/numerical: fit_arima stops at a local optimum 0.3 to 4.7 log-likelihood units below the optimum statsmodels' L-BFGS (and Nelder-Mead) reach on these plain ARMA(2,2)/(3,1) series "
-                                         "(n 300-400, seeds 70000, 70002, 9203; 3 of 120 fresh fits). Fails under --runxfail.")
 def test_pin_fit_arima_reaches_the_statsmodels_optimum_on_fresh_arma_series(p, q, ar, ma, seed):
     mu = 2.0
     y = sim(ar, ma, 400 if seed == 9203 else 300, seed, mu)

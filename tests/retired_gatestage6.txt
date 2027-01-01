@@ -38,3 +38,6 @@ tests/test_verify_phase2_gatestage_r9_records.py::test_a_working_copy_edited_to_
 # round 9: base64 cut into short strings is now counted as a blob (replacements in tests/test_verify_phase2_gatestage9.py::test_numbers_carried_by_keys_glued_digits_and_cut_base64_are_counted).
 tests/test_verify_phase2_gatestage8.py::test_json_text_of_rows_is_counted_as_numbers_and_refused_while_the_other_honest_limits_remain
 tests/test_verify_phase2_gatestage_r8_routes.py::test_honest_limit_encodings_are_served_and_recorded[many_small_base64_chunks]
+# round 10: the old digest value is a premise of a fixed claim; the digest is now computed from the normalised syntax tree of every gate module (replacements in tests/test_verify_phase2_gatestage10.py). The gatestage9 binary-literal count is now stricter (2 per literal).
+tests/test_verify_phase2_gatestage_r10_digest.py::test_the_digest_is_recomputed_independently_and_equals_the_claim
+tests/test_verify_phase2_gatestage9.py::test_numbers_carried_by_keys_glued_digits_and_cut_base64_are_counted

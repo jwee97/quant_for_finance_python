@@ -83,14 +83,12 @@ def _replaced(fn):
     return other
 
 
-@pytest.mark.xfail(strict=True, reason="R10-D1: the digest hashes five guard functions (_check, classify_path, _hook, _command_parts, _opening_for_write) but not _refuse, _enforcing, _under, _resolve, _system_roots or install: the guard can be neutralised (a _refuse that never raises, an _enforcing that is always False, an install that installs nothing) and the record stays valid")
 @pytest.mark.parametrize("name", ["_refuse", "_enforcing", "_under", "_resolve", "_system_roots", "install"])
 def test_every_function_of_the_runtime_guard_changes_the_digest(monkeypatch, name):
     monkeypatch.setattr(AG, name, _replaced(getattr(AG, name)))
     assert S.mapping_digest() != BASE
 
 
-@pytest.mark.xfail(strict=True, reason="R10-D2: the guard's event tables (_PATH_EVENTS, _WATCHED, _SOURCE_PROTECTED, _COMMAND_EVENTS, _DIRFD_ARGS, _WRITE_FLAGS, _SHELLS) and REFRESH_SECONDS decide WHAT is refused and are not in the digest: dropping os.rename from the watched events leaves the record valid")
 @pytest.mark.parametrize("name", ["_PATH_EVENTS", "_WATCHED", "_SOURCE_PROTECTED", "_COMMAND_EVENTS", "_DIRFD_ARGS", "_SHELLS", "REFRESH_SECONDS"])
 def test_every_event_table_of_the_runtime_guard_changes_the_digest(monkeypatch, name):
     cur = getattr(AG, name)
@@ -101,14 +99,12 @@ def test_every_event_table_of_the_runtime_guard_changes_the_digest(monkeypatch, 
     assert S.mapping_digest() != BASE
 
 
-@pytest.mark.xfail(strict=True, reason="R10-D3: the helpers the writer scan calls (_pathlike, _writes_mode, _mode_literals, _canonical, _dynamic_module, _numeric_write_flags, _strings, _dotted, scan) and the regular expressions _SQL_WRITE, _WRITER_RE, _MODE, _CANDIDATE are not hashed: only ast_writes, _round7_writes and command_writes are, so the scan can be weakened and the record stays valid")
 @pytest.mark.parametrize("name", ["_pathlike", "_writes_mode", "_mode_literals", "_canonical", "_dynamic_module", "_numeric_write_flags", "_strings", "_dotted", "scan"])
 def test_every_helper_of_the_writer_scan_changes_the_digest(monkeypatch, name):
     monkeypatch.setattr(gate, name, _replaced(getattr(gate, name)))
     assert S.mapping_digest() != BASE
 
 
-@pytest.mark.xfail(strict=True, reason="R10-D4: the regular expressions the writer scan uses to find a candidate write (_SQL_WRITE, _WRITER_RE, _MODE, _ROUTE, _CLIENT, _WORKFLOW_PUBLISH) are not in the digest")
 @pytest.mark.parametrize("name", ["_SQL_WRITE", "_WRITER_RE", "_MODE", "_ROUTE", "_CLIENT", "_WORKFLOW_PUBLISH"])
 def test_every_scan_regular_expression_changes_the_digest(monkeypatch, name):
     import re

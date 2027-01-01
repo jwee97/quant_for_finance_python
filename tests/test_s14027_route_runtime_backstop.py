@@ -18,7 +18,7 @@ from src.webapp import status_scan
 from tests.test_verify_s14027_r5_surfaces import ENV, _log, isolated, live  # noqa: F401
 
 X = "exp_unval"
-MIN_EXERCISED = 12                                                                                               # calibrated on the first full run of round 8: 15 of the 83 flagged routes read the synthetic experiment and returned; the rest refuse, need richer bodies or read nothing for a generic body (listed in the printed line)
+MIN_EXERCISED = 15                                                                                               # round 9 measured 17 of the 83 flagged routes exercised (round 8: 15; the retry with the route's own key list added 2; 66 still refuse the generic body or need a richer one, listed as NOTDRIVEN); floor set just below the measurement. Round-8 note: 15 of the 83 flagged routes read the synthetic experiment and returned; the rest refuse, need richer bodies or read nothing for a generic body (listed in the printed line)
 MAX_BODIES = 4                                                                                                   # a route is driven with at most this many id-shaped bodies (the full set made the test take 20 minutes on a loaded machine)
 IDKEYS = ("id", "experiment", "experiment_a", "experiment_b", "champion", "challenger")
 
@@ -95,6 +95,24 @@ def _bodies(fn, method):
     return (out or [{}])[:MAX_BODIES]
 
 
+def _learned_bodies(message: str) -> list:
+    import re
+
+    keys = re.findall(r"'([^']+)'", message.split("it takes [", 1)[1].split("]", 1)[0])
+    extra = {k: v for k, v in (("column", "net"), ("stored", True), ("segment", "validation"), ("kinds", ["ridge"])) if k in keys}
+    out = []
+    for k in keys:
+        if k in ("id", "experiment", "experiment_id", "model_id", "champion", "challenger", "exp_id", "run_id"):
+            out.append({k: X, **extra})
+        elif k in ("experiments", "ids", "candidates", "study"):
+            out.append({k: [X, "exp_rec"] if k != "study" else X, **extra})
+    if {"experiment_a", "experiment_b"} <= set(keys):
+        out.append({"experiment_a": X, "experiment_b": "exp_rec", **extra})
+    if {"champion", "challenger"} <= set(keys):
+        out.append({"champion": X, "challenger": "exp_rec", **extra})
+    return out[:4]
+
+
 def test_every_route_that_reads_an_unvalidated_experiment_and_returns_consulted_its_status(live, monkeypatch):  # noqa: F811
     app = live
     registry = app.research.ml.registry
@@ -106,13 +124,16 @@ def test_every_route_that_reads_an_unvalidated_experiment_and_returns_consulted_
         monkeypatch.setattr(app, "submit", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("backtest jobs are not run by the backstop")))
     signal.signal(signal.SIGALRM, _alarm)
     mp2 = pytest.MonkeyPatch()
-    violations, driven, read_returned, exercised = [], 0, 0, set()
+    violations, driven, read_returned, exercised, why = [], 0, 0, set(), {}
     try:
         for method, table in (("GET", app.extra_get), ("POST", app.extra_post)):
             for path, fn in sorted(table.items()):
                 if path in ("/api/jobs/clear", "/api/jobs/cancel", "/api/jobs/retry"):
                     continue
-                for body in _bodies(fn, method):
+                work = list(_bodies(fn, method))
+                learned = False
+                while work:
+                    body = work.pop(0)
                     with registry._conn() as c:                                                                  # noqa: SLF001
                         gone = c.execute("SELECT 1 FROM experiments WHERE id=?", (X,)).fetchone() is None
                     if gone:                                                                                       # a previous route deleted it: recreate
@@ -126,8 +147,12 @@ def test_every_route_that_reads_an_unvalidated_experiment_and_returns_consulted_
                         returned = True
                     except _Timeout:
                         returned, out = False, None
-                    except BaseException:                                                                     # noqa: BLE001  a refusal or any error: nothing was returned
+                    except BaseException as exc:                                                              # noqa: BLE001  a refusal or any error: nothing was returned
                         returned, out = False, None
+                        why.setdefault((method, path), f"{type(exc).__name__}: {str(exc)[:110]}")
+                        if not learned and "it takes [" in str(exc):                                               # round 9: the route names the keys it takes: retry with id-shaped bodies built from exactly those
+                            learned = True
+                            work.extend(_learned_bodies(str(exc)))
                     finally:
                         signal.alarm(0)
                     driven += 1
@@ -144,6 +169,8 @@ def test_every_route_that_reads_an_unvalidated_experiment_and_returns_consulted_
     assert read_returned > 5, f"the backstop must actually exercise reads (saw {read_returned})"
     flagged = {(m, p) for m, table in (("GET", app.extra_get), ("POST", app.extra_post)) for p, fn in table.items() if status_scan.reaches_experiment_store(fn)}
     never_driven = sorted(flagged - exercised)
+    for k in never_driven:
+        print("NOTDRIVEN", k, why.get(k))
     print("backstop: routes flagged by the scan", len(flagged), "exercised with a real read that returned", len(exercised), "flagged but not exercised", never_driven)
     assert len(exercised) >= MIN_EXERCISED, f"only {len(exercised)} distinct routes were exercised with a returning read"
     assert sorted({(m, p) for m, p, _b, _r in violations}) == [], violations[:5]

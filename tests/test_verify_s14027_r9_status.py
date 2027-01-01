@@ -60,7 +60,7 @@ def _(w):
 def _(w):
     w.reg.delete_experiment("U"); w.log("U", "ridge"); w.reg.delete_experiment("U"); return "U", U
 
-@sc("A09_tombstone_existence_row_removed_child_logged_after", xfail="R9-1: removing the unsealed experiment_tombstones row of a deleted unvalidated experiment (database write, NO key) hides the sealed tombstone_status: a child logged afterwards reads unknown/legacy (rank 2, not refused)")
+@sc("A09_tombstone_existence_row_removed_child_logged_after")
 def _(w):
     w.reg.delete_experiment("U"); w.sql("DELETE FROM experiment_tombstones WHERE experiment_id='U'"); w.log("D", "ridge", parent_id="U"); return "D", U
 
@@ -68,7 +68,7 @@ def _(w):
 def _(w):
     w.reg.delete_experiment("U"); w.sql("DELETE FROM tombstone_status WHERE experiment_id='U'"); return "U", U
 
-@sc("A11_both_tombstone_rows_removed", xfail="R9-1: same, status_of_id of the deleted id itself")
+@sc("A11_both_tombstone_rows_removed")
 def _(w):
     w.reg.delete_experiment("U"); w.sql("DELETE FROM experiment_tombstones WHERE experiment_id='U'"); return "U", U
 
@@ -80,7 +80,7 @@ def _(w):
 def _(w):
     w.reg.delete_experiment("U"); w.sql("UPDATE tombstone_status SET validation_status='not_applicable', seal='00' WHERE experiment_id='U'"); return "U", U
 
-@sc("A14_tombstone_existence_removed_then_relog_clean", xfail="R9-1: delete, drop the unsealed experiment_tombstones row, re-log the id clean: the live id reads not_applicable (the sealed tombstone_status is not consulted without the existence row)")
+@sc("A14_tombstone_existence_removed_then_relog_clean")
 def _(w):
     w.reg.delete_experiment("U"); w.sql("DELETE FROM experiment_tombstones WHERE experiment_id='U'"); w.log("U", "ridge"); return "U", U
 
@@ -433,6 +433,8 @@ def _params():
             marks = []
             if xf:
                 marks.append(pytest.mark.xfail(strict=True, reason=xf))
+            if name.startswith("C18_CHARACTERISE"):                                                      # RETIRED (round 9 fixer): kind spellings are now normalised by log_experiment (mllab.gate.neural_in); replacement tests/test_s14027_fixer_round9.py::test_a_neural_kind_logged_with_padding_or_case_reads_as_neural_not_applicable_never
+                marks.append(pytest.mark.skip(reason="RETIRED: the recorded limit was fixed in round 9; see tests/test_s14027_fixer_round9.py"))
             out.append(pytest.param(name, m, id=f"{name}-{m}", marks=marks))
     return out
 

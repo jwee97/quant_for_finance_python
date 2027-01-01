@@ -97,7 +97,6 @@ def test_sweep_counts_and_every_answer_is_inside_its_display_limit(home_tree, no
             assert _numeric_leaves(json.loads(answered[p][1])) <= gate.DISPLAY_TOTAL_POINTS, p
 
 
-@pytest.mark.xfail(strict=True, reason="R10-L1/L2: with the application root equal to the activated tree the runtime guard refused 53 legitimate writes of the application during the sweep (51 x creating the ML Lab registry under artifacts/ml, 2 x the benchmark gate ledger under benchmarks/)")
 def test_the_runtime_guard_refuses_no_legitimate_application_write_during_the_sweep(home_tree, no_outbound):  # noqa: F811
     c = _run_sweep(home_tree)
     assert c["n_refused"] == 0, [(e[1], e[2][-60:]) for e in c["refused_events"][:5]]

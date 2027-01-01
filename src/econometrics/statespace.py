@@ -176,14 +176,18 @@ class StateSpace:
 
 
 # ---------------------------------------------------------------------------------------------------------------------- models
+_LOGPAR_LIMIT = 30.0
+
+
 def _fit(builder, y, x0, n_diffuse=0, bounds=None, polish=False):
     """Maximum likelihood by L-BFGS-B. ``polish=True`` finishes the default L-BFGS-B run with a derivative-free Nelder-Mead pass: the likelihood of a local level / trend model has a flat ridge in
     (sigma_eps^2, sigma_eta^2) and the finite-difference gradient of L-BFGS-B reads float64 noise there, so the default stops early and the estimates depend on the rounding of the data."""
     y = np.asarray(y, dtype=float)
+    clip = lambda th: np.clip(np.asarray(th, dtype=float), -_LOGPAR_LIMIT, _LOGPAR_LIMIT)       # log-variances beyond e^{+-30} are numerically meaningless; clipping stops exp() overflowing while a line search probes
 
     def nll(theta):
         try:
-            return -builder(theta).filter(y, n_diffuse).loglik
+            return -builder(clip(theta)).filter(y, n_diffuse).loglik
         except np.linalg.LinAlgError:
             return 1e12
 
@@ -194,6 +198,7 @@ def _fit(builder, y, x0, n_diffuse=0, bounds=None, polish=False):
             res = nm
     else:
         res = optimize.minimize(nll, x0, method="L-BFGS-B", bounds=bounds)
+    res.x = clip(res.x)
     return res, builder(res.x)
 
 
