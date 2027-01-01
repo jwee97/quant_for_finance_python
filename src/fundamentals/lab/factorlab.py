@@ -390,4 +390,6 @@ def commit_to_ledger(ml_registry, name: str, version: str, decision_ts, signal_r
                           f"{list(COMMITTABLE_SOURCES)}, unchanged since) may enter the prospective ledger; simulated or typed data never counts as prospective evidence, and a declared source cannot relabel a signal")
     if source is not None and source != proven:
         raise FactorError(f"source={source!r} does not match the signal's proven source {proven!r}: a declaration cannot relabel a signal")
-    return lc.commit_signal(ml_registry, name, version, decision_ts, signal_row, horizon, model_created=model_created, now=now)
+    # A factor is a FIXED formula over the statements: nothing is fitted after the definition exists, so the fit cutoff is the definition's creation time. commit_signal's default (the decision date) would say the
+    # model was fitted on data that arrived after it was created, and the ledger's fit-order rule (round 18) would classify every honest commitment as a replay.
+    return lc.commit_signal(ml_registry, name, version, decision_ts, signal_row, horizon, fit_cutoff=model_created, model_created=model_created, now=now)

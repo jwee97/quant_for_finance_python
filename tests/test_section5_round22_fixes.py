@@ -185,3 +185,18 @@ def test_a_finished_commit_leaves_no_temp_directory_and_no_owner_marker():
         m = v.commit("d", _named_index_frame())
         assert [p.name for p in (pathlib.Path(t) / "d").iterdir()] == [m["version"]]
         assert sorted(p.name for p in (pathlib.Path(t) / "d" / m["version"]).iterdir()) == ["data.parquet", "manifest.json"]
+
+
+# ------------------------------------------------------------------ the evaluation window accepts the engine's own naive clock object and refuses zone-less clock TEXT
+def test_check_evaluation_window_accepts_an_intraday_history_origin_and_refuses_zone_less_text():
+    import types
+    from src.research import ts_foundation as tf
+    rec = types.SimpleNamespace(cutoff=pd.Timestamp("2020-01-01"), training_cutoff="2020-01-01", contamination_note="x")
+    history_index = pd.date_range("2024-01-02 09:30", periods=5, freq="min")                      # an intraday History index is naive UTC by the engine's policy
+    tf.check_evaluation_window(rec, history_index[-1])
+    tf.check_evaluation_window(rec, "2024-01-02T09:34:00Z")
+    tf.check_evaluation_window(rec, "2024-01-02")
+    with pytest.raises(tf.FoundationRefusal):
+        tf.check_evaluation_window(rec, "2024-01-02 09:34")
+    with pytest.raises(tf.FoundationRefusal, match="contamination"):
+        tf.check_evaluation_window(rec, pd.Timestamp("2019-12-31 10:00"))

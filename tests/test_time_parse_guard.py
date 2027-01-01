@@ -468,7 +468,7 @@ class _Visitor(ast.NodeVisitor):
             self._flag(node, None, "class of a time object called")
         elif nonliteral and name in EMAIL_PARSERS and (isinstance(f, ast.Name) or ast.unparse(f).startswith(("email.", "utils.", "eu."))):
             self._flag(node, None, "email.utils date parser")
-        elif nonliteral and name in BUSDAY_FUNCS and isinstance(f, ast.Attribute) and self._module_of(f.value) == "numpy":
+        elif name in BUSDAY_FUNCS and isinstance(f, ast.Attribute) and self._module_of(f.value) == "numpy" and any(isinstance(x, (ast.Name, ast.Attribute, ast.Subscript)) and self._root(x) is not None and self._is_param(self._root(x)) for x in args):
             self._flag(node, None, "numpy business-day function on text")
         elif name in ("cast", "strptime") and any(isinstance(x, ast.Attribute) and x.attr in POLARS_TIME_TYPES and isinstance(x.value, ast.Name) and x.value.id in ("pl", "polars")
                                                   for a in args for x in ast.walk(a)):
