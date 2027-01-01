@@ -112,6 +112,10 @@ def fit_dynamic_factor(data: pd.DataFrame, n_factors: int = 2, factor_order: int
     base = complete if len(complete) >= max(50, 5 * n_factors) else Z.fillna(0.0)
     u, s, vt = np.linalg.svd(base.to_numpy(), full_matrices=False)
     k, N = n_factors, Z.shape[1]
+    if k >= N:
+        raise ValueError(f"n_factors ({k}) must be smaller than the number of series ({N}): a factor model with as many factors as series is not identified (the idiosyncratic variance is zero)")
+    if k >= len(base):
+        raise ValueError(f"n_factors ({k}) must be smaller than the number of usable dates ({len(base)})")
     F = u[:, :k] * np.sqrt(len(base))
     Lam = vt[:k].T * s[:k] / np.sqrt(len(base))
     # rotate so that factors have unit variance (identification): F = u sqrt(T), Lambda = V s / sqrt(T)
