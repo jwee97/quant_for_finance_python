@@ -1008,3 +1008,4 @@ webapp.universe:UniverseBuilder.preflight|no-dummy-argument
 webapp.universe:UniverseBuilder.resolve|no-dummy-argument
 webapp.universe:UniverseBuilder.waiting|no-dummy-argument
 webapp.universe:yahoo_fetch|side-effect-name
+research.datalayer:DatasetVersions.sweep_stale_tmp|side-effect-name

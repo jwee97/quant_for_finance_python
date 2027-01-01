@@ -33,6 +33,7 @@ from ..fundamentals.providers.openfilings import SEARCH_KINDS
 from ..fundamentals.providers.simulated import PLANTED
 from ..fundamentals.service import PROVIDER_WORDS, FundamentalsService
 from ..fundamentals.workbench import MAX_SYMBOLS, Workbench, eval_spec
+from ..utils.timeparse import utc_clock_timestamp
 from .api import ACTIVE, ApiError
 from .fundamentals_import_api import ImportRoutes
 
@@ -561,6 +562,10 @@ class FundamentalsApi(ImportRoutes):
         wb = self.bench(db)
         ids = _ids(body.get("security_ids"))
         start = body.get("start") or price_module.DEFAULT_START
+        try:
+            utc_clock_timestamp(str(start), "start", ValueError)                                    # refused here, not inside the background job: a zone-less clock time has no instant
+        except ValueError as exc:
+            raise ApiError(str(exc)) from None
 
         def work(progress, stop):
             return wb.load_prices(ids, start, self.fetch, progress, stop.is_set, bool(body.get("refresh")), body.get("fx", True) is not False)

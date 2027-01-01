@@ -31,7 +31,7 @@ from .api import ApiError
 from .typed import only as _only
 from .typed import boolean as _bool
 from .payload import clean
-from src.utils.timeparse import as_timestamp
+from src.utils.timeparse import as_timestamp, utc_clock_timestamp
 
 SEGMENTS = ("train", "validation")
 LIMITS = {"bocpd": 5000, "hmm": 2000, "hsmm_cells": 120000, "tvtp": 2000, "hierarchical": 500, "switching": 2000, "smc": 3000, "smc_n": 5000, "breaks": 3000, "policy": 3000, "illustration": 7000}
@@ -102,7 +102,7 @@ def _date(body, key):
     if not isinstance(v, str):
         raise ApiError(f"{key} must be a date string such as 2020-01-31")
     try:
-        return str(as_timestamp(v).date())
+        return str(utc_clock_timestamp(v, key, ValueError).date())
     except (ValueError, OverflowError):
         raise ApiError(f"{key} must be a date such as 2020-01-31") from None
 

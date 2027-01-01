@@ -10,6 +10,9 @@ What a record cannot do is prove that the inputs were right, only that they are 
 
 from __future__ import annotations
 
+import datetime
+import decimal
+import fractions
 import hashlib
 import json
 import os
@@ -58,7 +61,7 @@ def _column_bytes(values) -> bytes:
     return "\x1f".join("" if v is None or (isinstance(v, float) and v != v) else str(v) for v in s.tolist()).encode("utf-8")
 
 
-FRAME_HASH_VERSION = 3          # 2: a datetime column hashes by its INSTANTS, not by its resolution (ns/us/ms/s give one hash). 1 is the legacy form (the unit was part of the dtype text), kept for old manifests
+FRAME_HASH_VERSION = 4          # 2: a datetime column hashes by its INSTANTS, not by its resolution (ns/us/ms/s give one hash). 1 is the legacy form (the unit was part of the dtype text), kept for old manifests
 
 
 def _dtype_text(t, version: int) -> str:
@@ -100,8 +103,134 @@ def _scalar_parts(a) -> tuple:
     return raw // per, (raw % per) * (1_000_000_000 // per)
 
 
+class HashEncodingError(TypeError):
+    """A cell holds a type that frame_hash version 4 cannot encode exactly (it is refused, never hashed through repr())."""
+
+
+def _tz_key(tz) -> str:
+    """The identity of a time zone: the IANA key when it has one, else its text ('UTC', 'UTC+05:00'). Asia/Tokyo and UTC are different datasets although the instants agree."""
+    return str(getattr(tz, "key", None) or getattr(tz, "zone", None) or tz)
+
+
 def _enc_cell(v) -> bytes:
     """One cell with an explicit type tag and a length prefix: int and text with the same digits differ, None / NaN (missing) differs from '', an integer is exact (never through float), text may hold any byte."""
+    if v is None or v is pd.NA or v is pd.NaT or (isinstance(v, (float, np.floating)) and v != v):
+        return b"n"
+    if isinstance(v, (bool, np.bool_)):
+        return b"b1" if v else b"b0"
+    if isinstance(v, (int, np.integer)):
+        return b"i" + _lp(str(int(v)).encode())
+    if isinstance(v, (float, np.floating)):
+        return b"f" + np.float64(v).tobytes()
+    if isinstance(v, str):
+        return b"s" + _lp(v.encode("utf-8", "surrogatepass"))
+    if isinstance(v, (bytes, bytearray)):
+        return b"y" + _lp(bytes(v))
+    if isinstance(v, pd.Timestamp):
+        sec, frac = _scalar_parts(v.asm8)
+        return b"t" + (b"z" + _lp(_tz_key(v.tzinfo).encode()) if v.tzinfo is not None else b"-") + sec.to_bytes(8, "little", signed=True) + frac.to_bytes(8, "little", signed=True)
+    if isinstance(v, pd.Timedelta):
+        sec, frac = _scalar_parts(v.asm8)
+        return b"d" + sec.to_bytes(8, "little", signed=True) + frac.to_bytes(8, "little", signed=True)
+    if isinstance(v, (complex, np.complexfloating)):
+        return b"c" + np.float64(complex(v).real).tobytes() + np.float64(complex(v).imag).tobytes()
+    if isinstance(v, decimal.Decimal):
+        return b"D" + _lp(str(v).encode())
+    if isinstance(v, fractions.Fraction):
+        return b"F" + _lp(f"{v.numerator}/{v.denominator}".encode())
+    if isinstance(v, datetime.datetime):                                                            # before date: a datetime is a date
+        return b"k" + _lp(v.isoformat().encode()) + _lp(_tz_key(v.tzinfo).encode() if v.tzinfo is not None else b"")
+    if isinstance(v, datetime.date):
+        return b"e" + _lp(v.isoformat().encode())
+    if isinstance(v, datetime.time):
+        return b"m" + _lp(v.isoformat().encode())
+    if isinstance(v, tuple):
+        return b"T" + len(v).to_bytes(8, "little") + b"".join(_lp(_enc_cell(x)) for x in v)
+    if isinstance(v, list):
+        return b"L" + len(v).to_bytes(8, "little") + b"".join(_lp(_enc_cell(x)) for x in v)
+    if isinstance(v, (set, frozenset)):                                                             # a set has no order: the encoded members are sorted
+        return b"S" + len(v).to_bytes(8, "little") + b"".join(_lp(e) for e in sorted(_enc_cell(x) for x in v))
+    if isinstance(v, dict):                                                                         # key order does not change the mapping: entries sorted by the encoded key
+        items = sorted((_enc_cell(k), _enc_cell(x)) for k, x in v.items())
+        return b"M" + len(items).to_bytes(8, "little") + b"".join(_lp(k) + _lp(x) for k, x in items)
+    if isinstance(v, pd.Series):                                                                    # a Series cell: its dtype, index, name and every value, exactly
+        return b"P" + _lp(_dtype_text_v4(v.dtype).encode()) + _lp(_enc_cell(v.name)) + _lp(_enc_cell(v.index.to_numpy())) + _lp(_enc_cell(v.to_numpy()))
+    if isinstance(v, np.ndarray):                                                                   # exact: dtype, shape and every element (repr() summarises a large array and would collide)
+        shape = b"".join(int(n).to_bytes(8, "little") for n in v.shape)
+        if v.dtype.kind == "O":
+            body = b"".join(_lp(_enc_cell(x)) for x in v.ravel().tolist())
+        elif v.dtype.kind in "Mm":
+            body = _lp(np.ascontiguousarray(v.view("int64")).tobytes()) + _lp(str(v.dtype).encode())
+        else:
+            x = np.ascontiguousarray(v)
+            if x.dtype.kind == "f":
+                x = x.copy()
+                x[np.isnan(x)] = np.nan
+            body = _lp(x.tobytes())
+        return b"a" + _lp(str(v.dtype).encode()) + _lp(shape) + body
+    if isinstance(v, np.generic):
+        return _enc_cell(v.item())
+    raise HashEncodingError(f"a cell of type {type(v).__qualname__} has no exact canonical encoding (frame_hash v4 encodes None/NaN, bool, int, float, str, bytes, Timestamp, Timedelta, complex, Decimal, Fraction, date, datetime, time, tuple, list, set, dict, Series and ndarray)")
+
+
+def _dtype_text_v4(t) -> str:
+    if isinstance(t, pd.CategoricalDtype):                                                          # the categories (in order, typed) and the ordered flag are part of the dataset
+        cats = hashlib.sha256(b"".join(_lp(_enc_cell(c)) for c in t.categories.tolist())).hexdigest()
+        return f"category:{t.categories.dtype}:{'ordered' if t.ordered else 'unordered'}:{len(t.categories)}:{cats}"
+    kind = str(getattr(t, "kind", "O"))
+    if kind == "M":
+        tz = getattr(t, "tz", None)
+        return "M:datetime64" + ("" if tz is None else "[tz=" + _tz_key(tz) + "]")                  # unit is storage; the zone NAME is part of the dataset (returned by load())
+    if kind == "m":
+        return "m:timedelta64"
+    return kind + ":" + str(t)
+
+
+def _column_bytes_v4(values) -> bytes:
+    s = pd.Series(values)
+    kind = getattr(s.dtype, "kind", "O")
+    if kind in "Mm":
+        miss, sec, frac = _time_parts(s)
+        return miss.astype(np.uint8).tobytes() + sec.tobytes() + frac.tobytes()
+    if kind in "iu" and not s.isna().any():
+        return np.ascontiguousarray(s.to_numpy(dtype="uint64" if kind == "u" else "int64")).tobytes()
+    if kind == "b" and not s.isna().any():
+        return s.to_numpy(dtype=bool).astype(np.uint8).tobytes()
+    if kind == "f" and not isinstance(s.dtype, pd.api.extensions.ExtensionDtype):
+        x = s.to_numpy(dtype="float64").copy()
+        x[np.isnan(x)] = np.nan                                                                    # one bit pattern for every NaN
+        return np.ascontiguousarray(x).tobytes()
+    return b"".join(_lp(_enc_cell(v)) for v in s.tolist())
+
+
+def _frame_digest_v4(obj) -> "hashlib._Hash":
+    h = hashlib.sha256()
+    h.update(b"frame_hash_v4")
+    h.update(len(obj.columns).to_bytes(8, "little"))
+    for c in obj.columns:
+        h.update(_lp(_enc_cell(c)))                                                                # a label keeps its type: 1 and '1' differ
+    for t in obj.dtypes:
+        h.update(_lp(_dtype_text_v4(t).encode()))
+    index = obj.index
+    h.update(index.nlevels.to_bytes(8, "little"))
+    for i in range(index.nlevels):
+        level = index.get_level_values(i)
+        h.update(_lp(_dtype_text_v4(level.dtype).encode()))
+        h.update(_lp(_column_bytes_v4(level)))
+    h.update(len(obj).to_bytes(8, "little"))
+    for j in range(obj.shape[1]):                                                                  # positional: duplicate column names are hashed, not an error
+        h.update(_lp(_column_bytes_v4(obj.iloc[:, j])))
+    names = list(index.names)
+    if any(n is not None for n in names):                                                           # index names are part of the dataset (parquet keeps them); unnamed frames keep their hash
+        h.update(b"index_names")
+        for n in names:
+            h.update(_lp(_enc_cell(n) if n is not None else b"-"))
+    return h
+
+
+# ------------------------------------------------------------------------------------------------------------------ LEGACY hash version 3 (verbatim from the round-20 tip; verifies manifests written then)
+def _enc_cell_v3(v) -> bytes:
+    """LEGACY (hash_version 3, restored verbatim from the round-20 tip 0e21d0e; never edit: stored manifests depend on it). One cell with an explicit type tag and a length prefix: int and text with the same digits differ, None / NaN (missing) differs from '', an integer is exact (never through float), text may hold any byte."""
     if v is None or v is pd.NA or v is pd.NaT or (isinstance(v, (float, np.floating)) and v != v):
         return b"n"
     if isinstance(v, (bool, np.bool_)):
@@ -121,27 +250,11 @@ def _enc_cell(v) -> bytes:
         sec, frac = _scalar_parts(v.asm8)
         return b"d" + sec.to_bytes(8, "little", signed=True) + frac.to_bytes(8, "little", signed=True)
     if isinstance(v, tuple):
-        return b"T" + len(v).to_bytes(8, "little") + b"".join(_lp(_enc_cell(x)) for x in v)
-    if isinstance(v, np.ndarray):                                                                   # exact: dtype, shape and every element (repr() summarises a large array and would collide)
-        shape = b"".join(int(n).to_bytes(8, "little") for n in v.shape)
-        if v.dtype.kind == "O":
-            body = b"".join(_lp(_enc_cell(x)) for x in v.ravel().tolist())
-        elif v.dtype.kind in "Mm":
-            body = _lp(np.ascontiguousarray(v.view("int64")).tobytes()) + _lp(str(v.dtype).encode())
-        else:
-            x = np.ascontiguousarray(v)
-            if x.dtype.kind == "f":
-                x = x.copy()
-                x[np.isnan(x)] = np.nan
-            body = _lp(x.tobytes())
-        return b"a" + _lp(str(v.dtype).encode()) + _lp(shape) + body
+        return b"T" + len(v).to_bytes(8, "little") + b"".join(_lp(_enc_cell_v3(x)) for x in v)
     return b"o" + _lp(type(v).__qualname__.encode()) + _lp(repr(v).encode("utf-8", "surrogatepass"))
 
 
 def _dtype_text_v3(t) -> str:
-    if isinstance(t, pd.CategoricalDtype):                                                          # the categories (in order, typed) and the ordered flag are part of the dataset
-        cats = hashlib.sha256(b"".join(_lp(_enc_cell(c)) for c in t.categories.tolist())).hexdigest()
-        return f"category:{t.categories.dtype}:{'ordered' if t.ordered else 'unordered'}:{len(t.categories)}:{cats}"
     kind = str(getattr(t, "kind", "O"))
     if kind == "M":
         return "M:datetime64" + ("" if getattr(t, "tz", None) is None else "[tz]")                  # unit is storage; the zone-awareness is part of the dataset
@@ -164,7 +277,7 @@ def _column_bytes_v3(values) -> bytes:
         x = s.to_numpy(dtype="float64").copy()
         x[np.isnan(x)] = np.nan                                                                    # one bit pattern for every NaN
         return np.ascontiguousarray(x).tobytes()
-    return b"".join(_lp(_enc_cell(v)) for v in s.tolist())
+    return b"".join(_lp(_enc_cell_v3(v)) for v in s.tolist())
 
 
 def _frame_digest_v3(obj) -> "hashlib._Hash":
@@ -172,7 +285,7 @@ def _frame_digest_v3(obj) -> "hashlib._Hash":
     h.update(b"frame_hash_v3")
     h.update(len(obj.columns).to_bytes(8, "little"))
     for c in obj.columns:
-        h.update(_lp(_enc_cell(c)))                                                                # a label keeps its type: 1 and '1' differ
+        h.update(_lp(_enc_cell_v3(c)))                                                                # a label keeps its type: 1 and '1' differ
     for t in obj.dtypes:
         h.update(_lp(_dtype_text_v3(t).encode()))
     index = obj.index
@@ -182,32 +295,29 @@ def _frame_digest_v3(obj) -> "hashlib._Hash":
         h.update(_lp(_dtype_text_v3(level.dtype).encode()))
         h.update(_lp(_column_bytes_v3(level)))
     h.update(len(obj).to_bytes(8, "little"))
-    for j in range(obj.shape[1]):                                                                  # positional: duplicate column names are hashed, not an error
-        h.update(_lp(_column_bytes_v3(obj.iloc[:, j])))
-    names = list(index.names)
-    if any(n is not None for n in names):                                                           # index names are part of the dataset (parquet keeps them); unnamed frames keep their hash
-        h.update(b"index_names")
-        for n in names:
-            h.update(_lp(_enc_cell(n) if n is not None else b"-"))
+    for c in obj.columns:
+        h.update(_lp(_column_bytes_v3(obj[c])))
     return h
+
 
 
 def frame_hash(obj, version: int = FRAME_HASH_VERSION) -> dict:
     """The full-content hash of a frame or series: its index (every level), its columns and every value. ``{"sha256", "rows", "columns", "first", "last", "hash_version"}``; ``None`` hashes as an absent input.
-    ``version=3`` (default): length-prefixed, type-tagged cells, exact integers, a distinct missing tag, typed column labels, index dtype and zone-awareness, instants and durations as exact seconds + nanoseconds (any unit, whole pandas range).
+    ``version=4`` (default): as 3 plus exact recursive encoding of list / dict / set / Series / ndarray / Decimal cells (a type without an exact encoding raises HashEncodingError), categorical categories, index names, zone NAMES, positional columns.
+    ``version=3`` reproduces the round-20 algorithm (0e21d0e) byte for byte, for stored manifests only: length-prefixed, type-tagged cells, exact integers, a distinct missing tag, typed column labels, index dtype and zone-awareness, instants and durations as exact seconds + nanoseconds (any unit, whole pandas range).
     ``version=2`` and ``version=1`` reproduce the legacy hashes for old manifests only: v2 is NOT injective (int64 above 2**53, a separator inside text, None vs '', naive vs aware index, int vs text label collide), v1 also depends on the datetime unit; never the default."""
-    if version not in (1, 2, 3):
-        raise ValueError("version must be 1 or 2 (legacy, labelled) or 3")
+    if version not in (1, 2, 3, 4):
+        raise ValueError("version must be 1, 2 or 3 (legacy, labelled; verify old manifests only) or 4")
     if obj is None:
         return {"sha256": None, "rows": 0, "columns": 0, "first": None, "last": None, "hash_version": version}
     if isinstance(obj, pd.Series):
         obj = obj.to_frame("value")
     index = obj.index
-    if version == 3:
-        h = _frame_digest_v3(obj)
+    if version in (3, 4):
+        h = _frame_digest_v4(obj) if version == 4 else _frame_digest_v3(obj)
         first = str(index[0]) if len(index) else None
         last = str(index[-1]) if len(index) else None
-        return {"sha256": h.hexdigest(), "rows": int(len(obj)), "columns": int(obj.shape[1]), "first": first, "last": last, "hash_version": 3}
+        return {"sha256": h.hexdigest(), "rows": int(len(obj)), "columns": int(obj.shape[1]), "first": first, "last": last, "hash_version": version}
     h = hashlib.sha256()
     h.update(canon([str(c) for c in obj.columns]).encode())
     h.update(canon([_dtype_text(t, version) for t in obj.dtypes]).encode())

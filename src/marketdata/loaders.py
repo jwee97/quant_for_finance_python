@@ -198,7 +198,7 @@ class RestPollingAdapter:
         self._seen: set = set()
 
     def poll(self, now) -> pd.DataFrame:
-        now = as_timestamp(now)
+        now = as_timestamp(refuse_naive_clock_text(now, "now", ValueError))                      # now stamps available_at of every polled event: zone-less clock text is refused
         records = list(self.fetch(self.cursor))
         if self.parse is not None:
             records = [self.parse(r) for r in records]

@@ -295,7 +295,7 @@ _COMMIT_LOCK = threading.RLock()
 def _same_content(a: pd.DataFrame, b: pd.DataFrame) -> bool:
     """Equality of two frames by VALUE and TYPE of every label and cell, independent of the content hash (so a hash collision cannot pass it): labels with their types, index levels with their zone-awareness, every cell
     exactly (integers as integers, instants and durations by exact seconds + nanoseconds, missing equals missing only)."""
-    from ..ml.provenance import _enc_cell, _time_parts
+    from ..ml.provenance import _enc_cell, _time_parts, _tz_key
     if a.shape != b.shape or a.index.nlevels != b.index.nlevels:
         return False
     if list(a.index.names) != list(b.index.names):                                              # index names, categorical categories / ordered flag and dtypes are part of the content
@@ -311,7 +311,8 @@ def _same_content(a: pd.DataFrame, b: pd.DataFrame) -> bool:
         x = pd.Series(x)
         if getattr(x.dtype, "kind", "O") in "Mm":
             m, sec, frac = _time_parts(x)
-            tz = getattr(x.dtype, "tz", None) is not None
+            z = getattr(x.dtype, "tz", None)
+            tz = None if z is None else _tz_key(z)                                              # the zone NAME, not only awareness: Asia/Tokyo and UTC are different datasets
             return [(tz, bool(mm), int(ss), int(ff)) for mm, ss, ff in zip(m, sec, frac)]
         return [_enc_cell(v) for v in x.tolist()]
     for i in range(a.index.nlevels):
@@ -373,7 +374,7 @@ class DatasetVersions:
         d = self._dir(name, vid)
         if d.exists():
             have = self.manifest(name, vid)
-            if int(have.get("content", {}).get("hash_version", 1)) < 3:
+            if int(have.get("content", {}).get("hash_version", 1)) < 4:
                 raise DataLayerError(f"{name}@{vid} was committed with the legacy content hash (version {have.get('content', {}).get('hash_version', 1)}), which can give two different frames one id: it is not trusted to say this frame is the same; commit the frame under a new name or verify the stored one")
             if not _same_content(pd.read_parquet(d / "data.parquet"), frame):                  # the id is a hash: equal ids are accepted only when the stored frame really equals the new one
                 raise DataLayerError(f"{name}@{vid}: the stored frame differs from the frame being committed although the content hashes are equal (identity collision); refused, nothing returned")
@@ -385,9 +386,11 @@ class DatasetVersions:
         import shutil
         import uuid
         d.parent.mkdir(parents=True, exist_ok=True)
+        self.sweep_stale_tmp(name)
         tmp = d.parent / f".tmp-{vid}-{uuid.uuid4().hex[:8]}"                                  # written beside the final directory and renamed in one step: a failure leaves no version behind
         try:
             tmp.mkdir()
+            (tmp / "owner.pid").write_text(str(os.getpid()))                                    # lets a later sweep tell a killed writer from a live one
             data = tmp / "data.parquet"
             try:
                 frame.to_parquet(data)
@@ -402,6 +405,7 @@ class DatasetVersions:
             manifest["manifest_sha256"] = self._seal(manifest)
             mp = tmp / "manifest.json"
             mp.write_text(json.dumps(manifest, sort_keys=True, indent=1, default=str))
+            (tmp / "owner.pid").unlink()
             os.replace(tmp, d)                                                                  # atomic on one file system
         except BaseException:
             shutil.rmtree(tmp, ignore_errors=True)
@@ -489,8 +493,46 @@ class DatasetVersions:
             v = m["parent"]
         return out
 
+    TMP_MAX_AGE_S = 3600.0
+
+    @staticmethod
+    def _pid_alive(pid: int) -> bool:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        return True
+
+    def sweep_stale_tmp(self, name: str | None = None, max_age_s: float | None = None) -> list[str]:
+        """Remove the hidden ``.tmp-*`` directories a killed commit left behind: older than ``max_age_s`` AND (no owner marker, or the owner process is gone). A live writer's directory is never touched. Returns the names removed."""
+        import shutil
+        import time as _time
+        age = self.TMP_MAX_AGE_S if max_age_s is None else float(max_age_s)
+        bases = [self.root / name] if name else [p for p in self.root.iterdir() if p.is_dir()]
+        gone: list[str] = []
+        for base in bases:
+            if not base.is_dir():
+                continue
+            for p in base.iterdir():
+                if not (p.is_dir() and p.name.startswith(".tmp-")):
+                    continue
+                try:
+                    old = _time.time() - p.stat().st_mtime > age
+                    marker = p / "owner.pid"
+                    alive = marker.exists() and self._pid_alive(int(marker.read_text().strip() or 0))
+                except (OSError, ValueError):
+                    old, alive = True, False
+                if old and not alive:
+                    shutil.rmtree(p, ignore_errors=True)
+                    gone.append(p.name)
+        return gone
+
     def versions(self, name: str) -> list[str]:
         base = self.root / name
+        if base.exists():
+            self.sweep_stale_tmp(name)
         return sorted(p.name for p in base.iterdir() if re.fullmatch(r"[0-9a-f]{16}", p.name) and (p / "manifest.json").exists()) if base.exists() else []
 
 

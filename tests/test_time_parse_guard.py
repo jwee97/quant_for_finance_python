@@ -43,6 +43,10 @@ DATEUTIL_NAMES = {"parse", "isoparse"}
 SQL_CALLS = {"sql", "execute", "executemany", "executescript", "query", "read_sql", "read_sql_query", "read_sql_table", "from_query"}
 SQL_TIME_TEXT = re.compile(r"cast\s*\(.*\bas\s+(timestamp|timestamptz|date|datetime|time)\b|::\s*(timestamp|timestamptz|date|datetime)\b|\b(strptime|try_strptime|to_timestamp|strftime|julianday|unixepoch|datetime|date|timestamp)\s*\(", re.I | re.S)
 STR_TIME_METHODS = {"to_datetime", "to_date", "to_time", "strptime"}                    # polars: pl.col('a').str.to_datetime() converts TEXT into instants
+EMAIL_PARSERS = {"parsedate", "parsedate_tz", "parsedate_to_datetime", "mktime_tz"}                # stdlib email.utils: RFC 2822 text to an instant, with its own zone rules
+BUSDAY_FUNCS = {"busday_offset", "busday_count", "is_busday"}                                      # numpy business-day functions coerce TEXT to datetime64[D]
+PANDAS_ARRAY_PARSERS = {"array_to_datetime", "objects_to_datetime64", "array_to_datetime_object", "_from_sequence", "_from_sequence_not_strict", "DatetimeArray"}       # pandas array constructors and the C parser behind to_datetime
+POLARS_TIME_TYPES = {"Datetime", "Date", "Time"}
 NOT_VALUE_CALLS = {"isinstance", "issubclass", "issubdtype", "isdtype", "hasattr", "getattr", "setattr", "type", "Optional", "Union", "cast"}
 
 
@@ -150,6 +154,8 @@ class _Visitor(ast.NodeVisitor):
                                 self.names[a.asname or a.name] = "dateutil.parse"    # from dateutil.parser import parse
                         elif f"{root}.{a.name}" in ALL_TARGETS:
                             self.names[a.asname or a.name] = f"{root}.{a.name}"
+                        elif root == "pandas" and a.name in ("tslib", "tslibs", "arrays", "_libs", "core"):
+                            self.mods[a.asname or a.name] = "pandas"                   # from pandas._libs import tslib
                         elif root == "pyarrow" and a.name in PYARROW_TIME_TYPES:
                             self.mods[a.asname or a.name] = "pyarrow"
                 elif isinstance(n, ast.ImportFrom) and n.module == "datetime" and n.level == 0:
@@ -460,6 +466,15 @@ class _Visitor(ast.NodeVisitor):
         elif nonliteral and ((isinstance(f, ast.Call) and isinstance(f.func, ast.Name) and f.func.id == "type" and len(f.args) == 1 and isinstance(f.args[0], ast.Call) and self._resolve(f.args[0].func))
                              or (isinstance(f, ast.Attribute) and f.attr == "__class__" and isinstance(f.value, ast.Call) and self._resolve(f.value.func))):         # type(pd.Timestamp('2030'))(x), pd.Timestamp('2030').__class__(x)
             self._flag(node, None, "class of a time object called")
+        elif nonliteral and name in EMAIL_PARSERS and (isinstance(f, ast.Name) or ast.unparse(f).startswith(("email.", "utils.", "eu."))):
+            self._flag(node, None, "email.utils date parser")
+        elif name in BUSDAY_FUNCS and isinstance(f, ast.Attribute) and self._module_of(f.value) == "numpy" and any(isinstance(x, (ast.Name, ast.Attribute, ast.Subscript)) and self._root(x) is not None and self._is_param(self._root(x)) for x in args):
+            self._flag(node, None, "numpy business-day function on text")
+        elif name in ("cast", "strptime") and any(isinstance(x, ast.Attribute) and x.attr in POLARS_TIME_TYPES and isinstance(x.value, ast.Name) and x.value.id in ("pl", "polars")
+                                                  for a in args for x in ast.walk(a)):
+            self._flag(node, None, "polars cast to a time type")
+        elif nonliteral and name in PANDAS_ARRAY_PARSERS and ((isinstance(f, ast.Attribute) and self._module_of(f.value) == "pandas") or (isinstance(f, ast.Name) and f.id == "DatetimeArray")):
+            self._flag(node, None, "pandas array / C-level date parser")
         else:
             return False
         return True

@@ -25,7 +25,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..instruments.calendars import get_calendar
-from ..utils.timeparse import parse_time
+from ..utils.timeparse import parse_time, utc_clock_timestamp
 
 ROOT = Path(__file__).resolve().parents[2]
 PREREG_DIR = ROOT / "docs" / "preregistration"
@@ -121,11 +121,25 @@ def record_digest(record: dict) -> str:
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- holdout start
-def holdout_start_from_freeze(frozen_at, embargo_sessions: int, calendar: str = "US") -> pd.Timestamp:
+def _instant(x, name: str, naive_clock: str) -> pd.Timestamp:
+    """A boundary instant as a naive-UTC Timestamp: a zone-less clock text is refused (``naive_clock="utc"`` reads it as UTC, explicit legacy), an offset text is converted to UTC, a date-only text is midnight UTC."""
+    if naive_clock not in ("refuse", "utc"):
+        raise PreregError("naive_clock must be 'refuse' or 'utc'")
+    if isinstance(x, str):
+        return utc_clock_timestamp(x, name, PreregError, naive_clock=naive_clock)
+    return parse_time(x, name)
+
+
+def _covered_end(h: dict) -> pd.Timestamp:
+    """The EXCLUSIVE end of a consumed window: ``covers_through`` is a day, and every instant of that day is covered (the next midnight is the first instant after it)."""
+    return parse_time(h["covers_through"], "covers_through").normalize() + pd.Timedelta(days=1)
+
+
+def holdout_start_from_freeze(frozen_at, embargo_sessions: int, calendar: str = "US", naive_clock: str = "refuse") -> pd.Timestamp:
     """The first session that is strictly after the freeze date and at least ``embargo_sessions`` further sessions on: ``add_business_days(next_session_after(freeze date), embargo_sessions)``.
 
     The start is a function of the freeze time and the embargo only (never of any data): a freeze on a Friday with a 5-session embargo starts the holdout on the sixth session after that Friday."""
-    t = parse_time(frozen_at, "frozen_at")
+    t = _instant(frozen_at, "frozen_at", naive_clock)                                   # the freeze instant fixes the first holdout session: a zone-less clock time is refused (naive_clock="utc" is the explicit legacy policy)
     if isinstance(embargo_sessions, bool) or not isinstance(embargo_sessions, int) or not 0 <= embargo_sessions <= 60:
         raise PreregError("embargo_sessions must be a whole number of sessions between 0 and 60")
     cal = get_calendar(calendar)
@@ -144,7 +158,7 @@ def load_consumed(path=CONSUMED_PATH) -> dict:
     return reg
 
 
-def classify_use(assets, use_start, use_end, purpose: str, registry: dict | None = None) -> dict:
+def classify_use(assets, use_start, use_end, purpose: str, registry: dict | None = None, naive_clock: str = "refuse") -> dict:
     """Classify a proposed use of ``assets`` over ``[use_start, use_end]`` for ``purpose``.
 
     A confirmatory purpose on any asset and period that a consumed holdout covers raises :class:`ConsumedHoldoutError`. ``retrospective`` and ``exploratory`` are allowed and returned with the
@@ -156,7 +170,7 @@ def classify_use(assets, use_start, use_end, purpose: str, registry: dict | None
     assets = {str(a).strip().upper() for a in assets}
     if not assets or "" in assets:
         raise PreregError("name at least one asset")
-    s, e = parse_time(use_start, "use_start"), parse_time(use_end, "use_end")
+    s, e = _instant(use_start, "use_start", naive_clock), _instant(use_end, "use_end", naive_clock)
     if e < s:
         raise PreregError("use_end is before use_start")
     reg = registry if registry is not None else load_consumed()
@@ -164,7 +178,7 @@ def classify_use(assets, use_start, use_end, purpose: str, registry: dict | None
     for h in reg["holdouts"]:
         if not assets & set(h["assets"]):
             continue
-        if s <= parse_time(h["covers_through"], "covers_through") and e >= parse_time(h["covers_from"], "covers_from"):
+        if s < _covered_end(h) and e >= parse_time(h["covers_from"], "covers_from"):
             hits.append(h["holdout_id"])
     if hits and purpose not in PURPOSES_ALLOWED_ON_CONSUMED:
         raise ConsumedHoldoutError(f"{sorted(hits)} is permanently consumed: no confirmatory use of these assets in this period; only explicitly labelled retrospective or exploratory analysis is permitted")
@@ -264,19 +278,19 @@ def verify_plan(plan_path, freeze_path=None, text_path=None, as_of=None, root: P
     if reg is not None:
         clashes = []
         for h in reg["holdouts"]:
-            if t_start <= parse_time(h["covers_through"], "covers_through"):
+            if t_start < _covered_end(h):
                 clashes.append(h["holdout_id"])
         _check(checks, "holdout does not overlap a consumed holdout", not clashes, f"overlaps {clashes}" if clashes else "starts after every consumed window")
     return {"ok": all(c["ok"] for c in checks), "frozen": True, "status": plan["status"], "checks": checks}
 
 
 # --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- freeze
-def freeze_plan(plan_path, frozen_at, approval: dict, text_path=None, root: Path = ROOT, calendar: str = "US", universe_at_freeze=None, require_clean_code: bool = True, model_artifact_sha256: str | None = None) -> dict:
+def freeze_plan(plan_path, frozen_at, approval: dict, text_path=None, root: Path = ROOT, calendar: str = "US", universe_at_freeze=None, require_clean_code: bool = True, model_artifact_sha256: str | None = None, naive_clock: str = "refuse") -> dict:
     """Build the freeze record. NEVER called by this repository's automation: the owner runs ``scripts/preregistration_freeze.py`` after approving the plan.
 
     Refuses: a plan that does not verify structurally, an approval that is missing or approves different text, a freeze time in the future of ``frozen_at`` for the approval, uncommitted changes to the
     declared code paths (the recorded commit must contain exactly the code that is hashed)."""
-    t_freeze = parse_time(frozen_at, "frozen_at")
+    t_freeze = _instant(frozen_at, "frozen_at", naive_clock)                           # the freeze instant is written into the record and fixes the holdout start: a zone-less clock time is refused
     pp = Path(plan_path)
     text_path = Path(text_path) if text_path else pp.with_suffix("").with_suffix(".md") if pp.name.endswith(".plan.json") else pp.with_suffix(".md")
     plan = load_plan(pp)
@@ -288,7 +302,7 @@ def freeze_plan(plan_path, frozen_at, approval: dict, text_path=None, root: Path
         raise PreregError(f"only a plan with status 'awaiting_owner_approval' can be frozen, not {plan['status']!r}")
     if not isinstance(approval, dict) or not approval.get("approved_by") or "approved_at" not in approval:
         raise PreregError("an approval record with approved_by and approved_at is required")
-    if parse_time(approval["approved_at"], "approved_at") > t_freeze:
+    if _instant(approval["approved_at"], "approved_at", naive_clock) > t_freeze:
         raise PreregError("the approval is later than the freeze")
     text = text_path.read_bytes()
     hashes = compute_hashes(plan, text, root)

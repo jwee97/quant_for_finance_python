@@ -8,6 +8,7 @@ import pandas as pd
 from ..assets import crypto_analytics as ca
 from ..assets import crypto_research as cr
 from ..assets import crypto_validation as cv
+from ..utils.timeparse import refuse_naive_clock_text
 from .api import ApiError, _choice, _number
 
 
@@ -316,6 +317,10 @@ class CryptoResearchApi:
 
             store = ScheduleStore(self.api.root)
             as_of = body.get("as_of") or None
+            try:
+                refuse_naive_clock_text(as_of, "as_of", ValueError)                                  # the margin schedule in force at an instant: a zone-less clock time has no instant
+            except ValueError as exc:
+                raise ApiError(str(exc)) from None
             schedules, prices, sched_notes = {}, {}, []
             for p in positions:
                 sym, venue = str(p.get("symbol", "")).upper(), str(p.get("venue", "")).upper()
